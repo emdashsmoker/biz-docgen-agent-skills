@@ -27,6 +27,23 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-11-29
+
+### blockwriter
+- Changed the restoration rule of sentence-style □ headings to a grammar writing rule that covers restoration, agreement and parallelism (restoration with the omitted particles, predicate, subject and ending, agreement of the predicate with the subject, object and adverbials, the same grammatical form for the sentence-style □ headings of one section and for joined parts, and "및" preferred by report convention) (#186)
+
+* 문장형 □의 복원 규칙을 복원, 호응, 병렬을 다루는 문법 작성 규칙으로 변경 (생략된 조사, 서술어, 주어, 종결 어미의 복원, 서술어와 주어, 목적어, 부사어의 호응, 같은 절의 문장형 □와 접속 성분의 문법 형태 통일, 보고서 관행에 따른 "및" 우선 사용) (#186)
+
+### ieum-deck
+- Changed the grammar check that restores a Korean noun-ending sentence to a three-step grammar check that runs restoration, agreement and parallelism in order (restoring the omitted particles, predicate and subject, reading the predicate with each sentence part, and giving items at the same level and joined parts the same grammatical form, with "및" preferred by report convention) (#186)
+
+* 명사형 종결 문장의 평서문 복원 점검을 복원, 호응, 병렬 순서의 3단계 문법 점검으로 변경 (생략된 조사, 서술어, 주어의 복원, 서술어와 각 성분의 호응 확인, 같은 계층 항목과 접속 성분의 문법 형태 통일, 보고서 관행에 따른 "및" 우선 사용) (#186)
+
+### juja-builder
+- Changed the grammar check that restores a Korean noun-ending sentence to a three-step grammar check that runs restoration, agreement and parallelism in order (restoring the omitted particles, predicate and subject, reading the predicate with each sentence part, and giving items at the same level and joined parts the same grammatical form, with "및" preferred by report convention) (#186)
+
+* 명사형 종결 문장의 평서문 복원 점검을 복원, 호응, 병렬 순서의 3단계 문법 점검으로 변경 (생략된 조사, 서술어, 주어의 복원, 서술어와 각 성분의 호응 확인, 같은 계층 항목과 접속 성분의 문법 형태 통일, 보고서 관행에 따른 "및" 우선 사용) (#186)
+
 ## 2026-11-28
 
 ### blockwriter
