@@ -214,7 +214,7 @@
 - The planning report targets of `check all` are volume composition, tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
 - For leftover `[확인]`, bundle the list of locations into one turn at step 3 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
-- One self-review. The items are figure integrity, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the item below
+- One self-review. The items are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the item below
     + (Internal vocabulary) Design language from 00_기획설계.md does not remain in the manuscripts. Targets are framework stage names, framework abbreviations such as SCQA and WWH, stream names, and so on. Where they remain, describe their meaning as actual content. The tone verdict of `check all` does not judge this vocabulary
 
 ## Typesetting

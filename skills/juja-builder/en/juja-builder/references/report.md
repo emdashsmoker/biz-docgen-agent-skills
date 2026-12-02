@@ -267,7 +267,7 @@
     + If actual terms of the engagement's subject work trip the tone verdict (평가위원 in an R&D evaluation engagement, 과제 RFP, and so on), add them to the `RFP 용어` table in their original notation
 - For leftover `[확인]`, bundle the list of locations into one turn at step 5 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
-- One self-review. The items are figure integrity, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the two items below
+- One self-review. The items are figure integrity, message of numbers, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the two items below
     + (Hypothesis response) The □ conclusions of the manuscripts match the review results in 03_자료대장.md. Replace judgment statements of rejected hypotheses with the revised versions
     + (Internal vocabulary) The manuscripts meet the report vocabulary rule of the Reader-Perspective Writing section. Framework stage names, final result requirements, and numbers such as Q1 and H1 are also check targets. Where they remain, describe their meaning as actual content. The tone verdict of `check all` does not judge this vocabulary
 
