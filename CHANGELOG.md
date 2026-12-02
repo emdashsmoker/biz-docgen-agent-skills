@@ -36,13 +36,17 @@ Changelog rules
 
 ### ieum-deck
 - Changed the three-step grammar check to a four-step grammar check that runs restoration, agreement, tense and parallelism in order (the added tense step confirms that the tense of each predicate matches the time of the event it describes, with the past tense for a completed event, the present tense for an event in progress and a future expression for a scheduled event) (#187)
+- Added a number rule to the figures section of the text rules (before using a number, the writer identifies which part of the message it supports and confirms that it fits the content of the whole deck and that deleting it would weaken the message, then checks every number against the same conditions again after writing the storyboard) (#188)
 
 * 3단계 문법 점검을 복원, 호응, 시제, 병렬 순서의 4단계 문법 점검으로 변경 (추가한 시제 단계는 서술어의 시제와 사건 시점의 일치 확인, 완료된 사건의 과거 시제 작성, 진행 중인 사건의 현재 시제 작성, 예정된 사건의 미래 표현 작성) (#187)
+* 텍스트 규범의 수치 절에 숫자의 메시지 규칙 추가 (숫자 사용 전 메시지 지지 부분, 덱 전체 내용과의 부합, 삭제 시 메시지 전달의 약화 여부 확인 및 storyboard 작성 후 재점검) (#188)
 
 ### juja-builder
 - Changed the three-step grammar check to a four-step grammar check that runs restoration, agreement, tense and parallelism in order (the added tense step confirms that the tense of each predicate matches the time of the event it describes, with the past tense for a completed event, the present tense for an event in progress and a future expression for a scheduled event) (#187)
+- Added a number rule to the sentence discipline section and a "message of numbers" item to the in-depth review, which the self-review of the planning report path and the pre-diagnosis report path also runs (before using a number, the writer identifies which part of the message it supports and confirms that it fits the content of the whole manuscript and that deleting it would weaken the message) (#188)
 
 * 3단계 문법 점검을 복원, 호응, 시제, 병렬 순서의 4단계 문법 점검으로 변경 (추가한 시제 단계는 서술어의 시제와 사건 시점의 일치 확인, 완료된 사건의 과거 시제 작성, 진행 중인 사건의 현재 시제 작성, 예정된 사건의 미래 표현 작성) (#187)
+* 문장 규율과 심층 검토 항목에 숫자의 메시지 규칙 추가 (숫자 사용 전 메시지 지지 부분, 원고 전체 내용과의 부합, 삭제 시 메시지 전달의 약화 여부 확인, 기획보고서 및 사전진단보고서 작성 경로의 자체 검토 항목에도 반영) (#188)
 
 ## 2026-11-29
 
