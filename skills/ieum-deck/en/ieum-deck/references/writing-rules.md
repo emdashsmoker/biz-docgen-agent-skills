@@ -289,3 +289,5 @@
 - Quantitative figures carry the source organization and reference date
 - Check totals and ratios with code
 - Mark unconfirmed figures with the placeholder `[확인 필요]` (lint WARN if left, FAIL with `meta.final`)
+- A number draws the reader's eye first in a sentence and carries a stronger message than qualitative wording, so one minor number can shift the direction of the message the slide conveys. Before writing a number, identify which part of the slide's message it supports, and confirm that it fits the content of the whole deck and that deleting it would weaken the message. Write only numbers that meet these conditions
+- After writing the storyboard, check every number against the same conditions again

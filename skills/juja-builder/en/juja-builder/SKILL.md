@@ -951,6 +951,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Do not use expressions that suggest shortcomings in the client's policy or the RFP. Convert to positive statements
 - Do not state the budget of the project you are bidding on in the body. Turn unconfirmed figures into `[확인]` or a survey task
 - Recalculate ratios and totals in code. Do not use ratios whose numerator and denominator have different reference dates
+- A number draws the reader's eye first in a sentence and carries a stronger message than qualitative wording, so one minor number can shift the direction of the message the manuscript conveys. Before writing a number, identify which part of the message it supports, and confirm that it fits the content of the whole manuscript and that deleting it would weaken the message. Write only numbers that meet these conditions
 - For English abbreviations, give the full name alongside on first use
 - Write a ※ note that defines a term, abbreviation or symbol as `※ (term) explanation`. For example, "※ (입지계수) 특정 지역의 산업 비중을 전국의 같은 산업 비중으로 나눈 값"
     + Write the term in parentheses exactly as the body writes it
@@ -1023,6 +1024,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Do not repeat findings on items the code already handled. Reject a reviewer's misjudged finding with grounds
 - The review items consist of defect types the code checks cannot judge
     + (Figure integrity) Check that the numerator and denominator of a ratio share the same reference date. Check whether figures that point to the same fact exist with two values
+    + (Message of numbers) Check that every number supports a specific part of the manuscript's message, fits the content of the whole manuscript, and is necessary for delivering the message
     + (Source reliability) Check that every cited figure comes from material that can be submitted as an attachment. Replace paid reports and news figures of unknown origin with public statistics
     + (Logical leaps) Check that intermediate steps exist between materials and conclusions. Check whether two facts under different conditions were equated
     + (Underlying need response) Check that a Task answers each underlying-need hypothesis in the proposal strategy file
