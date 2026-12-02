@@ -951,7 +951,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Do not use expressions that suggest shortcomings in the client's policy or the RFP. Convert to positive statements
 - Do not state the budget of the project you are bidding on in the body. Turn unconfirmed figures into `[확인]` or a survey task
 - Recalculate ratios and totals in code. Do not use ratios whose numerator and denominator have different reference dates
-- A number draws the reader's eye first in a sentence and carries a stronger message than qualitative wording, so one minor number can change the message of the manuscript. Before writing a number, identify which part of the message it supports, and confirm that it fits the content of the whole manuscript and that deleting it would weaken the message. Write only numbers that meet these conditions
+- A number draws the reader's eye first in a sentence and carries a stronger message than qualitative wording, so one minor number can shift the direction of the message the manuscript conveys. Before writing a number, identify which part of the message it supports, and confirm that it fits the content of the whole manuscript and that deleting it would weaken the message. Write only numbers that meet these conditions
 - For English abbreviations, give the full name alongside on first use
 - Write a ※ note that defines a term, abbreviation or symbol as `※ (term) explanation`. For example, "※ (입지계수) 특정 지역의 산업 비중을 전국의 같은 산업 비중으로 나눈 값"
     + Write the term in parentheses exactly as the body writes it
