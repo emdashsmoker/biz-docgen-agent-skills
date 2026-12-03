@@ -42,8 +42,8 @@
 - Character limits count Hangul-equivalent characters (text width divided by the width of one Hangul syllable; Latin letters and spaces count less, by their width)
 - Write headlines as conclusion sentences (lint WARNs a topic label of 2-12 characters with no space, such as "추진배경")
 - Aim to keep commas and other symbols in a headline to a minimum. Use a symbol only when convention or grammar requires it (a year in parentheses or quotation marks)
-- Put in a headline the higher concept or direction that covers all the body items, and avoid listing the items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?" (a listing set by a pattern in `references/headline-patterns.md` follows the pattern)
-- Start body titles, cell titles, panel headers, first lines and similar text with content the headline does not hold. Do not repeat the content of the headline. Items under a cell title or panel header do not repeat the keyword of that title as the subject
+- State in a headline the higher concept or direction that covers all the body items, and avoid listing the items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?" (a listing set by a pattern in `references/headline-patterns.md` follows the pattern)
+- Start body titles, cell titles, panel headers, first lines and similar text with information the headline does not contain. Do not repeat the content of the headline. Sub-items of a cell title or panel header do not use the keyword of that title as the subject
 
 ## lint FAIL expressions
 
