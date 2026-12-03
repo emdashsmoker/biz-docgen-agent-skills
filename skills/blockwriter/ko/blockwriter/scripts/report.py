@@ -206,6 +206,8 @@ def main():
                    help="새 쪽 시작 단위: chapter=장마다(기본), section=장과 절마다, none=이어 쓰기")
     b.add_argument("--long-table", choices=["engine", "split"],
                    help=f"{C.LONG_TABLE_ROWS}행 초과 표: engine=쪽 경계 분할과 제목행 반복(기본), split=청크별 표로 물리 분할")
+    b.add_argument("--cell-break", action="store_true",
+                   help="모든 표를 쪽 경계에서 셀 단위로 나눔 (기본 OFF: 표 전체를 한 쪽에 둠). 표마다 쪽 경계 줄로 바꿀 수 있음")
     b.add_argument("--footnote-merge", choices=list(C.NOTE_MERGE_SCOPES),
                    help="출처 각주 통합 (기본 OFF): 범위 안에서 문구가 같은 각주를 첫 각주 번호의 상호참조로 대체. "
                         "범위: square=□, section=절(##), chapter=장(#), document=문서 전체")

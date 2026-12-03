@@ -103,6 +103,18 @@ CELL_UNIT_W = 500               # 행 높이 추정용 가중 1단위 폭 (표 �
 FIG_CAPTION_SIDE = "BOTTOM"    # 그림 캡션 위치 (TOP | BOTTOM)
 MERGE_LABEL_COLS = 2            # 선행 라벨 열 중 세로 병합 대상 최대 열 수 (연속 동일값 병합 관행)
 LONG_TABLE_ROWS = 25            # 초과 시 글자취급 해제 + 엔진 분할 + 제목행 반복
+# 표의 쪽 경계 나눔 방식. 한/글 표 속성 '쪽 경계에서'의 세 선택지와 같음
+PAGE_SPLIT_CELL = "cell"        # 셀 단위로 나눔: 행 사이에서만 나눔
+PAGE_SPLIT_LINE = "line"        # 나눔: 셀 안의 줄 사이에서도 나눔
+PAGE_SPLIT_NONE = "none"        # 나누지 않음: 표 전체를 한 쪽에 둠
+# 쪽 경계 지시 줄의 값 → 나눔 방식. 값은 빈칸을 뺀 뒤 대조
+PAGE_SPLIT_WORDS = {"셀단위나눔": PAGE_SPLIT_CELL, "셀단위로나눔": PAGE_SPLIT_CELL, "cell": PAGE_SPLIT_CELL,
+                    "나눔": PAGE_SPLIT_LINE, "line": PAGE_SPLIT_LINE,
+                    "나누지않음": PAGE_SPLIT_NONE, "none": PAGE_SPLIT_NONE}
+# HWPX 표의 pageBreak 값. TABLE이 행 사이에서만 나누는 값이고 CELL이 셀 안의 줄 사이에서도 나누는 값 (이름과 뜻이 엇갈림)
+HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
+# 장표(engine)에 기록해 온 나눔 방식. 쪽 경계 지시 줄과 --cell-break가 없는 장표의 산출물을 그대로 유지하기 위한 값
+LONG_TABLE_PAGE_SPLIT = PAGE_SPLIT_LINE
 HEADER_FILL = "#D9D9D9"         # 표 머리글 배경 (정책보고서 관행 값)
 BORDER_WIDTH = "0.15 mm"        # 셀 선 굵기 (정책보고서 관행 값)
 BORDER_COLOR = "#000000"
@@ -624,6 +636,8 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                               " (다른 방식이 나은 표는 (장표: ) 지시 줄로 지정)")
             else:
                 issues.append(f"[장표 HITL] {len(e.data['rows'])}행 표: 유저에게 --long-table engine|split 택일을 질의")
+        if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
+            issues.append(f"[쪽 경계 값] '{e.data['pagesplit'][:30]}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재")
         if e.kind == "table" and not e.text:
             issues.append("[표 캡션 없음] 표 앞 줄에 '<표> 제목' 형식 캡션 권장")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
@@ -941,6 +955,23 @@ def parse_header_spec(spec: str) -> tuple[str, str]:
     return parts[0].strip(), align
 
 
+def page_split_word(spec: str | None) -> str | None:
+    """쪽 경계 지시 줄의 값을 나눔 방식(PAGE_SPLIT_*)으로 읽는다. 지시 줄이 없거나 읽지 못한 값은 None"""
+    return PAGE_SPLIT_WORDS.get(re.sub(r"\s+", "", spec or "").lower())
+
+
+def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
+    """표가 쪽 경계에서 나뉘는 방식. 반환: PAGE_SPLIT_CELL, PAGE_SPLIT_LINE 또는 None(표 전체를 한 쪽에 둠).
+    우선순위는 표의 쪽 경계 지시 줄, --cell-break의 셀 단위 나눔, 장표(long)의 기존 방식 순.
+    표마다 정한 값이 문서 전체 옵션보다 구체적인 지시이기 때문"""
+    word = page_split_word(e.data.get("pagesplit"))
+    if word:
+        return None if word == PAGE_SPLIT_NONE else word
+    if cell_break:
+        return PAGE_SPLIT_CELL
+    return LONG_TABLE_PAGE_SPLIT if long else None
+
+
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:
     """장표 물리 분할. 청크마다 제목행을 다시 붙이고 캡션에 (순번)을 덧붙임.
     widths는 분할 전 표 전체로 산정한 열 폭. 청크마다 다시 산정하면 청크 사이의 열 경계가 어긋나므로 모든 청크가 공유"""
@@ -1237,6 +1268,7 @@ class Builder(TocMarks):
         self.toc = False
         self.page_number = False
         self.long_table_mode = "engine"
+        self.cell_break = False
         self.after_block = False
         self.notes = NoteRegistry(None)   # 출처 각주 통합. 조판 명령이 범위를 지정하면 교체
 
@@ -1743,7 +1775,9 @@ class Builder(TocMarks):
         sources = e.data.get("sources", [])
         head = 1 if unit else 0  # 단위 행: 머리글 위 투명 병합 셀 (수동 편집 관행, 표 우측 끝 정렬)
         engine_long = nrow > LONG_TABLE_ROWS and not e.data.get("split_done")   # 장표: 글자취급 해제 대상
-        if engine_long:
+        # 쪽 경계에서 나누는 표: 글자취급 해제 대상
+        page_split = table_page_split(e, engine_long, self.cell_break)
+        if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
         if e.text:
@@ -1820,19 +1854,19 @@ class Builder(TocMarks):
                 continue  # 단위 행과 출처 행은 투명 (nrow는 머리글 포함 행 수)
             is_head = r0 < head + hdr
             tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), HEADER_FILL if is_head else None))
-        if engine_long:  # 장표: 글자취급 해제, 한/글이 쪽 경계에서 행 단위 분할
+        if page_split:  # 글자취급 해제, 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
-            t.element.set("pageBreak", "CELL")
+            t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
         t.mark_dirty()
-        if engine_long:
+        if page_split:
             self._long_table_gap()
         self.after_block = True
 
     def _long_table_gap(self):
-        """글자취급을 해제한 장표의 앞뒤에 두는 바탕글 빈 문단"""
+        """글자취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단"""
         for _ in range(LONG_TABLE_GAP_LINES):
             self.doc.add_paragraph("", **self.refs("body"))
 

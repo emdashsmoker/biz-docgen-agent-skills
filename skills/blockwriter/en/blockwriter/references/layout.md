@@ -93,10 +93,17 @@ Row layout
 - A vertically merged cell fits its lines into the total height of the rows it spans. Only the missing lines are added to the spanned rows in turn, so the row heights stay even
 - Cell padding is 510 HWPUNIT left and right and 141 HWPUNIT top and bottom (CELL_MARGIN_LR, CELL_MARGIN_TB)
 - A table whose row count, including the header rows, is over 25 (LONG_TABLE_ROWS) is a long table. The unit row and source rows are not counted
-    - (engine) Splits the table by row at page boundaries and marks the unit row and header rows as title rows (rows that appear again at the top of the table on each new page). Hangul and Word repeat only title rows that run contiguously from the top of the table, so the unit row above the header is included in the title rows
+    - (engine) Splits the table at page boundaries and marks the unit row and header rows as title rows (rows that appear again at the top of the table on each new page). Hangul and Word repeat only title rows that run contiguously from the top of the table, so the unit row above the header is included in the title rows
     - (engine, HWPX) Treat-as-character goes off for the table, and one empty paragraph in the body style (바탕글) goes before and after it (LONG_TABLE_GAP_LINES). Such a table is placed apart from the text flow, so the margins of the table position paragraph alone leave it touching the neighboring paragraphs
     - (split) Divides the rows after the first row (header) into groups of 24 as separate tables and repeats the first row at the top of each table. The caption gets a sequence number (1), (2) at its end
     - (split column widths) All the divided tables share the column widths sized from the whole table before the split, so the column borders line up between them. A column width line applies to the whole table, and the column width WARN and INFO lines print once for the table before the split
+- A table is divided at a page boundary in one of three ways, the same as the 'at page boundary' item of the Hangul table properties
+    - (Split by cell) Breaks only between rows. Each cell stays on one page
+    - (Split) Also breaks between lines inside a cell
+    - (No split) Keeps the whole table on one page
+- Among tables with no division set, a table of 25 rows or fewer gets no split. A long table (engine) gets the split in HWPX and the split by cell in DOCX
+- `--cell-break` gives every table the split by cell. A page boundary line (Tables section of references/manuscript.md) sets the division of its table and takes priority over `--cell-break`
+- A table divided at page boundaries is typeset the same way as a long table (engine), whatever its row count. The unit row and header rows become title rows, and HWPX turns treat-as-character off and puts an empty paragraph before and after the table
 
 Figure layout
 
@@ -140,7 +147,7 @@ DOCX converts the same form.py definitions into Word units.
 - (Caption numbers) Word number fields (SEQ 표, SEQ 그림; the name follows the caption label of a label file) with prefilled results. chapter adds the chapter number as text, and the field restarts at 1 at each Heading 1. The first caption field of each chapter also carries a switch that resets the number to 1 (`\r 1`). LibreOffice does not restart numbering at Heading 1. flat numbers continuously through the document
 - (Caption width) The caption paragraph is indented on both sides by half the difference between the body width and the table width, so it wraps at the same width as the HWPX caption object
 - (Footnotes) Word footnotes with `)` after the footnote number. Repeated citations under source footnote merging are NOTEREF fields
-- (Tables) A single row does not split across two pages. For tables of 25 rows or fewer, every row is kept with the next row so the table stays on one page. Long tables (engine) repeat the unit row and header rows as title rows
+- (Tables) In a table that is not divided, every row is kept with the next row so the table stays on one page. A table divided at page boundaries releases the rows and repeats the unit row and header rows as title rows. A single row splits across two pages only in a table set to the split
 - (Tables without a caption) The top margin of the figure position style moves into an empty paragraph before the table. It is left out for a table right after a page break
 - (Page settings) Hangul keeps a separate header area between the top margin and the body. The Word top margin is the Hangul top margin plus the header area, and the header position is the Hangul top margin. The bottom works the same way
 - (Front section) The cover and TOC go in a front section that starts on a new page, and the body section's page numbers start at 1. The page header and page numbers appear only in the body section. The page number is `- N -` at the footer center
@@ -228,6 +235,7 @@ The fixed strings that build prints into documents and the language tags it writ
 | notation.table | Table caption line token (`<token> title`) | `표` |
 | notation.figure | Figure caption line token (`[token] caption`) | `그림` |
 | notation.colwidth | Column width line token (`(token: 15, 20, 25)`) | `열 폭` |
+| notation.pagesplit | Page boundary line token (`(token: cell)`). The values `셀 단위 나눔`, `나눔`, `나누지 않음`, `cell`, `line`, and `none` are recognized whatever the labels | `쪽 경계` |
 | language.latin, language.east_asia | DOCX document default language (w:lang) for Latin and East Asian text | `en-US`, `ko-KR` |
 | language.hwpx_package | HWPX document language (opf:language in content.hpf) | `ko` |
 | language.hwpx_style_lcid | HWPX style language (langID, a Windows LCID integer) | `1042` |
@@ -249,13 +257,13 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
   "toc": {"title": "Contents", "tables": "List of Tables", "figures": "List of Figures"},
   "caption": {"table": {"label": "Table"}, "figure": {"label": "Figure"}},
   "notation": {"source": ["Source", "Note"], "unit": ["Unit"], "table": ["Table"], "figure": ["Figure"],
-               "colwidth": ["Column widths"], "fit": ["Adjust"]},
+               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"]},
   "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "en", "hwpx_style_lcid": 1033}
 }
 ```
 
 - Prints `Chapter 1. Title`, `1.1 Title`, `(a) Title`, the TOC title `Contents`, the list titles `List of Tables` and `List of Figures`, and captions `<Table 1-1> Title` (SEQ Table) and `[Figure 1-1] Caption`
-- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, and `(Adjust: ratio -3)` together with the Korean tokens
+- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, and `(Adjust: ratio -3)` together with the Korean tokens
 
 ## Page fill
 
@@ -268,11 +276,12 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 
 ## Typesetting adjustment
 
-These are the criteria for line tidying and the line spacing adjustment. Do them only up to what the user chose in the step 1 plan. The manuscript notation for ratio, letter spacing and line spacing follows the Adjustment lines section of references/manuscript.md.
+These are the criteria for line tidying, the line spacing adjustment and cell fitting. Do them only up to what the user chose in the step 1 plan. The manuscript notation for ratio, letter spacing and line spacing follows the Adjustment lines section of references/manuscript.md, and the notation for page boundary lines follows its Tables section.
 
-- (Focused review) In a job that does line tidying or the line spacing adjustment, review the following pages closely in the rendered PNGs
+- (Focused review) In a job that does line tidying, the line spacing adjustment or cell fitting, review the following pages closely in the rendered PNGs
     - Pages with a line where only 1-2 characters carry over, or a line with almost no margin at its end that can wrap in Hangul and Word
     - Facing pages whose fill does not match or can come apart by 1-2 lines
+    - Pages where a table meets the page boundary or can meet it by 1-2 lines
 
 Line tidying
 
@@ -281,7 +290,11 @@ Line tidying
     - (No tidying) Leave the target lines as they are. The default level
     - (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
     - (Ratio and letter spacing adjustment) Use the ratio and letter spacing adjustment first, and shorten the wording when that does not solve it
-- (Renderer margin) The review renderers tend to fit more characters on a line than Hangul and Word. Tidy so that the line end keeps a margin in the rendered PNGs: 2 characters in a paragraph and 1 character in a table cell. These counts are a guide, so judge flexibly by the glyph widths, the line length and so on
+- (Renderer margin) The review renderers tend to fit more characters on a line than Hangul and Word. Tidy so that the line end in the rendered PNGs keeps the margin the user chose in step 1
+    - (Base) 2 characters in a paragraph, 1 character in a table cell. The default level
+    - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
+    - (+2 characters) 4 characters in a paragraph, 3 characters in a table cell
+- (Applying the margin) Apply the margin flexibly by the glyph widths, the line length and so on
 - (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break
 - (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
@@ -292,6 +305,22 @@ Line spacing adjustment
 - (Method) Put an adjustment line before the paragraph range of the target page, a particular paragraph or a table, typeset again, and check the page layout in the rendered PNGs
 - (Values) Stay conservative, at a level where the line spacing does not look different from the pages around it. Try small values first and stop at the smallest value that solves the page layout
 - (Purpose) A way to match the page fill without cutting content. The page fill criteria are in the Page fill section
+
+Cell fitting
+
+- (Targets) A table that meets a page boundary. This includes a table that moved to the next page and left a large empty space at the bottom of the previous page, and a table divided at the page boundary
+- (Goal) A placement where the whole text of each cell sits on one page and the header rows sit on the same page as the first body row
+- (Levels) Do only the level the user chose in step 1
+    - (Off) Set no division for the tables. The default level
+    - (Semi-automatic) Review the rendered PNGs for each target table and choose the means that meet the goal
+    - (Fully automatic) Give every table the split by cell with `--cell-break` and leave out the per-table adjustment
+- (Order of semi-automatic) First give the target table the split by cell with a page boundary line, typeset again, and check in the rendered PNGs whether the goal is met. When the division is uneven, for example when a vertically merged cell leaves only the header rows on the previous page or only 1-2 rows remain on one side, adjust with the means below
+    - (Change the division) Change the value of the page boundary line to no split or to the split
+    - (Table line spacing) Adjust the line spacing of the table with an adjustment line before it, changing the row heights so that the whole table or the merged range fits on one page
+    - (Change the placement) Change the position of the table or the arrangement of the paragraphs around it with the means of the Page fill section
+- (Line spacing in semi-automatic) Use the line spacing adjustment on a target table whether or not the line spacing adjustment is on. The values follow the value criteria of the line spacing adjustment
+- (Margin at the page bottom) A table fitted on one page by line spacing keeps a margin of 1 line or more at the bottom of the page in the rendered PNGs, because the review renderers may place lines differently from Hangul and Word
+- (Check) After an adjustment, typeset again and check the goal and the page fill in the rendered PNGs
 
 ## Review items
 
@@ -307,7 +336,8 @@ Line spacing adjustment
 - Check whether the table, caption, and source row are separated across a page boundary. A whole table moved to the next page is normal
 - For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Attached lines section of references/manuscript.md)
 - Check the page fill of two facing pages (Page fill section)
-- For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps a margin of about 2 characters in a paragraph and 1 character in a table cell (Typesetting adjustment section)
+- For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps the margin the user chose in step 1 (Typesetting adjustment section)
+- In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages and for header rows left alone on the previous page (Typesetting adjustment section)
 - Differences in how renderers show numbers computed by automatic numbering and fields (caption numbers, page numbers) do not count as defects. Check the numbers in the XML's automatic numbers and fields
 - Check figure size and caption position, and look for clipped or overlapping text
 - Check that all four sides of each figure are visible. When the right side is cut, compare the picture width with the inner cell width (the cell width minus the left and right cell margins) in the XML

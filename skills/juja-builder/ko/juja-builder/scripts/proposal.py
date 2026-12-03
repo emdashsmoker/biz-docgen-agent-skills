@@ -183,6 +183,7 @@ NOTE_PREFIX = "※ "       # 표와 그림 아래 부기 중 출처 줄이 아�
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할
+PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 3,2,2) 비율, (폭: 3,2,2, 80%) 비율과 표 폭
@@ -344,10 +345,10 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)` 표 폭 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다"""
     raw = open(path, encoding="utf-8").read().split("\n")
-    kept, specs, longs, table_idx, in_table = [], {}, {}, 0, False
+    kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -356,13 +357,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := LONG_SPEC_RE.match(st)):
             longs[table_idx] = (m.group(1), int(m.group(2)) if m.group(2) else None)
             continue
+        if (m := PAGE_SPLIT_SPEC_RE.match(st)):
+            splits[table_idx] = m.group(1)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         open(src, "w", encoding="utf-8").write("\n".join(kept))
     try:
@@ -377,6 +381,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["width_spec"] = specs[ti]
             if ti in longs:
                 e.data["long_spec"] = longs[ti]
+            if ti in splits:
+                e.data["pagesplit"] = splits[ti]
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -411,10 +417,12 @@ def estimate_table_lines(rows: list[list[str]]) -> int:
     return lines
 
 
-def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
+def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
     for e in elems:
         if e.kind != "table" or e.data.get("long_spec"):
+            continue
+        if lib.table_page_split(e, False, cell_break):   # 쪽 경계에서 나누는 표는 한 쪽을 넘어도 나뉘어 배치되므로 알림 대상에서 제외
             continue
         rows = e.data.get("rows") or []
         est = estimate_table_lines(rows)
@@ -2198,7 +2206,7 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table)
+    msgs = lint(elems, a.long_table, a.cell_break)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):
@@ -2220,6 +2228,7 @@ def cmd_build(a):
         b.header_spec = a.header
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
+        b.cell_break = a.cell_break
         b.notes = lib.NoteRegistry(a.footnote_merge)
         b.unify_mode = a.unify
         b.theme = a.theme
@@ -2554,6 +2563,7 @@ def main():
     p.add_argument("--skeleton", help="스켈레톤 hwpx (기본은 작업폴더/_양식/proposal.hwpx를 실행마다 생성)")
     p.add_argument("--page-break", default="chapter", choices=["chapter", "section", "none"])
     p.add_argument("--long-table", default=None, choices=["engine", "split"], help="긴 표의 기본 처리(착수 질의 답변). split=청크별 표로 분할하고 제목행 반복, engine=한/글 엔진 분할. 장표 대상 표가 있는데 미지정이면 build 중단")
+    p.add_argument("--cell-break", action="store_true", help="모든 표를 쪽 경계에서 셀 단위로 나눔 (기본 OFF). 표마다 (쪽 경계: ) 지시 줄로 바꿀 수 있음")
     p.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"])
     p.add_argument("--toc", action="store_true", help="목차 삽입 (기본 OFF). --page-number와 함께 켜면 수록 항목마다 책갈피를 붙이고 쪽번호를 쪽 참조 필드로 기록")
     p.add_argument("--toc-scope", help=f"목차 수록 범위(착수 질의 답변, 쉼표 구분). 기본 {','.join(lib.TOC_SCOPE_DEFAULT)}. "

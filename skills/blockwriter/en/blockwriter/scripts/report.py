@@ -205,6 +205,8 @@ def main():
                    help="new page unit: chapter=each chapter (default), section=each chapter and section, none=continuous")
     b.add_argument("--long-table", choices=["engine", "split"],
                    help=f"tables over {C.LONG_TABLE_ROWS} rows: engine=split at page boundaries with repeated title rows (default), split=physically split into chunk tables")
+    b.add_argument("--cell-break", action="store_true",
+                   help="split every table by cell at page boundaries (default OFF: the whole table stays on one page). A page boundary line changes it per table")
     b.add_argument("--footnote-merge", choices=list(C.NOTE_MERGE_SCOPES),
                    help="source footnote merging (default OFF): replaces a footnote that repeats the same text inside the scope "
                         "with a cross-reference to the first footnote number. "

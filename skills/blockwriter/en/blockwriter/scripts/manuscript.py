@@ -21,7 +21,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note unit colwidth source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -104,13 +104,14 @@ def _format_re(fmt: str, fields: dict[str, str]) -> str | None:
 def compile_notation():
     """Builds the manuscript notation patterns from the active labels (built-in tokens plus those added by a label file).
     build calls it again after reading a label file. Heading numbers written in a label file's number format are removed like 제N장 and 가."""
-    global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE
+    global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE, PAGE_SPLIT_RE
     src = C.label("notation.source")
     paren = [t for t in src if t in C.SOURCE_PAREN_TOKENS or t not in C.LABEL_DEFAULTS["notation"]["source"]]
     CAPTION_RE = re.compile(rf"^[<＜]\s*(?:{_alt(C.label('notation.table'))})\s*[^>＞]*[>＞]\s*(.*)$")
     FIG_CAPTION_RE = re.compile(rf"^\[\s*(?:{_alt(C.label('notation.figure'))})\s*[^\]]*\]\s*(.*)$")
     UNIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.unit'))})\s*[:：].*\)$")
     COL_WIDTH_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.colwidth'))})\s*[:：]\s*(.*)\)$")
+    PAGE_SPLIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.pagesplit'))})\s*[:：]\s*(.*)\)$")
     FIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.fit'))})\s*({_alt(C.FIT_RANGE_WORDS)})?\s*(?:[:：]\s*(.*))?\)$")
     SOURCE_RE = re.compile(rf"^(?:[(（]\s*(?:{_alt(paren)})\s*[)）]|(?:{_alt(src)})\s*[:：])")
     SOURCE_PAREN_RE = re.compile(rf"^[(（]\s*({_alt(paren)})\s*[)）]\s*")
@@ -196,6 +197,9 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if m := COL_WIDTH_RE.match(stripped):
             elems.append(Element("colwidth", m.group(1).strip()))
             continue
+        if m := PAGE_SPLIT_RE.match(stripped):
+            elems.append(Element("pagesplit", m.group(1).strip()))
+            continue
         if stripped.startswith(">"):   # quote lines get their role from their content (source if it is a source notation, otherwise a note)
             body = stripped.lstrip("> ").strip()
             if SOURCE_RE.match(body):
@@ -254,7 +258,8 @@ def _is_source_tail(line: str) -> bool:
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
-    return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, FIT_RE, FOOTNOTE_DEF_RE))
+    return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
+                                          FOOTNOTE_DEF_RE))
 
 
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
@@ -336,9 +341,9 @@ def fit_line_scale(base: float | None, fit: dict | None) -> float:
 
 
 def _opens_table(line: str) -> bool:
-    """A line that opens a table block (caption line, column width line, table row)"""
+    """A line that opens a table block (caption line, column width line, page boundary line, table row)"""
     s = line.strip()
-    return bool(CAPTION_RE.match(s) or COL_WIDTH_RE.match(s) or s.startswith("|"))
+    return bool(CAPTION_RE.match(s) or COL_WIDTH_RE.match(s) or PAGE_SPLIT_RE.match(s) or s.startswith("|"))
 
 
 def _parse_table(rows: list[str], elems: list[Element]) -> Element:
@@ -353,8 +358,8 @@ def _parse_table(rows: list[str], elems: list[Element]) -> Element:
                               else "CENTER" if s.startswith(":") else None)
             continue
         cells.append([c.strip().replace("<br>", "\n") for c in r.strip().strip("|").split("|")])
-    # absorb the caption, unit line, and column width line among the three elements right before the table, in any order
-    found = {"table_caption": None, "unit": None, "colwidth": None}
+    # absorb the caption, unit line, column width line, and page boundary line among the four elements right before the table, in any order
+    found = {"table_caption": None, "unit": None, "colwidth": None, "pagesplit": None}
     for k in range(len(elems) - 1, max(len(elems) - 1 - len(found), -1), -1):
         kind = elems[k].kind
         if kind in found and found[kind] is None:
@@ -362,7 +367,8 @@ def _parse_table(rows: list[str], elems: list[Element]) -> Element:
         else:
             break
     return Element("table", found["table_caption"] or "",
-                   data={"rows": cells, "aligns": aligns, "unit": found["unit"], "colwidth": found["colwidth"]})
+                   data={"rows": cells, "aligns": aligns, "unit": found["unit"], "colwidth": found["colwidth"],
+                         "pagesplit": found["pagesplit"]})
 
 
 def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOURCE_LAYOUT) -> list[Element]:
@@ -421,6 +427,10 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # a column width line not absorbed by a table is not used in typesetting
             issues.append(msg("lint_colwidth_alone", text=e.text[:30]))
+        if e.kind == "pagesplit":
+            issues.append(msg("lint_pagesplit_alone", text=e.text[:30]))
+        if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
+            issues.append(msg("lint_pagesplit_value", text=e.data["pagesplit"][:30]))
     return [release_escapes(s) for s in issues + _lint_attached(elems, footnotes or {})]
 
 
@@ -840,6 +850,21 @@ def table_plan(e: Element, merge_mode: str) -> dict:
                 hspans.append((ri, c0, c1))
     return {"rows": rows, "hdr": hdr, "aligns": col_aligns(rows, e.data["aligns"], hdr),
             "vspans": vspans, "hspans": hspans, "skipped": skipped}
+
+
+def page_split_word(spec: str | None) -> str | None:
+    """Reads the value of a page boundary line as a division (C.PAGE_SPLIT_*). None when the line is absent or the value cannot be read"""
+    return C.PAGE_SPLIT_WORDS.get(re.sub(r"\s+", "", spec or "").lower())
+
+
+def table_page_split(e: Element, default: str | None, cell_break: bool) -> str | None:
+    """How the table is divided at a page boundary. Returns C.PAGE_SPLIT_CELL, C.PAGE_SPLIT_LINE or None (the whole table stays on one page).
+    default is the division of a table with no setting (C.LONG_TABLE_PAGE_SPLIT for a long table, None for the others).
+    The order is the page boundary line of the table, the split by cell of --cell-break, then default. A value set per table is a more specific instruction than a document-wide option"""
+    word = page_split_word(e.data.get("pagesplit"))
+    if word:
+        return None if word == C.PAGE_SPLIT_NONE else word
+    return C.PAGE_SPLIT_CELL if cell_break else default
 
 
 def split_long_table(e: Element, widths: list[int]) -> list[Element]:

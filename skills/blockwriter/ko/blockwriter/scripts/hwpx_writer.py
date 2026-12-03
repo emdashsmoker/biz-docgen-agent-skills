@@ -103,6 +103,7 @@ class Builder(M.TocMarks):
         self.header_spec = None
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
+        self.cell_break = False
         self.notes = M.NoteRegistry(None)   # 출처 각주 통합 (build --footnote-merge)
 
     def _manual_symbols(self) -> dict[str, str]:
@@ -681,8 +682,10 @@ class Builder(M.TocMarks):
         sources = e.data.get("sources", [])
         head = 1 if unit else 0   # 단위 행: 머리글 위 투명 병합 셀 (표 우측 끝 정렬)
         engine_long = nrow > C.LONG_TABLE_ROWS and not e.data.get("split_done")   # 장표: 글자처럼 취급 해제 대상
+        # 쪽 경계에서 나누는 표: 글자처럼 취급 해제 대상
+        page_split = M.table_page_split(e, C.LONG_TABLE_PAGE_SPLIT["hwpx"] if engine_long else None, self.cell_break)
         break_attrs = self._take_break()   # 쪽 나눔은 표를 담은 문단에 적용 (앞의 빈 문단은 앞 쪽 끝에 남음)
-        if engine_long:
+        if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r, **break_attrs)
         if e.text:
@@ -759,9 +762,9 @@ class Builder(M.TocMarks):
                 continue   # 단위 행과 출처 행은 투명
             sides = cell_sides(c0, c1, ncol)
             tc.set("borderFillIDRef", self._border_fill(sides, C.HEADER_FILL if r0 < head + hdr else None))
-        if engine_long:   # 장표: 한/글이 쪽 경계에서 행 단위로 나누고 제목행 반복
+        if page_split:   # 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
-            t.element.set("pageBreak", "CELL")
+            t.element.set("pageBreak", C.HWPX_PAGE_BREAK[page_split])
             if head:   # 한/글은 표 맨 위부터 이어진 제목 셀 행만 반복하므로 단위 행도 제목 셀로 지정
                 for tc in t.element.iter(f"{HP}tc"):
                     addr = tc.find(f"{HP}cellAddr")
@@ -772,11 +775,11 @@ class Builder(M.TocMarks):
                 pos.set("flowWithText", "1")
         self._mark_pending_caption()
         t.mark_dirty()
-        if engine_long:
+        if page_split:
             self._long_table_gap()
 
     def _long_table_gap(self):
-        """글자처럼 취급을 해제한 장표의 앞뒤에 두는 바탕글 빈 문단"""
+        """글자처럼 취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단"""
         for _ in range(C.LONG_TABLE_GAP_LINES):
             self.doc.add_paragraph("", **self.refs("body"))
 
@@ -997,6 +1000,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
     b.header_spec = a.header
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
+    b.cell_break = a.cell_break
     b.notes = M.NoteRegistry(a.footnote_merge)
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)

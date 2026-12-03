@@ -49,7 +49,7 @@ This is how a footnote that cites the same source again is written. The default 
 ## Tables
 
 - A table is written as a `<표> title` caption line followed by a pipe table. build assigns the caption number automatically
-- Put the caption line right before the table. Only a unit line and a column width line may come between the caption and the table. For a table without a caption, build reports the `[no table caption]` lint
+- Put the caption line right before the table. Only a unit line, a column width line, and a page boundary line may come between the caption and the table. For a table without a caption, build reports the `[no table caption]` lint
 - The default position of the `(단위: )` (unit) line is between the caption and the table. If it is written before the caption or right after the table, it still moves to the unit row above the table
 - Write a unit line placed before the caption directly above the caption. If a table comes before it, leave a blank line between that table and the unit line
 - Write a unit line for tables with numbers that need a stated unit to be read, such as amounts, ratios, and quantities
@@ -63,6 +63,13 @@ This is how a footnote that cites the same source again is written. The default 
     - (Read the current width) Read the current width, as the table sum and per-column values, from the `INFO:` line that build prints for each table whose cells wrap and each table with a column width line. The values are % of the ○ level width, so they can be copied into a column width line as they are
     - (Redistribute between columns) Keep the width read as the sum and divide it among the columns again. When the third column wraps in a 3-column table about 50% wide, take width from the other columns and add it to the third, as in `(열 폭: 10, 12, 28)`
     - (Widen the table) Raise the sum only for a defect that redistribution cannot fix and that needs a wider table. Raise it only as far as the defect needs. The sum limit is the no-wrap width sum on the `INFO:` line (100 when that sum is over 100). Giving a column more than its no-wrap width does not reduce that column's line count
+- A `(쪽 경계: 셀 단위 나눔)` line between the caption and the table sets how that table is divided at a page boundary. The three values are the same as the 'at page boundary' item of the Hangul table properties
+    - (`셀 단위 나눔` or `cell`) Split by cell. Breaks only between rows. Each cell stays on one page
+    - (`나눔` or `line`) Split. Also breaks between lines inside a cell
+    - (`나누지 않음` or `none`) No split. Keeps the whole table on one page
+    - (Priority) A table with a page boundary line uses the value of the line in place of `--cell-break` and the division of a long table (engine). A long table (split) uses the same value for each divided table
+    - (Lint) build reports a value it cannot read with the `[page boundary value]` lint and a line not followed by a table with the `[page boundary line]` lint
+- Use a page boundary line only for a table whose division the user asked for separately, or a target table of semi-automatic cell fitting. The criteria are in the Typesetting adjustment section of references/layout.md
 - Put the `출처: ` (source) line after the table
 - Write a line break inside a cell as `<br>`
 - A cell value `^` merges the cell vertically with the cell above, and `<` merges it horizontally with the cell on the left
@@ -137,7 +144,7 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 
 ## Adjustment lines
 
-An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
+An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
 
 - (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph or a table
 - (Range) Applies to every element from a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line

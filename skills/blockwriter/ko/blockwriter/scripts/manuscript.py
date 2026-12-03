@@ -21,7 +21,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note unit colwidth source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -104,7 +104,7 @@ def _format_re(fmt: str, fields: dict[str, str]) -> str | None:
 def compile_notation():
     """현재 라벨(기본 토큰과 라벨 파일이 추가한 토큰)로 원고 표기 정규식을 만듦.
     build는 라벨 파일을 읽은 뒤 다시 호출. 라벨 파일의 번호 형식으로 쓴 헤더 번호도 제N장, 가.와 같이 제거"""
-    global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE
+    global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE, PAGE_SPLIT_RE
     src = C.label("notation.source")
     paren = [t for t in src if t in C.SOURCE_PAREN_TOKENS or t not in C.LABEL_DEFAULTS["notation"]["source"]]
     CAPTION_RE = re.compile(rf"^[<＜]\s*(?:{_alt(C.label('notation.table'))})\s*[^>＞]*[>＞]\s*(.*)$")
@@ -112,6 +112,7 @@ def compile_notation():
     UNIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.unit'))})\s*[:：].*\)$")
     COL_WIDTH_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.colwidth'))})\s*[:：]\s*(.*)\)$")
     FIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.fit'))})\s*({_alt(C.FIT_RANGE_WORDS)})?\s*(?:[:：]\s*(.*))?\)$")
+    PAGE_SPLIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.pagesplit'))})\s*[:：]\s*(.*)\)$")
     SOURCE_RE = re.compile(rf"^(?:[(（]\s*(?:{_alt(paren)})\s*[)）]|(?:{_alt(src)})\s*[:：])")
     SOURCE_PAREN_RE = re.compile(rf"^[(（]\s*({_alt(paren)})\s*[)）]\s*")
     extra = [_format_re(C.label(f"formats.{lv}").split("{t}")[0], dict.fromkeys(("n", "c", "s", "ss"), r"\d+"))
@@ -196,6 +197,9 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if m := COL_WIDTH_RE.match(stripped):
             elems.append(Element("colwidth", m.group(1).strip()))
             continue
+        if m := PAGE_SPLIT_RE.match(stripped):
+            elems.append(Element("pagesplit", m.group(1).strip()))
+            continue
         if stripped.startswith(">"):   # 인용 줄은 내용으로 역할 결정 (출처 표기면 출처, 아니면 주석)
             body = stripped.lstrip("> ").strip()
             if SOURCE_RE.match(body):
@@ -254,7 +258,8 @@ def _is_source_tail(line: str) -> bool:
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
-    return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, FIT_RE, FOOTNOTE_DEF_RE))
+    return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
+                                          FOOTNOTE_DEF_RE))
 
 
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # 출처 구분 기호 뒤의 빈칸과 줄 경계
@@ -336,9 +341,9 @@ def fit_line_scale(base: float | None, fit: dict | None) -> float:
 
 
 def _opens_table(line: str) -> bool:
-    """표 블록을 여는 줄 (캡션 줄, 열 폭 줄, 표 행)"""
+    """표 블록을 여는 줄 (캡션 줄, 열 폭 줄, 쪽 경계 줄, 표 행)"""
     s = line.strip()
-    return bool(CAPTION_RE.match(s) or COL_WIDTH_RE.match(s) or s.startswith("|"))
+    return bool(CAPTION_RE.match(s) or COL_WIDTH_RE.match(s) or PAGE_SPLIT_RE.match(s) or s.startswith("|"))
 
 
 def _parse_table(rows: list[str], elems: list[Element]) -> Element:
@@ -353,8 +358,8 @@ def _parse_table(rows: list[str], elems: list[Element]) -> Element:
                               else "CENTER" if s.startswith(":") else None)
             continue
         cells.append([c.strip().replace("<br>", "\n") for c in r.strip().strip("|").split("|")])
-    # 표 바로 앞 세 요소 안의 캡션, 단위 줄, 열 폭 줄을 순서와 무관하게 흡수
-    found = {"table_caption": None, "unit": None, "colwidth": None}
+    # 표 바로 앞 네 요소 안의 캡션, 단위 줄, 열 폭 줄, 쪽 경계 줄을 순서와 무관하게 흡수
+    found = {"table_caption": None, "unit": None, "colwidth": None, "pagesplit": None}
     for k in range(len(elems) - 1, max(len(elems) - 1 - len(found), -1), -1):
         kind = elems[k].kind
         if kind in found and found[kind] is None:
@@ -362,7 +367,8 @@ def _parse_table(rows: list[str], elems: list[Element]) -> Element:
         else:
             break
     return Element("table", found["table_caption"] or "",
-                   data={"rows": cells, "aligns": aligns, "unit": found["unit"], "colwidth": found["colwidth"]})
+                   data={"rows": cells, "aligns": aligns, "unit": found["unit"], "colwidth": found["colwidth"],
+                         "pagesplit": found["pagesplit"]})
 
 
 def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOURCE_LAYOUT) -> list[Element]:
@@ -421,6 +427,10 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # 표에 흡수되지 않은 열 폭 줄은 조판에 쓰이지 않음
             issues.append(msg("lint_colwidth_alone", text=e.text[:30]))
+        if e.kind == "pagesplit":
+            issues.append(msg("lint_pagesplit_alone", text=e.text[:30]))
+        if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
+            issues.append(msg("lint_pagesplit_value", text=e.data["pagesplit"][:30]))
     return [release_escapes(s) for s in issues + _lint_attached(elems, footnotes or {})]
 
 
@@ -840,6 +850,21 @@ def table_plan(e: Element, merge_mode: str) -> dict:
                 hspans.append((ri, c0, c1))
     return {"rows": rows, "hdr": hdr, "aligns": col_aligns(rows, e.data["aligns"], hdr),
             "vspans": vspans, "hspans": hspans, "skipped": skipped}
+
+
+def page_split_word(spec: str | None) -> str | None:
+    """쪽 경계 줄의 값을 나눔 방식(C.PAGE_SPLIT_*)으로 읽는다. 줄이 없거나 읽지 못한 값은 None"""
+    return C.PAGE_SPLIT_WORDS.get(re.sub(r"\s+", "", spec or "").lower())
+
+
+def table_page_split(e: Element, default: str | None, cell_break: bool) -> str | None:
+    """표가 쪽 경계에서 나뉘는 방식. 반환: C.PAGE_SPLIT_CELL, C.PAGE_SPLIT_LINE 또는 None(표 전체를 한 쪽에 둠).
+    default는 지정이 없는 표의 방식(장표는 C.LONG_TABLE_PAGE_SPLIT, 그 밖의 표는 None).
+    우선순위는 표의 쪽 경계 줄, --cell-break의 셀 단위 나눔, default 순. 표마다 정한 값이 문서 전체 옵션보다 구체적인 지시이기 때문"""
+    word = page_split_word(e.data.get("pagesplit"))
+    if word:
+        return None if word == C.PAGE_SPLIT_NONE else word
+    return C.PAGE_SPLIT_CELL if cell_break else default
 
 
 def split_long_table(e: Element, widths: list[int]) -> list[Element]:

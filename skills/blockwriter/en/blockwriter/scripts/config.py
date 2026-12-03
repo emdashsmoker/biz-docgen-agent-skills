@@ -38,7 +38,7 @@ LABEL_DEFAULTS = {
                 "figure": {"label": "그림", "open": "[", "close": "]", "seq": None}},
     # manuscript tokens the parser recognizes. Tokens in a label file are added to these and never replace them
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"], "colwidth": ["열 폭"],
-                 "fit": ["조판 조정"]},
+                 "fit": ["조판 조정"], "pagesplit": ["쪽 경계"]},
     # DOCX document default language (w:lang). HWPX content.hpf language and style langID (Windows LCID) of the built-in forms
     "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "ko", "hwpx_style_lcid": 1042},
 }
@@ -53,6 +53,18 @@ SOURCE_LABEL_GAP_EM = 0.5       # gap between the source label and the first sou
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # value range Hangul accepts (%)
+# How a table is divided at a page boundary. Same as the three choices of the Hangul table property 'at page boundary'
+PAGE_SPLIT_CELL = "cell"        # split by cell: the table breaks only between rows
+PAGE_SPLIT_LINE = "line"        # split: the table also breaks between lines inside a cell
+PAGE_SPLIT_NONE = "none"        # no split: the whole table stays on one page
+# value of a page boundary line → division. The value is compared after spaces are removed
+PAGE_SPLIT_WORDS = {"셀단위나눔": PAGE_SPLIT_CELL, "셀단위로나눔": PAGE_SPLIT_CELL, "cell": PAGE_SPLIT_CELL,
+                    "나눔": PAGE_SPLIT_LINE, "line": PAGE_SPLIT_LINE,
+                    "나누지않음": PAGE_SPLIT_NONE, "none": PAGE_SPLIT_NONE}
+# pageBreak value of an HWPX table. TABLE breaks only between rows and CELL also breaks between lines inside a cell (the names run against the meanings)
+HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
+# Division that long tables (engine) have been given. It differs by format and keeps the output of a long table that has no page boundary line and no --cell-break unchanged
+LONG_TABLE_PAGE_SPLIT = {"hwpx": PAGE_SPLIT_LINE, "docx": PAGE_SPLIT_CELL}
 LINE_PERCENT_FALLBACK = 100     # value (%) used to estimate the line height of a style whose line spacing is not a % of the font size
 # placeholders each format may use, and the one it must contain
 LABEL_FORMAT_FIELDS = {"formats.chapter": (("n", "t"), "t"), "formats.section": (("c", "s", "t"), "t"),
@@ -269,6 +281,12 @@ MESSAGES = {
     "lint_colwidth_alone": {
         "ko": "[열 폭 줄 위치] '{text}' 바로 뒤에 표가 없어 적용 안 됨. 캡션과 표 사이에 둠",
         "en": "[column width line] '{text}' is not followed by a table and is ignored. Put it between the caption and the table"},
+    "lint_pagesplit_alone": {
+        "ko": "[쪽 경계 줄 위치] '{text}' 바로 뒤에 표가 없어 적용 안 됨. 캡션과 표 사이에 둠",
+        "en": "[page boundary line] '{text}' is not followed by a table and is ignored. Put it between the caption and the table"},
+    "lint_pagesplit_value": {
+        "ko": "[쪽 경계 값] '{text}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재",
+        "en": "[page boundary value] cannot read '{text}'. Write one of 'cell', 'line' and 'none'"},
     "lint_fit_value": {
         "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재",
         "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'"},

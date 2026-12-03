@@ -38,7 +38,7 @@ LABEL_DEFAULTS = {
                 "figure": {"label": "그림", "open": "[", "close": "]", "seq": None}},
     # 원고 해석기가 인식하는 표기 토큰. 라벨 파일의 토큰은 여기에 추가되며 기본 토큰을 대체하지 않음
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"], "colwidth": ["열 폭"],
-                 "fit": ["조판 조정"]},
+                 "fit": ["조판 조정"], "pagesplit": ["쪽 경계"]},
     # DOCX 문서 기본 언어(w:lang). 내장 양식 HWPX의 content.hpf 언어와 스타일 langID(Windows LCID)
     "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "ko", "hwpx_style_lcid": 1042},
 }
@@ -53,6 +53,18 @@ SOURCE_LABEL_GAP_EM = 0.5       # 출처 행에서 출처 표기와 첫 출처 �
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # 한/글이 받는 값의 범위 (%)
+# 표의 쪽 경계 나눔 방식. 한/글 표 속성 '쪽 경계에서'의 세 선택지와 같음
+PAGE_SPLIT_CELL = "cell"        # 셀 단위로 나눔: 행 사이에서만 나눔
+PAGE_SPLIT_LINE = "line"        # 나눔: 셀 안의 줄 사이에서도 나눔
+PAGE_SPLIT_NONE = "none"        # 나누지 않음: 표 전체를 한 쪽에 둠
+# 쪽 경계 줄의 값 → 나눔 방식. 값은 빈칸을 뺀 뒤 대조
+PAGE_SPLIT_WORDS = {"셀단위나눔": PAGE_SPLIT_CELL, "셀단위로나눔": PAGE_SPLIT_CELL, "cell": PAGE_SPLIT_CELL,
+                    "나눔": PAGE_SPLIT_LINE, "line": PAGE_SPLIT_LINE,
+                    "나누지않음": PAGE_SPLIT_NONE, "none": PAGE_SPLIT_NONE}
+# HWPX 표의 pageBreak 값. TABLE이 행 사이에서만 나누는 값이고 CELL이 셀 안의 줄 사이에서도 나누는 값 (이름과 뜻이 엇갈림)
+HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
+# 장표(engine)에 기록해 온 나눔 방식. 형식마다 다르며 쪽 경계 줄과 --cell-break가 없는 장표의 산출물을 그대로 유지하기 위한 값
+LONG_TABLE_PAGE_SPLIT = {"hwpx": PAGE_SPLIT_LINE, "docx": PAGE_SPLIT_CELL}
 LINE_PERCENT_FALLBACK = 100     # 줄 간격이 글자 크기 대비 %가 아닌 스타일의 줄 높이 추정에 쓰는 값 (%)
 # 형식별로 쓸 수 있는 자리표시와 반드시 들어갈 자리표시
 LABEL_FORMAT_FIELDS = {"formats.chapter": (("n", "t"), "t"), "formats.section": (("c", "s", "t"), "t"),
@@ -269,6 +281,12 @@ MESSAGES = {
     "lint_colwidth_alone": {
         "ko": "[열 폭 줄 위치] '{text}' 바로 뒤에 표가 없어 적용 안 됨. 캡션과 표 사이에 둠",
         "en": "[column width line] '{text}' is not followed by a table and is ignored. Put it between the caption and the table"},
+    "lint_pagesplit_alone": {
+        "ko": "[쪽 경계 줄 위치] '{text}' 바로 뒤에 표가 없어 적용 안 됨. 캡션과 표 사이에 둠",
+        "en": "[page boundary line] '{text}' is not followed by a table and is ignored. Put it between the caption and the table"},
+    "lint_pagesplit_value": {
+        "ko": "[쪽 경계 값] '{text}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재",
+        "en": "[page boundary value] cannot read '{text}'. Write one of 'cell', 'line' and 'none'"},
     "lint_fit_value": {
         "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재",
         "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'"},

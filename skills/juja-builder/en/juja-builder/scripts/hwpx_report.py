@@ -96,6 +96,18 @@ CELL_UNIT_W = 500               # width of one weighted unit for row height esti
 FIG_CAPTION_SIDE = "BOTTOM"    # figure caption position (TOP | BOTTOM)
 MERGE_LABEL_COLS = 2            # maximum number of leading label columns subject to vertical merging (convention of merging consecutive equal values)
 LONG_TABLE_ROWS = 25            # above this: treat-as-character off + engine splitting + header row repetition
+# How a table is divided at a page boundary. Same as the three choices of the 한/글 table property 'at page boundary'
+PAGE_SPLIT_CELL = "cell"        # split by cell: the table breaks only between rows
+PAGE_SPLIT_LINE = "line"        # split: the table also breaks between lines inside a cell
+PAGE_SPLIT_NONE = "none"        # no split: the whole table stays on one page
+# value of a page boundary directive line → division. The value is compared after spaces are removed
+PAGE_SPLIT_WORDS = {"셀단위나눔": PAGE_SPLIT_CELL, "셀단위로나눔": PAGE_SPLIT_CELL, "cell": PAGE_SPLIT_CELL,
+                    "나눔": PAGE_SPLIT_LINE, "line": PAGE_SPLIT_LINE,
+                    "나누지않음": PAGE_SPLIT_NONE, "none": PAGE_SPLIT_NONE}
+# pageBreak value of an HWPX table. TABLE breaks only between rows and CELL also breaks between lines inside a cell (the names run against the meanings)
+HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
+# Division that long tables (engine) have been given. It keeps the output of a long table that has no page boundary directive line and no --cell-break unchanged
+LONG_TABLE_PAGE_SPLIT = PAGE_SPLIT_LINE
 HEADER_FILL = "#D9D9D9"         # table header background (conventional value in policy reports)
 BORDER_WIDTH = "0.15 mm"        # cell rule width (conventional value in policy reports)
 BORDER_COLOR = "#000000"
@@ -618,6 +630,8 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                               " (write a (장표: ) directive line for a table that needs another handling)")
             else:
                 issues.append(f"[long table HITL] table of {len(e.data['rows'])} rows: ask the user to choose --long-table engine|split")
+        if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
+            issues.append(f"[page boundary value] cannot read '{e.data['pagesplit'][:30]}'. Write one of '셀 단위 나눔' (cell), '나눔' (line) and '나누지 않음' (none)")
         if e.kind == "table" and not e.text:
             issues.append("[table caption missing] a caption of the form '<표> title' on the line before the table is recommended")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
@@ -936,6 +950,23 @@ def parse_header_spec(spec: str) -> tuple[str, str]:
     return parts[0].strip(), align
 
 
+def page_split_word(spec: str | None) -> str | None:
+    """Reads the value of a page boundary directive line as a division (PAGE_SPLIT_*). None when the line is absent or the value cannot be read"""
+    return PAGE_SPLIT_WORDS.get(re.sub(r"\s+", "", spec or "").lower())
+
+
+def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
+    """How the table is divided at a page boundary. Returns PAGE_SPLIT_CELL, PAGE_SPLIT_LINE or None (the whole table stays on one page).
+    The order is the page boundary directive line of the table, the split by cell of --cell-break, then the existing division of a long table (long).
+    A value set per table is a more specific instruction than a document-wide option"""
+    word = page_split_word(e.data.get("pagesplit"))
+    if word:
+        return None if word == PAGE_SPLIT_NONE else word
+    if cell_break:
+        return PAGE_SPLIT_CELL
+    return LONG_TABLE_PAGE_SPLIT if long else None
+
+
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:
     """Physical split of a long table. Reattach the header row to each chunk and append (sequence) to the caption.
     widths are the column widths sized from the whole table before the split. Every chunk shares them,
@@ -1234,6 +1265,7 @@ class Builder(TocMarks):
         self.toc = False
         self.page_number = False
         self.long_table_mode = "engine"
+        self.cell_break = False
         self.after_block = False
         self.notes = NoteRegistry(None)   # source footnote merging. The build command replaces it when a scope is given
 
@@ -1741,7 +1773,9 @@ class Builder(TocMarks):
         sources = e.data.get("sources", [])
         head = 1 if unit else 0  # unit row: a transparent merged cell above the header (manual editing convention, aligned to the table's right end)
         engine_long = nrow > LONG_TABLE_ROWS and not e.data.get("split_done")   # long table: treat-as-character goes off
-        if engine_long:
+        # table divided at page boundaries: treat-as-character goes off
+        page_split = table_page_split(e, engine_long, self.cell_break)
+        if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
         if e.text:
@@ -1818,19 +1852,19 @@ class Builder(TocMarks):
                 continue  # unit rows and source rows are transparent (nrow counts rows including the header)
             is_head = r0 < head + hdr
             tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), HEADER_FILL if is_head else None))
-        if engine_long:  # long table: treat-as-character off, 한/글 splits by rows at the page boundary
+        if page_split:  # treat-as-character off, 한/글 divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
-            t.element.set("pageBreak", "CELL")
+            t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
         t.mark_dirty()
-        if engine_long:
+        if page_split:
             self._long_table_gap()
         self.after_block = True
 
     def _long_table_gap(self):
-        """Empty body-style paragraphs before and after a long table with treat-as-character off"""
+        """Empty body-style paragraphs before and after a table with treat-as-character off"""
         for _ in range(LONG_TABLE_GAP_LINES):
             self.doc.add_paragraph("", **self.refs("body"))
 
