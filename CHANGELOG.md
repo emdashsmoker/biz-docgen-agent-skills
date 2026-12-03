@@ -27,6 +27,32 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-03
+
+### blockwriter
+- Added a cell fitting item to the kickoff questions, which places a table that meets a page boundary so that no cell splits across two pages (off by default, with semi-automatic and fully automatic as choices, and semi-automatic used for a request that names no level) (#189)
+- Added the `--cell-break` build option that splits every table by cell at page boundaries (#189)
+- Added the page boundary line `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)` to the manuscript notation, which sets the division of one table (priority over `--cell-break`, label key `notation.pagesplit`) (#189)
+- Added a line tidying margin item to the kickoff questions, which sets the number of characters kept at the line end when line tidying is on (base by default, with +1 character and +2 characters as choices) (#189)
+
+* 쪽 경계에 걸린 표의 셀이 두 쪽으로 나뉘지 않게 표를 배치하는 셀 맞춤 항목을 착수 질의에 추가 (기본 미적용, 선택 반자동 및 완전 자동, 범위 지정 없는 요청은 반자동으로 진행) (#189)
+* 모든 표를 쪽 경계에서 셀 단위로 나누는 build 옵션 `--cell-break` 추가 (#189)
+* 표 하나의 나눔 방식을 정하는 쪽 경계 줄 `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)`을 원고 표기에 추가 (`--cell-break`보다 우선 적용, 라벨 키 `notation.pagesplit`) (#189)
+* 줄 정리 적용 시 줄 끝에 남길 글자 수를 정하는 줄 정리 여유 항목을 착수 질의에 추가 (기본 기준, 선택 +1자 및 +2자) (#189)
+
+### juja-builder
+- Added a cell fitting item to the kickoff questions, which places a table that meets a page boundary so that no cell splits across two pages (off by default, with semi-automatic and fully automatic as choices, and semi-automatic used for a request that names no level) (#189)
+- Added the `--cell-break` build option that splits every table by cell at page boundaries (#189)
+- Added the page boundary directive `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)` to the manuscript notation, which sets the division of one table (priority over `--cell-break`) (#189)
+- Added a line tidying margin item to the kickoff questions, which sets the number of characters kept at the line end when line tidying is on (base by default, with +1 character and +2 characters as choices) (#189)
+- Changed the long-table HITL notice of build to leave out a table divided at page boundaries by `--cell-break` or the page boundary directive (#189)
+
+* 쪽 경계에 걸린 표의 셀이 두 쪽으로 나뉘지 않게 표를 배치하는 셀 맞춤 항목을 착수 질의에 추가 (기본 미적용, 선택 반자동 및 완전 자동, 범위 지정 없는 요청은 반자동으로 진행) (#189)
+* 모든 표를 쪽 경계에서 셀 단위로 나누는 build 옵션 `--cell-break` 추가 (#189)
+* 표 하나의 나눔 방식을 정하는 쪽 경계 지시 줄 `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)`을 원고 표기에 추가 (`--cell-break`보다 우선 적용) (#189)
+* 줄 정리 적용 시 줄 끝에 남길 글자 수를 정하는 줄 정리 여유 항목을 착수 질의에 추가 (기본 기준, 선택 +1자 및 +2자) (#189)
+* `--cell-break`나 쪽 경계 지시 줄로 쪽 경계에서 나누는 표를 build의 장표 HITL 안내 대상에서 제외하도록 변경 (#189)
+
 ## 2026-12-02
 
 ### blockwriter

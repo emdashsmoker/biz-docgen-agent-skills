@@ -126,6 +126,7 @@ class DocxBuilder(lib.TocMarks):
         self.after_block = False
         self.toc, self.cover, self.page_number, self.header_spec = False, None, False, None
         self.merge_mode, self.long_table_mode = "auto", "engine"
+        self.cell_break = False
         self.source_layout = lib.DEFAULT_SOURCE_LAYOUT
         self.fit = None   # adjustment of the element being typeset (manuscript adjustment line)
         self.last_para = None
@@ -592,6 +593,8 @@ class DocxBuilder(lib.TocMarks):
         unit, sources = e.data.get("unit"), e.data.get("sources", [])
         head = 1 if unit else 0
         long = nrow > lib.LONG_TABLE_ROWS and not e.data.get("split_done")
+        # table divided at page boundaries: rows are released from the keep chain and the header row repeats
+        page_split = lib.table_page_split(e, long, self.cell_break)
         pos_role = lib.table_pos_role(self.p, bool(e.text))   # a table without a caption takes the margins of the figure position style
         self._spacer(pos_role, "before")
         if e.text:
@@ -618,8 +621,8 @@ class DocxBuilder(lib.TocMarks):
         heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
         for ri, row in enumerate(rows):
             is_head = ri < hdr
-            self._row_height(t.rows[head + ri], heights[ri], cant_split=not long,
-                             header=long and ri < hdr)
+            self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # only the plain split breaks between lines inside a row
+                             header=bool(page_split) and ri < hdr)
             for ci, raw in enumerate(row):
                 if (ri, ci) in covered:
                     continue
@@ -637,9 +640,9 @@ class DocxBuilder(lib.TocMarks):
                 for rr in range(ri, r1 + 1):  # the same rules and fill for continued cells of a vertical merge
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
                     self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
-        if long and head:  # Word repeats only rows continuous from the first table row, so the unit row is included in repetition
+        if page_split and head:  # Word repeats only rows continuous from the first table row, so the unit row is included in repetition
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
-        if not long:  # like a 한/글 treat-as-character table, move the whole table to the next page instead of splitting it at a page boundary
+        if not page_split:  # like a 한/글 treat-as-character table, move the whole table to the next page instead of splitting it at a page boundary
             for row in t.rows[:-1]:
                 for cell in row.cells:
                     for p in cell.paragraphs:

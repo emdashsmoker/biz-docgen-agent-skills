@@ -140,6 +140,7 @@ class DocxBuilder(M.TocMarks):
         self.header_spec = None
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
+        self.cell_break = False
         self._setup_styles()
         self._font_table()
 
@@ -512,6 +513,8 @@ class DocxBuilder(M.TocMarks):
         sources = e.data.get("sources", [])
         pos = self.form.style(M.table_pos_role(bool(e.text), self.form.style("fig_pos") is not None))
         long_table = nrow > C.LONG_TABLE_ROWS and not e.data.get("split_done")
+        # 쪽 경계에서 나누는 표: 행 묶음 해제와 제목 행 반복 대상
+        page_split = M.table_page_split(e, C.LONG_TABLE_PAGE_SPLIT["docx"] if long_table else None, self.cell_break)
         if e.text:
             self._caption("TABLE", e.text, before=pos.para.margin[3], after=C.CAPTION_GAP, obj_w=sum(widths))
         elif not self.pending_break:   # 캡션 없는 표: 그림 위치 스타일의 위 여백을 빈 문단으로 옮김 (쪽 첫머리는 제외)
@@ -533,7 +536,7 @@ class DocxBuilder(M.TocMarks):
         if self.pending_break:   # 캡션 없는 표 앞의 쪽 나눔은 빈 문단으로 옮긴다
             self._page_break_para()
         cell_style = self.form.style("table_cell")
-        header_repeat = long_table
+        header_repeat = bool(page_split)
         if unit:
             self._transparent_row(tbl, widths, unit, "unit", "right", header=header_repeat)
         line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr)
@@ -543,7 +546,8 @@ class DocxBuilder(M.TocMarks):
             row_h = M.row_height(line_counts[ri], line_scale)
             tr = sub(tbl, "w:tr")
             trpr = sub(tr, "w:trPr")
-            sub(trpr, "w:cantSplit")
+            if page_split != C.PAGE_SPLIT_LINE:   # 나눔만 행 안의 줄 사이에서 나뉨
+                sub(trpr, "w:cantSplit")
             sub(trpr, "w:trHeight", w__val=tw(row_h), w__hRule="atLeast")
             if is_head and header_repeat:
                 sub(trpr, "w:tblHeader")
@@ -566,7 +570,7 @@ class DocxBuilder(M.TocMarks):
                     sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.HEADER_FILL.lstrip("#"))
                 sub(tcpr, "w:vAlign", w__val="center")
                 text = "" if cell["vmerge"] == "continue" or cell["text"].strip() in ("^", "<") else cell["text"]
-                self._cell_paragraphs(tc, text, aligns[c], is_head, cell_style, keep=not long_table)
+                self._cell_paragraphs(tc, text, aligns[c], is_head, cell_style, keep=not page_split)
                 c += span
         for k, src in enumerate(sources):
             self._transparent_row(tbl, widths, src, "source", "left")
@@ -1033,6 +1037,7 @@ def build_docx(a, elems, footnotes, out: str):
     b.header_spec = a.header
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
+    b.cell_break = a.cell_break
     b.notes = M.NoteRegistry(a.footnote_merge)
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)

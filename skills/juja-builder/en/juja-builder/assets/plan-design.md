@@ -20,7 +20,9 @@
 | Source line layout | One of automatic, fixed line breaks, or fixed joining [확인] |
 | Source omission judgment | Off or on [확인] |
 | Line tidying | One of no tidying, shorten the wording, or ratio and letter spacing adjustment [확인] |
+| Line tidying margin | One of base, +1 character, or +2 characters [확인] |
 | Line spacing adjustment | On or off [확인] |
+| Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
 | Document composition | Items to insert among table of contents, page numbers, cover, and divider pages [확인] |
 | Web search | Allowed or not allowed [확인] |
 | Document actor | The actor that pursues the program. Manuscript notation (real name or `[기업명]`) [확인] |

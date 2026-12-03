@@ -103,6 +103,7 @@ class Builder(M.TocMarks):
         self.header_spec = None
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
+        self.cell_break = False
         self.notes = M.NoteRegistry(None)   # source footnote merging (build --footnote-merge)
 
     def _manual_symbols(self) -> dict[str, str]:
@@ -681,8 +682,10 @@ class Builder(M.TocMarks):
         sources = e.data.get("sources", [])
         head = 1 if unit else 0   # unit row: transparent merged cell above the header (right-aligned at the table's right edge)
         engine_long = nrow > C.LONG_TABLE_ROWS and not e.data.get("split_done")   # long table: treat-as-character goes off
+        # table divided at page boundaries: treat-as-character goes off
+        page_split = M.table_page_split(e, C.LONG_TABLE_PAGE_SPLIT["hwpx"] if engine_long else None, self.cell_break)
         break_attrs = self._take_break()   # the page break applies to the paragraph that holds the table (the empty paragraph before it stays at the end of the previous page)
-        if engine_long:
+        if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r, **break_attrs)
         if e.text:
@@ -759,9 +762,9 @@ class Builder(M.TocMarks):
                 continue   # unit and source rows are transparent
             sides = cell_sides(c0, c1, ncol)
             tc.set("borderFillIDRef", self._border_fill(sides, C.HEADER_FILL if r0 < head + hdr else None))
-        if engine_long:   # long table: Hangul splits it by row at page boundaries and repeats the header row
+        if page_split:   # Hangul divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
-            t.element.set("pageBreak", "CELL")
+            t.element.set("pageBreak", C.HWPX_PAGE_BREAK[page_split])
             if head:   # Hangul repeats only title-cell rows that run contiguously from the top of the table, so the unit row is marked as title cells too
                 for tc in t.element.iter(f"{HP}tc"):
                     addr = tc.find(f"{HP}cellAddr")
@@ -772,11 +775,11 @@ class Builder(M.TocMarks):
                 pos.set("flowWithText", "1")
         self._mark_pending_caption()
         t.mark_dirty()
-        if engine_long:
+        if page_split:
             self._long_table_gap()
 
     def _long_table_gap(self):
-        """Empty body-style paragraphs before and after a long table with treat-as-character off"""
+        """Empty body-style paragraphs before and after a table with treat-as-character off"""
         for _ in range(C.LONG_TABLE_GAP_LINES):
             self.doc.add_paragraph("", **self.refs("body"))
 
@@ -996,6 +999,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
     b.header_spec = a.header
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
+    b.cell_break = a.cell_break
     b.notes = M.NoteRegistry(a.footnote_merge)
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)

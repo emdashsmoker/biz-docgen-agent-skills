@@ -84,7 +84,7 @@
 
 ## Manuscripts in Another Language
 
-- Manuscript notation may use the tokens added by the label file or the default Korean tokens. The directive lines `(장표: )`, `(폭: )`, and `(삽입: 모듈총괄표)` stay in Korean (they are not printed)
+- Manuscript notation may use the tokens added by the label file or the default Korean tokens. The directive lines `(장표: )`, `(쪽 경계: )`, `(폭: )`, and `(삽입: 모듈총괄표)` stay in Korean (they are not printed)
 - Task labels ((목적), (산출물), and so on) are manuscript content, so write them in the manuscript language (for example (Purpose), (Deliverables))
 - Skip the Korean-specific checks with `check all --skip` (SKILL.md Checks section). The skip and its reason are recorded in 05_점검기록.md and state.json
 - The render review applies the same criteria. If a long chapter label (`Chapter 10`) wraps to two lines in the number cell of the chapter band or divider page, switch to a short label (`Ch. {n}`) or adjust `label_w` of `BAND_STYLE` and the profile's `chapter_band` in the settings part of proposal.py

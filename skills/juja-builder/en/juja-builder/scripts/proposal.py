@@ -171,6 +171,7 @@ NOTE_PREFIX = "※ "       # marker of note lines below tables and figures that 
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
+PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name, (폭: 3,2,2) ratios, (폭: 3,2,2, 80%) ratios and table width
@@ -332,10 +333,10 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
-    - `(폭: ...)` table width directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
+    - `(폭: ...)`, `(장표: ...)`, and `(쪽 경계: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements"""
     raw = open(path, encoding="utf-8").read().split("\n")
-    kept, specs, longs, table_idx, in_table = [], {}, {}, 0, False
+    kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -344,13 +345,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := LONG_SPEC_RE.match(st)):
             longs[table_idx] = (m.group(1), int(m.group(2)) if m.group(2) else None)
             continue
+        if (m := PAGE_SPLIT_SPEC_RE.match(st)):
+            splits[table_idx] = m.group(1)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
+    if specs or longs or splits:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         open(src, "w", encoding="utf-8").write("\n".join(kept))
     try:
@@ -365,6 +369,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["width_spec"] = specs[ti]
             if ti in longs:
                 e.data["long_spec"] = longs[ti]
+            if ti in splits:
+                e.data["pagesplit"] = splits[ti]
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -399,10 +405,12 @@ def estimate_table_lines(rows: list[list[str]]) -> int:
     return lines
 
 
-def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
+def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
     for e in elems:
         if e.kind != "table" or e.data.get("long_spec"):
+            continue
+        if lib.table_page_split(e, False, cell_break):   # a table divided at page boundaries is placed across pages even when it runs past one page, so it gets no notice
             continue
         rows = e.data.get("rows") or []
         est = estimate_table_lines(rows)
@@ -2186,7 +2194,7 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table)
+    msgs = lint(elems, a.long_table, a.cell_break)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[long table HITL]" in m for m in msgs):
@@ -2208,6 +2216,7 @@ def cmd_build(a):
         b.header_spec = a.header
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
+        b.cell_break = a.cell_break
         b.notes = lib.NoteRegistry(a.footnote_merge)
         b.unify_mode = a.unify
         b.theme = a.theme
@@ -2542,6 +2551,7 @@ def main():
     p.add_argument("--skeleton", help="skeleton hwpx (default: workspace/_양식/proposal.hwpx generated on every run)")
     p.add_argument("--page-break", default="chapter", choices=["chapter", "section", "none"])
     p.add_argument("--long-table", default=None, choices=["engine", "split"], help="default handling of long tables (kickoff answer). split=split into chunk tables with the header row repeated, engine=한/글 engine split. build stops if a table needs it and this is not set")
+    p.add_argument("--cell-break", action="store_true", help="split every table by cell at page boundaries (default OFF). A (쪽 경계: ) directive line changes it per table")
     p.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"])
     p.add_argument("--toc", action="store_true", help="insert a TOC (default OFF). With --page-number, each listed item gets a bookmark and its page number is recorded as a page reference field")
     p.add_argument("--toc-scope", help=f"TOC scope (answer to the kickoff questions, comma-separated). Default {','.join(lib.TOC_SCOPE_DEFAULT)}. "

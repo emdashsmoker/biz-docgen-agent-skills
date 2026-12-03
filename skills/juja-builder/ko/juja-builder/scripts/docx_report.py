@@ -125,6 +125,7 @@ class DocxBuilder(lib.TocMarks):
         self.after_block = False
         self.toc, self.cover, self.page_number, self.header_spec = False, None, False, None
         self.merge_mode, self.long_table_mode = "auto", "engine"
+        self.cell_break = False
         self.source_layout = lib.DEFAULT_SOURCE_LAYOUT
         self.fit = None   # 조판 중인 요소의 조판 조정 (원고의 조판 조정 줄)
         self.last_para = None
@@ -592,6 +593,8 @@ class DocxBuilder(lib.TocMarks):
         unit, sources = e.data.get("unit"), e.data.get("sources", [])
         head = 1 if unit else 0
         long = nrow > lib.LONG_TABLE_ROWS and not e.data.get("split_done")
+        # 쪽 경계에서 나누는 표: 행 묶음 해제와 제목행 반복 대상
+        page_split = lib.table_page_split(e, long, self.cell_break)
         pos_role = lib.table_pos_role(self.p, bool(e.text))   # 캡션 없는 표는 그림위치 스타일의 여백
         self._spacer(pos_role, "before")
         if e.text:
@@ -618,8 +621,8 @@ class DocxBuilder(lib.TocMarks):
         heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
         for ri, row in enumerate(rows):
             is_head = ri < hdr
-            self._row_height(t.rows[head + ri], heights[ri], cant_split=not long,
-                             header=long and ri < hdr)
+            self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # 나눔만 행 안의 줄 사이에서 나뉨
+                             header=bool(page_split) and ri < hdr)
             for ci, raw in enumerate(row):
                 if (ri, ci) in covered:
                     continue
@@ -637,9 +640,9 @@ class DocxBuilder(lib.TocMarks):
                 for rr in range(ri, r1 + 1):  # 세로 병합의 이어진 칸에도 같은 괘선과 채움
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
                     self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
-        if long and head:  # Word는 표 첫 행부터 이어진 행만 반복하므로 단위 행도 반복 대상에 넣음
+        if page_split and head:  # Word는 표 첫 행부터 이어진 행만 반복하므로 단위 행도 반복 대상에 넣음
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
-        if not long:  # 한/글 글자취급 표처럼 쪽 경계에서 나누지 않고 표 전체를 다음 쪽으로 이동
+        if not page_split:  # 한/글 글자취급 표처럼 쪽 경계에서 나누지 않고 표 전체를 다음 쪽으로 이동
             for row in t.rows[:-1]:
                 for cell in row.cells:
                     for p in cell.paragraphs:
