@@ -732,7 +732,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - For □, choose between keyword type and sentence type (a one-line message with a nominal ending) to fit the character of the section. Keep one type within the same subsection. For a section without subsections, keep one type per section
     + Argument sections (Background, Necessity, Implications, Implementation Strategy, Features and Strengths) use the sentence type. For example "정부는 공공부문 AI 도입의 실행력 제고를 위한 제도적 여건을 마련" (the government prepares institutional conditions to strengthen execution of public sector AI adoption)
     + Descriptive sections (engagement purpose and scope, implementation process, current state summary, list of laws, implementation structure, schedule) use the keyword type. For example "과업 범위", "정책동향", "수행 조직"
-- Use commas and other symbols in a □ heading only when convention or grammar requires them (a year in parentheses or quotation marks)
+- Aim to keep commas and other symbols in a □ heading to a minimum. Use the symbols that convention or grammar requires (a year in parentheses or quotation marks)
 - Put in a □ heading the higher concept or direction that covers all the ❍ lines under it, and avoid listing the ❍ lines. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
 - Start the ❍ right under a □ with content the □ heading does not hold. Under a sentence-type □, do not repeat the content of the □ heading. Under a keyword-type □, do not repeat the keyword of the □ heading as the subject
 - Attach bracketed subheadings only to ❍ and hyphen lines
