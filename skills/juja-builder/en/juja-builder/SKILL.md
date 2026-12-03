@@ -732,6 +732,9 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - For □, choose between keyword type and sentence type (a one-line message with a nominal ending) to fit the character of the section. Keep one type within the same subsection. For a section without subsections, keep one type per section
     + Argument sections (Background, Necessity, Implications, Implementation Strategy, Features and Strengths) use the sentence type. For example "정부는 공공부문 AI 도입의 실행력 제고를 위한 제도적 여건을 마련" (the government prepares institutional conditions to strengthen execution of public sector AI adoption)
     + Descriptive sections (engagement purpose and scope, implementation process, current state summary, list of laws, implementation structure, schedule) use the keyword type. For example "과업 범위", "정책동향", "수행 조직"
+- Aim to keep commas and other symbols in a □ heading to a minimum. Use a symbol only when convention or grammar requires it (a year in parentheses, quotation marks, or the symbols in the original wording of an RFP name)
+- State in a □ heading the higher concept or direction that covers all its sub-items, and avoid listing the sub-items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
+- At the levels below a sentence-type □, do not repeat the content of the □ heading. At the level directly below a keyword-type □, do not use the keyword of the □ heading as the subject
 - Attach bracketed subheadings only to ❍ and hyphen lines
 - A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍ and hyphen use the same alignment. ․ and ※ write the symbol as body text. The skeleton's hanging indent handles alignment
 - Character limits per level follow the line-limit table in the references/content-models.md Volume Units section. Resolve an overflowing sentence by splitting it and adding a lower level, or by converting to a table. `check volume` warns on overruns
@@ -1039,6 +1042,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Leaked derivation table) Check whether the manuscript holds a table that lists risk factors or values secured by strategy. The fix is in the Failure Patterns section
     + (Reader perspective) Check whether sentences state the author's thinking process or work procedure. Convert such sentences into descriptions of the outcomes the reader obtains. Also check whether argument sections end with the submission of work products, and whether module and Task purposes lack the results and points of use of work products and activities
     + (Bracketed subheadings) Check for bracketed subheadings attached to argument groups, bracketed subheadings that repeat words of the text, and enumeration groups with bracketed subheadings on only some items. The criteria are in the Bracketed Subheadings section
+    + (□ headings) Check that each □ heading uses only the symbols it needs and states the higher concept that covers all its sub-items. Check for a level directly below a □ that repeats the content of the □ heading. The criteria are in the Style of □ Headings section
 - Rerun `check all` after fixing manuscript defects. Rerun it after bulk style fixes as well
 
 ## Reusing Source Images

@@ -41,6 +41,9 @@
 - The 1-line limit is 43 characters on the A4 page size, 40 on 10.83×7.5 and 37 on 4:3 (the 2-line limit is double the 1-line limit)
 - Character limits count Hangul-equivalent characters (text width divided by the width of one Hangul syllable; Latin letters and spaces count less, by their width)
 - Write headlines as conclusion sentences (lint WARNs a topic label of 2-12 characters with no space, such as "추진배경")
+- Aim to keep commas and other symbols in a headline to a minimum. Use a symbol only when convention or grammar requires it (a year in parentheses, quotation marks, or the symbols in the original wording of an RFP name)
+- State in a headline the higher concept or direction that covers all the body items, and avoid listing the items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?" (a listing set by a pattern in `references/headline-patterns.md` follows the pattern)
+- Body titles, cell titles, panel headers, first lines and similar text do not repeat the headline text or nearly the same text. Sub-items of a cell title or panel header do not use the keyword of that title as the subject
 
 ## lint FAIL expressions
 
@@ -70,6 +73,7 @@
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
     + Colloquial markers (correct them by the list in the Sentences section)
     + Two nouns joined with "와" or "과" (change to "및")
+    + Headlines that list the body items, and body first lines that repeat the headline text (correct them by the headline rules in the Sentences section)
     + Sentences that read naturally, with their meaning unchanged, when "the author", "to the author", "the model that wrote the text", or "the AI provider" is put in front (unneeded meta information, so rewrite them as content that reads naturally from the reader's point of view)
 
 ## lint WARN vocabulary
