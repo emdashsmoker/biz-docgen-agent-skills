@@ -35,12 +35,14 @@ Changelog rules
 - Added the page boundary line `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)` to the manuscript notation, which sets the division of one table (priority over `--cell-break`, label key `notation.pagesplit`) (#189)
 - Added a line tidying margin item to the kickoff questions, which sets the number of characters kept at the line end when line tidying is on (base by default, with +1 character and +2 characters as choices) (#189)
 - Added □ rules to the content writing rules of the manuscript (a □ uses a symbol only when convention or grammar requires it, states the higher concept that covers all its sub-items, and is not repeated at the level below) (#190)
+- Changed the choice of □ style to follow what the section delivers to the reader (sentence style for sections that deliver claims; keyword style for sections that organize facts, composition, and procedures such as SWOT analysis and AHP analysis) (#191)
 
 * 쪽 경계에 걸린 표의 셀이 두 쪽으로 나뉘지 않게 표를 배치하는 셀 맞춤 항목을 착수 질의에 추가 (기본 미적용, 선택 반자동 및 완전 자동, 범위 지정 없는 요청은 반자동으로 진행) (#189)
 * 모든 표를 쪽 경계에서 셀 단위로 나누는 build 옵션 `--cell-break` 추가 (#189)
 * 표 하나의 나눔 방식을 정하는 쪽 경계 줄 `(쪽 경계: 셀 단위 나눔 | 나눔 | 나누지 않음)`을 원고 표기에 추가 (`--cell-break`보다 우선 적용, 라벨 키 `notation.pagesplit`) (#189)
 * 줄 정리 적용 시 줄 끝에 남길 글자 수를 정하는 줄 정리 여유 항목을 착수 질의에 추가 (기본 기준, 선택 +1자 및 +2자) (#189)
 * 원고의 내용 작성 규칙에 □ 규칙 추가 (관행이나 문법이 요구하는 기호만 사용, 하위 항목 전체를 포괄하는 상위 개념 제시, 하위 계위에서 □ 내용의 반복 지양) (#190)
+* □ 문체의 선택 기준을 절이 독자에게 전달하는 내용으로 변경 (주장을 전달하는 절은 문장형, 사실과 구성 및 절차를 정리하는 절은 키워드형, 절차 예시는 SWOT 분석과 AHP 분석 등) (#191)
 
 ### ieum-deck
 - Added headline rules to the writing rules and a matching item to the expressions checked in review (a headline uses a symbol only when convention or grammar requires it, with the symbols in the original wording of an RFP name among the examples, states the higher concept that covers all the body items, and is not repeated by body titles, cell titles, panel headers and first lines) (#190)
@@ -54,6 +56,8 @@ Changelog rules
 - Added a line tidying margin item to the kickoff questions, which sets the number of characters kept at the line end when line tidying is on (base by default, with +1 character and +2 characters as choices) (#189)
 - Changed the long-table HITL notice of build to leave out a table divided at page boundaries by `--cell-break` or the page boundary directive (#189)
 - Added □ heading rules to the □ heading style section and a matching item to the deep review (a □ heading uses a symbol only when convention or grammar requires it, with the symbols in the original wording of an RFP name among the examples, states the higher concept that covers all its sub-items, and is not repeated at the level below) (#190)
+- Changed the □ heading style to follow what the section delivers to the reader (argument sections that deliver claims add conclusions and recommendations; descriptive sections that organize facts, composition, and procedures add analysis and derivation procedures such as SWOT analysis and AHP analysis) (#191)
+- Changed the (안) suffix in direction (draft) sections of the pre-diagnosis report to apply to sentence-type □ headings that state a strategy or initiative (#191)
 
 * 쪽 경계에 걸린 표의 셀이 두 쪽으로 나뉘지 않게 표를 배치하는 셀 맞춤 항목을 착수 질의에 추가 (기본 미적용, 선택 반자동 및 완전 자동, 범위 지정 없는 요청은 반자동으로 진행) (#189)
 * 모든 표를 쪽 경계에서 셀 단위로 나누는 build 옵션 `--cell-break` 추가 (#189)
@@ -61,6 +65,8 @@ Changelog rules
 * 줄 정리 적용 시 줄 끝에 남길 글자 수를 정하는 줄 정리 여유 항목을 착수 질의에 추가 (기본 기준, 선택 +1자 및 +2자) (#189)
 * `--cell-break`나 쪽 경계 지시 줄로 쪽 경계에서 나누는 표를 build의 장표 HITL 안내 대상에서 제외하도록 변경 (#189)
 * □ 제목의 문체 절과 심층 검토에 □ 제목 규칙 추가 (관행이나 문법이 요구하는 기호만 사용, 기호 예시에 RFP 원문 표기의 기호 포함, 하위 항목 전체를 포괄하는 상위 개념 제시, 하위 계위에서 □ 제목 내용의 반복 지양) (#190)
+* □ 제목의 문체 기준을 절이 독자에게 전달하는 내용으로 변경 (주장을 전달하는 논증 절에 결론 및 제언 추가, 사실과 구성 및 절차를 정리하는 정리 절에 SWOT 분석과 AHP 분석 등의 분석 및 도출 절차 추가) (#191)
+* 사전진단보고서 방향(안) 절의 (안) 표기 대상을 전략이나 과제를 서술하는 문장형 □ 제목으로 변경 (#191)
 
 ## 2026-12-02
 

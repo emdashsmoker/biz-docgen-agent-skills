@@ -218,7 +218,7 @@
     + Tables and figures without captions are left out of the number count and the list of tables and list of figures
     + The ❍ before a table states the gist of the table
 - Compose analysis sections in the order of current-state facts, comparison and interpretation, and implications. Put implications in an implications subsection (###) at the end of the section
-- The style of □ headings is set per subsection (SKILL.md Style of □ Headings section). Trend, status, and list subsections use the keyword type. Implications, diagnosis, and strategy subsections use judgment statements with nominal endings. Diagnosis sections and preliminary diagnosis sections are written as judgment statements throughout
+- The style of □ headings is set per subsection (SKILL.md Style of □ Headings section). Subsections on trends, status, lists, analysis and derivation procedures, and so on use the keyword type. Subsections on implications, diagnosis, strategy, conclusions and recommendations, and so on use judgment statements with nominal endings. Diagnosis sections and preliminary diagnosis sections are written as judgment statements throughout
 - The subject of the text is the analysis target and its results
     + Verdict endings are the verdict sentence endings in the lexicon.md sentence ending vocabulary (-으로 확인, -으로 집계, -으로 나타남, -인 상황, and so on)
     + Do not use the execution phrasing of proposals (-을 수행, -을 제시, and so on) or proposal-only vocabulary (제안사, 수행 방안, 산출물 시안, and so on)
@@ -228,7 +228,7 @@
 - Composition by writing mode
     + (Diagnosis section) Written through to the conclusion with public materials. Sources of figures in the body are `[^n]` footnotes. Sources of table figures go on a `자료:` (source) line under the table
     + (Preliminary diagnosis section) Write first what public materials can fill. The composition order is a public material analysis □, an implications □ holding the expected conclusion, an additional confirmation items □, and a survey plan table. The first line of the section is `※ 공개 자료 기준 (현장 조사 결과로 보완 예정)` (based on public materials, to be supplemented with field research results)
-    + (Direction (draft) section) Derive the direction from the implications of the diagnosis results. Add (안) at the end of the □ heading. It is finalized after consultation with the client
+    + (Direction (draft) section) Derive the direction from the implications of the diagnosis results. Add (안) at the end of sentence-type □ headings that state a strategy or initiative. It is finalized after consultation with the client
 - Preliminary diagnosis sections use public substitute data for each kind of field data
     + (Internal data) Estimate internal status from the client's disclosures and public documents. ALIO (the public institution management information disclosure system), Clean-Eye (the local public enterprise management information disclosure system), budget and settlement documents, performance reports, audit results and council findings, organization and program status on the institution's website, and so on. State the calculation formula and reference date of estimates on a ※ line under the table
     + (Questionnaire) Present the expected distribution from nationally approved statistics and prior surveys on the same topic. This distribution is the comparison standard for field research. Present a draft item structure (areas, number of items, scales, and so on) under the survey plan table
