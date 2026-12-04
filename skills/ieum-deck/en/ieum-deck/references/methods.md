@@ -6,6 +6,7 @@
 - Read the Application rules, Type judgment and Common norms sections, plus the section for the engagement type
 - The RFP work details take priority over the skeleton
 - Stages the RFP does not require can be omitted
+- Set the scope and method of modules and Tasks to fit the limits of the available resources (engagement period, budget, staff and so on), and do not boil the ocean
 - Place the environment analysis module before the strategy module
 - Compose mixed engagements by mixing types module by module
 - After setting the modules, placing a slide that gives an overview of all modules and their order is recommended (criteria in the SKILL.md Contents section)

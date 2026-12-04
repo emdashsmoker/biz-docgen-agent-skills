@@ -925,6 +925,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - After writing a sentence, ask "So what does it mean?" and "Why can you say that?" A sentence that must be made more specific or broken down before it can answer is vague. Rewrite a vague sentence until it answers both questions right away
 - One sentence per level item. Do not join two sentences on one line with a period. Split the second sentence into a hyphen level or the next ❍. Do not put a period at the end of a line. `check tone` flags periods inside lines and at line ends on □, ❍, hyphen, and ※ lines as FAIL (table cells, footnotes, source lines, and captions are excluded)
     + When a ※ note holds two facts, wrap one in parentheses. For example "※ 사전조사 결과 (착수 후 OO공단 자료로 갱신)"
+- Sentences in itemized style do not go outside the set hierarchy of levels
 - 5W1H short sentences. A sentence holds at most one element each of who, what, when, where, why, and how. If two or more of an element overlap, split the sentence
     + For example "제안사는 의사결정 속도를 높이기 위해 착수 2주 내에 OO공단 보유 자료 목록을 확정" (to speed up decisions, the proposer finalizes the list of materials held by the OO Corporation within two weeks of kickoff): one each of who, why, when, and what
     + A compound sentence example "자료를 확보하고 대상을 선정하여 조사를 수행" (secure materials, select targets, and carry out the survey) → split into three sentences or three hyphens
@@ -947,6 +948,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + "와" and "과" marking a relation between two nouns (사이, 간, 격차, 차이, 일치, 불일치, 연계, 연동, 정렬, 비교, 구분, 분리, 협력) stay. For example, "현행과 기준의 격차" and "성과지표와 성과목표의 연계"
     + "와" and "과" marking the partner of an action stay. For example, "OO공단과 공유", "사유와 함께 관리", "지역 대학과 공동 운영"
 - Do not use em dashes, tildes, separator symbols (/, ·, →), or connecting hyphens (hyphens for ranges are allowed). A line break inside a table cell is `<br>`
+- Do not use formula-style notation that joins concepts with operator symbols (+, =, x and so on), such as "security + operations = trust" or "planning x analysis x execution". It does not read as a sentence written by a person, so describe the relation between the concepts in words. Real formulas such as numeric calculations and estimation formulas stay as they are
 - Do not use contrast constructions ("X가 아닌 Y", "단순한 X를 넘어 Y"). Describe Y directly
 - For count declarations, apply the verdict in the Reader-Perspective Writing section
 - Do not write sentences that describe the text itself or the writing process. Delete "본 제안서는", "앞서 언급한", and "정리하면". Sentences start with content

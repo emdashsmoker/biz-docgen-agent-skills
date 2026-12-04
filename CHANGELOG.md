@@ -27,6 +27,31 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-04
+
+### blockwriter
+- Added itemized sentence rules to the content writing rules of the manuscript (one item at the □, ○, -, or ㆍ level holds one sentence, and sentences stay within the set hierarchy of levels) (#192)
+
+* 원고의 내용 작성 규칙에 개조식 문장 규칙 추가 (□, ○, -, ㆍ 계위의 항목 하나에 문장 하나 작성, 정해진 계위 체계 준수) (#192)
+
+### ieum-deck
+- Added a rule that asks for a formal written style in headlines and body text to the writing rules (#192)
+- Added a rule to the writing rules that describes the relation between concepts in words in place of formula-style notation joined with operator symbols ("security + operations = trust" and so on), with real formulas such as numeric calculations kept as they are (#192)
+- Added a scope rule to the methods reference that fits the scope and method of modules and Tasks to the limits of the available resources (#192)
+
+* 작성 규칙에 헤드라인과 본문의 격식 있는 문어체 작성 규칙 추가 (#192)
+* 작성 규칙에 연산 기호로 개념을 연결한 산식형 표기("보안 + 운영 = 신뢰" 등)를 풀어서 서술하는 규칙 추가 (수치 계산식 등 실제 수식은 그대로 사용) (#192)
+* 방법론 참조 문서에 모듈과 Task의 범위 및 방법을 가용 가능한 자원의 한계에 맞추어 설정하는 규칙 추가 (#192)
+
+### juja-builder
+- Added a rule to the sentence rules that keeps itemized sentences within the set hierarchy of levels (#192)
+- Added a rule to the sentence rules that describes the relation between concepts in words in place of formula-style notation joined with operator symbols ("security + operations = trust" and so on), with real formulas such as numeric calculations kept as they are (#192)
+- Added a scope rule to the methods reference that fits the scope and method of modules and Tasks to the limits of the available resources (#192)
+
+* 문장 규율에 개조식 문장의 계위 체계 준수 규칙 추가 (#192)
+* 문장 규율에 연산 기호로 개념을 연결한 산식형 표기("보안 + 운영 = 신뢰" 등)를 풀어서 서술하는 규칙 추가 (수치 계산식 등 실제 수식은 그대로 사용) (#192)
+* 방법론 참조 문서에 모듈과 Task의 범위 및 방법을 가용 가능한 자원의 한계에 맞추어 설정하는 규칙 추가 (#192)
+
 ## 2026-12-03
 
 ### blockwriter

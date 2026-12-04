@@ -3,6 +3,7 @@
 - When and how much to read is in the reference file table at the opening of SKILL.md. Apply what you read to the engagement type verdict at step 0, framework finalization at step 2, and execution plan writing at step 3
 - The frameworks are standard practice widely used in public service contract proposals. The RFP task details take priority over the frameworks
 - Compositions that differ from a framework are allowed. Avoid only reversed order (environment analysis after strategy)
+- Set the scope and method of modules and Tasks to fit the limits of the available resources (project period, budget, staff and so on). Do not boil the ocean
 - A track classifies how far institutions set the framework. The status of a framework depends on its track
 
 | Track | Types | Status of the framework |
