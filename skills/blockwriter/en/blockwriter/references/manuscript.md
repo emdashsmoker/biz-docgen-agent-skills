@@ -166,7 +166,7 @@ An adjustment line changes the glyph ratio, letter spacing or line spacing of a 
 - Aim to keep commas and other symbols in a □ to a minimum. Use a symbol only when convention or grammar requires it (a parenthesized title that marks a level, a year in parentheses, or quotation marks)
 - State in a □ the higher concept or direction that covers all its sub-items, and avoid listing the sub-items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
 - At the levels below a sentence-style □, do not repeat the content of the □. At the level directly below a keyword-style □, do not use the keyword of the □ as the subject
-- One item at the □, ○, -, or ㆍ level generally holds one sentence, and content that needs two or more sentences is split into items at the same level or the level below
+- One item at the □, ○, -, or ㆍ level holds one sentence, and content that needs two or more sentences is split into items at the same level or the level below
 - The section and subsection levels form the TOC skeleton, so they stay fixed once the TOC is set. The levels that grow or shrink as needed are 가나다 and □
 - Use section numbers only to the depth the content needs to be divided. The usual depth of a chapter document is the subsection (N.N.N)
 - For a flat document, section numbers (`1.`, `2.`) and 가나다 are the natural structure. Use a subsection (`1.1`) only when a section needs one more level of division
