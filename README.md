@@ -55,7 +55,7 @@ Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## Limitations
 
-- Testing used Claude Opus 5.5 and Claude Fable 5.1. Results may differ with other models and environments.
+- Testing used the latest versions of Claude Opus and Claude Fable. Results may differ with other models and environments.
 - Testing did not cover every edge case, and some skills have had limited testing.
 - Some skills may duplicate functions of other skills.
 - The skills work through whole RFPs and manuscripts over many steps, so token use is high.
@@ -112,7 +112,7 @@ skills/juja-builder/
 
 ## 한계
 
-- 테스트는 Claude Opus 5.5와 Claude Fable 5.1에서 진행했습니다. 다른 모델과 실행 환경에서는 결과가 달라질 수 있습니다.
+- 테스트는 Claude Opus와 Claude Fable의 최신 버전에서 진행했습니다. 다른 모델과 실행 환경에서는 결과가 달라질 수 있습니다.
 - 모든 예외 상황을 테스트하지는 못했습니다. 일부 스킬은 테스트가 충분하지 않습니다.
 - 일부 스킬은 기능이 중복될 수 있습니다.
 - 모든 스킬은 RFP와 원고 전체를 여러 단계에 걸쳐 처리하므로 토큰 사용량이 많습니다.
