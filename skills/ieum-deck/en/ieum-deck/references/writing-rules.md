@@ -12,6 +12,7 @@
 - Use commas for lists of items
 - Write list commas without omission
 - Body text uses noun endings
+- Sentences in itemized style do not go outside the set hierarchy of levels
 - Correct a remaining adnominal form ("달성할 필요") to a noun phrase ("달성 필요")
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)

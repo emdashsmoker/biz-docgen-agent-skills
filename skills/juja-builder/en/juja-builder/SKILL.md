@@ -925,6 +925,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - After writing a sentence, ask "So what does it mean?" and "Why can you say that?" A sentence that must be made more specific or broken down before it can answer is vague. Rewrite a vague sentence until it answers both questions right away
 - One sentence per level item. Do not join two sentences on one line with a period. Split the second sentence into a hyphen level or the next ❍. Do not put a period at the end of a line. `check tone` flags periods inside lines and at line ends on □, ❍, hyphen, and ※ lines as FAIL (table cells, footnotes, source lines, and captions are excluded)
     + When a ※ note holds two facts, wrap one in parentheses. For example "※ 사전조사 결과 (착수 후 OO공단 자료로 갱신)"
+- Sentences in itemized style do not go outside the set hierarchy of levels
 - 5W1H short sentences. A sentence holds at most one element each of who, what, when, where, why, and how. If two or more of an element overlap, split the sentence
     + For example "제안사는 의사결정 속도를 높이기 위해 착수 2주 내에 OO공단 보유 자료 목록을 확정" (to speed up decisions, the proposer finalizes the list of materials held by the OO Corporation within two weeks of kickoff): one each of who, why, when, and what
     + A compound sentence example "자료를 확보하고 대상을 선정하여 조사를 수행" (secure materials, select targets, and carry out the survey) → split into three sentences or three hyphens
