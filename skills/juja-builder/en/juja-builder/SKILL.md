@@ -968,7 +968,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + The explanation is one noun phrase that spells out the meaning. Do not repeat the defined term or use other technical terms
     + The full name given in the body on first use covers an abbreviation's full name. The ※ note gives only the meaning
 - Omit the term definition ※ note and the first-use full name for terms and abbreviations readers use at work or in daily life (RFP, consulting, participation rate and so on)
-- Do not use exaggerating modifiers (획기적, 혁신적, 선도적) or glue expressions (이러한 맥락에서)
+- Do not use exaggerating modifiers (획기적, 혁신적, 선도적) or glue expressions (이러한 맥락에서). An exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific
 
 ## Common Part
 

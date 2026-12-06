@@ -31,13 +31,19 @@ Changelog rules
 
 ### ieum-deck
 - Added the reason to the number declaration rule (a number declaration can answer "So what does it mean?" and "Why can you say that?" only after it is broken down further into its sub-items) (#194)
+- Added the reason to the exaggerating modifier rule (an exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific) (#195)
+- Added the reason to the rule that keeps content from being replaced with codes, numbers, abbreviations, or summary labels (such a replacement can answer "So what does it mean?" and "Why can you say that?" only after the reader consults the original or that location) (#195)
 
 * 숫자 선언 규칙에 이유 추가 (숫자 선언은 하위 항목으로 더 분해해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#194)
+* 과장 수식어 규칙에 이유 추가 (과장 수식어는 내용을 더 구체화해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#195)
+* 내용을 코드, 번호, 약칭, 요약 문구로 치환하지 않는 규칙에 이유 추가 (치환한 표현은 원문이나 해당 위치를 확인해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#195)
 
 ### juja-builder
 - Added the reason to the number declaration rule (a number declaration can answer "So what does it mean?" and "Why can you say that?" only after it is broken down further into its sub-items) (#194)
+- Added the reason to the exaggerating modifier rule (an exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific) (#195)
 
 * 숫자 선언 규칙에 이유 추가 (숫자 선언은 하위 항목으로 더 분해해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#194)
+* 과장 수식어 규칙에 이유 추가 (과장 수식어는 내용을 더 구체화해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#195)
 
 ## 2026-12-04
 
