@@ -27,6 +27,18 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-06
+
+### ieum-deck
+- Added the reason to the number declaration rule (a number declaration can answer "So what does it mean?" and "Why can you say that?" only after it is broken down further into its sub-items) (#194)
+
+* 숫자 선언 규칙에 이유 추가 (숫자 선언은 하위 항목으로 더 분해해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#194)
+
+### juja-builder
+- Added the reason to the number declaration rule (a number declaration can answer "So what does it mean?" and "Why can you say that?" only after it is broken down further into its sub-items) (#194)
+
+* 숫자 선언 규칙에 이유 추가 (숫자 선언은 하위 항목으로 더 분해해야 "그래서 무엇을 의미하는가"와 "왜 그렇게 말할 수 있는가"에 답할 수 있음) (#194)
+
 ## 2026-12-04
 
 ### blockwriter
