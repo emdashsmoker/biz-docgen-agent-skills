@@ -56,6 +56,7 @@
     + (Exception) Counts set by the RFP are excluded from the number declaration check with the slide's `allowCount` field
 - Empty filler expressions (이러한 맥락에서, 시사하는 바가 큼, 주지하다시피, 말할 것도 없이)
 - Exaggerating modifiers (획기적, 혁신적인, 압도적, 매우, 탁월한)
+    + An exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific
 - Meta narration (본 절에서는, 앞서 제시한, 앞에서 살펴본, 다음 슬라이드에서)
 - Internal evaluation vocabulary (배점, 채점, 방어 논리, 결정 장소, 귀속)
 - Coverage declarations ("누락 없이 반영", "빠짐없이 반영")
@@ -92,7 +93,7 @@
 - Group items when there are more than 5
 - One message per slide
 - Write each slide so it reads on its own. When referring to another slide, page, source, data, and so on, put the needed content on that slide so the reader does not have to consult it
-- Do not replace content with codes, numbers, abbreviations, or summary labels, and so on. Where a number is used, write the name with it
+- Do not replace content with codes, numbers, abbreviations, or summary labels, and so on. Such a replacement can answer "So what does it mean?" and "Why can you say that?" only after the reader consults the original or that location. Where a number is used, write the name with it
 - 3-4 or fewer components support the message
 - Resolve department-store listing by splitting slides
 - The message of a Task bundle slide is one module-level sentence
