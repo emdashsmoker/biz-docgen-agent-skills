@@ -52,6 +52,7 @@
 - Em dashes and en dashes
 - Contrast constructions ("X가 아닌 Y")
 - Number declarations (a number with "대" followed by 전략, 방안, 과제, 축, 원칙, 목표 or 영역. e.g. "3대 전략")
+    + A number declaration can answer "So what does it mean?" and "Why can you say that?" only after it is broken down further into its sub-items
     + (Exception) Counts set by the RFP are excluded from the number declaration check with the slide's `allowCount` field
 - Empty filler expressions (이러한 맥락에서, 시사하는 바가 큼, 주지하다시피, 말할 것도 없이)
 - Exaggerating modifiers (획기적, 혁신적인, 압도적, 매우, 탁월한)
