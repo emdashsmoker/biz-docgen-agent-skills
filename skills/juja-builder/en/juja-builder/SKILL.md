@@ -478,7 +478,11 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + If there is a lower bound for negotiation eligibility (85% of the technical evaluation, and so on), give priority to even completeness across all sections
 - Record basic project conditions in the proposal strategy file after checking the source text
 - Extract from the writing rules the ban on vague expressions, quantification duties, sanctions for false statements, reference table duties, volume cap, and abbreviation list. Enter vague expressions the RFP names in the `금지 표현` (prohibited expressions) section. Enter the rest in the writing rules row of basic project conditions
-- Cite law articles that the RFP quotes, with numbers, only after checking the original article
+- Cite law articles that the RFP quotes and provisions of rules cited in the manuscripts, with numbers, only after comparing them with the current original text. A provision number or its wording becomes a different fact when a single character differs, just as a figure does
+    + (Scope) Provisions of domestic or foreign rules that set compliance duties, such as statutes, administrative rules, guidelines, and certification standards
+    + (Location check) Compare the name of the rule and the provision number (article, paragraph, subparagraph, and so on) with those of the original provision that holds the supporting wording
+    + (Wording check) Use string matching in code to confirm that the key terms the citing sentence relies on (the party, requirement, effect, figure, and so on) appear in the original text of that provision
+    + (Mismatch handling) Correct a citation that does not match so that it follows the original. When the original text cannot be obtained, write `[확인]` in place of the provision number and its content and ask the user to check the original
 - The reference date of the manuscripts is the time of writing. Describe systems, organization names, and figures that changed after the RFP announcement by the current standard. Give a source next to current values
 - In the tables of 01_RFP원문.md, `^` marks a cell merged with the cell above and `<` a cell merged with the cell to the left. After transferring the scoring table, compare the point total with the RFP total score in code
 - If the RFP requires a reference table, use the number and placement section columns of 01_요구항목표.md as the original of the attached reference table

@@ -94,6 +94,11 @@
 - One message per slide
 - Write each slide so it reads on its own. When referring to another slide, page, source, data, and so on, put the needed content on that slide so the reader does not have to consult it
 - Do not replace content with codes, numbers, abbreviations, or summary labels, and so on. Such a replacement can answer "So what does it mean?" and "Why can you say that?" only after the reader consults the original or that location. Where a number is used, write the name with it
+- Cite provisions of rules, with numbers, only after comparing them with the current original text obtained in this task. A provision number or its wording becomes a different fact when a single character differs, just as a figure does
+    + (Scope) Provisions of domestic or foreign rules that set compliance duties, such as statutes, administrative rules, guidelines, and certification standards
+    + (Location check) Compare the name of the rule and the provision number (article, paragraph, subparagraph, and so on) with those of the original provision that holds the supporting wording
+    + (Wording check) Use string matching in code to confirm that the key terms the citing sentence relies on (the party, requirement, effect, figure, and so on) appear in the original text of that provision
+    + (Mismatch handling) Correct a citation that does not match so that it follows the original. When the original text cannot be obtained, write `[확인 필요]` in place of the provision number and its content and ask the user to check the original
 - 3-4 or fewer components support the message
 - Resolve department-store listing by splitting slides
 - The message of a Task bundle slide is one module-level sentence
