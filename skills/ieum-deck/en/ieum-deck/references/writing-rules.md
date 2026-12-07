@@ -98,7 +98,7 @@
     + (Scope) Provisions of domestic or foreign rules that set compliance duties, such as statutes, administrative rules, guidelines, and certification standards
     + (Location check) Compare the name of the rule and the provision number (article, paragraph, subparagraph, and so on) with those of the original provision that holds the supporting wording
     + (Wording check) Use string matching in code to confirm that the key terms the citing sentence relies on (the party, requirement, effect, figure, and so on) appear in the original text of that provision
-    + (Mismatch handling) Correct a citation that does not match so that it follows the original. Leave out a provision whose original text cannot be obtained, together with any statement that rests only on that provision
+    + (Mismatch handling) Correct a citation that does not match so that it follows the original. Do not write a provision whose original text cannot be obtained or any statement that rests only on that provision
 - 3-4 or fewer components support the message
 - Resolve department-store listing by splitting slides
 - The message of a Task bundle slide is one module-level sentence
