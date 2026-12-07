@@ -27,6 +27,18 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-07
+
+### ieum-deck
+- Added a provision citation rule for domestic or foreign rules that set compliance duties, such as statutes, administrative rules, guidelines, and certification standards (the rule name and the provision number are compared with the current original text, key terms are confirmed in the original text by string matching in code, and a provision whose original text cannot be obtained is not written) (#196)
+
+* 준수 의무를 정한 국내외 규범(법령, 행정규칙, 지침, 인증 기준 등)의 조항 인용 규칙 추가 (규범 명칭 및 조항 번호의 현행 원문 대조, 핵심어의 코드 기반 문자열 대조, 원문을 확보하지 못한 조항의 미기재) (#196)
+
+### juja-builder
+- Added provisions of rules cited in the manuscripts to the rule on law articles quoted by the RFP, covering domestic or foreign rules that set compliance duties, such as statutes, administrative rules, guidelines, and certification standards (the rule name and the provision number are compared with the current original text, key terms are confirmed in the original text by string matching in code, and a provision whose original text cannot be obtained is not written) (#196)
+
+* RFP 인용 법조문 규칙의 적용 대상에 준수 의무를 정한 국내외 규범(법령, 행정규칙, 지침, 인증 기준 등)의 원고 인용 조항 추가 (규범 명칭 및 조항 번호의 현행 원문 대조, 핵심어의 코드 기반 문자열 대조, 원문을 확보하지 못한 조항의 미기재) (#196)
+
 ## 2026-12-06
 
 ### ieum-deck
