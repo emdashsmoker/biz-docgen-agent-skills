@@ -22,7 +22,7 @@
 | Source line layout | One of automatic, fixed line breaks, or fixed joining [확인] |
 | Source omission judgment | Off or on [확인] |
 | Line tidying | One of no tidying, shorten the wording, or ratio and letter spacing adjustment [확인] |
-| Line tidying margin | One of base, +1 character, or +2 characters [확인] |
+| Line tidying margin | One of base, +1 character, +2 characters, +3 characters, +4 characters, or free input (±N characters, lower limit -1 character) [확인] |
 | Line spacing adjustment | On or off [확인] |
 | Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
 | Web search | Allowed or not allowed [확인] |

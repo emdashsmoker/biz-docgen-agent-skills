@@ -294,6 +294,9 @@ Line tidying
     - (Base) 2 characters in a paragraph, 1 character in a table cell. The default level
     - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
     - (+2 characters) 4 characters in a paragraph, 3 characters in a table cell
+    - (+3 characters) 5 characters in a paragraph, 4 characters in a table cell
+    - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
+    - (Free input) 2+N characters in a paragraph, 1+N characters in a table cell. N is the number of characters the user entered to add to or subtract from the base. The smallest line-end margin measurable in the rendered PNGs is 0 characters. The lower limit is -1 character, where the table cell margin reaches 0 characters
 - (Applying the margin) Apply the margin flexibly by the glyph widths, the line length and so on
 - (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break

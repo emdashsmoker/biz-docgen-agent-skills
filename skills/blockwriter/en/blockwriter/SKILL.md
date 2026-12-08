@@ -150,10 +150,15 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (no tidying) Leaves those lines as they are
         - (shorten the wording) Shortens the wording as long as the meaning stays the same
         - (ratio and letter spacing adjustment) Adjusts the ratio and letter spacing of the paragraph or table within a narrow range, and shortens the wording when that does not solve it
-    - (Line tidying margin) When the user chose shorten the wording or ratio and letter spacing adjustment for line tidying, also ask how many characters of margin to keep at the line end in the rendered PNGs. Choose base (default), +1 character, or +2 characters. A larger margin makes a character less likely to wrap to the next line in Hangul and Word, and it raises the number of lines to tidy
+    - (Line tidying margin) When the user chose shorten the wording or ratio and letter spacing adjustment for line tidying, also ask how many characters of margin to keep at the line end in the rendered PNGs. Choose base (default), +1 character, +2 characters, +3 characters, +4 characters, or free input. A larger margin makes a character less likely to wrap to the next line in Hangul and Word, and it raises the number of lines to tidy
         - (base) 2 characters in a paragraph, 1 character in a table cell
         - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
         - (+2 characters) 4 characters in a paragraph, 3 characters in a table cell
+        - (+3 characters) 5 characters in a paragraph, 4 characters in a table cell
+        - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
+        - (free input) The user enters the number of characters (±N) to add to or subtract from the base. 2+N characters in a paragraph, 1+N characters in a table cell. The lower limit is -1 character, where the table cell margin reaches 0 characters
+        - (input below the lower limit) Apply the lower limit. State the applied value in the response right after the input
+        - (excessive input) Apply as entered an input that falls outside a sensible range given how many characters one line of a paragraph or table cell holds. State the expected effects (more lines to tidy, heavier shortening of the wording and so on) in the response right after the input
     - (Line spacing adjustment) Whether to adjust the line spacing to tidy cases such as a page with only 1-2 lines carried to the next page. Choose off (default) or on. The criteria are in the Typesetting adjustment section of references/layout.md
         - (off) Typesets every paragraph with the line spacing of the form styles
         - (on) Adjusts the line spacing within a narrow range, only for pages, paragraphs and tables where the page fill is uneven
