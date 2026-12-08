@@ -726,6 +726,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Marker example) The separator row of the track record table `| 연번 | 과업명 | 발주처 | 기간 | 금액(천원) |` is `|:---:|:---:|:---:|:---:|---:|`
 - A quantity with a share or change added in parentheses (○○ cases (○○%), etc.) makes a quantity column
 - An expression that mixes numbers with words for a condition, a point in time or an order (○○ points or more, ○○% (2030), year 4, stage 3, etc.) makes a column read as one expression even though it contains numbers
+- Left alignment (`:---`) is recommended for the Task column. Left alignment puts the start of the Task number at the same position in every row. Center alignment is also available depending on the composition of the table
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
@@ -847,7 +848,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - The schedule chart is one table that marks periods and points in time with symbol cells (`■`, `●`). The first column is Module, the second Task, and the following columns are months (1M, 2M) or weeks
     + A period cell with only `■` becomes a gray shaded cell at typesetting. Reporting meeting rows mark the point in time with `●`
     + Cells with only one symbol (`■`, `●`) do not count as bullets in the column alignment judgment. Month columns are typeset center-aligned. The same Module in the first column is merged vertically automatically
-    + Left-align the Task column with `:---` in the separator row. Left alignment puts the start of the Task number at the same position in every row. Center-align the Module column
+    + Left alignment is recommended for the Task column (column alignment criteria in the Manuscript Hierarchy section). Center-align the Module column
     + The schedule chart is a diagram-like table. Typeset the month columns at one width and the Task rows at one height (criteria in the Typesetting section)
 
 ### Long Table Handling
