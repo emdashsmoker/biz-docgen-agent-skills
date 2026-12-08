@@ -40,7 +40,7 @@
 - A positive sentence states the target state directly, so it is clear and easy to revise and combine sentence by sentence
 - A negative sentence describes problems case by case, so it is complex and the reader has to infer the target state
 - Replace defensive expressions and self-deprecating expressions with positive phrasing that states the claim, the evidence, and the scope in which the claim holds
-- A defensive expression responds in advance to criticism that no one has raised (for example, rebutting an imagined objection set up as a straw man, conceding only half of a claim such as "반만 맞다" (half right), offering a remedy that no one requested)
+- A defensive expression responds in advance to criticism that no one has raised (for example, rebutting an imagined objection set up as a straw man, conceding only half of a claim such as "반만 맞다" (half right), offering a remedy that no one requested, lowering commitment with passive wording such as "반영하도록 노력" (will make efforts to reflect it), following outside conditions such as requirements, constraints, premises, and evaluations reluctantly such as "RFP 요구로 포함" (included at the RFP's request), "규제에 따라 적용" (applied in line with the regulation), "평가 대응을 위해 추가" (added to address the evaluation))
 - A self-deprecating expression exposes a weakness that no one asked about or lowers the value of the claim through modesty (e.g. "분야별 전문가 자문단과 공동 수행" in place of "유사 실적은 부족하나 전문가 자문으로 보완")
 - Headline limits are 50 characters for 1 line and 100 for 2 lines (over 50 is a lint WARN, over 100 is a lint FAIL)
 - The 1-line limit is 43 characters on the A4 page size, 40 on 10.83×7.5 and 37 on 4:3 (the 2-line limit is double the 1-line limit)
