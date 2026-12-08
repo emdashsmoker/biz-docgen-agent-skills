@@ -294,6 +294,17 @@ Line tidying
     - (Base) 2 characters in a paragraph, 1 character in a table cell. The default level
     - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
     - (+2 characters) 4 characters in a paragraph, 3 characters in a table cell
+    - (+3 characters) 5 characters in a paragraph, 4 characters in a table cell
+    - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
+    - (Custom value) Base plus or minus the value the user entered. +10 characters is 12 characters in a paragraph and 11 in a table cell, and -1 character is 1 character in a paragraph and 0 in a table cell
+- (Lower limit of a custom value) The margin is at least 0 characters in both paragraphs and table cells
+    - The lower limit of the entered value is -2 characters, where the paragraph margin reaches 0 characters
+    - Apply -2 characters to an entered value below the lower limit
+    - State in one line, in the response right after receiving the step 1 answers, that the lower limit was applied
+- (Notice for a large custom value) When the entered value goes beyond a common-sense range for the number of characters on a line of a paragraph or table cell, state the expected effect in one line, in the response right after receiving the step 1 answers
+    - After the notice, apply the entered value as it is
+    - With the same entered value, the share of lines to tidy is higher in a table cell, which holds fewer characters per line
+    - (Expected effects) More lines to tidy, wider shortening of the wording, glyph shapes that differ from their surroundings because of the ratio and letter spacing adjustment, and so on
 - (Applying the margin) Apply the margin flexibly by the glyph widths, the line length and so on
 - (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break

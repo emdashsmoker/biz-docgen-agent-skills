@@ -150,10 +150,13 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (no tidying) Leaves those lines as they are
         - (shorten the wording) Shortens the wording as long as the meaning stays the same
         - (ratio and letter spacing adjustment) Adjusts the ratio and letter spacing of the paragraph or table within a narrow range, and shortens the wording when that does not solve it
-    - (Line tidying margin) When the user chose shorten the wording or ratio and letter spacing adjustment for line tidying, also ask how many characters of margin to keep at the line end in the rendered PNGs. Choose base (default), +1 character, or +2 characters. A larger margin makes a character less likely to wrap to the next line in Hangul and Word, and it raises the number of lines to tidy
+    - (Line tidying margin) When the user chose shorten the wording or ratio and letter spacing adjustment for line tidying, also ask how many characters of margin to keep at the line end in the rendered PNGs. Choose base (default), +1 character, +2 characters, +3 characters, +4 characters, or a custom value. A larger margin makes a character less likely to wrap to the next line in Hangul and Word, and it raises the number of lines to tidy
         - (base) 2 characters in a paragraph, 1 character in a table cell
         - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
         - (+2 characters) 4 characters in a paragraph, 3 characters in a table cell
+        - (+3 characters) 5 characters in a paragraph, 4 characters in a table cell
+        - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
+        - (custom value) Enter the number of characters to add to or subtract from base, such as +10 characters or -1 character. The lower limit is -2 characters, where both the paragraph and the table cell margin reach 0 characters. The handling is in the Typesetting adjustment section of references/layout.md
     - (Line spacing adjustment) Whether to adjust the line spacing to tidy cases such as a page with only 1-2 lines carried to the next page. Choose off (default) or on. The criteria are in the Typesetting adjustment section of references/layout.md
         - (off) Typesets every paragraph with the line spacing of the form styles
         - (on) Adjusts the line spacing within a narrow range, only for pages, paragraphs and tables where the page fill is uneven
