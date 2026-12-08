@@ -75,6 +75,7 @@
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
+    + Sentences that lower the bidder's capability or track record and excuses written to head off expected criticism (turn them into positive statements of the track record held and the plan for improvement)
     + Colloquial markers (correct them by the list in the Sentences section)
     + Two nouns joined with "와" or "과" (change to "및")
     + Headlines that list the body items, and body first lines that repeat the headline text (correct them by the headline rules in the Sentences section)
