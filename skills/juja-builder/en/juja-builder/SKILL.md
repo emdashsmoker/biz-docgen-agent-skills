@@ -848,7 +848,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - The schedule chart is one table that marks periods and points in time with symbol cells (`■`, `●`). The first column is Module, the second Task, and the following columns are months (1M, 2M) or weeks
     + A period cell with only `■` becomes a gray shaded cell at typesetting. Reporting meeting rows mark the point in time with `●`
     + Cells with only one symbol (`■`, `●`) do not count as bullets in the column alignment judgment. Month columns are typeset center-aligned. The same Module in the first column is merged vertically automatically
-    + Left alignment is recommended for a Task column that carries Task numbers (column alignment criteria in the Manuscript Hierarchy section). Center-align the Module column
+    + Apply the same column alignment criteria in the Manuscript Hierarchy section to the Module column and the Task column. Left alignment is recommended for a column in which long numbered phrases continue
     + The schedule chart is a diagram-like table. Typeset the month columns at one width and the Task rows at one height (criteria in the Typesetting section)
 
 ### Long Table Handling
