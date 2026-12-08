@@ -909,6 +909,11 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Distinction from key wording) Key wording (engagement name, detailed task names, work product names, client terms) is used in its original notation in □, ❍, and Task names. `check wording` judges its appearance. The target of the RFP-as-subject verdict is sentences that point at the document, such as "RFP에 따라" and "RFP가 요구한"
     + (Table-pointing meta statement) "아래 표는 OO을 보인 예시", "다음 표는 OO 계획". Delete sentences that introduce a table. Place a ❍ holding the gist of the table before it. If it must be stated that the table is an "예시" (example) or "시안" (draft), add a ※ note under the table
     + (Ordinal enumeration) "첫째 OO, 둘째 OO, 셋째 OO", "첫 번째는", "하나는 OO, 다른 하나는 OO", "마지막으로". Prose enumeration markers duplicate the bullet-style hierarchy. Give each item one ❍. The hierarchy shows the order. Convert to a table at four or more items
+- Replace defensive and self-deprecating statements with positive statements that carry the means the proposer has secured and the results the client gains. Evaluators read such statements as the proposer's confession of weakness
+    + (Unrequested remedy) A statement that attaches a countermeasure to a weakness the evaluators did not raise. State the means as content of the strategy and the execution plan
+    + (Self-exposed weakness) A statement that puts the proposer's weakness first, such as "경험은 부족하나" (though experience is limited) or "인력 규모는 작지만" (though the team is small). For example, "전문 인력이 부족하나 외부 자문으로 보완" (specialists are lacking, so external advisors will make up for it) → "외부 자문위원 참여로 OO 분야 전문성 확보" (expertise in OO secured through external advisors)
+    + (Half right) A statement that grants a common belief or prior research only in part. State the conditions and scope under which the claim holds
+    + (Straw man) A statement that sets up a claim nobody made and refutes it, such as "흔히 OO로 오해하지만" (OO is often mistaken for). State the proposer's own claim directly
 
 ## Self-Contained Writing
 
