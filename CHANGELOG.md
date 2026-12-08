@@ -27,6 +27,18 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-08
+
+### ieum-deck
+- Added a rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering an unrequested remedy, and so on) and self-deprecating expressions (exposing an unrequested weakness, lowering the claim through modesty) with positive phrasing that states the claim, the evidence, and the scope in which the claim holds, and added the matching check to the review list (#198)
+
+* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, 요청받지 않은 보완 방안 등) 및 자기비하적 표현(요청받지 않은 약점 노출, 겸양에 따른 주장의 가치 저하)의 긍정형 표현 대체 규칙 추가 (검수 확인 표현 목록 포함) (#198)
+
+### juja-builder
+- Added a manuscript rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering a remedy the RFP does not require, and so on) and self-deprecating expressions (exposing a weakness of the proposer the RFP does not ask about, lowering the proposal through modesty) with positive phrasing that states the proposed content, the evidence, and the scope of performance (#198)
+
+* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, RFP가 요구하지 않은 보완 방안 등) 및 자기비하적 표현(RFP가 요구하지 않은 제안사의 약점 노출, 겸양에 따른 제안의 가치 저하)의 긍정형 표현 대체 규칙 추가 (#198)
+
 ## 2026-12-07
 
 ### ieum-deck

@@ -39,6 +39,9 @@
 - When the content is the same, state it in the positive form (e.g. "정형 데이터 확보 시 전환 가능" in place of "데이터 준비도 부족")
 - A positive sentence states the target state directly, so it is clear and easy to revise and combine sentence by sentence
 - A negative sentence describes problems case by case, so it is complex and the reader has to infer the target state
+- Replace defensive expressions and self-deprecating expressions with positive phrasing that states the claim, the evidence, and the scope in which the claim holds
+- A defensive expression responds in advance to criticism that no one has raised (for example, rebutting an imagined objection set up as a straw man, conceding only half of a claim such as "반만 맞다" (half right), offering a remedy that no one requested)
+- A self-deprecating expression exposes a weakness that no one asked about or lowers the value of the claim through modesty (e.g. "분야별 전문가 자문단과 공동 수행" in place of "유사 실적은 부족하나 전문가 자문으로 보완")
 - Headline limits are 50 characters for 1 line and 100 for 2 lines (over 50 is a lint WARN, over 100 is a lint FAIL)
 - The 1-line limit is 43 characters on the A4 page size, 40 on 10.83×7.5 and 37 on 4:3 (the 2-line limit is double the 1-line limit)
 - Character limits count Hangul-equivalent characters (text width divided by the width of one Hangul syllable; Latin letters and spaces count less, by their width)
@@ -75,6 +78,7 @@
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
+    + Defensive expressions and self-deprecating expressions (correct them by the criteria in the Sentences section)
     + Colloquial markers (correct them by the list in the Sentences section)
     + Two nouns joined with "와" or "과" (change to "및")
     + Headlines that list the body items, and body first lines that repeat the headline text (correct them by the headline rules in the Sentences section)
