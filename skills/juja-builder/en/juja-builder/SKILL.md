@@ -726,7 +726,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Marker example) The separator row of the track record table `| 연번 | 과업명 | 발주처 | 기간 | 금액(천원) |` is `|:---:|:---:|:---:|:---:|---:|`
 - A quantity with a share or change added in parentheses (○○ cases (○○%), etc.) makes a quantity column
 - An expression that mixes numbers with words for a condition, a point in time or an order (○○ points or more, ○○% (2030), year 4, stage 3, etc.) makes a column read as one expression even though it contains numbers
-- Left alignment (`:---`) is recommended for a column in which numbered phrases continue over several rows. It applies to a column whose phrases are long and differ in length from row to row. An example is the Task column of the schedule chart, which holds a Task number and a name such as "1-1. 정책 문헌 분석". Left alignment puts the start of the number at the same position in every row
+- Left alignment (`:---`) is recommended for a column in which numbered phrases continue over several rows. An example of such a column is one whose phrases are long and differ in length from row to row. The Task column of the schedule chart, which holds a Task number and a name such as "1-1. 정책 문헌 분석", is one case. Left alignment puts the start of the number at the same position in every row
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
