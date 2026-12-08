@@ -16,7 +16,7 @@
 
 | Category | SKILL.md sections |
 |---|---|
-| Applied as is | Usage Notice, Chat Replies, Preparation, Background Framework, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
+| Applied as is | Usage Notice, Chat Replies, Preparation, Background Framework, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Diagram Tables, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
 | Replaced by planning.md | Procedure, Proposal Strategy and Storyline Finalization (planning design), Chapter Structure, Volume Units, check targets |
 | Not applied | RFP Dissection, section ledger, Common Part, Task Description Standard, the attributed-points criterion of In-Depth Review |
 

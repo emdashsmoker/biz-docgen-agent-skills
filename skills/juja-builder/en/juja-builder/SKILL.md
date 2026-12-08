@@ -126,6 +126,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | divider page (간지) | A page before a chapter that holds only the chapter number and title. Turned on with `build --divider on` |
 | filled table (채움본) | A table filled with actual survey values or draft values. Named target list tables, preliminary survey result tables, criteria tables, and work product draft tables qualify |
 | long table (장표) | A table that runs past one page after typesetting |
+| diagram table (도식형 표) | A table that conveys content through the position and size of its cells. Schedule charts, strategy system tables, roadmaps, and symbol matrices qualify. Defined in the Diagram Tables section |
 | source footnote inheritance (출처 각주 상속) | How a footnote that cites the same source again is written. Off (default), short form, or merging. Defined in the Manuscript Hierarchy section |
 | source line layout (출처 줄 나눔) | How several sources attached to one table or figure are arranged. Automatic (default), fixed line breaks, or fixed joining. Defined in the Manuscript Hierarchy section |
 | source omission judgment (출처 생략 판단) | How the model leaves out sources by its own judgment in sections where a source is not customary. Off (default) or on. Defined in the Manuscript Hierarchy section |
@@ -846,6 +847,35 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - The schedule chart is one table that marks periods and points in time with symbol cells (`■`, `●`). The first column is Module, the second Task, and the following columns are months (1M, 2M) or weeks
     + A period cell with only `■` becomes a gray shaded cell at typesetting. Reporting meeting rows mark the point in time with `●`
     + Cells with only one symbol (`■`, `●`) do not count as bullets in the column alignment judgment. Month columns are typeset center-aligned. The same Module in the first column is merged vertically automatically
+- The schedule chart is a diagram table. Column widths and row heights follow the criteria of the Diagram Tables section
+    + In a schedule chart with many period columns, such as 12 months, change the table structure in the adjustment order of the Diagram Tables section when a Task name wraps over several lines
+
+### Diagram Tables
+
+- A diagram table conveys content through the position and size of its cells. Schedule charts, strategy system tables (vision, goals, strategies, strategic tasks), roadmaps, and comparison matrices filled with symbols (●, ○, △) qualify
+- Readers interpret differences in row height and column width in a diagram table as differences in content. For example, a month column wider than the others reads as a longer period
+- Diagram tables are typeset to the criteria below
+    + (Uniform column width) Columns of the same nature have the same width. Period columns (months, quarters, years, phases) and strategy columns of the same level qualify
+    + (Uniform row height) Rows of the same level have the same height. Their cells all hold the same number of lines (default: one line)
+    + (Vertically merged labels) A vertically merged label (such as the Module column) holds no more lines than the number of rows in its merged range
+    + (Line-end margin) The longest label keeps the table cell margin at its line end. The margin follows the line tidying margin answer of the kickoff questions (base: 1 character in a table cell)
+    + (Matching names) Labels use the same names as the Module, Task, and strategy names in the body
+- Row heights differ because of how the typesetter records them
+    + The typesetter records the minimum row height from the number of lines estimated from the cell text width
+    + A label close to the column width is estimated at two lines. Even when 한/글 lays this label out on one line, the row stays two lines high
+    + When a vertically merged label has more lines than the rows of its range, the height of the extra lines is distributed over the rows of the range. Only those rows then stand taller than the others
+- Column widths are specified with the `(폭: )` ratio directive in the manuscript
+    + Without a directive, column widths are computed per column from the text length. This calculation causes differences in column width and row height in a diagram table. For example, the `10M` column comes out wider than the `1M` column. A long Task name wraps over several lines in a narrow column
+    + Columns of the same nature get the same ratio value. Their width is at least the one-line width of the longest of their cells (headers included)
+    + A column that holds labels is at least as wide as the one-line width of its longest label plus the line-end margin. One character of margin is the width of one Korean character (weighted length 2)
+    + Compute one-line widths in code with the formula of hwpx_report.py (`_weighted_len(cell text) × CELL_UNIT_W + left and right CELL_MARGIN`). The ratio value of each column is the share of its width in the table width cap (Typesetting section)
+    + For example, a schedule chart with one task column and 12 month columns takes the form `(폭: 10,1,1,1,1,1,1,1,1,1,1,1,1)`. Every month column gets the same value
+- When the computed column widths add up to more than the table width cap, adjust the table structure in the order below
+    + Write period column headers as numbers (1, 2, 3). State the unit in a `(단위: 월)` unit line between caption and table. Number headers fit on one line in narrower columns than `1M` or `10M`
+    + When there are two label columns (Module and Task), turn the upper label into separator rows. A separator row consists of a first cell with the upper label and the remaining cells merged horizontally with `<`
+    + When the user chose the ratio and letter spacing level in the kickoff questions, apply ratio and letter spacing adjustment lines to the whole table
+    + When the total still exceeds the cap after these adjustments, ask the user how to change the table structure. For a schedule chart, the options are a change of period unit (months to quarters) and a split of the table by period range
+- Check the widths of columns of the same nature, the heights of rows of the same level, and the line counts of labels in the rendered PNG. If a row differs in height, adjust the label column ratio or the table structure and retypeset
 
 ### Long Table Handling
 
@@ -1140,6 +1170,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Usual targets for unification are module overview tables (all modules), track record tables of the principal investigator and participating staff, committee operation (draft) tables, and survey target list tables
     + `build --unify auto` is an auxiliary means that automatically groups tables with the same header or first-column labels. The default is manual
     + Check every width-specified table in the rendered PNGs. Check for squeezed columns, large empty widths, and mismatches among tables in a group. If a defect shows, remove the directive or change the ratio values and retypeset (a table without a directive returns to per-table calculation)
+- The model specifies the column widths of diagram tables (schedule charts, strategy system tables, etc.) with the `(폭: )` ratio directive in the manuscript. The criteria for the ratios are in the Diagram Tables section
 - Elements specific to the proposal are Roman chapter numbers, Arabic section numbers, 가나다 subsections, bands (chapter, Module, Task), and table width directives
     + A band is a one-row table of a number cell, an empty cell, and a title cell. Differences in importance between bands are expressed by the weight of the number cell. A chapter has a white Roman numeral in a dark filled cell, a Module a dark label in a light filled cell, and a Task a dark label in a cell with a dark border
     + Title text is bold 20pt for chapters, 13.5pt for Modules, and 12pt for Tasks. The number cells of Modules and Tasks have the same width, so the title start lines of the two bands align
@@ -1208,6 +1239,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + It is a defect if quantity columns of numbers and units (amounts, ratios, scores, etc.) are centered or left-aligned
     + It is a defect if expressions that mix numbers with words for a condition, a point in time or an order (○○ points or more, year 4, stage 3, etc.) or formula columns are right-aligned
     + It is a defect if columns of the same nature (periods, amounts, ratios, etc.) are aligned differently in different tables
+    + It is a defect if columns of the same nature differ in width or rows of the same level differ in height in a diagram table. A two-line-high row that holds a one-line label is also a defect (Diagram Tables section)
     + Figure size and caption, clipped and overlapping text. Check that all four sides of each figure are visible
     + For a document with source footnote merging, check that the number at each repeated citation position equals the first footnote number and that the bullet of that paragraph has the same size as in other paragraphs
     + Spacing before and after tables and figures. It is a defect if the next numbered title (chapter band, section 1., subsection 가., item 1)), a Module or Task band, □, or ❍ touches the bottom border of a table or figure, or if the table overlaps the paragraph above. Check for each table that it has the same spacing as other tables
@@ -1278,6 +1310,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - (Describing an abolished system as current) Describing a reorganized system, such as the preliminary feasibility study for national R&D programs, as if it were current. Check whether it is current at the start
 - (Creating document TOC pages) Creating a cover and a table of contents directly in the manuscripts. Use the build options `--cover` and `--toc` or insert them in 한/글 (the conditions for turning on `--toc` are in the Typesetting section)
 - (Deciding long-table handling arbitrarily) Typesetting with engine or split chosen without asking the user. Apply the kickoff answer to `--long-table` and the directive lines
+- (Automatic widths for diagram tables) Typesetting a schedule chart or strategy system table without a `(폭: )` directive. Only the rows whose long labels wrap over several lines stand taller. Columns of the same nature also differ in width with the text length. Specify column widths by the criteria of the Diagram Tables section
 - (Reposting in replies) Printing manuscripts in chat replies. Output only as files
 - (Bypassing the typesetter) Assembling a new document by calling the python-hwpx or python-docx API directly. Resolve script errors in the settings part of proposal.py or in the manuscripts (fixing call sites for API changes is in the Preparation section)
 - (Generating figures) Inserting diagrams and charts drawn with code. Out of scope. Rebuild them as tables or adopt from source images

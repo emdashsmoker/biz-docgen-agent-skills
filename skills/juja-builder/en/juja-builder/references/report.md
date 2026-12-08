@@ -14,7 +14,7 @@
 
 | Category | SKILL.md sections |
 |---|---|
-| Applied as is | Usage Notice, Chat Replies, Preparation, the requirement table of RFP Dissection, Module Frameworks by Engagement Type, Module Overview Table, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
+| Applied as is | Usage Notice, Chat Replies, Preparation, the requirement table of RFP Dissection, Module Frameworks by Engagement Type, Module Overview Table, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Diagram Tables, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
 | Replaced by report.md | Procedure, Proposal Strategy (diagnosis file), Chapter Structure, Storyline Finalization, Volume Units, check targets, defaults for table of contents and page numbers |
 | Not applied | Scoring table, section ledger, Common Part, Task Description Standard, Placement of the Implementation Structure, the attributed-points criterion of In-Depth Review |
 
