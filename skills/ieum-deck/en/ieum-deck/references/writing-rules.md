@@ -75,6 +75,7 @@
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
+    + Defensive sentences that shift the responsibility for a result onto circumstances or other people, and self-deprecating sentences that belittle the abilities, results, or worth of the writer or the writer's organization (keep confirmed facts and turn the wording into positive statements of the target state)
     + Colloquial markers (correct them by the list in the Sentences section)
     + Two nouns joined with "와" or "과" (change to "및")
     + Headlines that list the body items, and body first lines that repeat the headline text (correct them by the headline rules in the Sentences section)
