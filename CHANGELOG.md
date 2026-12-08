@@ -29,6 +29,11 @@ Changelog rules
 
 ## 2026-12-08
 
+### blockwriter
+- Added +3 characters, +4 characters, and a free input of plus or minus N characters to the line tidying margin choices (lower limit of -1 character, substitution of the limit for an input below it, and application of an input outside a sensible range with a notice of its expected effects) (#199)
+
+* 줄 정리 여유 선택지에 +3자, +4자 및 자유 입력(±N자) 추가 (하한 -1자, 하한 미만 입력값의 하한 대체, 상식적인 범위를 벗어난 입력값의 적용 및 예상 영향 고지) (#199)
+
 ### ieum-deck
 - Added a rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering an unrequested remedy, and so on) and self-deprecating expressions (exposing an unrequested weakness, lowering the claim through modesty) with positive phrasing that states the claim, the evidence, and the scope in which the claim holds, and added the matching check to the review list (#198)
 
@@ -36,8 +41,10 @@ Changelog rules
 
 ### juja-builder
 - Added a manuscript rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering a remedy the RFP does not require, and so on) and self-deprecating expressions (exposing a weakness of the proposer the RFP does not ask about, lowering the proposal through modesty) with positive phrasing that states the proposed content, the evidence, and the scope of performance (#198)
+- Added +3 characters, +4 characters, and a free input of plus or minus N characters to the line tidying margin choices (lower limit of -1 character, substitution of the limit for an input below it, and application of an input outside a sensible range with a notice of its expected effects) (#199)
 
 * 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, RFP가 요구하지 않은 보완 방안 등) 및 자기비하적 표현(RFP가 요구하지 않은 제안사의 약점 노출, 겸양에 따른 제안의 가치 저하)의 긍정형 표현 대체 규칙 추가 (#198)
+* 줄 정리 여유 선택지에 +3자, +4자 및 자유 입력(±N자) 추가 (하한 -1자, 하한 미만 입력값의 하한 대체, 상식적인 범위를 벗어난 입력값의 적용 및 예상 영향 고지) (#199)
 
 ## 2026-12-07
 
