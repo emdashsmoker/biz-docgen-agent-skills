@@ -126,6 +126,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | divider page (간지) | A page before a chapter that holds only the chapter number and title. Turned on with `build --divider on` |
 | filled table (채움본) | A table filled with actual survey values or draft values. Named target list tables, preliminary survey result tables, criteria tables, and work product draft tables qualify |
 | long table (장표) | A table that runs past one page after typesetting |
+| diagram-like table (도식형 표) | A table that conveys its content through the position, size, fill, and merging of its cells. Every visual element expressed as a table qualifies, such as schedule charts, strategy system tables, implementation structure diagrams, roadmaps, and comparison matrices. Defined in the Typesetting section |
 | source footnote inheritance (출처 각주 상속) | How a footnote that cites the same source again is written. Off (default), short form, or merging. Defined in the Manuscript Hierarchy section |
 | source line layout (출처 줄 나눔) | How several sources attached to one table or figure are arranged. Automatic (default), fixed line breaks, or fixed joining. Defined in the Manuscript Hierarchy section |
 | source omission judgment (출처 생략 판단) | How the model leaves out sources by its own judgment in sections where a source is not customary. Off (default) or on. Defined in the Manuscript Hierarchy section |
@@ -725,6 +726,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Marker example) The separator row of the track record table `| 연번 | 과업명 | 발주처 | 기간 | 금액(천원) |` is `|:---:|:---:|:---:|:---:|---:|`
 - A quantity with a share or change added in parentheses (○○ cases (○○%), etc.) makes a quantity column
 - An expression that mixes numbers with words for a condition, a point in time or an order (○○ points or more, ○○% (2030), year 4, stage 3, etc.) makes a column read as one expression even though it contains numbers
+- Left alignment (`:---`) is recommended for a column in which numbered phrases continue over several rows. An example of such a column is one whose phrases are long and differ in length from row to row. The Task column of the schedule chart, which holds a Task number and a name such as "1-1. 정책 문헌 분석", is one case. With left alignment, the starts of the numbers line up vertically and the column looks tidy
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
@@ -846,6 +848,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - The schedule chart is one table that marks periods and points in time with symbol cells (`■`, `●`). The first column is Module, the second Task, and the following columns are months (1M, 2M) or weeks
     + A period cell with only `■` becomes a gray shaded cell at typesetting. Reporting meeting rows mark the point in time with `●`
     + Cells with only one symbol (`■`, `●`) do not count as bullets in the column alignment judgment. Month columns are typeset center-aligned. The same Module in the first column is merged vertically automatically
+    + Apply the same column alignment criteria in the Manuscript Hierarchy section to the Module column and the Task column. Left alignment is recommended for a column in which long numbered phrases continue
+    + The schedule chart is a diagram-like table. Typeset the month columns at one width and the Task rows at one height (criteria in the Typesetting section)
 
 ### Long Table Handling
 
@@ -1140,6 +1144,16 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Usual targets for unification are module overview tables (all modules), track record tables of the principal investigator and participating staff, committee operation (draft) tables, and survey target list tables
     + `build --unify auto` is an auxiliary means that automatically groups tables with the same header or first-column labels. The default is manual
     + Check every width-specified table in the rendered PNGs. Check for squeezed columns, large empty widths, and mismatches among tables in a group. If a defect shows, remove the directive or change the ratio values and retypeset (a table without a directive returns to per-table calculation)
+- A diagram-like table conveys its content through the position, size, fill, and merging of its cells. Every visual element expressed as a table qualifies, such as schedule charts, strategy system tables, implementation structure diagrams, roadmaps, and comparison matrices
+    + (Goal) Typeset columns with the same role at one width and rows with the same role at one height. Use a difference in cell size only where it shows a difference in content
+    + (Reason) Readers take the size and placement of cells in a diagram-like table as part of the content. In a schedule chart, for example, month columns of different widths read as periods of different lengths. Task rows of different heights read as tasks of different weight
+    + (Judgment) The form of a diagram-like table differs by document and by table. Judge from the content of the table whether it is a diagram-like table and what role each column and row has. Apply the same goal to tables whose form the examples do not cover
+    + (Manuscript writing) From the first layout of the table, set the column width ratio, the length of cell wording, and the number of lines of cell text to meet the goal. Matching the sizes while writing the manuscript reduces retypesetting at the review step
+    + (How row height is set) The typesetter sets the minimum height of a row from the number of lines it estimates from the cell text length and the column width. A row whose estimated line count exceeds the actual line count is typeset taller than the other rows even when its text fits on one line
+    + (Adjustment) For a table whose widths or heights differ in the rendered PNGs, choose the means that suit the form of the table from those the manuscript can specify, adjust, and retypeset. The means include the ratio of the `(폭: )` directive line, the length of header and cell wording, line breaks in a cell, cell merging, and the arrangement of rows and columns. Keep key wording in its original form. Use these means regardless of the line tidying level
+    + (Ratio and letter spacing) Use the ratio and letter spacing items of an adjustment line only in a job where the user chose the ratio and letter spacing adjustment level of line tidying in the kickoff questions. In other jobs use the adjustment means above
+    + (Schedule chart example) Give the month columns the same ratio value. Set the ratio values of the Module column and the Task column from the width that holds every name in each column on one line. `(폭: 3,8,1,1,1,1,1,1)` is an example directive line for a table made of a Module column, a Task column, and six month columns. Set the ratio values for each table to fit the length of its names. Raising the ratio value of one column narrows the other columns
+    + (Check) Check every diagram-like table in the rendered PNGs. Check the widths of columns with the same role and the heights of rows with the same role
 - Elements specific to the proposal are Roman chapter numbers, Arabic section numbers, 가나다 subsections, bands (chapter, Module, Task), and table width directives
     + A band is a one-row table of a number cell, an empty cell, and a title cell. Differences in importance between bands are expressed by the weight of the number cell. A chapter has a white Roman numeral in a dark filled cell, a Module a dark label in a light filled cell, and a Task a dark label in a cell with a dark border
     + Title text is bold 20pt for chapters, 13.5pt for Modules, and 12pt for Tasks. The number cells of Modules and Tasks have the same width, so the title start lines of the two bands align
@@ -1208,6 +1222,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + It is a defect if quantity columns of numbers and units (amounts, ratios, scores, etc.) are centered or left-aligned
     + It is a defect if expressions that mix numbers with words for a condition, a point in time or an order (○○ points or more, year 4, stage 3, etc.) or formula columns are right-aligned
     + It is a defect if columns of the same nature (periods, amounts, ratios, etc.) are aligned differently in different tables
+    + It is a defect if, in a diagram-like table, columns with the same role differ in width or rows with the same role differ in height (Typesetting section)
     + Figure size and caption, clipped and overlapping text. Check that all four sides of each figure are visible
     + For a document with source footnote merging, check that the number at each repeated citation position equals the first footnote number and that the bullet of that paragraph has the same size as in other paragraphs
     + Spacing before and after tables and figures. It is a defect if the next numbered title (chapter band, section 1., subsection 가., item 1)), a Module or Task band, □, or ❍ touches the bottom border of a table or figure, or if the table overlaps the paragraph above. Check for each table that it has the same spacing as other tables
