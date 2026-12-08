@@ -35,17 +35,17 @@ Changelog rules
 * 줄 정리 여유 선택지에 +3자, +4자 및 자유 입력(±N자) 추가 (하한 -1자, 하한 미만 입력값의 하한 대체, 상식적인 범위를 벗어난 입력값의 적용 및 예상 영향 고지) (#199)
 
 ### ieum-deck
-- Added a rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering an unrequested remedy, and so on) and self-deprecating expressions (exposing an unrequested weakness, lowering the claim through modesty) with positive phrasing that states the claim, the evidence, and the scope in which the claim holds, and added the matching check to the review list (#198)
+- Added a rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering an unrequested remedy, lowering commitment with passive wording, reluctantly following outside conditions such as requirements and constraints, and so on) and self-deprecating expressions (exposing an unrequested weakness, lowering the claim through modesty) with positive phrasing that states the claim, the evidence, and the scope in which the claim holds, and added the matching check to the review list (#198, #201)
 
-* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, 요청받지 않은 보완 방안 등) 및 자기비하적 표현(요청받지 않은 약점 노출, 겸양에 따른 주장의 가치 저하)의 긍정형 표현 대체 규칙 추가 (검수 확인 표현 목록 포함) (#198)
+* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, 요청받지 않은 보완 방안, 실행 의지를 낮추는 소극적 서술, 외부 조건에 마지못해 따르는 서술 등) 및 자기비하적 표현(요청받지 않은 약점 노출, 겸양에 따른 주장의 가치 저하)의 긍정형 표현 대체 규칙 추가 (검수 확인 표현 목록 포함) (#198, #201)
 
 ### juja-builder
-- Added a manuscript rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering a remedy the RFP does not require, and so on) and self-deprecating expressions (exposing a weakness of the proposer the RFP does not ask about, lowering the proposal through modesty) with positive phrasing that states the proposed content, the evidence, and the scope of performance (#198)
+- Added a manuscript rule that replaces defensive expressions (rebutting an imagined objection set up as a straw man, conceding only half of a claim, offering a remedy the RFP does not require, lowering commitment with passive wording, reluctantly following outside conditions such as requirements and constraints, and so on) and self-deprecating expressions (exposing a weakness of the proposer the RFP does not ask about, lowering the proposal through modesty) with positive phrasing that states the proposed content, the evidence, and the scope of performance (#198, #201)
 - Added +3 characters, +4 characters, and a free input of plus or minus N characters to the line tidying margin choices (lower limit of -1 character, substitution of the limit for an input below it, and application of an input outside a sensible range with a notice of its expected effects) (#199)
 - Added a typesetting rule for diagram-like tables, tables that convey their content through the position, size, fill, and merging of cells, such as schedule charts, strategy system tables, roadmaps, and comparison matrices (columns with the same role at one width and rows with the same role at one height, adjustment in the manuscript through the width ratio, wording length, line breaks, merging, and the arrangement of rows and columns, use of the ratio and letter spacing items only under the kickoff choice, and a check of every such table in the rendered pages) (#200)
 - Added a recommendation of left alignment for a column in which numbered phrases continue over several rows, such as the Task column of a schedule chart (#200)
 
-* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, RFP가 요구하지 않은 보완 방안 등) 및 자기비하적 표현(RFP가 요구하지 않은 제안사의 약점 노출, 겸양에 따른 제안의 가치 저하)의 긍정형 표현 대체 규칙 추가 (#198)
+* 방어적 표현(허수아비로 제시한 가상의 반론 반박, 주장의 절반 인정, RFP가 요구하지 않은 보완 방안, 실행 의지를 낮추는 소극적 서술, 외부 조건에 마지못해 따르는 서술 등) 및 자기비하적 표현(RFP가 요구하지 않은 제안사의 약점 노출, 겸양에 따른 제안의 가치 저하)의 긍정형 표현 대체 규칙 추가 (#198, #201)
 * 줄 정리 여유 선택지에 +3자, +4자 및 자유 입력(±N자) 추가 (하한 -1자, 하한 미만 입력값의 하한 대체, 상식적인 범위를 벗어난 입력값의 적용 및 예상 영향 고지) (#199)
 * 도식형 표(셀의 위치, 크기, 채움, 병합으로 내용을 전달하는 추진일정표, 전략 체계표, 로드맵, 비교 매트릭스 등)의 조판 규칙 추가 (역할이 같은 열의 폭 및 역할이 같은 행의 높이 통일, 원고의 폭 비율, 문구 길이, 줄 나눔, 병합, 행과 열 구성을 통한 조정, 착수 질의 선택에 따른 장평 및 자간 항목 사용, 렌더링 쪽의 전수 확인) (#200)
 * 번호를 붙인 문구가 여러 행에 이어지는 열(추진일정표의 Task 열 등)의 좌측 정렬 권장 추가 (#200)
