@@ -483,6 +483,15 @@ def source_lines(text: str, layout: str) -> list[str]:
     return lines if layout == "auto" else [" ".join(lines)]
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # forced line break notation in source rows and ※ note rows. Spaces around it are removed so none stay at a line end or start
+
+
+def row_breaks(text: str) -> str:
+    """Turns the <br> notation in a transparent row text into forced line breaks ('\\n'). Applied after the source line layout, so it stays even with inline fixed.
+    Why: line breaking in line tidying. A line where only 1-2 characters carry over is split before a unit of meaning, so names do not break apart awkwardly"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_text(text: str, layout: str) -> str:
     """Lays out a text that starts with a source label for the line layout (line boundaries are '\\n'). Other notes stay as they are"""
     return "\n".join(source_lines(text, layout)) if SOURCE_RE.match(text) else text
@@ -1955,7 +1964,7 @@ class Builder(TocMarks):
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):
-                        srcs.append(source_text(nx.text, self.source_layout))
+                        srcs.append(row_breaks(source_text(nx.text, self.source_layout)))
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text  # a unit line written after the table is also pulled up to the unit row above the table
                     else:

@@ -133,6 +133,7 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 - (※ note line) A line starting with `※` or `* ` (an asterisk and a space)
 - A `> ` line gets its role from its content. It is a source line if it starts with a source line notation, and a ※ note line otherwise
 - Source lines and ※ note lines right after a table or figure are attached to the source rows of that table or figure. The ※ and * symbols are kept, and a `※ 출처:` line is attached as a `출처:` line
+- (Forced line break) A `<br>` in a source line or ※ note line right after a table or figure breaks the line at that point inside the source row. It stays whatever the source line layout. Its use is under line tidying in references/layout.md
 - To keep a ※ note line off a table or figure, leave one blank line between them. ※ note lines after the blank line are treated as body notes
 - A source line after a body paragraph becomes a footnote of the previous paragraph. The footnote holds only the source text, without the source label (`출처:`, `자료:`, and so on). A source line written over several lines is joined into one line in the footnote. A source line with no previous paragraph in the same section prints as a ※ note paragraph, and build reports it with the `[source line position]` lint
 - Write the sources of body statements as `[^n]` footnotes

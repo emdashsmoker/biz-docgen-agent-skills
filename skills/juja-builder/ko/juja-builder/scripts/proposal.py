@@ -426,9 +426,9 @@ def attached_row_lines(table: Element, after: list[Element], source_layout: str)
     for nx in after:
         if nx.kind in ("note", "source"):
             if nx.kind == "source" or lib.SOURCE_RE.match(nx.text):
-                texts.append(lib.source_text(nx.text, source_layout))
+                texts.append(lib.row_breaks(lib.source_text(nx.text, source_layout)))
             else:
-                texts.append(NOTE_PREFIX + nx.text)
+                texts.append(NOTE_PREFIX + lib.row_breaks(nx.text))
         elif nx.kind == "unit" and not has_unit:   # 조판과 같이 단위 줄은 하나만 표에 붙음
             has_unit = True
         else:
@@ -653,7 +653,7 @@ class ProposalLayout:
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):  # 출처 줄은 그대로, 그 밖의 부기는 ※ 표지를 유지
-                        text = lib.source_text(inline_note_footnotes(nx.text, footnotes), self.source_layout)
+                        text = lib.row_breaks(lib.source_text(inline_note_footnotes(nx.text, footnotes), self.source_layout))
                         srcs.append(text if nx.kind == "source" or lib.SOURCE_RE.match(text) else NOTE_PREFIX + text)
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text

@@ -266,6 +266,15 @@ def _is_source_tail(line: str) -> bool:
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # 출처 구분 기호 뒤의 빈칸과 줄 경계
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # 출처 행과 ※ 주석 행의 강제 줄바꿈 표기. 앞뒤 빈칸은 줄 끝과 줄 머리에 남지 않게 함께 제거
+
+
+def row_breaks(text: str) -> str:
+    """투명 행 문구의 <br> 표기를 강제 줄바꿈('\\n')으로 바꾼다. 출처 줄 나눔 방식을 적용한 뒤에 바꾸므로 이어쓰기 고정에서도 유지됨.
+    Why: 줄 정리의 줄바꿈 처리. 1-2글자만 넘어간 줄을 의미 단위의 앞에서 나누어 명칭이 어색하게 갈라지지 않게 함"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_lines(text: str, layout: str) -> list[str]:
     """출처 행의 조판 줄. auto는 원고에 쓴 줄 그대로, break는 출처마다 한 줄, inline은 한 줄로 이음"""
     if layout == "break":
@@ -406,7 +415,7 @@ def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOUR
                 else:
                     break
                 consumed += 1
-            e.data["sources"] = srcs
+            e.data["sources"] = [row_breaks(t) for t in srcs]
             skip = consumed
         elif e.kind == "source":   # 본문 뒤 출처 줄은 각주로 옮겨지므로 한 줄로 이음
             e.text = " ".join(e.text.split("\n"))

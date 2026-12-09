@@ -489,6 +489,15 @@ def source_lines(text: str, layout: str) -> list[str]:
     return lines if layout == "auto" else [" ".join(lines)]
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # 출처 행과 ※ 주석 행의 강제 줄바꿈 표기. 앞뒤 빈칸은 줄 끝과 줄 머리에 남지 않게 함께 제거
+
+
+def row_breaks(text: str) -> str:
+    """투명 행 문구의 <br> 표기를 강제 줄바꿈('\\n')으로 바꾼다. 출처 줄 나눔 방식을 적용한 뒤에 바꾸므로 이어쓰기 고정에서도 유지됨.
+    Why: 줄 정리의 줄바꿈 처리. 1-2글자만 넘어간 줄을 의미 단위의 앞에서 나누어 명칭이 어색하게 갈라지지 않게 함"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_text(text: str, layout: str) -> str:
     """출처 표기로 시작하는 문구를 줄 나눔 방식에 맞춘 문구로 바꾼다 (줄 경계는 '\\n'). 그 밖의 부기는 그대로 둔다"""
     return "\n".join(source_lines(text, layout)) if SOURCE_RE.match(text) else text
@@ -1957,7 +1966,7 @@ class Builder(TocMarks):
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):
-                        srcs.append(source_text(nx.text, self.source_layout))
+                        srcs.append(row_breaks(source_text(nx.text, self.source_layout)))
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text  # 표 뒤에 적힌 단위 줄도 표 위 단위 행으로 끌어올림
                     else:

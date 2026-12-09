@@ -266,6 +266,15 @@ def _is_source_tail(line: str) -> bool:
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # forced line break notation in source rows and ※ note rows. Spaces around it are removed so none stay at a line end or start
+
+
+def row_breaks(text: str) -> str:
+    """Turns the <br> notation in a transparent row text into forced line breaks ('\\n'). Applied after the source line layout, so it stays even with inline fixed.
+    Why: line breaking in line tidying. A line where only 1-2 characters carry over is split before a unit of meaning, so names do not break apart awkwardly"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_lines(text: str, layout: str) -> list[str]:
     """Typeset lines of a source row. auto keeps the manuscript lines, break gives one line per source, inline joins them into one line"""
     if layout == "break":
@@ -406,7 +415,7 @@ def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOUR
                 else:
                     break
                 consumed += 1
-            e.data["sources"] = srcs
+            e.data["sources"] = [row_breaks(t) for t in srcs]
             skip = consumed
         elif e.kind == "source":   # a source line after body text moves into a footnote, so its lines are joined
             e.text = " ".join(e.text.split("\n"))
