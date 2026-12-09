@@ -937,6 +937,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - 5W1H short sentences. A sentence holds at most one element each of who, what, when, where, why, and how. If two or more of an element overlap, split the sentence
     + For example "제안사는 의사결정 속도를 높이기 위해 착수 2주 내에 OO공단 보유 자료 목록을 확정" (to speed up decisions, the proposer finalizes the list of materials held by the OO Corporation within two weeks of kickoff): one each of who, why, when, and what
     + A compound sentence example "자료를 확보하고 대상을 선정하여 조사를 수행" (secure materials, select targets, and carry out the survey) → split into three sentences or three hyphens
+- When two or three adjacent sentences start with the same keyword or subject, or end with the same phrase (for example "필요" (needed), "추진" (pursued)), move the shared phrase to the upper level, or change the word order and sentence construction. Keep the terms, the style, the grammatical form of items at the same level, and the meaning of each sentence
+    + For example, when three ❍ items all start with "제안사는" (the proposer), name the actor once in the □. Start each ❍ with the object of its action
 - Do not write ungrammatical sentences. Check subject-predicate agreement (write "제안사는 OO을 확보". "제안사는 OO이 확보" is ungrammatical), missing objects ("OO을 분석": analyze what), and mismatch between the nominal ending and the preceding particle (write "OO을 검토" for "OO에 대해 검토"). If reading the manuscript aloud catches on a sentence, it is ungrammatical
 - Nominal endings (-함, -임, -필요, -추진, -제시). No honorific, colloquial, or informal style. Also avoid a colloquial or informal tone in endings, words, and expressions. For unnatural endings, see the Sentence Ending Vocabulary section of lexicon.md
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order. Rewrite a sentence that fails any step
@@ -1054,6 +1056,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Reader perspective) Check whether sentences state the author's thinking process or work procedure. Convert such sentences into descriptions of the outcomes the reader obtains. Also check whether argument sections end with the submission of work products, and whether module and Task purposes lack the results and points of use of work products and activities
     + (Bracketed subheadings) Check for bracketed subheadings attached to argument groups, bracketed subheadings that repeat words of the text, and enumeration groups with bracketed subheadings on only some items. The criteria are in the Bracketed Subheadings section
     + (□ headings) Check that each □ heading uses only the symbols it needs and states the higher concept that covers all its sub-items. Check for a level directly below a □ that repeats the content of the □ heading. The criteria are in the Style of □ Headings section
+    + (Sentence rhythm) Check for two or three adjacent sentences in a row that start with the same keyword or subject or end with the same phrase. Correct them by the criteria in the Sentence Discipline section
 - Rerun `check all` after fixing manuscript defects. Rerun it after bulk style fixes as well
 
 ## Reusing Source Images
