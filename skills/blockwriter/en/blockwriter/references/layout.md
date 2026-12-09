@@ -305,7 +305,7 @@ Line tidying
 - (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
 - (Margin of unit, source and ※ note rows) Apply the paragraph margin to these rows attached to tables and figures. They span the whole width of the table or figure, so a line holds more characters than a table cell
 - (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Use the ratio and letter spacing adjustment only in a job that chose that level
-- (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `원` after `국토연구` carries over, write `국토<br>연구원`. It applies whatever the source line layout
+- (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `서` after `연구보고` carries over, write `연구<br>보고서`. It applies whatever the source line layout
 - (Means for ※ note rows) Use the same means as for paragraphs
 
 Line spacing adjustment
