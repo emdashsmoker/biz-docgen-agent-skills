@@ -554,21 +554,22 @@ class Builder(M.TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """Transparent merged row inside a table (unit, source). Kept inside the table so it moves with the table during manual editing."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """Transparent merged row inside a table (unit, source). Kept inside the table so it moves with the table during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
         no_border = self._border_fill([])
         u = self.refs(role)
+        cp = self._fit_cp(u["char_pr_id_ref"], fit)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
         label, body = M.row_label(text) if role == "source" else ("", text)
         if label:   # row that starts with a source label or a note mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             text = f"{label}\t{body}"
-            pp = self._hanging_pp(pp, self._line_style(role).label_hang_hu(label, C.SPACE_EM_HWPX))
+            pp = self._hanging_pp(pp, self._line_style(role).fitted(fit).label_hang_hu(label, C.SPACE_EM_HWPX))
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style_id_ref"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", str(u["char_pr_id_ref"]))
+                run.set("charPrIDRef", cp)
         for ci in range(ncol):
             t.cell(ri, ci).element.set("borderFillIDRef", str(no_border))
             t.cell(ri, ci).set_size(height=self._source_row_h(text) if role == "source" else C.ROW_BASE_H)
@@ -697,9 +698,9 @@ class Builder(M.TocMarks):
         if self._pp_align(left_pp) not in ("LEFT", "JUSTIFY"):   # forms without a left-aligned style derive a left-aligned version of the table content style
             left_pp = self._aligned_pp(left_pp, "LEFT")
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
         for k, src in enumerate(sources):   # source row: transparent merged cell below the table, left-aligned
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
         total_h = 0
         line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr)
         line_scale = M.fit_line_scale(self._line_percent(cell_ref["para_pr_id_ref"]), fit)
@@ -825,7 +826,7 @@ class Builder(M.TocMarks):
             cm.set("right", str(C.CELL_MARGIN_LR))
         cell.set_size(height=h_hu + 2 * C.ROW_LINE_H)
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:

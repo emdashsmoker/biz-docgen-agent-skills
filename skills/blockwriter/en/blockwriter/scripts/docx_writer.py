@@ -653,7 +653,7 @@ class DocxBuilder(M.TocMarks):
             tc.append(p)
 
     def _transparent_row(self, tbl, widths, text: str, role: str, align: str, header: bool = False):
-        """Transparent merged row inside a table (unit, source). Moves with the table."""
+        """Transparent merged row inside a table (unit, source). Moves with the table. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
         tr = sub(tbl, "w:tr")
         trpr = sub(tr, "w:trPr")
         sub(trpr, "w:cantSplit")
@@ -675,12 +675,12 @@ class DocxBuilder(M.TocMarks):
         sub(ppr, "w:keepNext")
         label, body = M.row_label(text) if role == "source" else ("", text)
         if label:   # row that starts with a source label or a note mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
-            style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0])
+            style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0]).fitted(self.fit)
             hang = tw(style.label_hang_hu(label, C.SPACE_EM_DOCX))
             sub(ppr, "w:ind", w__left=tw(st.para.margin[1]) + hang, w__hanging=hang)
             text = f"{label}\t{body}"
         sub(ppr, "w:jc", w__val=align)
-        p.append(self._run(text))
+        p.append(self._run(text, self._fit_rpr(None, st.char)))
 
     def _page_break_para(self):
         """Page break before a table or figure. The break goes on a minimum-height empty paragraph so it does not take the first line of the new page."""

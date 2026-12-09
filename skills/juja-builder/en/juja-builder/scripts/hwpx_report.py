@@ -1699,21 +1699,22 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
         no_border = self._border_fill([])
         u = self.refs(role)
+        cp = self._fit_cp(u["char_pr_id_ref"], fit)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
         label, body = row_label(text) if role == "source" else ("", text)
         if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             text = f"{label}\t{body}"
-            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(u["char_pr_id_ref"])))
+            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style_id_ref"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", str(u["char_pr_id_ref"]))
+                run.set("charPrIDRef", cp)
         for ci in range(ncol):
             t.cell(ri, ci).element.set("borderFillIDRef", str(no_border))
             t.cell(ri, ci).set_size(height=self._source_row_h(text) if role == "source" else ROW_BASE_H)
@@ -1799,17 +1800,17 @@ class Builder(TocMarks):
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
         bf = {}
+        fit = e.data.get("fit")
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
         for k, src in enumerate(sources):  # source rows: transparent merged cells below the table, left-aligned
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
             bf[(ci, False)] = self._border_fill(sides)
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
-        fit = e.data.get("fit")
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
         total_h = sum(heights)
@@ -1925,7 +1926,7 @@ class Builder(TocMarks):
             cm.set("right", str(CELL_MARGIN[1]))
         cell.set_size(height=h_hu + 2 * ROW_LINE_H)
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:

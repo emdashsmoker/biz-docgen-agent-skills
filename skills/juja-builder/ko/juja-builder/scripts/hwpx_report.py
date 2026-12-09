@@ -1701,21 +1701,22 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
         no_border = self._border_fill([])
         u = self.refs(role)
+        cp = self._fit_cp(u["char_pr_id_ref"], fit)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
         label, body = row_label(text) if role == "source" else ("", text)
         if label:   # 출처 표기나 ※ 표지로 시작하는 행: 탭과 내어쓰기로 둘째 줄부터 첫 줄 문구의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
             text = f"{label}\t{body}"
-            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(u["char_pr_id_ref"])))
+            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style_id_ref"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", str(u["char_pr_id_ref"]))
+                run.set("charPrIDRef", cp)
         for ci in range(ncol):
             t.cell(ri, ci).element.set("borderFillIDRef", str(no_border))
             t.cell(ri, ci).set_size(height=self._source_row_h(text) if role == "source" else ROW_BASE_H)
@@ -1801,17 +1802,17 @@ class Builder(TocMarks):
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
         bf = {}
+        fit = e.data.get("fit")
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
         for k, src in enumerate(sources):  # 자료 행: 표 아래 투명 병합 셀, 좌측 정렬
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
             bf[(ci, False)] = self._border_fill(sides)
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
-        fit = e.data.get("fit")
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
         total_h = sum(heights)
@@ -1927,7 +1928,7 @@ class Builder(TocMarks):
             cm.set("right", str(CELL_MARGIN[1]))
         cell.set_size(height=h_hu + 2 * ROW_LINE_H)
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:

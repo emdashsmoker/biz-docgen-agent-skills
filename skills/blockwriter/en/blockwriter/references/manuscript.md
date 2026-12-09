@@ -149,12 +149,13 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 
 An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
 
-- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph or a table
+- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph, a table or a figure
 - (Range) Applies to every element from a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line
 - (Items) Write only the items needed among 장평 (ratio), 자간 (letter spacing) and 줄 간격 (line spacing), separated by commas. The English names `ratio`, `spacing` and `line` and the range words `begin` and `end` are also recognized
 - (Values) A change in %p against the form style value. With a style ratio of 100%, `장평 -3` gives 97%. With a style line spacing of 160%, `줄 간격 -10` gives 150%
     - (Why changes) The ratio, letter spacing and line spacing differ between styles, and a user form has other values. Written as a change, the same notation gives the same degree of adjustment in any form
-- (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows, and not to the caption, unit row or source row
+- (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows. The ratio and letter spacing also apply to the unit row, source rows and ※ note rows attached to the table, as in the table cells. It does not apply to the caption
+- (Figures) An adjustment line before a figure applies its ratio and letter spacing to the source rows and ※ note rows attached to the figure. It does not apply to the caption
 - (Single line inside a range) A single line inside a range applies to the next element together with the range adjustment. For the same item, the single line value is used
 - (Lint) An unreadable item is reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
 

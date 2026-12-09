@@ -287,7 +287,7 @@ These are the criteria for line tidying, the line spacing adjustment and cell fi
 
 Line tidying
 
-- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on
+- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on. The unit row, source rows and ※ note rows attached to tables and figures are also targets
 - (Levels) Use only the means of the level the user chose in step 1
     - (No tidying) Leave the target lines as they are. The default level
     - (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
@@ -300,9 +300,12 @@ Line tidying
     - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
     - (Free input) 2+N characters in a paragraph, 1+N characters in a table cell. N is the number of characters the user entered to add to or subtract from the base. The smallest line-end margin measurable in the rendered PNGs is 0 characters. The lower limit is -1 character, where the table cell margin reaches 0 characters
 - (Applying the margin) Apply the margin flexibly by the glyph widths, the line length and so on
-- (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
+- (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph, table or figure, typeset again, and check the line count and the glyph shapes in the rendered PNGs
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break
 - (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
+- (Margin of unit, source and ※ note rows) Apply the paragraph margin to these rows attached to tables and figures. They span the whole width of the table or figure, so a line holds more characters than a table cell
+- (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Line breaking splits the line between one source and the next. Apply it as a line break in the manuscript in a job whose source line layout is auto. Use the ratio and letter spacing adjustment only in a job that chose that level
+- (Means for ※ note rows) Use the same means as for paragraphs
 
 Line spacing adjustment
 
