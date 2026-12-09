@@ -15,6 +15,9 @@
 - Correct a remaining adnominal form ("달성할 필요") to a noun phrase ("달성 필요")
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)
+- Within any two or three adjacent sentences, start each with a different word and end each with a different word
+    + Resolve a repeated subject, key term, or predicate by omitting the subject where the language allows it, changing the word order, replacing the predicate, or a similar revision
+    + Keep the original meaning and terms in the revised sentence
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order
     + (Restoration) Add back the omitted particles, predicate, and subject, and confirm that the result is a natural, complete sentence with the intended meaning. Restore a noun-ending sentence to a plain declarative sentence by adding an ending such as "-이다", "-한다", or "-다", or by changing the ending to such a form (e.g. "달성 필요" restores to "달성이 필요하다", and so on)
     + (Agreement) Read the predicate of the restored sentence with the subject, the object, and each adverbial, one at a time, as short sentences. For coordinated parts, attach the predicate to each part in turn. Confirm that the predicate agrees naturally with each part
@@ -77,6 +80,7 @@
     + Literal translations of English predicates (-로 기능한다 "functions as", 중요한 역할을 한다 "plays an important role", 방어 가능하다 "defensible", 강해진다 and 약해진다 "strengthens, weakens"), rewritten as the actual act or the property that changes
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
+    + Two or three adjacent sentences that start with the same word or end with the same word (correct them by the criteria in the Sentences section)
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
     + Defensive expressions and self-deprecating expressions (correct them by the criteria in the Sentences section)
     + Colloquial markers (correct them by the list in the Sentences section)
