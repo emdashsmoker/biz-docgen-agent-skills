@@ -166,6 +166,7 @@ BAND_BORDER_W = "0.12 mm"
 # addition per line for row height estimation. 10pt table text × 130% line spacing = 1300, plus 150 spacing after cell bullet paragraphs
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
+# the ※ in transparent-row notes below tables and figures is typed as body text, so users can delete or change it like ordinary text in Hangul and edit the notes easily
 NOTE_PREFIX = "※ "       # marker of note lines below tables and figures that are not source lines
 # symbols the typesetter writes as body text when the detail or note style of a client skeleton has no bullet definition. The default skeleton uses the bullet feature
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
