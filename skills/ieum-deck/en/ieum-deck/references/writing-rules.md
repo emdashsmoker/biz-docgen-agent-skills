@@ -16,8 +16,8 @@
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)
 - Within any two or three adjacent sentences, start each with a different word and end each with a different word
-    + Omit a subject shared with a preceding sentence where the language allows it, and change the word order or the predicate where a key term or predicate is shared
-    + Keep the intended meaning and the terms
+    + A shared first or last word signals that the sentences overlap in content or repeat a common element, so divide the content again
+    + Merge overlapping content into one sentence and state a common element once, in the parent item or in one sentence
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order
     + (Restoration) Add back the omitted particles, predicate, and subject, and confirm that the result is a natural, complete sentence with the intended meaning. Restore a noun-ending sentence to a plain declarative sentence by adding an ending such as "-이다", "-한다", or "-다", or by changing the ending to such a form (e.g. "달성 필요" restores to "달성이 필요하다", and so on)
     + (Agreement) Read the predicate of the restored sentence with the subject, the object, and each adverbial, one at a time, as short sentences. For coordinated parts, attach the predicate to each part in turn. Confirm that the predicate agrees naturally with each part
