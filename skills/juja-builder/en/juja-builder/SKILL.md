@@ -717,7 +717,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Line-level application) Added `◦` applies to a whole line. Within a line that receives added `◦`, do not mix cells with and without `◦`
     + (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
     + (Module overview table) Treated as a table where both conditions always hold, so all three rows take `◦` (Task Description Standard section)
-- When most cells in a column hold two or more items, adding `◦` to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column and how the whole table reads
+- When most cells in a column hold two or more items, adding `◦` to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column, how the table reads, the context and similar factors
+- Header rows, unit rows, source rows and other lines outside the body cells are written without `◦`
 - Set column alignment per table with alignment markers in the separator row while writing the manuscript (`---:` right, `:---:` center, `:---` left)
 - Horizontal alignment is set per column
 - Column alignment is judged from the whole table by the role the column plays in it (year 2005 goes center, amount 2,005 goes right)
