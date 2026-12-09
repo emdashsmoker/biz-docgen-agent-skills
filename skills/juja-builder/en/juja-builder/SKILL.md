@@ -684,6 +684,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Check) In the rendered PNGs, check that the height and width of the source row suit the table or figure, and change the arrangement when it looks awkward
     + (Fixed) When the user chose fixed line breaks or fixed joining in the kickoff questions, pass `--source-layout break` or `--source-layout inline` to build. The whole document is typeset one way, whatever line breaks the manuscript has
     + A source line under a body paragraph is joined into one line in the footnote even when it is written over several lines
+- A `<br>` in a source line or ※ note line right after a table or figure breaks the line at that point inside the source row. It stays whatever the source line layout. Its use is under line tidying in the Typesetting section
 - Sources of body text are `[^n]` footnotes. Write a footnote definition as `[^n]: organization or author (year), material name`
     + A footnote already marks a source, so its text carries no source label (such as `출처:` or `자료:`)
     + A source line placed under a paragraph (`출처:`, `※ 출처:`, and so on) moves into a footnote of the preceding paragraph at typesetting. The typesetter writes only the source text into the footnote, without the source label
@@ -717,6 +718,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Line-level application) Added `◦` applies to a whole line. Within a line that receives added `◦`, do not mix cells with and without `◦`
     + (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
     + (Module overview table) Treated as a table where both conditions always hold, so all three rows take `◦` (Task Description Standard section)
+- When most cells in a column hold two or more items, adding `◦` to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column, how the table reads, the context and similar factors
+- Header rows, unit rows, source rows and other lines outside the body cells are written without `◦`
 - Set column alignment per table with alignment markers in the separator row while writing the manuscript (`---:` right, `:---:` center, `:---` left)
 - Horizontal alignment is set per column
 - Column alignment is judged from the whole table by the role the column plays in it (year 2005 goes center, amount 2,005 goes right)
@@ -730,6 +733,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered regardless of column alignment. The typesetter applies this automatically
 - Columns without a marker take the default alignment (columns with bullets go left, all other columns go center, number and descriptive text columns included). A table whose judged alignment matches the default may omit markers
 
 ### Style of □ Headings
@@ -742,7 +746,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - State in a □ heading the higher concept or direction that covers all its sub-items, and avoid listing the sub-items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
 - At the levels below a sentence-type □, do not repeat the content of the □ heading. At the level directly below a keyword-type □, do not use the keyword of the □ heading as the subject
 - Attach bracketed subheadings only to ❍ and hyphen lines
-- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍ and hyphen use the same alignment. ․ and ※ write the symbol as body text. The skeleton's hanging indent handles alignment
+- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍, hyphen, ․, and ※ use the same alignment
 - Character limits per level follow the line-limit table in the references/content-models.md Volume Units section. Resolve an overflowing sentence by splitting it and adding a lower level, or by converting to a table. `check volume` warns on overruns
 - Put at least one ❍ under each □ (the ❍ lower bound for the original part is in the Volume Units section). □ is the head of a paragraph. A □ without ❍ is the same defect as markdown with only headings. Place tables and figures after that ❍
     + Putting only a table right under □ is also a defect. Place one ❍ holding the gist of the table before the table
@@ -853,7 +857,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 
 ### Long Table Handling
 
-- A table that runs past one page is subject to long-table handling. Tables are typeset with the 'treat as character' (글자처럼 취급) property. A table longer than the remaining page space is pushed whole to the next page, leaving blank space on the previous page. A table longer than one page has its overflow cut off. The `build` lint alerts with `[long table HITL]` on tables over 25 rows or estimated at 30 lines or more. A table with a `(장표: )` directive line already has its handling, so it is left out of the alert and the build stop
+- A table that runs past one page is subject to long-table handling. Tables are typeset with the 'treat as character' (글자처럼 취급) property. A table longer than the remaining page space is pushed whole to the next page, leaving blank space on the previous page. A table longer than one page has its overflow cut off. The `build` lint alerts with `[long table HITL]` on tables over 25 rows or estimated at 30 lines or more. The estimate includes the lines of the unit row, source rows and ※ note rows attached to the table. A table with a `(장표: )` directive line already has its handling, so it is left out of the alert and the build stop
     + The default handling is the user's answer to the kickoff questions, passed to build with `--long-table`. Long tables of 25 rows or fewer are outside the default handling. For such a table, write a directive line of the same handling between caption and table
     + Report to the user the list of tables the lint flagged and the handling applied. If another handling seems better for a table, ask the user to choose for that table only
     + With `--long-table` set, the notice shows the handling applied to each table (`--long-table split applied`). Use this list for the report
@@ -1094,6 +1098,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - A source row that starts with a source label is typeset with a hanging indent. Lines after a line break and lines that wrap at the row width all start where the first source starts, and so does a joined source row that wraps. A line break is recorded as a forced line break inside one paragraph
     + The hanging indent width is the upper bound of the width of the source label (such as `출처:`), calculated from the font size, ratio and letter spacing of the source style, plus a gap. When a client form has other source style values, the width is calculated from those values
     + A tab after the source label puts the first source at the hanging indent position. hwpx uses the automatic tab for hanging indents and docx uses the default tab at the hanging indent. The first and second lines start at the same position even when fonts have different glyph widths
+    + A note row below a table or figure that starts with the ※ mark is typeset the same way, so its second line aligns with the start of the text after ※. The hanging indent width is the full width of ※ plus the same gap
     + A source row is left-aligned. Justified alignment stretches the spaces of a line that ends with a forced line break
 - For page fill, a layout where the body text of two facing pages fills each page evenly down to the bottom is recommended. A document with a large empty area at the bottom of a page, or with two facing pages filled very differently, reads as a document that still needs editing
     + Deciding the size and position of tables and figures and the length and order of paragraphs with the page fill in mind from the manuscript stage reduces changes at the review stage
@@ -1102,7 +1107,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + A layout where only 1-2 lines carry over to the next page is also a page fill target, checked whether or not the line spacing adjustment is on
     + Adjust only as long as the content still reads well. The order of the content and the flow of the argument come before the page fill
 - Line tidying tidies cases such as a line where only 1-2 characters carry over. Use only the means of the level the user chose in the kickoff questions
-    + (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on
+    + (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on. The unit row, source rows and ※ note rows attached to tables and figures are also targets
     + (No tidying) Leave the target lines as they are. The default level
     + (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
     + (Ratio and letter spacing adjustment) Use the ratio and letter spacing adjustment first, and shorten the wording when that does not solve it
@@ -1112,6 +1117,10 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Excessive input) Apply as entered an input that falls outside a sensible range given how many characters one line of a paragraph or table cell holds. State the expected effects (more lines to tidy, heavier shortening of the wording and so on) in the response right after the input
     + (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break
     + (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
+    + (Margin of unit, source and ※ note rows) Apply the paragraph margin to these rows attached to tables and figures. They span the whole width of the table or figure, so a line holds more characters than a table cell
+    + (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Use the ratio and letter spacing adjustment only in a job that chose that level
+    + (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `서` after `연구보고` carries over, write `연구<br>보고서`. It applies whatever the source line layout
+    + (Means for ※ note rows) Use the same means as for paragraphs
 - The line spacing adjustment reduces the line spacing of a page, paragraph or table slightly from the style value to match the page fill. Do it only when the user turned it on in the kickoff questions
     + (Targets) A page where only 1-2 lines carry over to the next page, facing pages whose fill does not match, a table that reads better on one page, and so on. It is a way to match the page fill without cutting content
     + (Values) Stay conservative, at a level where the line spacing does not look different from the pages around it. Try small values first and stop at the smallest value that solves the page layout
@@ -1133,9 +1142,9 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Facing pages whose fill does not match or can come apart by 1-2 lines
     + Pages where a table meets the page boundary or can meet it by 1-2 lines
 - An adjustment line is manuscript notation that changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the style values. Write the ratio and letter spacing items only at the ratio and letter spacing adjustment level of line tidying, and the line spacing item only in a job that applies the line spacing adjustment or for a target table of semi-automatic cell fitting
-    + (Notation) A single line `(조판 조정: 장평 -3, 자간 -2)` applies to the one element right after it (heading, body paragraph or table). From a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line, it applies to every element in the range. Put the adjustment line of a table before the caption line. The items are 장평 (ratio), 자간 (letter spacing) and 줄 간격 (line spacing)
+    + (Notation) A single line `(조판 조정: 장평 -3, 자간 -2)` applies to the one element right after it (heading, body paragraph, table or figure). From a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line, it applies to every element in the range. Put the adjustment line of a table before the caption line. The items are 장평 (ratio), 자간 (letter spacing) and 줄 간격 (line spacing)
     + (Values) A change in %p against the style value. With a style ratio of 100%, `장평 -3` gives 97%. With a style line spacing of 140%, `줄 간격 -10` gives 130%. The same notation gives the same degree of adjustment even when styles and client forms have different base values
-    + (Where it applies) In a table, it applies to the text of the cells including the header rows. It does not apply to captions, unit rows, source rows or bands
+    + (Where it applies) In a table, it applies to the text of the cells including the header rows. The ratio and letter spacing also apply to the unit row, source rows and ※ note rows attached to the table, as in the body cells. An adjustment line before a figure applies its ratio and letter spacing to the source rows and ※ note rows attached to the figure. It does not apply to captions or bands
     + (Lint) build reports unreadable items and unpaired begin or end lines with `LINT:`
     + Adjustment lines are notation for the typesetter, so `check tone` skips them
 - Record the answers for the source line layout, source omission judgment, line tidying, the line tidying margin, the line spacing adjustment and cell fitting in the writing rules row of the project basics in 00_제안전략서.md. For a preliminary diagnosis report record them in the basic information table of 00_진단서.md, and for a planning report in that of 00_기획설계.md

@@ -570,7 +570,7 @@ class DocxBuilder(M.TocMarks):
                     sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.HEADER_FILL.lstrip("#"))
                 sub(tcpr, "w:vAlign", w__val="center")
                 text = "" if cell["vmerge"] == "continue" or cell["text"].strip() in ("^", "<") else cell["text"]
-                self._cell_paragraphs(tc, text, aligns[c], is_head, cell_style, keep=not page_split)
+                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=not page_split)
                 c += span
         for k, src in enumerate(sources):
             self._transparent_row(tbl, widths, src, "source", "left")
@@ -655,7 +655,7 @@ class DocxBuilder(M.TocMarks):
             tc.append(p)
 
     def _transparent_row(self, tbl, widths, text: str, role: str, align: str, header: bool = False):
-        """표 안의 투명 병합 행 (단위, 출처). 표와 함께 이동한다."""
+        """표 안의 투명 병합 행 (단위, 출처). 표와 함께 이동한다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
         tr = sub(tbl, "w:tr")
         trpr = sub(tr, "w:trPr")
         sub(trpr, "w:cantSplit")
@@ -675,14 +675,14 @@ class DocxBuilder(M.TocMarks):
         ppr = sub(p, "w:pPr")
         sub(ppr, "w:pStyle", w__val=self.style_ids[role])
         sub(ppr, "w:keepNext")
-        label, body = M.source_label(text) if role == "source" else ("", text)
-        if label:   # 출처 표기로 시작하는 출처 행: 탭과 내어쓰기로 둘째 줄부터 첫 출처의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
-            style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0])
+        label, body = M.row_label(text) if role == "source" else ("", text)
+        if label:   # 출처 표기나 주석 기호로 시작하는 행: 탭과 내어쓰기로 둘째 줄부터 첫 줄 문구의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
+            style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0]).fitted(self.fit)
             hang = tw(style.label_hang_hu(label, C.SPACE_EM_DOCX))
             sub(ppr, "w:ind", w__left=tw(st.para.margin[1]) + hang, w__hanging=hang)
             text = f"{label}\t{body}"
         sub(ppr, "w:jc", w__val=align)
-        p.append(self._run(text))
+        p.append(self._run(text, self._fit_rpr(None, st.char)))
 
     def _page_break_para(self):
         """표·그림 앞 쪽 나눔. 새 쪽 첫 줄을 차지하지 않도록 높이가 최소인 빈 문단에 쪽 나눔을 건다."""

@@ -80,6 +80,7 @@ SQUARE_MARK = ("□", "■", "☐")
 CIRCLE_MARK = ("○", "❍", "◦", "ㅇ")
 NOTE_MARK = ("※", "* ")   # a '*' note needs a space after it. Lines starting with '*italic*' or '**bold**' are statements
 MERGE_MARKS = ("^", "<")  # merge directive cells. They hold no content, so width, line count, and alignment decisions skip them
+NULL_CELL_MARKS = ("-",)  # mark of a cell with no value. Centered regardless of the column alignment (cell_align)
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # line-start marks that become the cell ◦ bullet style
@@ -265,6 +266,15 @@ def _is_source_tail(line: str) -> bool:
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # forced line break notation in source rows and ※ note rows. Spaces around it are removed so none stay at a line end or start
+
+
+def row_breaks(text: str) -> str:
+    """Turns the <br> notation in a transparent row text into forced line breaks ('\\n'). Applied after the source line layout, so it stays even with inline fixed.
+    Why: line breaking in line tidying. A line where only 1-2 characters carry over is split before a unit of meaning, so names do not break apart awkwardly"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_lines(text: str, layout: str) -> list[str]:
     """Typeset lines of a source row. auto keeps the manuscript lines, break gives one line per source, inline joins them into one line"""
     if layout == "break":
@@ -277,6 +287,16 @@ def source_label(text: str) -> tuple[str, str]:
     """Splits a source row text into the source label ('자료:') and the text after it. Without a label, the label is an empty string"""
     m = SOURCE_RE.match(text)
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
+
+
+def row_label(text: str) -> tuple[str, str]:
+    """Splits a transparent source row text into the leading label (source label '자료:' or note mark '※', '*') and the text after it. Without a label, the label is an empty string.
+    Why: a tab after either label and a hanging indent align the second line with the start of the first-line text. The mark stays as body text, so users can edit it like ordinary text in Hangul"""
+    label, body = source_label(text)
+    if label:
+        return label, body
+    mark = next((m.strip() for m in NOTE_MARK if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else ("", text)
 
 
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
@@ -395,7 +415,7 @@ def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOUR
                 else:
                     break
                 consumed += 1
-            e.data["sources"] = srcs
+            e.data["sources"] = [row_breaks(t) for t in srcs]
             skip = consumed
         elif e.kind == "source":   # a source line after body text moves into a footnote, so its lines are joined
             e.text = " ".join(e.text.split("\n"))
@@ -668,9 +688,11 @@ class LineStyle:
         return dataclasses.replace(self, ratio=fit_value("ratio", self.ratio, fit), spacing=fit_value("spacing", self.spacing, fit))
 
     def label_hang_hu(self, label: str, space_em: float) -> int:
-        """Hanging indent width: the source label width plus the gap after it (HWPUNIT). It aligns the second line of a source row with the start of the first source.
-        A tab puts the first source at the same position, so the gap after the label absorbs glyph width differences between fonts"""
-        return math.ceil(self.text_hu(label, space_em) - self.lead_hu + self.size_hu * C.SOURCE_LABEL_GAP_EM)
+        """Hanging indent width: the source label or note mark width plus the gap after it (HWPUNIT). It aligns the second line of a transparent row with the start of the first-line text.
+        A tab puts the first-line text at the same position, so the gap after the label absorbs glyph width differences between fonts.
+        A label holds no inline markup, so each character is measured as is, and ※ counts as full width (WIDE_MARKS)"""
+        units = sum(C.WIDE_UNITS if ch in C.WIDE_MARKS else char_units(ch, space_em, self.ratio, self.spacing) for ch in label)
+        return math.ceil(units * self.unit_w + self.size_hu * C.SOURCE_LABEL_GAP_EM)
 
     def text_hu(self, text: str, space_em: float) -> float:
         """Width of text printed in this style plus the line lead (HWPUNIT)"""
@@ -833,6 +855,12 @@ def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]
         else:
             out.append("CENTER")
     return out
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """Horizontal alignment of one body cell. A cell that holds only - because it has no value is centered regardless of the column alignment.
+    Why: the empty-value mark sits in the middle of the cell, which sets it apart from a bullet in a left column and a minus sign in a right column"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def table_plan(e: Element, merge_mode: str) -> dict:

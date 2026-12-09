@@ -563,16 +563,17 @@ class DocxBuilder(lib.TocMarks):
             self._text(p, text, self._row(role)[3], bold=bold, fit=fit)
         return p
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """Transparent merged rows inside a table (unit, source). They move with the table"""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """Transparent merged rows inside a table (unit, source). They move with the table. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
         cell = t.cell(ri, 0).merge(t.cell(ri, ncol - 1)) if ncol > 1 else t.cell(ri, 0)
         if ncol > 1:
             cell.width = Emu(sum(c.width for c in t.columns))
-        label, body = lib.source_label(text) if role == "source" else ("", text)
-        p = self._cell_para(cell, f"{label}\t{body}" if label else text, role, align)
+        label, body = lib.row_label(text) if role == "source" else ("", text)
+        char_fit = {k: v for k, v in (fit or {}).items() if k in ("ratio", "spacing")}   # line spacing keeps the style value to match the row height, which is computed from the style line spacing
+        p = self._cell_para(cell, f"{label}\t{body}" if label else text, role, align, fit=char_fit)
         row = self._row(role)
-        if label:   # source row that starts with a source label: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first source
-            hang = tw(lib.label_hang_hu(label, row[3] * 100))
+        if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
+            hang = tw(lib.label_hang_hu(label, row[3] * 100, lib.fit_value("ratio", 100, char_fit), lib.fit_value("spacing", 0, char_fit)))
             p.paragraph_format.left_indent = Twips(tw(row[6]) + hang)
             p.paragraph_format.first_line_indent = Twips(-hang)
         self._tc_style(cell._tc, [], None, None)
@@ -614,9 +615,9 @@ class DocxBuilder(lib.TocMarks):
         for (r0, c0), (r1, c1) in anchors.items():
             t.cell(head + r0, c0).merge(t.cell(head + r1, c1)).width = Twips(tw(sum(widths[c0:c1 + 1])))
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", self.fit)
         for k, src in enumerate(sources):
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", self.fit)
         line_scale = lib.fit_line_scale(self._row("table_cell")[10], self.fit)
         heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
         for ri, row in enumerate(rows):
@@ -629,7 +630,7 @@ class DocxBuilder(lib.TocMarks):
                 cell = t.cell(head + ri, ci)
                 fill = self.special_cell(raw)
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
-                role, align = lib.cell_role(aligns[ci], is_head)
+                role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
                     self._cell_para(cell, line, br or role, None if br else align, True if is_head else None, first=li == 0,
@@ -691,7 +692,7 @@ class DocxBuilder(lib.TocMarks):
             self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], TABLE_IN_MARGIN[2], TABLE_IN_MARGIN[3]))
             self._row_height(t.rows[0], h_hu + 2 * lib.ROW_LINE_H, cant_split=True)
             for k, src in enumerate(sources):
-                self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+                self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit)
             cap_below = bool(e.text) and lib.FIG_CAPTION_SIDE != "TOP"
             # Why: a caption below is a paragraph outside the table, so the last row must also keep with next, or the caption can fall away at a page boundary
             for row in (t.rows if cap_below else t.rows[:-1]):

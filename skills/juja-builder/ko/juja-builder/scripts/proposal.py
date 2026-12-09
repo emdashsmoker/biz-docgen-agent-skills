@@ -69,10 +69,9 @@ SKELETON_TOC_TAB_POS = 48100             # 목차 쪽번호 오른쪽 탭 위치
 # 쪽 설정 (HWPUNIT, 1mm = 283.46)
 SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252, "header": 2835, "footer": 2835}
 # 계위 기호 (한/글 글머리 기능). 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」 제2조의 특수기호 □, ○, -, · 체계
-# 4계위(·)와 주석(※)은 기호를 본문 글자로 넣음(MANUAL_SYMBOLS). 좁은 기호도 간격이 렌더러마다 같게 보임
-SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "cell_bullet": "·", "cell_dash": "-"}
-SKELETON_HANG_DOT = -800     # 4계위 "· " 내어쓰기 (12pt에서 기호와 빈칸 폭)
-SKELETON_HANG_NOTE = -1100   # 주석 "※ " 내어쓰기 (10pt에서 기호와 빈칸 폭)
+# 4계위(·)와 주석(※)도 글머리 기능으로 표시. 기호 뒤 간격(HWPUNIT 고정값)이 좁은 기호에도 같게 적용되고 둘째 줄이 첫 줄 본문 시작선에 맞춰짐
+# (기호를 본문 글자로 넣던 방식은 rhwp 렌더링에서 ※ 뒤 빈칸 소실과 둘째 줄 시작선 어긋남을 보임)
+SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-"}
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
@@ -85,8 +84,8 @@ SKELETON_STYLES = [
     ("논점",         "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
     ("주장",         "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
     ("근거",         "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, SKELETON_HANG_DOT, 700, 0, 140, None, 0, 1),
-    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, SKELETON_HANG_NOTE, 400, 0, 140, None, 0, 1),
+    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
+    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -178,13 +177,14 @@ BAND_BORDER_W = "0.12 mm"
 # 행 높이 추정의 1줄 추가분. 표 글자 10pt × 줄 간격 130% = 1300에 셀 글머리 문단 뒤 여백 150을 더한 값
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
+# 표와 그림 아래 투명 행 부기의 ※는 본문 글자로 입력. 한/글에서 기호를 일반 글자처럼 삭제하거나 수정할 수 있어 부기 편집이 편리함
 NOTE_PREFIX = "※ "       # 표와 그림 아래 부기 중 출처 줄이 아닌 줄의 표지
-# 4계위(상세)와 주석은 스켈레톤에 글머리 정의가 없어 조판기가 기호를 본문 글자로 넣음. 내어쓰기는 스켈레톤 문단 모양이 담당
+# 발주처 스켈레톤의 상세와 주석 스타일에 글머리 정의가 없을 때 조판기가 본문 글자로 넣는 기호. 기본 스켈레톤은 글머리 기능으로 표시
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
-TABLE_PAGE_LINES = 30            # 표 추정 줄 수가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
+TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 3,2,2) 비율, (폭: 3,2,2, 80%) 비율과 표 폭
 
@@ -417,15 +417,36 @@ def estimate_table_lines(rows: list[list[str]]) -> int:
     return lines
 
 
-def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False) -> list[str]:
+def attached_row_lines(table: Element, after: list[Element], source_layout: str) -> int:
+    """표에 붙는 투명 행(단위 행, 출처 행, ※ 주석 행)의 추정 줄 수. 표 직후의 단위, 출처, 주석 줄을 조판과 같은 범위로 센다.
+    투명 행은 표 전체 폭을 쓰므로 한 줄 폭은 TABLE_LINE_UNITS. 출처 줄은 줄 나눔 방식(source_layout)에 맞춰 나눈 줄마다 접힘 줄 수를 더함.
+    Why: 투명 행은 표와 한 개체로 배치되므로 한 쪽을 넘을 가능성을 판단할 때 표 높이에 포함"""
+    has_unit = bool(table.data.get("unit"))
+    texts = []
+    for nx in after:
+        if nx.kind in ("note", "source"):
+            if nx.kind == "source" or lib.SOURCE_RE.match(nx.text):
+                texts.append(lib.row_breaks(lib.source_text(nx.text, source_layout)))
+            else:
+                texts.append(NOTE_PREFIX + lib.row_breaks(nx.text))
+        elif nx.kind == "unit" and not has_unit:   # 조판과 같이 단위 줄은 하나만 표에 붙음
+            has_unit = True
+        else:
+            break
+    folded = sum(max(1, -(-lib._weighted_len(ln.strip()) // TABLE_LINE_UNITS)) for t in texts for ln in t.split("\n"))
+    return int(has_unit) + folded
+
+
+def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False,
+         source_layout: str = lib.DEFAULT_SOURCE_LAYOUT) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
-    for e in elems:
+    for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
         if lib.table_page_split(e, False, cell_break):   # 쪽 경계에서 나누는 표는 한 쪽을 넘어도 나뉘어 배치되므로 알림 대상에서 제외
             continue
         rows = e.data.get("rows") or []
-        est = estimate_table_lines(rows)
+        est = estimate_table_lines(rows) + attached_row_lines(e, elems[idx + 1:], source_layout)
         if est >= TABLE_PAGE_LINES and len(rows) <= lib.LONG_TABLE_ROWS:
             out.append(f"[장표 HITL] '{e.text[:24]}' {len(rows)}행 추정 {est}줄: 한 쪽을 넘을 가능성. 유저에게 (장표: engine) 글자취급 해제 또는 (장표: split N) 물리 분할 택일을 질의")
     return [lib.release_escapes(s) for s in out]
@@ -632,7 +653,7 @@ class ProposalLayout:
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):  # 출처 줄은 그대로, 그 밖의 부기는 ※ 표지를 유지
-                        text = lib.source_text(inline_note_footnotes(nx.text, footnotes), self.source_layout)
+                        text = lib.row_breaks(lib.source_text(inline_note_footnotes(nx.text, footnotes), self.source_layout))
                         srcs.append(text if nx.kind == "source" or lib.SOURCE_RE.match(text) else NOTE_PREFIX + text)
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text
@@ -2206,7 +2227,7 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table, a.cell_break)
+    msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):

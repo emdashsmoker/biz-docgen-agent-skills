@@ -80,6 +80,7 @@ SQUARE_MARK = ("□", "■", "☐")
 CIRCLE_MARK = ("○", "❍", "◦", "ㅇ")
 NOTE_MARK = ("※", "* ")   # '*' 주석은 뒤에 공백이 있을 때만. '*기울임*'과 '**굵게**'로 시작하는 줄은 서술
 MERGE_MARKS = ("^", "<")  # 병합 지시 셀. 내용이 없으므로 폭, 줄 수, 정렬 결정에서 제외
+NULL_CELL_MARKS = ("-",)  # 값이 없는 셀의 표기. 열 정렬과 관계없이 가운데 정렬 (cell_align)
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # 셀 ◦ 글머리 스타일로 바꾸는 줄 머리 기호
@@ -265,6 +266,15 @@ def _is_source_tail(line: str) -> bool:
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # 출처 구분 기호 뒤의 빈칸과 줄 경계
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # 출처 행과 ※ 주석 행의 강제 줄바꿈 표기. 앞뒤 빈칸은 줄 끝과 줄 머리에 남지 않게 함께 제거
+
+
+def row_breaks(text: str) -> str:
+    """투명 행 문구의 <br> 표기를 강제 줄바꿈('\\n')으로 바꾼다. 출처 줄 나눔 방식을 적용한 뒤에 바꾸므로 이어쓰기 고정에서도 유지됨.
+    Why: 줄 정리의 줄바꿈 처리. 1-2글자만 넘어간 줄을 의미 단위의 앞에서 나누어 명칭이 어색하게 갈라지지 않게 함"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_lines(text: str, layout: str) -> list[str]:
     """출처 행의 조판 줄. auto는 원고에 쓴 줄 그대로, break는 출처마다 한 줄, inline은 한 줄로 이음"""
     if layout == "break":
@@ -277,6 +287,16 @@ def source_label(text: str) -> tuple[str, str]:
     """출처 행 문구를 출처 표기('자료:')와 뒤 문구로 나눈다. 출처 표기가 없으면 표기는 빈 문자열"""
     m = SOURCE_RE.match(text)
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
+
+
+def row_label(text: str) -> tuple[str, str]:
+    """투명 출처 행 문구를 앞 표기(출처 표기 '자료:' 또는 주석 기호 '※', '*')와 뒤 문구로 나눈다. 표기가 없으면 표기는 빈 문자열.
+    Why: 두 표기 모두 뒤에 탭을 두고 내어쓰기하여 둘째 줄을 첫 줄 문구의 시작 위치에 맞춤. 기호는 본문 글자로 남아 한/글에서 일반 글자처럼 수정 가능"""
+    label, body = source_label(text)
+    if label:
+        return label, body
+    mark = next((m.strip() for m in NOTE_MARK if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else ("", text)
 
 
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
@@ -395,7 +415,7 @@ def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOUR
                 else:
                     break
                 consumed += 1
-            e.data["sources"] = srcs
+            e.data["sources"] = [row_breaks(t) for t in srcs]
             skip = consumed
         elif e.kind == "source":   # 본문 뒤 출처 줄은 각주로 옮겨지므로 한 줄로 이음
             e.text = " ".join(e.text.split("\n"))
@@ -668,9 +688,11 @@ class LineStyle:
         return dataclasses.replace(self, ratio=fit_value("ratio", self.ratio, fit), spacing=fit_value("spacing", self.spacing, fit))
 
     def label_hang_hu(self, label: str, space_em: float) -> int:
-        """출처 표기 폭에 표기 뒤 간격을 더한 내어쓰기 폭 (HWPUNIT). 출처 행의 둘째 줄을 첫 출처의 시작 위치에 맞춘다.
-        첫 출처는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 표기 뒤 간격이 흡수한다"""
-        return math.ceil(self.text_hu(label, space_em) - self.lead_hu + self.size_hu * C.SOURCE_LABEL_GAP_EM)
+        """출처 표기나 주석 기호의 폭에 표기 뒤 간격을 더한 내어쓰기 폭 (HWPUNIT). 투명 행의 둘째 줄을 첫 줄 문구의 시작 위치에 맞춘다.
+        첫 줄 문구는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 표기 뒤 간격이 흡수한다.
+        표기는 서식 표기가 아니므로 글자마다 폭을 세고, ※는 전각 폭(WIDE_MARKS)으로 셈"""
+        units = sum(C.WIDE_UNITS if ch in C.WIDE_MARKS else char_units(ch, space_em, self.ratio, self.spacing) for ch in label)
+        return math.ceil(units * self.unit_w + self.size_hu * C.SOURCE_LABEL_GAP_EM)
 
     def text_hu(self, text: str, space_em: float) -> float:
         """이 스타일로 출력한 글자와 줄 앞 폭의 합 (HWPUNIT)"""
@@ -833,6 +855,12 @@ def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]
         else:
             out.append("CENTER")
     return out
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """본문 셀 하나의 가로 정렬. 값이 없어 - 하나만 기재한 셀은 열 정렬과 관계없이 가운데.
+    Why: 빈 값 표기를 셀 가운데에 두어 좌측 열의 글머리 및 우측 열의 음수 부호와 구분"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def table_plan(e: Element, merge_mode: str) -> dict:

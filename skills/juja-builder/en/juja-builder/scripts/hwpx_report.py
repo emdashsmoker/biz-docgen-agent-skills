@@ -118,6 +118,7 @@ ROW_BASE_H = 2000               # one-line row height (한/글 expands to fit co
 ROW_LINE_H = 1400               # addition per folded or broken line
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-",)       # mark of a cell with no value. Centered regardless of the column alignment (cell_align)
 
 # Figure size norms (mm, body width about 170mm). Why: a figure filling the full width looks misaligned with the body hierarchy,
 # and portrait figures run past one page. Landscape is capped by width, square by width, and portrait by height
@@ -182,10 +183,12 @@ SOURCE_SEP = ";"
 SOURCE_LAYOUTS = ("auto", "break", "inline")   # auto=lines as written, break=one line per source, inline=joined into one line
 DEFAULT_SOURCE_LAYOUT = "auto"
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
-# Glyph widths for the upper bound of a source label width (multiple of the font size). Hangul and Hanja are full width, others half width
+# Glyph widths for the upper bound of a source label width (multiple of the font size). Hangul, Hanja and the note mark are full width, others half width
 FULLWIDTH_EM = 1.0
 HALFWIDTH_EM = 0.5
 SOURCE_LABEL_GAP_EM = 0.25      # gap added to the upper bound of the source label width in a source row (multiple of the font size)
+# mark that tells note lines from source lines in the transparent rows below tables and figures. Its Unicode East Asian width is ambiguous (A), but Korean fonts draw it full width like Hangul
+NOTE_ROW_MARKS = ("※",)
 # Typesetting adjustment lines. Values are changes (%p) against the style values, so one notation works with any form
 FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：]\s*(.*))?\)$")
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized directive line ((단위: ), (폭: ), (장표: ), (삽입: ) and so on): one pair of parentheses around the whole line with a colon inside
@@ -480,6 +483,15 @@ def source_lines(text: str, layout: str) -> list[str]:
     return lines if layout == "auto" else [" ".join(lines)]
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # forced line break notation in source rows and ※ note rows. Spaces around it are removed so none stay at a line end or start
+
+
+def row_breaks(text: str) -> str:
+    """Turns the <br> notation in a transparent row text into forced line breaks ('\\n'). Applied after the source line layout, so it stays even with inline fixed.
+    Why: line breaking in line tidying. A line where only 1-2 characters carry over is split before a unit of meaning, so names do not break apart awkwardly"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_text(text: str, layout: str) -> str:
     """Lays out a text that starts with a source label for the line layout (line boundaries are '\\n'). Other notes stay as they are"""
     return "\n".join(source_lines(text, layout)) if SOURCE_RE.match(text) else text
@@ -491,10 +503,18 @@ def source_label(text: str) -> tuple[str, str]:
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
 
 
+def row_label(text: str) -> tuple[str, str]:
+    """Splits a transparent row text into the leading label (source label '자료:' or note mark '※') and the text after it. A text without a label returns an empty label.
+    Why: a tab after either label and a hanging indent align the second line with the start of the first-line text. The mark stays as body text, so users can edit it like ordinary text in Hangul"""
+    label, body = source_label(text)
+    mark = "" if label else next((m for m in NOTE_ROW_MARKS if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else (label, body)
+
+
 def label_hang_hu(label: str, size_hu: float, ratio: float = 100, spacing: float = 0) -> int:
-    """Hanging indent width: the upper bound of the source label width plus a gap (HWPUNIT). It aligns the second line of a source row with the start of the first source.
-    A tab puts the first source at the same position, so the gap after the label absorbs glyph width differences between fonts"""
-    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 else HALFWIDTH_EM for ch in label)
+    """Hanging indent width: the upper bound of the source label or note mark width plus a gap (HWPUNIT). It aligns the second line of a transparent row with the start of the first-line text.
+    A tab puts the first-line text at the same position, so the gap after the label absorbs glyph width differences between fonts"""
+    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 or ch in NOTE_ROW_MARKS else HALFWIDTH_EM for ch in label)
     return math.ceil(size_hu * (em * ratio + len(label) * spacing) / 100 + size_hu * SOURCE_LABEL_GAP_EM)
 
 
@@ -916,6 +936,12 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     if any(roles):
         val = "\n".join(re.sub(r"^\s*[◦○ㅇ·•ㆍ-]\s*", "", ln) if br else ln for ln, br in zip(lines_txt, roles))
     return ("" if val.strip() in ("^", "<") else val), roles
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """Horizontal alignment of one body cell. A cell that holds only - because it has no value is centered regardless of the column alignment.
+    Why: the empty-value mark sits in the middle of the cell, which sets it apart from a bullet in a left column and a minus sign in a right column"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
@@ -1682,21 +1708,22 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
         no_border = self._border_fill([])
         u = self.refs(role)
+        cp = self._fit_cp(u["char_pr_id_ref"], fit)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
-        label, body = source_label(text) if role == "source" else ("", text)
-        if label:   # source row that starts with a source label: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first source
+        label, body = row_label(text) if role == "source" else ("", text)
+        if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             text = f"{label}\t{body}"
-            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(u["char_pr_id_ref"])))
+            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style_id_ref"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", str(u["char_pr_id_ref"]))
+                run.set("charPrIDRef", cp)
         for ci in range(ncol):
             t.cell(ri, ci).element.set("borderFillIDRef", str(no_border))
             t.cell(ri, ci).set_size(height=self._source_row_h(text) if role == "source" else ROW_BASE_H)
@@ -1782,17 +1809,17 @@ class Builder(TocMarks):
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
         bf = {}
+        fit = e.data.get("fit")
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
         for k, src in enumerate(sources):  # source rows: transparent merged cells below the table, left-aligned
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
             bf[(ci, False)] = self._border_fill(sides)
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
-        fit = e.data.get("fit")
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
         total_h = sum(heights)
@@ -1804,7 +1831,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:
@@ -1908,7 +1935,7 @@ class Builder(TocMarks):
             cm.set("right", str(CELL_MARGIN[1]))
         cell.set_size(height=h_hu + 2 * ROW_LINE_H)
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -1937,7 +1964,7 @@ class Builder(TocMarks):
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):
-                        srcs.append(source_text(nx.text, self.source_layout))
+                        srcs.append(row_breaks(source_text(nx.text, self.source_layout)))
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text  # a unit line written after the table is also pulled up to the unit row above the table
                     else:

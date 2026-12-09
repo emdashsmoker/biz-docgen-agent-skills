@@ -82,6 +82,8 @@ This is how a footnote that cites the same source again is written. The default 
     - (Whole table condition) When most list-type lines of a table carry ◦ cell bullets, the remaining list-type lines may also take ◦ cell bullets as whole lines. Judge by how the whole table reads. A list-type line is one whose cells can hold several items (lines with one value per cell, such as amounts, periods and years, are excluded)
     - (Line-level application) Added ◦ cell bullets apply to a whole line. Within a line that receives added cell bullets, do not mix cells with and without cell bullets
     - (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
+- When most cells in a column hold two or more items, adding ◦ cell bullets to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column, how the table reads, the context and similar factors
+- Header rows, unit rows, source rows and other lines outside the body cells are written without cell bullets
 - A ◦ item with `- ` cell bullets under it counts as a list even when it is the only one (handled like a cell with two or more items)
 - In a manuscript you write or rewrite, put cell bullets by the rules above
 - Keep the cell symbols in a manuscript the user provides
@@ -97,6 +99,7 @@ This is how a footnote that cites the same source again is written. The default 
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered regardless of column alignment. build applies this automatically
 - In a manuscript you write or rewrite, put an alignment marker on every column of every table
 - Keep the alignment markers in a manuscript the user provides
 - If a manuscript the user provides has tables without alignment markers, ask the user before typesetting whether to add markers
@@ -130,6 +133,7 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 - (※ note line) A line starting with `※` or `* ` (an asterisk and a space)
 - A `> ` line gets its role from its content. It is a source line if it starts with a source line notation, and a ※ note line otherwise
 - Source lines and ※ note lines right after a table or figure are attached to the source rows of that table or figure. The ※ and * symbols are kept, and a `※ 출처:` line is attached as a `출처:` line
+- (Forced line break) A `<br>` in a source line or ※ note line right after a table or figure breaks the line at that point inside the source row. It stays whatever the source line layout. Its use is under line tidying in references/layout.md
 - To keep a ※ note line off a table or figure, leave one blank line between them. ※ note lines after the blank line are treated as body notes
 - A source line after a body paragraph becomes a footnote of the previous paragraph. The footnote holds only the source text, without the source label (`출처:`, `자료:`, and so on). A source line written over several lines is joined into one line in the footnote. A source line with no previous paragraph in the same section prints as a ※ note paragraph, and build reports it with the `[source line position]` lint
 - Write the sources of body statements as `[^n]` footnotes
@@ -146,12 +150,13 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 
 An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
 
-- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph or a table
+- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph, a table or a figure
 - (Range) Applies to every element from a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line
 - (Items) Write only the items needed among 장평 (ratio), 자간 (letter spacing) and 줄 간격 (line spacing), separated by commas. The English names `ratio`, `spacing` and `line` and the range words `begin` and `end` are also recognized
 - (Values) A change in %p against the form style value. With a style ratio of 100%, `장평 -3` gives 97%. With a style line spacing of 160%, `줄 간격 -10` gives 150%
     - (Why changes) The ratio, letter spacing and line spacing differ between styles, and a user form has other values. Written as a change, the same notation gives the same degree of adjustment in any form
-- (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows, and not to the caption, unit row or source row
+- (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows. The ratio and letter spacing also apply to the unit row, source rows and ※ note rows attached to the table, as in the table cells. It does not apply to the caption
+- (Figures) An adjustment line before a figure applies its ratio and letter spacing to the source rows and ※ note rows attached to the figure. It does not apply to the caption
 - (Single line inside a range) A single line inside a range applies to the next element together with the range adjustment. For the same item, the single line value is used
 - (Lint) An unreadable item is reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
 

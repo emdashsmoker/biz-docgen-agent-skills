@@ -125,6 +125,7 @@ ROW_BASE_H = 2000               # 1줄 행 높이 (한/글은 내용에 맞춰 �
 ROW_LINE_H = 1400               # 접힘·개행 1줄 추가분
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-",)       # 값이 없는 셀의 표기. 열 정렬과 관계없이 가운데 정렬 (cell_align)
 
 # 그림 크기 규범 (mm, 본문 폭 약 170mm 기준). Why: 좌우를 가득 채운 그림은 본문 계위와 어긋나 보이고
 # 세로형은 한 쪽을 넘긴다. 가로형은 폭, 정사각형은 폭, 세로형은 높이로 상한을 둔다
@@ -188,10 +189,12 @@ SOURCE_SEP = ";"
 SOURCE_LAYOUTS = ("auto", "break", "inline")   # auto=원고에 쓴 줄 그대로, break=출처마다 줄 나눔, inline=한 줄로 이음
 DEFAULT_SOURCE_LAYOUT = "auto"
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(SOURCE_SEP)})\s+")   # 출처 구분 기호 뒤의 빈칸과 줄 경계
-# 출처 표기 폭의 상한 계산에 쓰는 글자 폭 (글자 크기 배수). 한글과 한자는 전각, 그 밖은 반각
+# 출처 표기 폭의 상한 계산에 쓰는 글자 폭 (글자 크기 배수). 한글, 한자, 주석 표지는 전각, 그 밖은 반각
 FULLWIDTH_EM = 1.0
 HALFWIDTH_EM = 0.5
 SOURCE_LABEL_GAP_EM = 0.25      # 출처 행에서 출처 표기 폭의 상한에 더하는 간격 (글자 크기 배수)
+# 표와 그림 아래 투명 행에서 주석 줄을 출처 줄과 구별하는 표지. 유니코드 동아시아 폭 분류는 모호(A)이나 한글 글꼴에서 한글과 같은 전각 폭으로 그려짐
+NOTE_ROW_MARKS = ("※",)
 # 조판 조정 줄. 값은 스타일 값 대비 증감(%p)이므로 양식의 글자 모양과 줄 간격이 달라도 같은 표기를 씀
 FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：]\s*(.*))?\)$")
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # 괄호 지시 줄 ((단위: ), (폭: ), (장표: ), (삽입: ) 등). 괄호 한 쌍이 줄 전체를 감싸고 안에 쌍점이 있는 줄
@@ -486,6 +489,15 @@ def source_lines(text: str, layout: str) -> list[str]:
     return lines if layout == "auto" else [" ".join(lines)]
 
 
+ROW_BREAK_RE = re.compile(r"[ \t]*<br>[ \t]*")   # 출처 행과 ※ 주석 행의 강제 줄바꿈 표기. 앞뒤 빈칸은 줄 끝과 줄 머리에 남지 않게 함께 제거
+
+
+def row_breaks(text: str) -> str:
+    """투명 행 문구의 <br> 표기를 강제 줄바꿈('\\n')으로 바꾼다. 출처 줄 나눔 방식을 적용한 뒤에 바꾸므로 이어쓰기 고정에서도 유지됨.
+    Why: 줄 정리의 줄바꿈 처리. 1-2글자만 넘어간 줄을 의미 단위의 앞에서 나누어 명칭이 어색하게 갈라지지 않게 함"""
+    return ROW_BREAK_RE.sub("\n", text)
+
+
 def source_text(text: str, layout: str) -> str:
     """출처 표기로 시작하는 문구를 줄 나눔 방식에 맞춘 문구로 바꾼다 (줄 경계는 '\\n'). 그 밖의 부기는 그대로 둔다"""
     return "\n".join(source_lines(text, layout)) if SOURCE_RE.match(text) else text
@@ -497,10 +509,18 @@ def source_label(text: str) -> tuple[str, str]:
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
 
 
+def row_label(text: str) -> tuple[str, str]:
+    """투명 행 문구를 앞 표기(출처 표기 '자료:' 또는 주석 표지 '※')와 뒤 문구로 나눈다. 표기가 없는 문구는 표기를 빈 문자열로 돌려준다.
+    Why: 두 표기 모두 뒤에 탭을 두고 내어쓰기하여 둘째 줄을 첫 줄 문구의 시작 위치에 맞춤. 표지는 본문 글자로 남아 한/글에서 일반 글자처럼 수정 가능"""
+    label, body = source_label(text)
+    mark = "" if label else next((m for m in NOTE_ROW_MARKS if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else (label, body)
+
+
 def label_hang_hu(label: str, size_hu: float, ratio: float = 100, spacing: float = 0) -> int:
-    """출처 표기 폭의 상한에 간격을 더한 내어쓰기 폭 (HWPUNIT). 출처 행의 둘째 줄을 첫 출처의 시작 위치에 맞춘다.
-    첫 출처는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 출처 표기 뒤 간격이 흡수한다"""
-    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 else HALFWIDTH_EM for ch in label)
+    """출처 표기나 주석 표지 폭의 상한에 간격을 더한 내어쓰기 폭 (HWPUNIT). 투명 행의 둘째 줄을 첫 줄 문구의 시작 위치에 맞춘다.
+    첫 줄 문구는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 표기 뒤 간격이 흡수한다"""
+    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 or ch in NOTE_ROW_MARKS else HALFWIDTH_EM for ch in label)
     return math.ceil(size_hu * (em * ratio + len(label) * spacing) / 100 + size_hu * SOURCE_LABEL_GAP_EM)
 
 
@@ -922,6 +942,12 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     if any(roles):
         val = "\n".join(re.sub(r"^\s*[◦○ㅇ·•ㆍ-]\s*", "", ln) if br else ln for ln, br in zip(lines_txt, roles))
     return ("" if val.strip() in ("^", "<") else val), roles
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """본문 셀 하나의 가로 정렬. 값이 없어 - 하나만 기재한 셀은 열 정렬과 관계없이 가운데.
+    Why: 빈 값 표기를 셀 가운데에 두어 좌측 열의 글머리 및 우측 열의 음수 부호와 구분"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
@@ -1684,21 +1710,22 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str):
-        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
+        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
         no_border = self._border_fill([])
         u = self.refs(role)
+        cp = self._fit_cp(u["char_pr_id_ref"], fit)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
-        label, body = source_label(text) if role == "source" else ("", text)
-        if label:   # 출처 표기로 시작하는 출처 행: 탭과 내어쓰기로 둘째 줄부터 첫 출처의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
+        label, body = row_label(text) if role == "source" else ("", text)
+        if label:   # 출처 표기나 ※ 표지로 시작하는 행: 탭과 내어쓰기로 둘째 줄부터 첫 줄 문구의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
             text = f"{label}\t{body}"
-            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(u["char_pr_id_ref"])))
+            pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style_id_ref"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", str(u["char_pr_id_ref"]))
+                run.set("charPrIDRef", cp)
         for ci in range(ncol):
             t.cell(ri, ci).element.set("borderFillIDRef", str(no_border))
             t.cell(ri, ci).set_size(height=self._source_row_h(text) if role == "source" else ROW_BASE_H)
@@ -1784,17 +1811,17 @@ class Builder(TocMarks):
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
         bf = {}
+        fit = e.data.get("fit")
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT")
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
         for k, src in enumerate(sources):  # 자료 행: 표 아래 투명 병합 셀, 좌측 정렬
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT")
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
             bf[(ci, False)] = self._border_fill(sides)
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
-        fit = e.data.get("fit")
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
         total_h = sum(heights)
@@ -1806,7 +1833,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:
@@ -1910,7 +1937,7 @@ class Builder(TocMarks):
             cm.set("right", str(CELL_MARGIN[1]))
         cell.set_size(height=h_hu + 2 * ROW_LINE_H)
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT")
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -1939,7 +1966,7 @@ class Builder(TocMarks):
                 srcs, consumed = [], 0
                 for nx in elems[idx + 1:]:
                     if nx.kind in ("note", "source"):
-                        srcs.append(source_text(nx.text, self.source_layout))
+                        srcs.append(row_breaks(source_text(nx.text, self.source_layout)))
                     elif nx.kind == "unit" and e.kind == "table" and not e.data.get("unit"):
                         e.data["unit"] = nx.text  # 표 뒤에 적힌 단위 줄도 표 위 단위 행으로 끌어올림
                     else:

@@ -59,6 +59,7 @@ Cell formatting
 - Right alignment of quantity columns and left alignment of descriptive text columns are set with manuscript alignment markers (`---:`, `:---`). The marker criteria are in the Tables section of references/manuscript.md
 - Alignment is judged only on body cells, leaving out the header rows (including multi-row headers) and merge directive cells
 - Header rows use the center alignment of the table content style regardless of column alignment
+- A body cell that holds only `-` because it has no value uses the center alignment of the table content style regardless of column alignment (NULL_CELL_MARKS)
 - Cell borders are 0.15mm black. The left border of the leftmost cells and the right border of the rightmost cells are left open (EDGE_OPEN_SIDES)
 - After merging, the left and right outer borders are set again from each cell's actual span. Merged cells that reach the table edge also have open outer borders
 - Header rows use the same font, size, width ratio, and spacing as the table content and add only bold and the background `#D9D9D9`. Multi-row headers get the same formatting on every header row
@@ -70,6 +71,7 @@ Table attachments
 - A source row that starts with a source label is written with a hanging indent. Lines after a line break and lines that wrap at the row width all start where the first source starts, and so does a joined source row that wraps. A line break is recorded as a forced line break inside one paragraph
     - (Hanging indent width) The width of the source label (such as `자료:`), calculated from the font size, ratio and letter spacing of the source style, plus a gap of 0.5 times the font size (SOURCE_LABEL_GAP_EM). When a user form has other source style values, the width is calculated from those values
     - (Tab) A tab after the source label puts the first source at the hanging indent position. HWPX uses the automatic tab for hanging indents and DOCX uses the default tab at the hanging indent. The first and second lines start at the same position even when fonts have different glyph widths
+    - (Note rows) A note row that starts with the ※ or * mark is written the same way, so its second line aligns with the start of the text after the mark. The hanging indent width is the mark width (full width for ※) plus the same gap
     - (Alignment) Written left-aligned. Justified alignment stretches the spaces of a line that ends with a forced line break
     - (Row height) Each line after the first adds the line height of the source style to the minimum row height
 - Table captions go above the table and figure captions below the figure. The gap between the caption and the table is 850 HWPUNIT (about 3mm, CAPTION_GAP)
@@ -285,7 +287,7 @@ These are the criteria for line tidying, the line spacing adjustment and cell fi
 
 Line tidying
 
-- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on
+- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on. The unit row, source rows and ※ note rows attached to tables and figures are also targets
 - (Levels) Use only the means of the level the user chose in step 1
     - (No tidying) Leave the target lines as they are. The default level
     - (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
@@ -298,9 +300,13 @@ Line tidying
     - (+4 characters) 6 characters in a paragraph, 5 characters in a table cell
     - (Free input) 2+N characters in a paragraph, 1+N characters in a table cell. N is the number of characters the user entered to add to or subtract from the base. The smallest line-end margin measurable in the rendered PNGs is 0 characters. The lower limit is -1 character, where the table cell margin reaches 0 characters
 - (Applying the margin) Apply the margin flexibly by the glyph widths, the line length and so on
-- (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
+- (Method of the ratio and letter spacing adjustment) Put an adjustment line before the target paragraph, table or figure, typeset again, and check the line count and the glyph shapes in the rendered PNGs
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break
 - (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
+- (Margin of unit, source and ※ note rows) Apply the paragraph margin to these rows attached to tables and figures. They span the whole width of the table or figure, so a line holds more characters than a table cell
+- (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Use the ratio and letter spacing adjustment only in a job that chose that level
+- (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `서` after `연구보고` carries over, write `연구<br>보고서`. It applies whatever the source line layout
+- (Means for ※ note rows) Use the same means as for paragraphs
 
 Line spacing adjustment
 
