@@ -27,6 +27,18 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-09
+
+### ieum-deck
+- Added a rule that adjacent sentences start with different words and end with different words (overlapping content merged into one sentence, a common element stated once in the parent item or in one sentence) (#202)
+
+* 인접한 문장을 서로 다른 단어로 시작하고 종결하는 문장 작성 규칙 추가 (겹치는 내용은 한 문장으로 병합, 공통 요소는 상위 항목이나 한 문장에 한 번만 배치) (#202)
+
+### juja-builder
+- Added a manuscript rule that adjacent sentences start with different words and end with different words (overlapping content merged into one sentence, a common element stated once in the parent item or in one sentence) (#202)
+
+* 인접한 문장을 서로 다른 단어로 시작하고 종결하는 원고 문장 규칙 추가 (겹치는 내용은 한 문장으로 병합, 공통 요소는 상위 항목이나 한 문장에 한 번만 배치) (#202)
+
 ## 2026-12-08
 
 ### blockwriter

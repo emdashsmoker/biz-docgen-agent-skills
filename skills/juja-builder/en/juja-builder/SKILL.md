@@ -779,8 +779,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 
 ```
 - 기관 보유 문서의 보안 등급마다 사용방식을 지정
-    + (공개 등급) 보도자료와 공개 통계는 상용 서비스에서 처리
-    + (내부 등급) 내부 보고서와 회의자료는 기관 전용 환경에서 처리
+    + (공개 등급) 보도자료와 공개 통계는 상용 서비스 사용을 허용
+    + (내부 등급) 내부 보고서와 회의자료는 기관 전용 환경으로 제한
     + (민감 등급) 개인정보 포함 자료와 심사 자료는 온프레미스 환경에서만 처리
 ```
 
@@ -939,6 +939,9 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + A compound sentence example "자료를 확보하고 대상을 선정하여 조사를 수행" (secure materials, select targets, and carry out the survey) → split into three sentences or three hyphens
 - Do not write ungrammatical sentences. Check subject-predicate agreement (write "제안사는 OO을 확보". "제안사는 OO이 확보" is ungrammatical), missing objects ("OO을 분석": analyze what), and mismatch between the nominal ending and the preceding particle (write "OO을 검토" for "OO에 대해 검토"). If reading the manuscript aloud catches on a sentence, it is ungrammatical
 - Nominal endings (-함, -임, -필요, -추진, -제시). No honorific, colloquial, or informal style. Also avoid a colloquial or informal tone in endings, words, and expressions. For unnatural endings, see the Sentence Ending Vocabulary section of lexicon.md
+- Start adjacent sentences with different words and end them with different words
+    + A shared first or last word signals that the sentences overlap in content or repeat a common element, so divide the content again
+    + Merge overlapping content into one sentence and state a common element once, in the parent item or in one sentence
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order. Rewrite a sentence that fails any step
     + (Restoration) Add back the omitted particles, predicate, and subject, and confirm that the result is a natural, complete sentence with the intended meaning. Restore a sentence with a nominal ending to a plain declarative sentence by adding an ending such as "-이다", "-한다", or "-다", or by changing the ending to such a form (e.g. "OO 필요" restores to "OO이 필요하다", and so on)
     + (Agreement) Read the predicate of the restored sentence with the subject, the object, and each adverbial, one at a time, as short sentences. For coordinated parts, attach the predicate to each part in turn. Confirm that the predicate agrees naturally with each part
@@ -1054,6 +1057,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Reader perspective) Check whether sentences state the author's thinking process or work procedure. Convert such sentences into descriptions of the outcomes the reader obtains. Also check whether argument sections end with the submission of work products, and whether module and Task purposes lack the results and points of use of work products and activities
     + (Bracketed subheadings) Check for bracketed subheadings attached to argument groups, bracketed subheadings that repeat words of the text, and enumeration groups with bracketed subheadings on only some items. The criteria are in the Bracketed Subheadings section
     + (□ headings) Check that each □ heading uses only the symbols it needs and states the higher concept that covers all its sub-items. Check for a level directly below a □ that repeats the content of the □ heading. The criteria are in the Style of □ Headings section
+    + (Sentence repetition) Check whether adjacent sentences start with the same word or end with the same word. The criteria are in the Sentence Discipline section
 - Rerun `check all` after fixing manuscript defects. Rerun it after bulk style fixes as well
 
 ## Reusing Source Images
