@@ -713,10 +713,11 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - When a cell holds two or more items, list each item with `◦` and `<br>` in every table (`◦ item<br>◦ item`). A single item takes no `◦`, even when it wraps onto several lines. Columns with bullets are left-aligned at typesetting
 - `◦` on single-item cells is judged per comparison line. A comparison line is a line of cells that sets the same attribute side by side across subjects. In a table with subjects in columns (module overview table, alternative comparison table), rows are the comparison lines. In a table with subjects in rows (track record table, etc.), columns are
     + (Comparison line condition) When half or more of the cells in a comparison line hold two or more items, every single-item cell in that line also takes `◦`. Header rows and label columns are not counted
+    + (Column condition) Even in a table whose comparison lines are rows, when most cells in a column hold two or more items, adding `◦` to the single-item cells of that column is recommended. A column that mixes cells with and without bullets starts its text at a different position in each cell. Decide whether to apply it from the context of the table. Header rows are not counted
     + (Whole table condition) When most list-type lines of a table carry `◦`, the remaining list-type lines may also take `◦` as whole lines. Judge by how the whole table reads. A list-type line is one whose cells can hold several items (lines with one value per cell, such as amounts, periods and years, are excluded)
     + (Line-level application) Added `◦` applies to a whole line. Within a line that receives added `◦`, do not mix cells with and without `◦`
     + (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
-    + (Module overview table) Treated as a table where both conditions always hold, so all three rows take `◦` (Task Description Standard section)
+    + (Module overview table) Treated as a table where the comparison line condition and the whole table condition always hold, so all three rows take `◦` (Task Description Standard section)
 - Set column alignment per table with alignment markers in the separator row while writing the manuscript (`---:` right, `:---:` center, `:---` left)
 - Horizontal alignment is set per column
 - Column alignment is judged from the whole table by the role the column plays in it (year 2005 goes center, amount 2,005 goes right)
@@ -730,6 +731,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered at typesetting regardless of column alignment
 - Columns without a marker take the default alignment (columns with bullets go left, all other columns go center, number and descriptive text columns included). A table whose judged alignment matches the default may omit markers
 
 ### Style of □ Headings
@@ -742,7 +744,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - State in a □ heading the higher concept or direction that covers all its sub-items, and avoid listing the sub-items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
 - At the levels below a sentence-type □, do not repeat the content of the □ heading. At the level directly below a keyword-type □, do not use the keyword of the □ heading as the subject
 - Attach bracketed subheadings only to ❍ and hyphen lines
-- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍ and hyphen use the same alignment. ․ and ※ write the symbol as body text. The skeleton's hanging indent handles alignment
+- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍, hyphen, ․, and ※ paragraphs use the same alignment. When a level style of the client form has no bullet definition, the typesetter writes the symbol of that level as body text
 - Character limits per level follow the line-limit table in the references/content-models.md Volume Units section. Resolve an overflowing sentence by splitting it and adding a lower level, or by converting to a table. `check volume` warns on overruns
 - Put at least one ❍ under each □ (the ❍ lower bound for the original part is in the Volume Units section). □ is the head of a paragraph. A □ without ❍ is the same defect as markdown with only headings. Place tables and figures after that ❍
     + Putting only a table right under □ is also a defect. Place one ❍ holding the gist of the table before the table
@@ -1222,7 +1224,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - After rendering, review the items below on every page PNG
     + Level symbols and indent steps, band positions, and spacing before and after bands
     + Centered tables, consistent column alignment, header background, caption position, unit row position, source row position, and appropriate merging of label columns
-    + It is a defect if horizontal alignment differs by cell within the same column
+    + It is a defect if horizontal alignment differs by cell within the same column. A cell that holds only `-` because it has no value is expected to be centered
     + It is a defect if quantity columns of numbers and units (amounts, ratios, scores, etc.) are centered or left-aligned
     + It is a defect if expressions that mix numbers with words for a condition, a point in time or an order (○○ points or more, year 4, stage 3, etc.) or formula columns are right-aligned
     + It is a defect if columns of the same nature (periods, amounts, ratios, etc.) are aligned differently in different tables

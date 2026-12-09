@@ -716,10 +716,13 @@ class Builder(M.TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                is_left = aligns[ci] == "LEFT" and not is_head
+                is_null = not is_head and M.is_null_cell(val)
+                is_left = aligns[ci] == "LEFT" and not is_head and not is_null
                 ref = left_ref if is_left else cell_ref
                 pp = left_pp if is_left else str(ref["para_pr_id_ref"])
-                if not is_head and aligns[ci] == "RIGHT":
+                if is_null:   # 값이 없는 셀은 열 정렬과 관계없이 가운데
+                    pp = self._aligned_pp(pp, "CENTER")
+                elif not is_head and aligns[ci] == "RIGHT":
                     pp = self._aligned_pp(pp, "RIGHT")
                 cp = self._run_style(str(cell_ref["char_pr_id_ref"]), bold=True) if is_head else str(ref["char_pr_id_ref"])
                 for li, pe in enumerate(cell.element.iter(f"{HP}p")):

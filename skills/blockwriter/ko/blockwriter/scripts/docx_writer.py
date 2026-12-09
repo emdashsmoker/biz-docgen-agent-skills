@@ -619,6 +619,9 @@ class DocxBuilder(M.TocMarks):
 
     def _cell_paragraphs(self, tc, text: str, align: str, is_head: bool, cell_style, keep: bool):
         lines = text.split("\n")
+        is_null = not is_head and M.is_null_cell(text)
+        if is_null:   # 값이 없는 셀은 열 정렬과 관계없이 가운데
+            align = "CENTER"
         for ln in lines:
             role = "table_cell"
             body = ln
@@ -639,6 +642,8 @@ class DocxBuilder(M.TocMarks):
                     sub(extra, "w:jc", w__val="left")
                 elif align == "RIGHT" and not is_head:
                     sub(extra, "w:jc", w__val="right")
+                elif is_null and st_.para.align != "CENTER":
+                    sub(extra, "w:jc", w__val=ALIGN["CENTER"])
                 elif is_head:
                     sub(extra, "w:jc", w__val=ALIGN[cell_style.para.align])
             p = el("w:p")

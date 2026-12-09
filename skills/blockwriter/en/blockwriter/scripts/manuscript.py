@@ -82,6 +82,7 @@ NOTE_MARK = ("※", "* ")   # a '*' note needs a space after it. Lines starting 
 MERGE_MARKS = ("^", "<")  # merge directive cells. They hold no content, so width, line count, and alignment decisions skip them
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-", "\u2013", "\u2014", "\u2212")   # marks of a cell with no value (hyphen, dashes, minus sign)
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # line-start marks that become the cell ◦ bullet style
 CELL_MARK_RE = re.compile(r"^\s*[◦○ㅇ·•ㆍ-]\s*")        # leading mark and following spaces removed from cell bullet lines
 
@@ -815,6 +816,11 @@ def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
                 spans.append((ri, c, end))
             c = end + 1
     return spans
+
+
+def is_null_cell(text: str) -> bool:
+    """A cell that holds a single hyphen because it has no value. Why: a centered hyphen reads as a cell with no value whatever the column alignment is"""
+    return text.strip() in NULL_CELL_MARKS
 
 
 def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]:

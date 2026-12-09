@@ -125,6 +125,7 @@ ROW_BASE_H = 2000               # 1줄 행 높이 (한/글은 내용에 맞춰 �
 ROW_LINE_H = 1400               # 접힘·개행 1줄 추가분
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-", "\u2013", "\u2014", "\u2212")   # 값이 없는 셀의 표기 (하이픈, 줄표, 빼기 기호)
 
 # 그림 크기 규범 (mm, 본문 폭 약 170mm 기준). Why: 좌우를 가득 채운 그림은 본문 계위와 어긋나 보이고
 # 세로형은 한 쪽을 넘긴다. 가로형은 폭, 정사각형은 폭, 세로형은 높이로 상한을 둔다
@@ -924,8 +925,16 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     return ("" if val.strip() in ("^", "<") else val), roles
 
 
-def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
-    """셀 문단의 역할과 정렬 덮어쓰기. 좌측 열(글머리 열, 좌측 마커 열)은 왼쪽 스타일, 우측 마커 열(수량 열)은 오른쪽 정렬, 머리글은 가운데"""
+def is_null_cell(text: str) -> bool:
+    """값이 없어 하이픈 하나만 기재한 셀. Why: 가운데에 놓인 하이픈은 열 정렬과 관계없이 값이 없는 셀로 읽힘"""
+    return text.strip() in NULL_CELL_MARKS
+
+
+def cell_role(align: str, is_head: bool, text: str = "") -> tuple[str, str | None]:
+    """셀 문단의 역할과 정렬 덮어쓰기. 좌측 열(글머리 열, 좌측 마커 열)은 왼쪽 스타일, 우측 마커 열(수량 열)은 오른쪽 정렬, 머리글은 가운데.
+    값이 없어 하이픈만 기재한 셀은 열 정렬과 관계없이 가운데"""
+    if not is_head and is_null_cell(text):
+        return "table_cell", "CENTER"
     role = "table_cell_left" if align == "LEFT" and not is_head else "table_cell"
     return role, ("RIGHT" if not is_head and align == "RIGHT" else None)
 
@@ -1806,7 +1815,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(aligns[ci], is_head, val)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:

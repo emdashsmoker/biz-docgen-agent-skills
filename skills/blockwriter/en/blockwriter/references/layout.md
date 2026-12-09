@@ -59,6 +59,7 @@ Cell formatting
 - Right alignment of quantity columns and left alignment of descriptive text columns are set with manuscript alignment markers (`---:`, `:---`). The marker criteria are in the Tables section of references/manuscript.md
 - Alignment is judged only on body cells, leaving out the header rows (including multi-row headers) and merge directive cells
 - Header rows use the center alignment of the table content style regardless of column alignment
+- A body cell that holds only `-` because it has no value uses the center alignment of the table content style regardless of column alignment. A cell that holds a single dash or minus sign in place of `-` takes the same alignment
 - Cell borders are 0.15mm black. The left border of the leftmost cells and the right border of the rightmost cells are left open (EDGE_OPEN_SIDES)
 - After merging, the left and right outer borders are set again from each cell's actual span. Merged cells that reach the table edge also have open outer borders
 - Header rows use the same font, size, width ratio, and spacing as the table content and add only bold and the background `#D9D9D9`. Multi-row headers get the same formatting on every header row
@@ -330,7 +331,7 @@ Cell fitting
 - Check that the level symbols are printed and that each level steps in by its indent. ※ is a note on the previous item, so it is left out of the indent step check
 - Cross-check the presence of statements under □ with the lint results
 - Check that tables are centered, column alignment is consistent, header shading and the unit and source row positions are right, and label column merges neither overlap nor leave gaps
-- Check whether horizontal alignment differs by cell within the same column
+- Check whether horizontal alignment differs by cell within the same column. A cell that holds only `-` because it has no value is expected to be centered
 - Check whether quantity columns of numbers and units (amounts, ratios, scores, etc.) are centered or left-aligned
 - Check whether expressions that mix numbers with words for a condition, a point in time or an order (○○ points or more, year 4, stage 3, etc.) or formula columns are right-aligned
 - Check whether columns of the same nature (periods, amounts, ratios, etc.) are aligned differently in different tables
@@ -363,6 +364,7 @@ Cell fitting
 - (Nanum fonts) They are free fonts under the SIL Open Font License 1.1, so they can be installed without license fees in any Hangul or Word environment and documents open with the same appearance. Both NanumGothic and NanumBarunGothic are offered as safe fonts (안심글꼴) on 공유마당 (Gongu Madang) of the Korea Copyright Commission
 - (Table width cap) Using the full available width makes the table's left side stick out past the text start line, so the cap is reduced by the level indent
 - (Alignment per column) Deciding per cell splits the alignment within a column among number cells, descriptive cells, and short cells, so alignment is decided per column
+- (Centering of cells with no value) A `-` placed at the left or right can read as a bullet mark or a minus sign. A centered `-` reads as a cell with no value regardless of column alignment
 - (Manuscript alignment markers) Column alignment follows the role the column plays in the table. Cells with the same number shape, such as year 2005 and amount 2,005, can play different roles. The manuscript author, who sees the whole table, sets the alignment with markers
 - (Default alignment) In tables of reports written by people, most text columns other than bullet columns are centered. Left alignment appears mostly in descriptive text columns such as content and details. Text length cannot pick out these columns. Without a marker only bullet columns go left
 - (Caption objects and automatic numbers) When a table is moved in Hangul, the caption follows and the number updates. The DOCX number fields serve the same purpose

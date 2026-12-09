@@ -118,6 +118,7 @@ ROW_BASE_H = 2000               # one-line row height (한/글 expands to fit co
 ROW_LINE_H = 1400               # addition per folded or broken line
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-", "\u2013", "\u2014", "\u2212")   # marks of a cell with no value (hyphen, dashes, minus sign)
 
 # Figure size norms (mm, body width about 170mm). Why: a figure filling the full width looks misaligned with the body hierarchy,
 # and portrait figures run past one page. Landscape is capped by width, square by width, and portrait by height
@@ -918,8 +919,16 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     return ("" if val.strip() in ("^", "<") else val), roles
 
 
-def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
-    """Role and alignment override of a cell paragraph. Left columns (bullet columns, left-marker columns) use the left style, right-marker columns (quantity columns) right alignment, headers center"""
+def is_null_cell(text: str) -> bool:
+    """A cell that holds a single hyphen because it has no value. Why: a centered hyphen reads as a cell with no value whatever the column alignment is"""
+    return text.strip() in NULL_CELL_MARKS
+
+
+def cell_role(align: str, is_head: bool, text: str = "") -> tuple[str, str | None]:
+    """Role and alignment override of a cell paragraph. Left columns (bullet columns, left-marker columns) use the left style, right-marker columns (quantity columns) right alignment, headers center.
+    A cell that holds only a hyphen because it has no value is centered whatever the column alignment is"""
+    if not is_head and is_null_cell(text):
+        return "table_cell", "CENTER"
     role = "table_cell_left" if align == "LEFT" and not is_head else "table_cell"
     return role, ("RIGHT" if not is_head and align == "RIGHT" else None)
 
@@ -1804,7 +1813,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(aligns[ci], is_head, val)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:

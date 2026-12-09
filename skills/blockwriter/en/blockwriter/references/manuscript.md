@@ -79,6 +79,7 @@ This is how a footnote that cites the same source again is written. The default 
 - When a cell holds two or more items, put a ◦ cell bullet on each item. A single item takes no cell bullet, even when it wraps onto several lines
 - ◦ cell bullets on single-item cells are judged per comparison line. A comparison line is a line of cells that sets the same attribute side by side across subjects. In a table with subjects in columns (alternative comparison table, etc.), rows are the comparison lines. In a table with subjects in rows (project record table, etc.), columns are
     - (Comparison line condition) When half or more of the cells in a comparison line hold two or more items, every single-item cell in that line also takes a ◦ cell bullet. Header rows and label columns are not counted
+    - (Column condition) Even in a table whose comparison lines are rows, when most cells in a column hold two or more items, adding a ◦ cell bullet to the single-item cells of that column is recommended. A column that mixes cells with and without bullets starts its text at a different position in each cell. Decide whether to apply it from the context of the table. Header rows are not counted
     - (Whole table condition) When most list-type lines of a table carry ◦ cell bullets, the remaining list-type lines may also take ◦ cell bullets as whole lines. Judge by how the whole table reads. A list-type line is one whose cells can hold several items (lines with one value per cell, such as amounts, periods and years, are excluded)
     - (Line-level application) Added ◦ cell bullets apply to a whole line. Within a line that receives added cell bullets, do not mix cells with and without cell bullets
     - (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
@@ -97,6 +98,7 @@ This is how a footnote that cites the same source again is written. The default 
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered by build regardless of column alignment
 - In a manuscript you write or rewrite, put an alignment marker on every column of every table
 - Keep the alignment markers in a manuscript the user provides
 - If a manuscript the user provides has tables without alignment markers, ask the user before typesetting whether to add markers

@@ -82,6 +82,7 @@ NOTE_MARK = ("※", "* ")   # '*' 주석은 뒤에 공백이 있을 때만. '*�
 MERGE_MARKS = ("^", "<")  # 병합 지시 셀. 내용이 없으므로 폭, 줄 수, 정렬 결정에서 제외
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-", "\u2013", "\u2014", "\u2212")   # 값이 없는 셀의 표기 (하이픈, 줄표, 빼기 기호)
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # 셀 ◦ 글머리 스타일로 바꾸는 줄 머리 기호
 CELL_MARK_RE = re.compile(r"^\s*[◦○ㅇ·•ㆍ-]\s*")        # 셀 글머리 줄에서 지우는 머리 기호와 뒤 빈칸
 
@@ -815,6 +816,11 @@ def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
                 spans.append((ri, c, end))
             c = end + 1
     return spans
+
+
+def is_null_cell(text: str) -> bool:
+    """값이 없어 하이픈 하나만 기재한 셀. Why: 가운데에 놓인 하이픈은 열 정렬과 관계없이 값이 없는 셀로 읽힘"""
+    return text.strip() in NULL_CELL_MARKS
 
 
 def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]:
