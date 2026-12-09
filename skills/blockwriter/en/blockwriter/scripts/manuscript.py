@@ -280,6 +280,16 @@ def source_label(text: str) -> tuple[str, str]:
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
 
 
+def row_label(text: str) -> tuple[str, str]:
+    """Splits a transparent source row text into the leading label (source label '자료:' or note mark '※', '*') and the text after it. Without a label, the label is an empty string.
+    Why: a tab after either label and a hanging indent align the second line with the start of the first-line text. The mark stays as body text, so users can edit it like ordinary text in Hangul"""
+    label, body = source_label(text)
+    if label:
+        return label, body
+    mark = next((m.strip() for m in NOTE_MARK if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else ("", text)
+
+
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
 
 
@@ -669,9 +679,11 @@ class LineStyle:
         return dataclasses.replace(self, ratio=fit_value("ratio", self.ratio, fit), spacing=fit_value("spacing", self.spacing, fit))
 
     def label_hang_hu(self, label: str, space_em: float) -> int:
-        """Hanging indent width: the source label width plus the gap after it (HWPUNIT). It aligns the second line of a source row with the start of the first source.
-        A tab puts the first source at the same position, so the gap after the label absorbs glyph width differences between fonts"""
-        return math.ceil(self.text_hu(label, space_em) - self.lead_hu + self.size_hu * C.SOURCE_LABEL_GAP_EM)
+        """Hanging indent width: the source label or note mark width plus the gap after it (HWPUNIT). It aligns the second line of a transparent row with the start of the first-line text.
+        A tab puts the first-line text at the same position, so the gap after the label absorbs glyph width differences between fonts.
+        A label holds no inline markup, so each character is measured as is, and ※ counts as full width (WIDE_MARKS)"""
+        units = sum(C.WIDE_UNITS if ch in C.WIDE_MARKS else char_units(ch, space_em, self.ratio, self.spacing) for ch in label)
+        return math.ceil(units * self.unit_w + self.size_hu * C.SOURCE_LABEL_GAP_EM)
 
     def text_hu(self, text: str, space_em: float) -> float:
         """Width of text printed in this style plus the line lead (HWPUNIT)"""

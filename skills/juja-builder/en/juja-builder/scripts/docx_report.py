@@ -568,10 +568,10 @@ class DocxBuilder(lib.TocMarks):
         cell = t.cell(ri, 0).merge(t.cell(ri, ncol - 1)) if ncol > 1 else t.cell(ri, 0)
         if ncol > 1:
             cell.width = Emu(sum(c.width for c in t.columns))
-        label, body = lib.source_label(text) if role == "source" else ("", text)
+        label, body = lib.row_label(text) if role == "source" else ("", text)
         p = self._cell_para(cell, f"{label}\t{body}" if label else text, role, align)
         row = self._row(role)
-        if label:   # source row that starts with a source label: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first source
+        if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             hang = tw(lib.label_hang_hu(label, row[3] * 100))
             p.paragraph_format.left_indent = Twips(tw(row[6]) + hang)
             p.paragraph_format.first_line_indent = Twips(-hang)

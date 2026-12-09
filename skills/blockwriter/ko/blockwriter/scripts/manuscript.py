@@ -280,6 +280,16 @@ def source_label(text: str) -> tuple[str, str]:
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
 
 
+def row_label(text: str) -> tuple[str, str]:
+    """투명 출처 행 문구를 앞 표기(출처 표기 '자료:' 또는 주석 기호 '※', '*')와 뒤 문구로 나눈다. 표기가 없으면 표기는 빈 문자열.
+    Why: 두 표기 모두 뒤에 탭을 두고 내어쓰기하여 둘째 줄을 첫 줄 문구의 시작 위치에 맞춤. 기호는 본문 글자로 남아 한/글에서 일반 글자처럼 수정 가능"""
+    label, body = source_label(text)
+    if label:
+        return label, body
+    mark = next((m.strip() for m in NOTE_MARK if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else ("", text)
+
+
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
 
 
@@ -669,9 +679,11 @@ class LineStyle:
         return dataclasses.replace(self, ratio=fit_value("ratio", self.ratio, fit), spacing=fit_value("spacing", self.spacing, fit))
 
     def label_hang_hu(self, label: str, space_em: float) -> int:
-        """출처 표기 폭에 표기 뒤 간격을 더한 내어쓰기 폭 (HWPUNIT). 출처 행의 둘째 줄을 첫 출처의 시작 위치에 맞춘다.
-        첫 출처는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 표기 뒤 간격이 흡수한다"""
-        return math.ceil(self.text_hu(label, space_em) - self.lead_hu + self.size_hu * C.SOURCE_LABEL_GAP_EM)
+        """출처 표기나 주석 기호의 폭에 표기 뒤 간격을 더한 내어쓰기 폭 (HWPUNIT). 투명 행의 둘째 줄을 첫 줄 문구의 시작 위치에 맞춘다.
+        첫 줄 문구는 탭으로 같은 위치에 놓이므로 글꼴마다 다른 글자 폭은 표기 뒤 간격이 흡수한다.
+        표기는 서식 표기가 아니므로 글자마다 폭을 세고, ※는 전각 폭(WIDE_MARKS)으로 셈"""
+        units = sum(C.WIDE_UNITS if ch in C.WIDE_MARKS else char_units(ch, space_em, self.ratio, self.spacing) for ch in label)
+        return math.ceil(units * self.unit_w + self.size_hu * C.SOURCE_LABEL_GAP_EM)
 
     def text_hu(self, text: str, space_em: float) -> float:
         """이 스타일로 출력한 글자와 줄 앞 폭의 합 (HWPUNIT)"""

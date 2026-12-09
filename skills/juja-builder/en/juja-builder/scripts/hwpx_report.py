@@ -183,10 +183,12 @@ SOURCE_SEP = ";"
 SOURCE_LAYOUTS = ("auto", "break", "inline")   # auto=lines as written, break=one line per source, inline=joined into one line
 DEFAULT_SOURCE_LAYOUT = "auto"
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
-# Glyph widths for the upper bound of a source label width (multiple of the font size). Hangul and Hanja are full width, others half width
+# Glyph widths for the upper bound of a source label width (multiple of the font size). Hangul, Hanja and the note mark are full width, others half width
 FULLWIDTH_EM = 1.0
 HALFWIDTH_EM = 0.5
 SOURCE_LABEL_GAP_EM = 0.25      # gap added to the upper bound of the source label width in a source row (multiple of the font size)
+# mark that tells note lines from source lines in the transparent rows below tables and figures. Its Unicode East Asian width is ambiguous (A), but Korean fonts draw it full width like Hangul
+NOTE_ROW_MARKS = ("※",)
 # Typesetting adjustment lines. Values are changes (%p) against the style values, so one notation works with any form
 FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：]\s*(.*))?\)$")
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized directive line ((단위: ), (폭: ), (장표: ), (삽입: ) and so on): one pair of parentheses around the whole line with a colon inside
@@ -492,10 +494,18 @@ def source_label(text: str) -> tuple[str, str]:
     return (m.group(0), text[m.end():].lstrip(" ")) if m else ("", text)
 
 
+def row_label(text: str) -> tuple[str, str]:
+    """Splits a transparent row text into the leading label (source label '자료:' or note mark '※') and the text after it. A text without a label returns an empty label.
+    Why: a tab after either label and a hanging indent align the second line with the start of the first-line text. The mark stays as body text, so users can edit it like ordinary text in Hangul"""
+    label, body = source_label(text)
+    mark = "" if label else next((m for m in NOTE_ROW_MARKS if text.startswith(m)), "")
+    return (mark, text[len(mark):].lstrip(" ")) if mark else (label, body)
+
+
 def label_hang_hu(label: str, size_hu: float, ratio: float = 100, spacing: float = 0) -> int:
-    """Hanging indent width: the upper bound of the source label width plus a gap (HWPUNIT). It aligns the second line of a source row with the start of the first source.
-    A tab puts the first source at the same position, so the gap after the label absorbs glyph width differences between fonts"""
-    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 else HALFWIDTH_EM for ch in label)
+    """Hanging indent width: the upper bound of the source label or note mark width plus a gap (HWPUNIT). It aligns the second line of a transparent row with the start of the first-line text.
+    A tab puts the first-line text at the same position, so the gap after the label absorbs glyph width differences between fonts"""
+    em = sum(FULLWIDTH_EM if _weighted_len(ch) == 2 or ch in NOTE_ROW_MARKS else HALFWIDTH_EM for ch in label)
     return math.ceil(size_hu * (em * ratio + len(label) * spacing) / 100 + size_hu * SOURCE_LABEL_GAP_EM)
 
 
@@ -1694,8 +1704,8 @@ class Builder(TocMarks):
         no_border = self._border_fill([])
         u = self.refs(role)
         pp = self._aligned_pp(str(u["para_pr_id_ref"]), align)
-        label, body = source_label(text) if role == "source" else ("", text)
-        if label:   # source row that starts with a source label: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first source
+        label, body = row_label(text) if role == "source" else ("", text)
+        if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             text = f"{label}\t{body}"
             pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(u["char_pr_id_ref"])))
         t.set_cell_text(ri, 0, text)

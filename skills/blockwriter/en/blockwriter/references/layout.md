@@ -71,6 +71,7 @@ Table attachments
 - A source row that starts with a source label is written with a hanging indent. Lines after a line break and lines that wrap at the row width all start where the first source starts, and so does a joined source row that wraps. A line break is recorded as a forced line break inside one paragraph
     - (Hanging indent width) The width of the source label (such as `자료:`), calculated from the font size, ratio and letter spacing of the source style, plus a gap of 0.5 times the font size (SOURCE_LABEL_GAP_EM). When a user form has other source style values, the width is calculated from those values
     - (Tab) A tab after the source label puts the first source at the hanging indent position. HWPX uses the automatic tab for hanging indents and DOCX uses the default tab at the hanging indent. The first and second lines start at the same position even when fonts have different glyph widths
+    - (Note rows) A note row that starts with the ※ or * mark is written the same way, so its second line aligns with the start of the text after the mark. The hanging indent width is the mark width (full width for ※) plus the same gap
     - (Alignment) Written left-aligned. Justified alignment stretches the spaces of a line that ends with a forced line break
     - (Row height) Each line after the first adds the line height of the source style to the minimum row height
 - Table captions go above the table and figure captions below the figure. The gap between the caption and the table is 850 HWPUNIT (about 3mm, CAPTION_GAP)
