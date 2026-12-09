@@ -49,8 +49,9 @@
 - Aim to keep commas and other symbols in a headline to a minimum. Use a symbol only when convention or grammar requires it (a year in parentheses, quotation marks, or the symbols in the original wording of an RFP name)
 - State in a headline the higher concept or direction that covers all the body items, and avoid listing the items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?" (a listing set by a pattern in `references/headline-patterns.md` follows the pattern)
 - Body titles, cell titles, panel headers, first lines and similar text do not repeat the headline text or nearly the same text. Sub-items of a cell title or panel header do not use the keyword of that title as the subject
-- When two or three adjacent sentences start with the same keyword or subject, or end with the same phrase (for example "필요" (needed), "추진" (pursued)), move the shared phrase to the parent item or cell title, or change the word order and sentence construction
-- Keep the terms, the style, the grammatical form of items at the same level, and the meaning of each sentence when changing an opening or an ending
+- State a subject, keyword, or predicate that two or three adjacent sentences share once, in the parent item or cell title
+- Start each sentence with what belongs to it alone, such as its object, condition, or time, and end it with a predicate that names its own action or state
+- Keep the terms, the style, and the grammatical form of items at the same level consistent
 
 ## lint FAIL expressions
 
@@ -79,7 +80,7 @@
     + Literal translations of English predicates (-로 기능한다 "functions as", 중요한 역할을 한다 "plays an important role", 방어 가능하다 "defensible", 강해진다 and 약해진다 "strengthens, weakens"), rewritten as the actual act or the property that changes
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
-    + Two or three adjacent sentences in a row that start with the same keyword or subject or end with the same phrase (correct them by the criteria in the Sentences section)
+    + A subject, keyword, or predicate that two or three adjacent sentences share, repeated in each sentence (correct it by the criteria in the Sentences section)
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
     + Defensive expressions and self-deprecating expressions (correct them by the criteria in the Sentences section)
     + Colloquial markers (correct them by the list in the Sentences section)
