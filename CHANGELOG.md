@@ -29,6 +29,21 @@ Changelog rules
 
 ## 2026-12-09
 
+### blockwriter
+- Added center alignment of body cells that hold only `-` because they have no value, applied automatically regardless of the column alignment (#203)
+- Added a recommendation to add the ◦ cell bullet to the single-item cells of a column where most cells hold two or more items (decision from the column content, how the table reads, the context, and similar factors, and no cell bullets on header, unit, and source rows) (#203)
+- Fixed the alignment of note rows that start with ※ or * below tables and figures so that the second line starts at the text after the mark (#203)
+- Added the unit row, source rows, and ※ note rows attached to tables and figures to the line tidying targets (the paragraph margin, line breaking and the ratio and letter spacing adjustment recommended over shorter wording for unit and source rows, and the paragraph means for ※ note rows) (#203)
+- Changed the scope of the ratio and letter spacing in an adjustment line before a table or figure (unit row, source rows, and ※ note rows attached to it included, and a hanging indent computed with the adjusted glyphs) (#203)
+- Added forced line breaks with `<br>` in source lines and ※ note lines right after tables and figures, kept under every source line layout (#203)
+
+* 빈 값 표기로 `-` 하나만 기재한 본문 셀의 가운데 정렬 추가 (열 정렬과 관계없이 자동 적용) (#203)
+* 항목 2개 이상 셀이 대부분인 열의 항목 1개 셀에 ◦ 셀 글머리를 붙이는 표기 통일 권장 추가 (열의 내용, 표의 읽기 편의, 문맥 등에 따른 적용 판단 및 머리글 행, 단위 행, 출처 행의 셀 글머리 제외) (#203)
+* 표와 그림 아래 ※, * 주석 행의 둘째 줄을 기호 뒤 문구의 시작 위치에 맞추는 정렬 수정 (#203)
+* 줄 정리 대상에 표와 그림에 붙는 단위 행, 출처 행, ※ 주석 행 추가 (문단과 같은 여유 글자 수 적용, 단위 행과 출처 행에 문구 축약보다 줄바꿈 처리 및 장평과 자간 조정 권장, ※ 주석 행에 문단과 같은 수단 적용) (#203)
+* 표와 그림 앞 조정 줄의 장평 및 자간 적용 범위 변경 (표와 그림에 붙는 단위 행, 출처 행, ※ 주석 행 포함 및 조정한 글자 폭에 따른 내어쓰기 산정) (#203)
+* 표와 그림 바로 뒤 출처 줄 및 ※ 주석 줄의 `<br>` 강제 줄바꿈 추가 (출처 줄 나눔 방식과 관계없이 유지) (#203)
+
 ### ieum-deck
 - Added a rule that adjacent sentences start with different words and end with different words (overlapping content merged into one sentence, a common element stated once in the parent item or in one sentence) (#202)
 
@@ -36,8 +51,24 @@ Changelog rules
 
 ### juja-builder
 - Added a manuscript rule that adjacent sentences start with different words and end with different words (overlapping content merged into one sentence, a common element stated once in the parent item or in one sentence) (#202)
+- Changed the ․ and ※ levels from symbols typed as body text to bullets of the default skeleton, so that the second line of a wrapped item aligns with the text of the first line (symbol positions unchanged) (#203)
+- Added center alignment of body cells that hold only `-` because they have no value, applied automatically regardless of the column alignment (#203)
+- Added a recommendation to add `◦` to the single-item cells of a column where most cells hold two or more items (decision from the column content, how the table reads, the context, and similar factors, and no `◦` on header, unit, and source rows) (#203)
+- Fixed the alignment of ※ note rows below tables and figures so that the second line starts at the text after ※ (#203)
+- Changed the line estimate of the long-table alert to include the unit row, source rows, and ※ note rows attached to a table (#203)
+- Added the unit row, source rows, and ※ note rows attached to tables and figures to the line tidying targets (the paragraph margin, line breaking and the ratio and letter spacing adjustment recommended over shorter wording for unit and source rows, and the paragraph means for ※ note rows) (#203)
+- Changed the scope of the ratio and letter spacing in an adjustment line before a table or figure (unit row, source rows, and ※ note rows attached to it included, and a hanging indent computed with the adjusted glyphs) (#203)
+- Added forced line breaks with `<br>` in source lines and ※ note lines right after tables and figures, kept under every source line layout (#203)
 
 * 인접한 문장을 서로 다른 단어로 시작하고 종결하는 원고 문장 규칙 추가 (겹치는 내용은 한 문장으로 병합, 공통 요소는 상위 항목이나 한 문장에 한 번만 배치) (#202)
+* ․ 및 ※ 계위의 기호를 본문 글자에서 기본 스켈레톤의 글머리 기호로 변경 (둘째 줄을 첫 줄 본문 시작선에 맞춘 정렬 및 기호 위치 유지) (#203)
+* 빈 값 표기로 `-` 하나만 기재한 본문 셀의 가운데 정렬 추가 (열 정렬과 관계없이 자동 적용) (#203)
+* 항목 2개 이상 셀이 대부분인 열의 항목 1개 셀에 `◦`를 붙이는 표기 통일 권장 추가 (열의 내용, 표의 읽기 편의, 문맥 등에 따른 적용 판단 및 머리글 행, 단위 행, 출처 행의 `◦` 제외) (#203)
+* 표와 그림 아래 ※ 주석 행의 둘째 줄을 ※ 뒤 문구의 시작 위치에 맞추는 정렬 수정 (#203)
+* 장표 알림의 추정 줄 수 산정 범위 변경 (표에 붙는 단위 행, 출처 행, ※ 주석 행 포함) (#203)
+* 줄 정리 대상에 표와 그림에 붙는 단위 행, 출처 행, ※ 주석 행 추가 (문단과 같은 여유 글자 수 적용, 단위 행과 출처 행에 문구 축약보다 줄바꿈 처리 및 장평과 자간 조정 권장, ※ 주석 행에 문단과 같은 수단 적용) (#203)
+* 표와 그림 앞 조정 줄의 장평 및 자간 적용 범위 변경 (표와 그림에 붙는 단위 행, 출처 행, ※ 주석 행 포함 및 조정한 글자 폭에 따른 내어쓰기 산정) (#203)
+* 표와 그림 바로 뒤 출처 줄 및 ※ 주석 줄의 `<br>` 강제 줄바꿈 추가 (출처 줄 나눔 방식과 관계없이 유지) (#203)
 
 ## 2026-12-08
 
