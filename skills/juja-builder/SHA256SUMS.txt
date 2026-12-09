@@ -1,2 +1,2 @@
-9257cba4f6e0b6a7cd7aeff716cf22f7a263cb069bcd84b7b7d36885814e2b52  juja-builder-en.skill
-07306fd6f2d2ccbd65681cdf03acd8d52b2ef913f09bf15fd29d71522a7b1824  juja-builder-ko.skill
+3b01fdda98f272bb90518db5161e4e5199b12921fcdb455e41cecd4a6c0b7cdf  juja-builder-en.skill
+0b9225db95a0ccc0ace53017acb5e5570c76bd399b5cf1361a8af91802f027f5  juja-builder-ko.skill
