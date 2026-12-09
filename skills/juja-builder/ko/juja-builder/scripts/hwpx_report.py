@@ -125,6 +125,7 @@ ROW_BASE_H = 2000               # 1줄 행 높이 (한/글은 내용에 맞춰 �
 ROW_LINE_H = 1400               # 접힘·개행 1줄 추가분
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-",)       # 값이 없는 셀의 표기. 열 정렬과 관계없이 가운데 정렬 (cell_align)
 
 # 그림 크기 규범 (mm, 본문 폭 약 170mm 기준). Why: 좌우를 가득 채운 그림은 본문 계위와 어긋나 보이고
 # 세로형은 한 쪽을 넘긴다. 가로형은 폭, 정사각형은 폭, 세로형은 높이로 상한을 둔다
@@ -922,6 +923,12 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     if any(roles):
         val = "\n".join(re.sub(r"^\s*[◦○ㅇ·•ㆍ-]\s*", "", ln) if br else ln for ln, br in zip(lines_txt, roles))
     return ("" if val.strip() in ("^", "<") else val), roles
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """본문 셀 하나의 가로 정렬. 값이 없어 - 하나만 기재한 셀은 열 정렬과 관계없이 가운데.
+    Why: 빈 값 표기를 셀 가운데에 두어 좌측 열의 글머리 및 우측 열의 음수 부호와 구분"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
@@ -1806,7 +1813,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:

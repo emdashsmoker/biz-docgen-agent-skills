@@ -80,6 +80,7 @@ SQUARE_MARK = ("□", "■", "☐")
 CIRCLE_MARK = ("○", "❍", "◦", "ㅇ")
 NOTE_MARK = ("※", "* ")   # a '*' note needs a space after it. Lines starting with '*italic*' or '**bold**' are statements
 MERGE_MARKS = ("^", "<")  # merge directive cells. They hold no content, so width, line count, and alignment decisions skip them
+NULL_CELL_MARKS = ("-",)  # mark of a cell with no value. Centered regardless of the column alignment (cell_align)
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # line-start marks that become the cell ◦ bullet style
@@ -833,6 +834,12 @@ def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]
         else:
             out.append("CENTER")
     return out
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """Horizontal alignment of one body cell. A cell that holds only - because it has no value is centered regardless of the column alignment.
+    Why: the empty-value mark sits in the middle of the cell, which sets it apart from a bullet in a left column and a minus sign in a right column"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def table_plan(e: Element, merge_mode: str) -> dict:

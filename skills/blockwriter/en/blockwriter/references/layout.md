@@ -59,6 +59,7 @@ Cell formatting
 - Right alignment of quantity columns and left alignment of descriptive text columns are set with manuscript alignment markers (`---:`, `:---`). The marker criteria are in the Tables section of references/manuscript.md
 - Alignment is judged only on body cells, leaving out the header rows (including multi-row headers) and merge directive cells
 - Header rows use the center alignment of the table content style regardless of column alignment
+- A body cell that holds only `-` because it has no value uses the center alignment of the table content style regardless of column alignment (NULL_CELL_MARKS)
 - Cell borders are 0.15mm black. The left border of the leftmost cells and the right border of the rightmost cells are left open (EDGE_OPEN_SIDES)
 - After merging, the left and right outer borders are set again from each cell's actual span. Merged cells that reach the table edge also have open outer borders
 - Header rows use the same font, size, width ratio, and spacing as the table content and add only bold and the background `#D9D9D9`. Multi-row headers get the same formatting on every header row

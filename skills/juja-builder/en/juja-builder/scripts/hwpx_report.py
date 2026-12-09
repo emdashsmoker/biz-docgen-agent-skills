@@ -118,6 +118,7 @@ ROW_BASE_H = 2000               # one-line row height (한/글 expands to fit co
 ROW_LINE_H = 1400               # addition per folded or broken line
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
+NULL_CELL_MARKS = ("-",)       # mark of a cell with no value. Centered regardless of the column alignment (cell_align)
 
 # Figure size norms (mm, body width about 170mm). Why: a figure filling the full width looks misaligned with the body hierarchy,
 # and portrait figures run past one page. Landscape is capped by width, square by width, and portrait by height
@@ -916,6 +917,12 @@ def cell_lines(val: str, role_fn) -> tuple[str, list[str | None]]:
     if any(roles):
         val = "\n".join(re.sub(r"^\s*[◦○ㅇ·•ㆍ-]\s*", "", ln) if br else ln for ln, br in zip(lines_txt, roles))
     return ("" if val.strip() in ("^", "<") else val), roles
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """Horizontal alignment of one body cell. A cell that holds only - because it has no value is centered regardless of the column alignment.
+    Why: the empty-value mark sits in the middle of the cell, which sets it apart from a bullet in a left column and a minus sign in a right column"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def cell_role(align: str, is_head: bool) -> tuple[str, str | None]:
@@ -1804,7 +1811,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                role, align = cell_role(aligns[ci], is_head)
+                role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:

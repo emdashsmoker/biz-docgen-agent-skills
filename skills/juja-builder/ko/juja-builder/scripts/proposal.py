@@ -69,10 +69,9 @@ SKELETON_TOC_TAB_POS = 48100             # 목차 쪽번호 오른쪽 탭 위치
 # 쪽 설정 (HWPUNIT, 1mm = 283.46)
 SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252, "header": 2835, "footer": 2835}
 # 계위 기호 (한/글 글머리 기능). 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」 제2조의 특수기호 □, ○, -, · 체계
-# 4계위(·)와 주석(※)은 기호를 본문 글자로 넣음(MANUAL_SYMBOLS). 좁은 기호도 간격이 렌더러마다 같게 보임
-SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "cell_bullet": "·", "cell_dash": "-"}
-SKELETON_HANG_DOT = -800     # 4계위 "· " 내어쓰기 (12pt에서 기호와 빈칸 폭)
-SKELETON_HANG_NOTE = -1100   # 주석 "※ " 내어쓰기 (10pt에서 기호와 빈칸 폭)
+# 4계위(·)와 주석(※)도 글머리 기능으로 표시. 기호 뒤 간격(HWPUNIT 고정값)이 좁은 기호에도 같게 적용되고 둘째 줄이 첫 줄 본문 시작선에 맞춰짐
+# (기호를 본문 글자로 넣던 방식은 rhwp 렌더링에서 ※ 뒤 빈칸 소실과 둘째 줄 시작선 어긋남을 보임)
+SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-"}
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
@@ -85,8 +84,8 @@ SKELETON_STYLES = [
     ("논점",         "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
     ("주장",         "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
     ("근거",         "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, SKELETON_HANG_DOT, 700, 0, 140, None, 0, 1),
-    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, SKELETON_HANG_NOTE, 400, 0, 140, None, 0, 1),
+    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
+    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -179,7 +178,7 @@ BAND_BORDER_W = "0.12 mm"
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
 NOTE_PREFIX = "※ "       # 표와 그림 아래 부기 중 출처 줄이 아닌 줄의 표지
-# 4계위(상세)와 주석은 스켈레톤에 글머리 정의가 없어 조판기가 기호를 본문 글자로 넣음. 내어쓰기는 스켈레톤 문단 모양이 담당
+# 발주처 스켈레톤의 상세와 주석 스타일에 글머리 정의가 없을 때 조판기가 본문 글자로 넣는 기호. 기본 스켈레톤은 글머리 기능으로 표시
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할

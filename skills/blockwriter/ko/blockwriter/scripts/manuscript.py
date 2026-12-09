@@ -80,6 +80,7 @@ SQUARE_MARK = ("□", "■", "☐")
 CIRCLE_MARK = ("○", "❍", "◦", "ㅇ")
 NOTE_MARK = ("※", "* ")   # '*' 주석은 뒤에 공백이 있을 때만. '*기울임*'과 '**굵게**'로 시작하는 줄은 서술
 MERGE_MARKS = ("^", "<")  # 병합 지시 셀. 내용이 없으므로 폭, 줄 수, 정렬 결정에서 제외
+NULL_CELL_MARKS = ("-",)  # 값이 없는 셀의 표기. 열 정렬과 관계없이 가운데 정렬 (cell_align)
 NUMERIC_CELL = re.compile(r"^[-+±(]?[\d,]+(?:\.\d+)?%?\)?$")
 BULLET_PREFIXES = ("·", "•", "ㆍ", "∙", "○", "◦", "❍", "□", "■", "※", "- ", "▪")
 CELL_BULLET_MARKS = ("◦", "○", "ㅇ", "·", "•", "ㆍ")   # 셀 ◦ 글머리 스타일로 바꾸는 줄 머리 기호
@@ -833,6 +834,12 @@ def col_aligns(rows: list[list[str]], explicit: list, hdr: int = 1) -> list[str]
         else:
             out.append("CENTER")
     return out
+
+
+def cell_align(col_align: str, text: str) -> str:
+    """본문 셀 하나의 가로 정렬. 값이 없어 - 하나만 기재한 셀은 열 정렬과 관계없이 가운데.
+    Why: 빈 값 표기를 셀 가운데에 두어 좌측 열의 글머리 및 우측 열의 음수 부호와 구분"""
+    return "CENTER" if text.strip() in NULL_CELL_MARKS else col_align
 
 
 def table_plan(e: Element, merge_mode: str) -> dict:

@@ -717,6 +717,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + (Line-level application) Added `◦` applies to a whole line. Within a line that receives added `◦`, do not mix cells with and without `◦`
     + (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
     + (Module overview table) Treated as a table where both conditions always hold, so all three rows take `◦` (Task Description Standard section)
+- When most cells in a column hold two or more items, adding `◦` to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column and how the whole table reads
 - Set column alignment per table with alignment markers in the separator row while writing the manuscript (`---:` right, `:---:` center, `:---` left)
 - Horizontal alignment is set per column
 - Column alignment is judged from the whole table by the role the column plays in it (year 2005 goes center, amount 2,005 goes right)
@@ -730,6 +731,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered regardless of column alignment. The typesetter applies this automatically
 - Columns without a marker take the default alignment (columns with bullets go left, all other columns go center, number and descriptive text columns included). A table whose judged alignment matches the default may omit markers
 
 ### Style of □ Headings
@@ -742,7 +744,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - State in a □ heading the higher concept or direction that covers all its sub-items, and avoid listing the sub-items. State the concept clearly enough that the reader does not ask "So what does it mean?" or "Why can you say that?"
 - At the levels below a sentence-type □, do not repeat the content of the □ heading. At the level directly below a keyword-type □, do not use the keyword of the □ heading as the subject
 - Attach bracketed subheadings only to ❍ and hyphen lines
-- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍ and hyphen use the same alignment. ․ and ※ write the symbol as body text. The skeleton's hanging indent handles alignment
+- A □ paragraph is typeset with automatic bullet alignment (hanging indent 0). The second line aligns with the text start of the first line. ❍, hyphen, ․, and ※ use the same alignment
 - Character limits per level follow the line-limit table in the references/content-models.md Volume Units section. Resolve an overflowing sentence by splitting it and adding a lower level, or by converting to a table. `check volume` warns on overruns
 - Put at least one ❍ under each □ (the ❍ lower bound for the original part is in the Volume Units section). □ is the head of a paragraph. A □ without ❍ is the same defect as markdown with only headings. Place tables and figures after that ❍
     + Putting only a table right under □ is also a defect. Place one ❍ holding the gist of the table before the table

@@ -716,10 +716,11 @@ class Builder(M.TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
-                is_left = aligns[ci] == "LEFT" and not is_head
+                align = M.cell_align(aligns[ci], val)
+                is_left = align == "LEFT" and not is_head
                 ref = left_ref if is_left else cell_ref
                 pp = left_pp if is_left else str(ref["para_pr_id_ref"])
-                if not is_head and aligns[ci] == "RIGHT":
+                if not is_head and align == "RIGHT":
                     pp = self._aligned_pp(pp, "RIGHT")
                 cp = self._run_style(str(cell_ref["char_pr_id_ref"]), bold=True) if is_head else str(ref["char_pr_id_ref"])
                 for li, pe in enumerate(cell.element.iter(f"{HP}p")):

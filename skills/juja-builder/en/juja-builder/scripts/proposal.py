@@ -57,10 +57,10 @@ SKELETON_TOC_TAB_POS = 48100             # right tab position of TOC page number
 # Page setup (HWPUNIT, 1mm = 283.46)
 SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252, "header": 2835, "footer": 2835}
 # Level symbols (한/글 bullet feature). The special symbols □, ○, -, · of Article 2 of 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」
-# Level 4 (·) and notes (※) put the symbol in as body text (MANUAL_SYMBOLS). Narrow symbols then show the same gap in every renderer
-SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "cell_bullet": "·", "cell_dash": "-"}
-SKELETON_HANG_DOT = -800     # hanging indent of level 4 "· " (symbol and space width at 12pt)
-SKELETON_HANG_NOTE = -1100   # hanging indent of note "※ " (symbol and space width at 10pt)
+# Level 4 (·) and notes (※) also use the bullet feature. The gap after the symbol (a fixed HWPUNIT value) applies equally to narrow symbols,
+# and the second line aligns with the text start of the first line (writing the symbol as body text lost the space after ※
+# and shifted the start of the second line in rhwp rendering)
+SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-"}
 # Style definitions. This table is the single source of the skeleton styles and of the role → style name mapping of PROFILES
 # font: body|head, pt: font size, align, left/indent/prev/next: HWPUNIT, ls: line spacing %,
 # bullet: bullet key (SKELETON_GLYPHS), keep: keep with next, widow: widow and orphan control
@@ -73,8 +73,8 @@ SKELETON_STYLES = [
     ("논점",         "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
     ("주장",         "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
     ("근거",         "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, SKELETON_HANG_DOT, 700, 0, 140, None, 0, 1),
-    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, SKELETON_HANG_NOTE, 400, 0, 140, None, 0, 1),
+    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
+    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -167,7 +167,7 @@ BAND_BORDER_W = "0.12 mm"
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
 NOTE_PREFIX = "※ "       # marker of note lines below tables and figures that are not source lines
-# level 4 (detail) and notes have no bullet definition in the skeleton, so the typesetter writes the symbol as body text. The hanging indent is handled by the skeleton paragraph shape
+# symbols the typesetter writes as body text when the detail or note style of a client skeleton has no bullet definition. The default skeleton uses the bullet feature
 lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows

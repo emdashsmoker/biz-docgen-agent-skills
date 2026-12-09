@@ -82,6 +82,7 @@ This is how a footnote that cites the same source again is written. The default 
     - (Whole table condition) When most list-type lines of a table carry ◦ cell bullets, the remaining list-type lines may also take ◦ cell bullets as whole lines. Judge by how the whole table reads. A list-type line is one whose cells can hold several items (lines with one value per cell, such as amounts, periods and years, are excluded)
     - (Line-level application) Added ◦ cell bullets apply to a whole line. Within a line that receives added cell bullets, do not mix cells with and without cell bullets
     - (Context judgment) The conditions above do not fit every table mechanically. Make the final call from the context of the whole table
+- When most cells in a column hold two or more items, adding ◦ cell bullets to the single-item cells of that column as well is recommended so that the whole column uses one notation. Decide from the content of the column and how the whole table reads
 - A ◦ item with `- ` cell bullets under it counts as a list even when it is the only one (handled like a cell with two or more items)
 - In a manuscript you write or rewrite, put cell bullets by the rules above
 - Keep the cell symbols in a manuscript the user provides
@@ -97,6 +98,7 @@ This is how a footnote that cites the same source again is written. The default 
 - Columns of the same nature use the same alignment in every table of a document
 - A column that is hard to judge is centered
 - Header rows are centered regardless of column alignment
+- A cell that holds only `-` because it has no value is centered regardless of column alignment. build applies this automatically
 - In a manuscript you write or rewrite, put an alignment marker on every column of every table
 - Keep the alignment markers in a manuscript the user provides
 - If a manuscript the user provides has tables without alignment markers, ask the user before typesetting whether to add markers

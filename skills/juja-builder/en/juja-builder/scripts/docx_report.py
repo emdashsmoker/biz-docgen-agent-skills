@@ -629,7 +629,7 @@ class DocxBuilder(lib.TocMarks):
                 cell = t.cell(head + ri, ci)
                 fill = self.special_cell(raw)
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
-                role, align = lib.cell_role(aligns[ci], is_head)
+                role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
                     self._cell_para(cell, line, br or role, None if br else align, True if is_head else None, first=li == 0,
