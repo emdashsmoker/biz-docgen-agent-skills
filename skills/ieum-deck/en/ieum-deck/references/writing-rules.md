@@ -15,7 +15,7 @@
 - Correct a remaining adnominal form ("달성할 필요") to a noun phrase ("달성 필요")
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)
-- From the drafting stage, compose any two or three adjacent sentences so that each starts with a different word and ends with a different word
+- Within any two or three adjacent sentences, start each with a different word and end each with a different word
     + Omit a subject shared with a preceding sentence where the language allows it, and change the word order or the predicate where a key term or predicate is shared
     + Keep the intended meaning and the terms
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order
