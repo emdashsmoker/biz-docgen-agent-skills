@@ -15,7 +15,7 @@
 - Correct a remaining adnominal form ("달성할 필요") to a noun phrase ("달성 필요")
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)
-- Within any two or three adjacent sentences, start each with a different word and end each with a different word
+- Start adjacent sentences with different words and end them with different words
     + A shared first or last word signals that the sentences overlap in content or repeat a common element, so divide the content again
     + Merge overlapping content into one sentence and state a common element once, in the parent item or in one sentence
 - Check the grammar of each sentence for restoration, agreement, tense, and parallelism, in that order
@@ -80,7 +80,7 @@
     + Literal translations of English predicates (-로 기능한다 "functions as", 중요한 역할을 한다 "plays an important role", 방어 가능하다 "defensible", 강해진다 and 약해진다 "strengthens, weakens"), rewritten as the actual act or the property that changes
     + Exposed framework names (MECE, pyramid)
     + The subject term repeated in every section ("본 과업은")
-    + Two or three adjacent sentences that start with the same word or end with the same word (correct them by the criteria in the Sentences section)
+    + Adjacent sentences that start with the same word or end with the same word (correct them by the criteria in the Sentences section)
     + Sentences implying shortcomings in the contracting agency's policies or RFP (turn them into positive statements)
     + Defensive expressions and self-deprecating expressions (correct them by the criteria in the Sentences section)
     + Colloquial markers (correct them by the list in the Sentences section)
