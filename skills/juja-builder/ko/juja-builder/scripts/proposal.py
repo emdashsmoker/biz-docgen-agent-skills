@@ -184,7 +184,7 @@ lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
-TABLE_PAGE_LINES = 30            # 표 추정 줄 수가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
+TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 3,2,2) 비율, (폭: 3,2,2, 80%) 비율과 표 폭
 
@@ -417,15 +417,36 @@ def estimate_table_lines(rows: list[list[str]]) -> int:
     return lines
 
 
-def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False) -> list[str]:
+def attached_row_lines(table: Element, after: list[Element], source_layout: str) -> int:
+    """표에 붙는 투명 행(단위 행, 출처 행, ※ 주석 행)의 추정 줄 수. 표 직후의 단위, 출처, 주석 줄을 조판과 같은 범위로 센다.
+    투명 행은 표 전체 폭을 쓰므로 한 줄 폭은 TABLE_LINE_UNITS. 출처 줄은 줄 나눔 방식(source_layout)에 맞춰 나눈 줄마다 접힘 줄 수를 더함.
+    Why: 투명 행은 표와 한 개체로 배치되므로 한 쪽을 넘을 가능성을 판단할 때 표 높이에 포함"""
+    has_unit = bool(table.data.get("unit"))
+    texts = []
+    for nx in after:
+        if nx.kind in ("note", "source"):
+            if nx.kind == "source" or lib.SOURCE_RE.match(nx.text):
+                texts.append(lib.source_text(nx.text, source_layout))
+            else:
+                texts.append(NOTE_PREFIX + nx.text)
+        elif nx.kind == "unit" and not has_unit:   # 조판과 같이 단위 줄은 하나만 표에 붙음
+            has_unit = True
+        else:
+            break
+    folded = sum(max(1, -(-lib._weighted_len(ln.strip()) // TABLE_LINE_UNITS)) for t in texts for ln in t.split("\n"))
+    return int(has_unit) + folded
+
+
+def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False,
+         source_layout: str = lib.DEFAULT_SOURCE_LAYOUT) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
-    for e in elems:
+    for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
         if lib.table_page_split(e, False, cell_break):   # 쪽 경계에서 나누는 표는 한 쪽을 넘어도 나뉘어 배치되므로 알림 대상에서 제외
             continue
         rows = e.data.get("rows") or []
-        est = estimate_table_lines(rows)
+        est = estimate_table_lines(rows) + attached_row_lines(e, elems[idx + 1:], source_layout)
         if est >= TABLE_PAGE_LINES and len(rows) <= lib.LONG_TABLE_ROWS:
             out.append(f"[장표 HITL] '{e.text[:24]}' {len(rows)}행 추정 {est}줄: 한 쪽을 넘을 가능성. 유저에게 (장표: engine) 글자취급 해제 또는 (장표: split N) 물리 분할 택일을 질의")
     return [lib.release_escapes(s) for s in out]
@@ -2206,7 +2227,7 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table, a.cell_break)
+    msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):

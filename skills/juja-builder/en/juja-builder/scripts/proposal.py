@@ -173,7 +173,7 @@ lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
-TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
+TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name, (폭: 3,2,2) ratios, (폭: 3,2,2, 80%) ratios and table width
 
@@ -406,15 +406,36 @@ def estimate_table_lines(rows: list[list[str]]) -> int:
     return lines
 
 
-def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False) -> list[str]:
+def attached_row_lines(table: Element, after: list[Element], source_layout: str) -> int:
+    """Estimated line count of the transparent rows attached to a table (unit row, source rows, ※ note rows). Counts the unit, source and note lines right after the table, the same range the typesetter attaches.
+    A transparent row spans the whole table width, so one line holds TABLE_LINE_UNITS. A source line is split by the source line layout (source_layout) and each split line adds its wrapped line count.
+    Why: transparent rows are placed as one object with the table, so they count toward the table height when judging whether it may run past one page"""
+    has_unit = bool(table.data.get("unit"))
+    texts = []
+    for nx in after:
+        if nx.kind in ("note", "source"):
+            if nx.kind == "source" or lib.SOURCE_RE.match(nx.text):
+                texts.append(lib.source_text(nx.text, source_layout))
+            else:
+                texts.append(NOTE_PREFIX + nx.text)
+        elif nx.kind == "unit" and not has_unit:   # as in typesetting, only one unit line attaches to the table
+            has_unit = True
+        else:
+            break
+    folded = sum(max(1, -(-lib._weighted_len(ln.strip()) // TABLE_LINE_UNITS)) for t in texts for ln in t.split("\n"))
+    return int(has_unit) + folded
+
+
+def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False,
+         source_layout: str = lib.DEFAULT_SOURCE_LAYOUT) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
-    for e in elems:
+    for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
         if lib.table_page_split(e, False, cell_break):   # a table divided at page boundaries is placed across pages even when it runs past one page, so it gets no notice
             continue
         rows = e.data.get("rows") or []
-        est = estimate_table_lines(rows)
+        est = estimate_table_lines(rows) + attached_row_lines(e, elems[idx + 1:], source_layout)
         if est >= TABLE_PAGE_LINES and len(rows) <= lib.LONG_TABLE_ROWS:
             out.append(f"[long table HITL] '{e.text[:24]}' {len(rows)} rows estimated at {est} lines: may run past one page. Ask the user to choose (장표: engine) treat-as-character off or (장표: split N) physical split")
     return [lib.release_escapes(s) for s in out]
@@ -2195,7 +2216,7 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table, a.cell_break)
+    msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[long table HITL]" in m for m in msgs):
