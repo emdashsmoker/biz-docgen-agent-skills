@@ -1,6 +1,6 @@
 ---
 name: "ieum-deck"
-description: "English edition of the Korean ieum-deck skill. Designs planning and consulting decks as one storyboard.json and typesets editable PPTX with pptxgenjs, mainly for Korean public-sector proposal and report meeting decks, also for private plans, internal reports and training material. Slides come from parametric templates and composite recipes, and user PPTX slides can be registered as custom slides. Page size, color theme and headline style are set at kickoff. Use when the user mentions 'PPT', 'slides', 'deck', 'presentation', 'proposal deck', 'report meeting deck', 'RFP response PPT', 'storyboard' or 'ieum-deck', and for PPT requests with an RFP, manuscript or sources attached, without asking the purpose. Read storyboard-schema.md and templates.md after kickoff, strategy.md at RFP analysis, methods.md and wording.md before the execution plan, headline-patterns.md, skeletons.md and recipes.md for the storyline, writing-rules.md for the storyboard, custom-slides.md for custom slides, review.md at review."
+description: "English edition of the Korean ieum-deck skill. Designs planning and consulting decks as one storyboard.json and typesets editable PPTX, mainly Korean public-sector proposal and report meeting decks, also private plans, internal reports and training material. Slides use parametric templates, composite recipes and custom slides from user PPTX. Kickoff sets page size, theme and headline style. Use when the user mentions 'PPT', 'slides', 'deck', 'presentation', 'proposal deck', 'report meeting deck', 'report-style PPT', 'pre-diagnosis report', 'RFP response PPT', 'storyboard' or 'ieum-deck', and for PPT requests attaching an RFP, manuscript or sources, without asking the purpose. Read diagnosis.md first for a pre-diagnosis report, storyboard-schema.md and templates.md after kickoff, strategy.md at RFP analysis, methods.md and wording.md before planning, headline-patterns.md, skeletons.md and recipes.md for the storyline, writing-rules.md for the storyboard, custom-slides.md for custom slides, review.md at review."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -97,7 +97,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Company R&D projects and commercialization support applications use the application variant of the business planning skeleton
 - Service planning and IT planning adapt the skeleton to the subject (market and user research, feature definition, architecture, launch plan)
 - RFP analysis, score attribution and the section ledger apply only to public-sector proposals
-- Wording track selection applies to public-sector proposals and report meeting decks (other output types use general)
+- A pre-diagnosis report written from an RFP applies only the full carry-over of work details from RFP analysis (`references/diagnosis.md`)
+- Wording track selection applies to public-sector proposals, report meeting decks and pre-diagnosis reports (other output types use general)
 
 ## Output types
 
@@ -106,7 +107,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | Proposal deck (conversion) | Qualitative proposal (HWPX, DOCX, PDF, MD) and RFP | 30-45 slides for a 20-minute presentation, 45-60 slides for 30 minutes. Values set by the contracting agency take precedence | Extract headlines from the conclusion sentences of the manuscript. Replace the manuscript numbering (`가-2`, `[1-2]`) with Task IDs (`M1-T2`). Keep the replacement map in the section ledger |
 | Proposal deck (new) | RFP | Same as conversion | Design in the order RFP analysis, proposal strategy, storyline |
 | Report meeting deck | Report manuscript or topic, storyboard of the previous stage | Kickoff 40-55 slides, interim 30-40, final 50-60 | Refine the `md2storyboard.py` draft |
-| Report-style PPT | Report Markdown, HWPX conversion | No upper limit. One slide per section | `md2storyboard.py --kind report` |
+| Report-style PPT | Report manuscript (Markdown, HWPX conversion), RFP, topic and material | No upper limit. One slide per section for conversion, one or more slides per section for direct writing | Conversion uses `md2storyboard.py --kind report`. A deck written directly from an RFP, topic or material designs its contents at step 3. A pre-diagnosis report written from an RFP follows `references/diagnosis.md` |
 | Briefing deck | Report manuscript, research results, meeting material | 5-12 slides. One slide per chapter | `md2storyboard.py --kind brief [--max N]` |
 | General planning PPT | Topic, manuscript, material | Requested volume | Apply the methods skeleton matching the engagement type. Skip the RFP procedure |
 
@@ -117,8 +118,10 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 1 Input conversion                          python3 scripts/parse_input.py <RFP or manuscript> <work folder/output.md> [--pdf] → md (for hwpx, --pdf also creates a PDF for checking layout)
                                             python3 scripts/extract_images.py <source> <img_dir> → candidate images and manifest.json (pdf, hwpx, pptx, docx)
 2 RFP analysis and proposal strategy        00_rfp.md, 00_strategy.md (format in references/strategy.md). The conversion path extracts them back from the manuscript. Skip if not a proposal
+                                            A pre-diagnosis report designs the diagnosis in 00_rfp.md and 00_diagnosis.md (references/diagnosis.md)
 3 Structure confirmation (user confirmation 2)  Read references/methods.md, then compose the modules and Tasks (also on the conversion path, where the manuscript already has a structure)
                                             Present 00_storyline.md (one-line storyline, message per chapter, headline per slide). For public-sector proposals, also present ledger.json (section ledger) and the score attribution table → start step 4 after approval
+                                            A pre-diagnosis report presents 00_diagnosis.md and 00_storyline.md. Step 4 repeats research and storyboard writing chapter by chapter
 4 Storyboard writing                        Write the argument part first. Copy the common part (common-slides.json made by company2slides.py) last and place it at its position in the contents
 5 lint                                      python3 scripts/lint.py storyboard.json [--ledger ledger.json] [--layout A4] → exit code 0 is the condition for building
 6 Build                                     node scripts/build.js storyboard.json out.pptx [--layout A4] → python3 scripts/finalize.py out.pptx → python3 scripts/validate.py out.pptx
@@ -138,7 +141,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Responses contain only file paths, progress status and items that need confirmation
 - Deliver files for review and delivery files with the file delivery tool of the runtime environment
     + (Reason) In runtime environments where the work folder is not visible to the user, a path alone does not let the user open the file
-    + (When) Presenting and re-presenting the step 3 structure confirmation (00_strategy.md, 00_storyline.md), step 8 delivery (PPTX, and the PDF when included), and file requests from the user
+    + (When) Presenting and re-presenting the step 3 structure confirmation (00_strategy.md or 00_diagnosis.md, 00_storyline.md), step 8 delivery (PPTX, and the PDF when included), and file requests from the user
     + When re-presenting, deliver only the changed files
     + With a tool that delivers only files from a designated folder, place a copy in that folder and deliver it (the reference version is the original in the work folder)
     + In runtime environments without a delivery tool, give the file path
@@ -160,18 +163,21 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Items outside the question tool) Write any item that does not fit in the question tool in the response body as a list by item, with all choices, the default mark and the choice descriptions in the same detail as the items in the question tool
     + (Check before sending) Before sending the questions, compare the items and choices in them with the list below and add any missing item or choice
 
-1. (Output type) Proposal deck conversion, proposal deck new, report meeting deck (kickoff, interim, final), report-style PPT, briefing deck, general planning PPT
+1. (Output type) Proposal deck conversion, proposal deck new, report meeting deck (kickoff, interim, final), report-style PPT (conversion, direct writing, pre-diagnosis report written from an RFP), briefing deck, general planning PPT
 2. (Execution structure) The output type sets the default structure, so confirm only for documents not in the list of the execution structure selection section
 3. (Subject term) Choose from 본 과업, 본 연구, 본 과제, 본 사업, 본 프로젝트, 본 보고서. If the RFP uses a term, use the RFP term
 4. (Page size) 16:9 (default), A4 landscape (printed submission), 10.83×7.5, 4:3
 5. (Headline style) Noun-ending style (default) or polite style. The body uses the noun-ending style regardless of the choice
 6. (Color theme) Choose navy (navy blue, default), mono (black and gray) or a user-specified color. A user-specified color is taken as a color code (for example #1B4332) or a color name (for example dark green)
-7. (Engagement type and wording track) Only for public-sector proposals and report meeting decks
+7. (Engagement type and wording track) Only for public-sector proposals, report meeting decks and pre-diagnosis reports
     + Engagement types are strategic planning, business planning, performance analysis and evaluation, problem solving, informatization (check whether it is a statutory ISP), support program operation, R&D plan presentation, non-R&D call presentation, mixed
     + Wording tracks are rnd (national R&D performance evaluation, R&D program planning review, R&D business planning), mgmt (public institution management evaluation), general (institutional self-evaluation, non-R&D preliminary feasibility study, general services)
 8. (Presentation time and volume) If the contracting agency sets a page limit, record it in `meta.pageLimit`
 9. (Contents designation) Check whether designated contents exist. Designated contents are RFP-designated contents, an evaluation item order, contents the user has set, and so on. If designated contents exist, use that order
-    + (Decks without designated contents) Design the contents at step 3 structure confirmation together with the storyline. For report-style PPTs and briefing decks, the source of the contents is the section structure of the input manuscript
+    + (Decks without designated contents) Design the contents at step 3 structure confirmation together with the storyline
+    + (Decks converted from a manuscript) For report-style PPTs and briefing decks, the source of the contents is the section structure of the input manuscript
+    + (Report-style PPTs written directly from an RFP) The source of the contents is the RFP work content (for a pre-diagnosis report, the Contents design section of `references/diagnosis.md`)
+    + (Report-style PPTs written directly from a topic and material) The source of the contents is the topic and material (derive chapters and sections from the engagement type skeleton in `references/methods.md`)
 10. (Company profile and logo) Whether company.md in the work folder (form `assets/company.md`) has been written, and the logo file path. Without a logo, use the company name as text
 11. (Company facts) Whether similar projects, organization and team expertise, staff careers, financials and certifications are provided. Items not provided are output as the `[회사 확인]` placeholder
 12. (Consortium) Participation, share per organization, person-months (M/M)
@@ -218,6 +224,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Omission scope) Every source notation on the target chapters and slides, such as `source`, source notes and the source organization given with a number (the omission is judged slide by slide)
     + (Risk notice) Present the risks of missing sources (an item based on external material may remain without a source) and untraceable sources (readers, evaluators and others cannot follow the item back to its source material) with the on option. When the request itself turned the option on and this question was skipped, give the same notice in the kickoff response
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
+22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
 
 ## Company facts
 
@@ -1070,6 +1077,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 - Following `references/review.md`, review once from the evaluator's perspective the slides attributed to detailed evaluation items worth 10 points or more
 - The review items are figure integrity, source reliability, logical leaps, response to underlying needs, discriminating power, RFP response and respect for the contracting agency
+- A pre-diagnosis report replaces this review with the self-review in the Checks section of `references/diagnosis.md`
 
 ### Completion conditions
 
@@ -1123,8 +1131,8 @@ ieum-deck/
 │   ├── own_catalog.py       own-deck.json → slot list document
 │   ├── compare.py           Comparison of a source PDF and reproduced PNGs
 │   └── setup_deps.py        Dependency installation and --check
-├── assets/  labels.json (label defaults), font-metrics.json, company.md, common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+├── assets/  labels.json (label defaults), font-metrics.json, company.md, diagnosis.md (diagnosis sheet form), diagnosis-storyline.md (pre-diagnosis report storyline form), common-slides.json, proposal-templates.json, recipe-demos.json
+└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, diagnosis.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
 ```
 
 ## Common failures
