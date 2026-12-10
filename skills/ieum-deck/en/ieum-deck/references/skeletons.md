@@ -127,13 +127,21 @@
 
 ## Report-style PPT
 
-- One slide per section
-- Place the section's points side by side as bullets panels (the md2storyboard draft places up to 5 panels per slide and moves overflow panels to the next slide)
-- A five-panel draft exceeds the recommended bullets column count (1-4), so merge panels or switch to another layout at the storyboard writing stage
+- An output type where the PPT itself is the report
+- The writing method splits by input into conversion and direct writing
+- (Conversion) A deck that moves a report manuscript (Markdown, HWPX conversion and so on) onto slides
+    + One slide per section
+    + Place the section's points side by side as bullets panels (the md2storyboard draft places up to 5 panels per slide and moves overflow panels to the next slide)
+    + A five-panel draft exceeds the recommended bullets column count (1-4), so merge panels or switch to another layout at the storyboard writing stage
+    + Keep the source lines (source) carried over from the manuscript
+    + Generate the draft with `md2storyboard.py --kind report`
+    + Finish the draft by refining the headlines and panels
+- (Direct writing) A deck that writes a report as PPT from an RFP, topic or material
+    + Design the contents at step 3 structure confirmation
+    + For a deck written from a topic and material, derive chapters and sections from the engagement type skeleton in `references/methods.md`
+    + A pre-diagnosis report written from an RFP follows the procedure in `references/diagnosis.md`
+    + One or more slides per section
 - No page limit
 - Place a synthesis slide (conclusion or findings_synthesis) at the end of each chapter
 - Place 1-3 results summary slides after the overview chapter
 - Keep section numbers in section so the header shows continuing sections
-- Keep the source lines (source) carried over from the manuscript
-- Generate the draft with `md2storyboard.py --kind report`
-- Finish the draft by refining the headlines and panels
