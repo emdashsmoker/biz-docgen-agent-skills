@@ -58,6 +58,10 @@ Changelog rules
 - Added render `WARN:` lines for HWPX tables divided at page boundaries that have a page with only header rows or only source rows (read from the page layout of rhwp, with an `INFO:` line that reports a skipped check when rhwp has no page layout command) (#206)
 - Changed the cell fitting levels that adjust a divided table with a page of only header rows or only source rows to every level (per-table adjustment of those tables added to the fully automatic level, and a review item added for divided tables) (#206)
 - Fixed the title rows of HWPX tables divided at page boundaries to include the unit row (repeated together with the header rows, the same as the DOCX output) (#206)
+- Fixed the tone, vocabulary and figure-notation checks (`check tone`, `check wording`, `check density`) to exclude citation entries written as `organization or author (year), material name` in source lines, continuation lines of a source block and footnote definitions (entries divided at `;` and judged one by one, commentary on the same line still checked, em dash warning kept) (#208)
+- Fixed the period rule to read the line with citation entries excluded (periods of bibliographic notation such as `p. 12` and `op. cit.` no longer reported) (#208)
+- Added a hint at the end of findings on source lines and footnote definitions (fit the format and keep the names as published for a cited work, fix the flagged wording for commentary) (#208)
+- Added a manuscript rule that keeps the organization, author and material names of cited works as published and places commentary in the body or in a ※ note (rewording a cited material name to clear a finding added to the failure patterns) (#208)
 
 * 표 폭 지시 줄의 숫자 해석을 표 폭 상한 전체의 배분 비율에서 열 폭 값으로 변경 (`(폭: 15, 20, 25)` 등의 지시 줄은 열마다 폭을 상한 대비 %로 지정, 값의 합계가 표 폭, 같은 값은 표가 달라도 같은 폭) (#204, #205)
 * 표마다 산정으로 조판하는 숫자 폭 지시에 대한 build `WARN:` 줄 추가 (`%`가 붙은 값, 열 수와 다른 값 개수, 한글 1자 폭보다 좁은 값, 100을 넘는 합계) (#204)
@@ -67,6 +71,10 @@ Changelog rules
 * 쪽 경계에서 나뉜 HWPX 표의 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 알리는 render `WARN:` 줄 추가 (rhwp의 쪽 배치 기준, 쪽 배치 명령이 없는 rhwp에서는 `INFO:` 줄로 점검 생략 안내) (#206)
 * 머리글 행만 놓인 쪽이나 출처 행만 놓인 쪽이 있는 나뉜 표의 조정 범위를 셀 맞춤의 모든 단계로 변경 (완전 자동 단계에 해당 표의 표별 조정 추가, 나뉜 표의 검수 항목 추가) (#206)
 * 쪽 경계에서 나누는 HWPX 표의 제목 행에 단위 행을 포함하도록 수정 (머리글 행과 함께 반복, DOCX 산출물과 같은 방식) (#206)
+* 출처 줄, 출처 블록의 이어 읽는 줄, 각주 정의에 `기관명 또는 저자명(연도), 자료명` 형식으로 기재한 인용 항목을 어조, 어휘, 수치 표기 점검(`check tone`, `check wording`, `check density`) 대상에서 제외하도록 수정 (`;`로 구분한 항목 단위 판정, 같은 줄의 해설 문구는 계속 점검, em dash 경고 유지) (#208)
+* 마침표 점검을 인용 항목을 제외한 문구에 적용하도록 수정 (`p. 12`, `op. cit.` 등 서지 표기의 마침표를 지적 대상에서 제외) (#208)
+* 출처 줄과 각주 정의에서 나온 지적 문구 끝에 처리 안내 추가 (문헌 인용은 형식 보완과 원문 표기 유지, 해설 문구는 지적 항목 수정) (#208)
+* 인용한 문헌의 기관명, 저자명, 자료명을 원문 표기로 유지하고 해설을 본문이나 ※ 부기에 기재하는 원고 규칙 추가 (점검 지적 해소 목적의 인용 자료명 변형을 실패 패턴에 추가) (#208)
 
 ## 2026-12-09
 
