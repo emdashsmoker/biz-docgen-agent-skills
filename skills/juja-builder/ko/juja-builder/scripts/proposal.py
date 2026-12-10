@@ -342,6 +342,15 @@ MODULE_TABLE_SUFFIX = "모듈총괄표.md"   # 구 방식(원고/50_모듈총괄
 INSERT_MODULE_RE = re.compile(r"^\(\s*삽입\s*[:：]\s*모듈총괄표\s*\)$")
 WHITELIST_MASK = "◇"
 WHITELIST_MIN_LEN = 4   # 2-3자 일반명사("조사", "매핑")를 마스킹하면 "조사형" 같은 다른 점검을 가리므로 제외
+# 인용 항목. 출처 줄과 각주 정의에 적은 문헌의 기관명, 저자명, 자료명은 원문 표기를 유지하는 문구이므로 어조, 어휘, 수치 표기 점검에서 가림
+# 형식은 SKILL.md 원고 계위 절의 출처 표기 `기관명 또는 저자명(연도), 자료명`. 출처 구분 기호(lib.SOURCE_SEP)로 나눈 항목이 이 형식으로 시작하면 항목 전체가 인용
+# Why 항목 단위: 출처 줄이나 각주 정의를 줄 단위로 제외하면 같은 줄에 적은 해설 문장이 점검 밖에 놓임. 형식에 맞지 않는 항목은 해설로 보고 그대로 점검
+CITATION_ENTRY_RE = re.compile(r"\s*\S.*?[(（]\s*\d{4}\s*[)）]\s*,\s*\S")
+CITATION_MASK = "◆"
+# 인용 항목에도 적용하는 문장 경고 (SENTENCE_WARN 라벨). 문장 부호는 문헌을 가리키는 낱말을 바꾸지 않고 교체할 수 있음
+CITATION_CHECKED = ("em dash",)
+# 출처 줄과 각주 정의에서 나온 지적에 붙이는 안내. Why: 인용한 문헌의 표기를 줄이거나 바꾸는 수정을 막고 형식 보완이나 해설 수정으로 유도
+CITATION_HINT = " (출처 줄 또는 각주 정의. 문헌 인용이면 '기관명 또는 저자명(연도), 자료명' 형식으로 기재하고 기관명과 자료명은 원문 표기를 유지. 해설 문구이면 지적 항목을 수정)"
 TABLE_SEP_RE = lib.TABLE_SEP_RE
 Element = lib.Element
 
@@ -1677,7 +1686,7 @@ def check_density(path: str) -> tuple[bool, list[str], list[str]]:
             miss.append("(산출물) 서술")
         if not QUANTITY_RE.search(text) and not CONCRETE_MARK_RE.search(text):  # 수치 또는 대상·자료·방법·기준의 특정
             miss.append("구체성 근거 (규모 수치 또는 대상·자료·방법·기준·절차 서술)")
-        n_num = len(QUANTITY_RE.findall(text))
+        n_num = len(QUANTITY_RE.findall("\n".join(mask_citations(body))))   # 인용한 문헌 제목의 차수와 연차('제5차')는 Task의 수치 표기가 아님
         if n_num > QUANTITY_MANY:
             warns.append(f"{name}: 수치 표기 {n_num}개. 셀 수 없는 업무에 수치를 붙였는지 확인")
         if miss:
@@ -1721,23 +1730,28 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         variants = {k for k, v in texts.items() if rfp_term != use_term and rfp_term in v}
         if variants:
             warns.append(f"RFP 원표기 '{rfp_term}'와 제안서 표기 '{use_term}' 혼용: {sorted(variants)}")
+    raw_lines = {k: v.splitlines() for k, v in texts.items()}
+    cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
+    # 인용한 문헌의 표기는 금지 표현과 문장 경고의 대상이 아니므로 인용 항목을 가린 줄로 점검
+    cited_lines = {k: [mask_citation_entries(raw, start) for raw, start in zip(v, cite_starts[k])] for k, v in raw_lines.items()}
     for term in dict.fromkeys(FORBIDDEN_DEFAULT + forbidden):
         if not term:
             continue
-        for k, v in texts.items():
-            for i, ln in enumerate(v.splitlines(), 1):
+        for k, lines in cited_lines.items():
+            for i, (ln, start) in enumerate(zip(lines, cite_starts[k]), 1):
                 if term in ln:
-                    fails.append(f"금지 표현 '{term}' {k}:{i}")
+                    fails.append(f"금지 표현 '{term}' {k}:{i}{citation_hint(start)}")
     for pat, label in SENTENCE_WARN:
         n = 0
-        for k, v in texts.items():
-            for i, ln in enumerate(v.splitlines(), 1):
-                if ln.strip().startswith("|") or ln.strip().startswith(">"):
+        in_citation = label in CITATION_CHECKED   # 인용 항목에도 적용하는 경고는 가리지 않은 줄로 점검
+        for k, lines in raw_lines.items():
+            for i, (raw, cited, start) in enumerate(zip(lines, cited_lines[k], cite_starts[k]), 1):
+                if raw.strip().startswith("|") or raw.strip().startswith(">"):
                     continue
-                if re.search(pat, ln):
+                if re.search(pat, raw if in_citation else cited):
                     n += 1
                     if n <= 3:
-                        warns.append(f"{label} {k}:{i} {ln.strip()[:50]}")
+                        warns.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
         if n > 3:
             warns.append(f"{label} 외 {n - 3}건")
     return not fails, fails, warns
@@ -1867,6 +1881,64 @@ def _mask_whitelist(ln: str, terms: list[str]) -> str:
     return ln
 
 
+def _source_body_start(raw: str) -> tuple[int, bool] | None:
+    """출처 줄이면 (출처 표기 뒤 문구의 시작 위치, 다음 줄을 이어 읽는 줄인지), 아니면 None.
+    판정 순서는 조판기 파서(lib.parse_markdown)와 같음: 인용 줄(>), 출처 표기로 시작하는 줄, ※ 부기 줄, 불릿 안의 ※ 부기"""
+    st = raw.strip()
+    reads_next = True
+    if st.startswith(">"):
+        text = st.lstrip("> ")
+    elif lib.SOURCE_RE.match(st):
+        text = st
+    elif (note := lib._note_text(st)) is not None:
+        text = note
+    elif (m := lib.BULLET_RE.match(raw)) and (note := lib._note_text(m.group(2).strip())) is not None:
+        text, reads_next = note, False   # 불릿 안의 ※ 출처 줄은 파서가 다음 줄을 이어 읽지 않음
+    else:
+        return None
+    label = lib.SOURCE_RE.match(text)
+    if not label:
+        return None
+    return len(raw.rstrip()) - len(text) + label.end(), reads_next
+
+
+def citation_starts(lines: list[str]) -> list[int | None]:
+    """줄마다 인용 항목이 놓이는 문구의 시작 위치. 출처 줄, 그 줄에 이어 읽는 줄, 각주 정의가 아닌 줄은 None.
+    Why 파서 규칙 재사용: 점검이 인용 자리로 보는 줄과 조판기가 출처 행이나 각주로 조판하는 줄이 같아야 함"""
+    starts: list[int | None] = []
+    row_open = False   # 앞 출처 줄이 출처 구분 기호로 끝나 다음 줄을 같은 출처 행으로 이어 읽는 상태
+    for raw in lines:
+        st = raw.strip()
+        start, reads_next = None, False
+        if row_open and lib._is_source_tail(raw):
+            start, reads_next = len(raw.rstrip()) - len(st.lstrip("> ")), True
+        elif (m := lib.FOOTNOTE_DEF_RE.match(st)):
+            start = len(raw.rstrip()) - len(st) + m.start(2)
+        elif (found := _source_body_start(raw)) is not None:
+            start, reads_next = found
+        starts.append(start)
+        row_open = reads_next and st.endswith(lib.SOURCE_SEP)
+    return starts
+
+
+def mask_citation_entries(raw: str, start: int | None) -> str:
+    """인용 항목을 같은 길이의 가림 문자로 바꾼 줄. start 뒤 문구를 출처 구분 기호로 나누어 서지 형식 항목만 가림"""
+    if start is None:
+        return raw
+    entries = [CITATION_MASK * len(e) if CITATION_ENTRY_RE.match(e) else e for e in raw[start:].split(lib.SOURCE_SEP)]
+    return raw[:start] + lib.SOURCE_SEP.join(entries)
+
+
+def mask_citations(lines: list[str]) -> list[str]:
+    """원고 줄 목록에서 인용 항목을 가린 줄 목록 (줄 수와 글자 위치 유지)"""
+    return [mask_citation_entries(raw, start) for raw, start in zip(lines, citation_starts(lines))]
+
+
+def citation_hint(start: int | None) -> str:
+    """출처 줄과 각주 정의에서 나온 지적 문구의 뒤에 붙이는 안내. 그 밖의 줄은 빈 문자열"""
+    return CITATION_HINT if start is not None else ""
+
+
 def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
     """기관 호칭 점검. 주어 자리의 '발주처'와 채우지 않은 호칭 자리는 FAIL, 그 밖의 '발주처'는 WARN.
     Why: '발주처 협의'처럼 관행상 남는 용례가 있어 전면 FAIL은 오탐이 많음. 주어 반복만 확실한 결함."""
@@ -1892,30 +1964,33 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
         warns.append(lock_warn)
     for f in manuscript_files(work):
         name = os.path.basename(f)
-        for i, raw in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
-            ln = _mask_whitelist(raw, terms)
+        lines = open(f, encoding="utf-8").read().splitlines()
+        for i, (raw, cite_start) in enumerate(zip(lines, citation_starts(lines)), 1):
+            ln = _mask_whitelist(mask_citation_entries(raw, cite_start), terms)
             st = ln.strip()
             if lib.FIT_RE.match(st):   # 조판 조정 줄은 조판기가 읽는 표기이므로 문체 점검에서 제외
                 continue
             in_cell = st.startswith("|")
+            where = f"{name}:{i} {raw.strip()[:50]}{citation_hint(cite_start)}"
             for pat, label in TONE_FAIL + FRAMEWORK_FAIL:
                 if in_cell and "교차 참조" in label:  # 표 셀의 Task·Module 번호는 총괄표·조견표·일정표의 정상 용법
                     continue
                 if (TASK_BAND_RE.match(st) or st.startswith("<표>") or WIDTH_SPEC_RE.match(st)) and "교차 참조" in label:
                     continue
                 if re.search(pat, ln):
-                    fails.append(f"{label} {name}:{i} {raw.strip()[:50]}")
+                    fails.append(f"{label} {where}")
             for pat, label in TONE_WARN:
                 if re.search(pat, ln):
-                    warns.append(f"{label} {name}:{i} {raw.strip()[:50]}")
+                    warns.append(f"{label} {where}")
             client_fail, client_warn = _client_term_findings(ln)
-            fails += [f"{label} {name}:{i} {raw.strip()[:50]}" for label in client_fail]
-            warns += [f"{label} {name}:{i} {raw.strip()[:50]}" for label in client_warn]
+            fails += [f"{label} {where}" for label in client_fail]
+            warns += [f"{label} {where}" for label in client_warn]
             if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
-                if PERIOD_MID_RE.search(raw):
-                    fails.append(f"계위 1개에 문장 2개 (마침표로 이어진 문장. 뒤 문장을 별도 계위로 분리) {name}:{i} {raw.strip()[:50]}")
-                elif PERIOD_END_RE.search(raw):
-                    fails.append(f"줄 끝 마침표 (명사형 종결에 마침표를 붙이지 않음) {name}:{i} {raw.strip()[:50]}")
+                sentence = mask_citation_entries(raw, cite_start)   # 인용 항목의 마침표(p. 12, op. cit.)는 서지 표기. 같은 줄의 해설 문구는 그대로 점검
+                if PERIOD_MID_RE.search(sentence):
+                    fails.append(f"계위 1개에 문장 2개 (마침표로 이어진 문장. 뒤 문장을 별도 계위로 분리) {where}")
+                elif PERIOD_END_RE.search(sentence):
+                    fails.append(f"줄 끝 마침표 (명사형 종결에 마침표를 붙이지 않음) {where}")
     return not fails, fails, warns
 
 

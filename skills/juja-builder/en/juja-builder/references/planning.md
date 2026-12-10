@@ -212,6 +212,7 @@
 ## Checks
 
 - The planning report targets of `check all` are volume composition, tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
+- A source written as `organization or author (year), material name` in a footnote definition or a source line is a citation entry and is masked from the tone verdict. Keep the material name as published. Defined in the Checks section of SKILL.md
 - For leftover `[확인]`, bundle the list of locations into one turn at step 3 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
 - One self-review. The items are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the item below

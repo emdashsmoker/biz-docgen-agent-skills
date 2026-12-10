@@ -265,6 +265,7 @@
 - The report targets of `check all` are requirement placement, volume composition (all manuscripts), tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
 - The tone verdict excludes the Module and Task names of 02_모듈총괄표.md and the terms in the `RFP 용어` table of 00_진단서.md. There is no whitelist fixing procedure
     + If actual terms of the engagement's subject work trip the tone verdict (평가위원 in an R&D evaluation engagement, 과제 RFP, and so on), add them to the `RFP 용어` table in their original notation
+    + A source written as `organization or author (year), material name` in a footnote definition or a `자료:` line is a citation entry and is masked from the verdict. Keep the material name as published. Defined in the Checks section of SKILL.md
 - For leftover `[확인]`, bundle the list of locations into one turn at step 5 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
 - One self-review. The items are figure integrity, message of numbers, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the two items below

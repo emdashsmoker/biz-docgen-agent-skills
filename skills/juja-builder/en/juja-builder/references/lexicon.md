@@ -1,6 +1,7 @@
 # Proposal Vocabulary Dictionary
 
 - When `check tone` flags unconventional vocabulary as FAIL, replace it with vocabulary from the replacement table
+- Replace vocabulary in the body and in commentary. Keep the organization name and the material name of a work cited in a source line or a footnote definition as published (citation entries in the Checks section of SKILL.md)
 - With only a list of banned words, the model creates colloquial or figurative words as workarounds for the banned words. The table of conventional vocabulary by function gives the vocabulary for each position
 - Korean words and example sentences in this file are manuscript vocabulary. Use them as written. English in parentheses is a gloss for reading and never goes into manuscripts
 
