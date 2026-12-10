@@ -700,6 +700,13 @@ def _word_units(cell: str) -> int:
     return max((_weighted_len(w) for ln in cell.split("\n") for w in ln.split()), default=0)
 
 
+def one_line_col_widths(rows: list[list[str]]) -> list[int]:
+    """열마다 가장 긴 줄이 한 줄에 담기는 폭 (줄바꿈 없는 폭). 열 폭이 이 값보다 좁은 열은 셀이 접힌다"""
+    ncol = max(len(r) for r in rows)
+    cols = [[r[c] if c < len(r) else "" for r in rows] for c in range(ncol)]
+    return [max(COL_MIN_W, max(map(_line_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
+
+
 def calc_col_widths(rows: list[list[str]], max_w: int) -> list[int]:
     """열 폭 배분. 합계가 표의 실폭이다.
     모든 열이 한 줄에 들어가면 열마다 한 줄 폭을 쓴다(표가 하한보다 좁으면 비례 확대).
@@ -707,7 +714,7 @@ def calc_col_widths(rows: list[list[str]], max_w: int) -> list[int]:
     Why: 짧은 열은 한 줄 폭을 그대로 받고 긴 열만 기준선에서 접힌다. 어절 폭은 모든 열에 보장하여 낱말 중간 줄바꿈을 막는다."""
     ncol = max(len(r) for r in rows)
     cols = [[r[c] if c < len(r) else "" for r in rows] for c in range(ncol)]
-    one_line = [max(COL_MIN_W, max(map(_line_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
+    one_line = one_line_col_widths(rows)
     floor = [max(COL_MIN_W, max(map(_word_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
     if sum(one_line) <= max_w:
         target = max(sum(one_line), int(max_w * TABLE_MIN_RATIO))

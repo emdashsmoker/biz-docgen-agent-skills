@@ -175,7 +175,13 @@ LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
-WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name, (폭: 3,2,2) ratios, (폭: 3,2,2, 80%) ratios and table width
+WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
+WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # separator of column width values (comma or space)
+WIDTH_VALUE_RE = re.compile(r"\d+(?:\.\d+)?%?")   # one column width value. A value with a trailing % is the table width of the earlier ratio notation and gets a WARN
+WIDTH_PCT_MAX = 100              # base of column width values (table width cap = 100). A sum above this value puts the table outside the cap
+WIDTH_PCT_TOL = 0.01             # tolerance for floating-point error in the sum of column widths (33.34 + 33.33 + 33.33 and so on)
+WIDTH_PCT_DIGITS = 2             # decimal places of the column width % in build INFO lines. The precision at which printed values are copied into a directive line
+WIDTH_ONE_CHAR_W = lib.CELL_MARGIN[0] + lib.CELL_MARGIN[1] + 2 * lib.CELL_UNIT_W   # column width that holds one Hangul character. A narrower value is taken as a value written as a ratio and gets a WARN
 
 # ═══════════════════════════════════════════════════════════════════════
 # Settings 2: workspace file names and verdict criteria
@@ -387,6 +393,52 @@ def parse_for_check(path: str) -> tuple[list[Element], dict[str, str]]:
     return elems, footnotes
 
 
+def table_title(e: Element) -> str:
+    """Name that points to a table in WARN and INFO lines (caption text, '-' without a caption)"""
+    return lib.release_escapes(e.text) or "-"
+
+
+def width_spec_values(spec: str) -> list[str] | None:
+    """List of value strings if the value of a table width directive is a list of column width values, None if it is a group name"""
+    parts = [x for x in WIDTH_VALUE_SEP_RE.split(spec.strip()) if x]
+    return parts if parts and all(WIDTH_VALUE_RE.fullmatch(x) for x in parts) else None
+
+
+def width_pct(w: float, max_w: int) -> float:
+    """A width (HWPUNIT) in the unit of column width values (% of the table width cap)"""
+    return round(w * WIDTH_PCT_MAX / max_w, WIDTH_PCT_DIGITS)
+
+
+def pct_text(values: list[float]) -> str:
+    """A list of % values as a string that can be copied into a directive line as it is ('9.18, 12.98')"""
+    return ", ".join(f"{v:.{WIDTH_PCT_DIGITS}f}" for v in values)
+
+
+def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print) -> list[int] | None:
+    """Turn a column width value directive ((폭: 15, 20, 25)) into column widths. Each value is the width of one column (% of the table width cap) and the sum of the values is the table width.
+    Why: a given value must become the size of the column as it is, so that columns with the same value are typeset at the same width in different tables. The given values are used as they are, regardless of the table width floor.
+    If the values do not fit, report a WARN and return None so that the table is typeset by per-table calculation"""
+    spec = ", ".join(parts)
+    if any(x.endswith("%") for x in parts):
+        report(f"WARN: table '{title}' (폭: {spec}) has a % value, which is not read. Give each column its width as % of the table width cap. Typeset by per-table calculation")
+        return None
+    values = [float(x) for x in parts]
+    if len(values) != ncol:
+        report(f"WARN: table '{title}' has {len(values)} column width values for {ncol} columns. Typeset by per-table calculation")
+        return None
+    narrow = [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
+    if narrow:
+        report(f"WARN: table '{title}' column width value {narrow[0]:g}% is narrower than the width that holds one Hangul character, {pct_text([width_pct(WIDTH_ONE_CHAR_W, max_w)])}%. "
+               "Typeset by per-table calculation. Each value is the width of one column (% of the table width cap) and the sum of the values is the table width")
+        return None
+    total = sum(values)
+    if total > WIDTH_PCT_MAX + WIDTH_PCT_TOL:
+        report(f"WARN: table '{title}' column widths sum to {total:g}%, over {WIDTH_PCT_MAX}%. Typeset by per-table calculation")
+        return None
+    # Round each column on its own. Collecting the remainder in one column would give columns with the same value different widths. The error of the sum stays within half the column count in HWPUNIT
+    return [round(max_w * v / WIDTH_PCT_MAX) for v in values]
+
+
 def estimate_table_lines(rows: list[list[str]]) -> int:
     """Approximate the table height in lines. Column widths are allocated in proportion to each column's maximum weighted length, and cell line counts sum the folded lines of each <br> segment."""
     ncol = max(len(r) for r in rows)
@@ -549,27 +601,22 @@ class ProposalLayout:
     def unify_table_widths(self, elems: list[Element]):
         """Turn table width directives into column widths. A directive is a `(폭: ...)` line in the manuscript that the model sets qualitatively after checking whether a layout repeats.
         (폭: group name) tables with the same group name share a width computed once over all rows of the group (based on the largest needed width, so narrow widths do not propagate)
-        (폭: 3,2,2) distributes the table width cap by ratio. (폭: 3,2,2, 80%) distributes 80% of the cap by ratio
+        (폭: 15, 20, 25) each value is the width of one column (% of the table width cap). The sum of the values is the table width (spec_col_widths)
         Tables without a directive are computed per table by the lib rules. Only with `--unify auto` are tables with the same header or first-column labels grouped automatically
         Why manual first: which tables share a layout is a document design judgment, and machine judgment creates mistakes."""
         tables = [e for e in elems if e.kind == "table" and e.data.get("rows")]
+        report = self.width_report()
         groups: dict[tuple, list[Element]] = {}
         for e in tables:
             spec = e.data.get("width_spec")
             if not spec:
                 continue
-            parts = [x.strip() for x in spec.split(",")]
-            if all(re.fullmatch(r"\d+(\.\d+)?%?", x) for x in parts):
-                ratio = [float(x) for x in parts if not x.endswith("%")]
-                pct = next((float(x[:-1]) / 100 for x in parts if x.endswith("%")), 1.0)
-                ncol = len(e.data["rows"][0])
-                if len(ratio) != ncol:
-                    print(f"WARN: (폭: {spec}) ratio count {len(ratio)} differs from the column count {ncol}. Replaced with per-table calculation")
-                    continue
-                total = int(self.table_max_w * pct)
-                widths = [int(total * r / sum(ratio)) for r in ratio]
-                widths[-1] += total - sum(widths)
-                e.data["col_widths"] = widths
+            parts = width_spec_values(spec)
+            if parts:
+                ncol = max(len(r) for r in e.data["rows"])
+                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report)
+                if widths:
+                    e.data["col_widths"] = widths
             else:
                 groups.setdefault(("G", spec), []).append(e)
         if getattr(self, "unify_mode", "manual") == "auto":
@@ -593,12 +640,32 @@ class ProposalLayout:
                 for t in sub:
                     t.data["col_widths"] = widths
 
+    def width_report(self):
+        """Print function for column width WARN and INFO lines. Column widths do not depend on the output format, so when both formats are produced only the first format prints"""
+        return print if getattr(self, "report_widths", True) else (lambda *_: None)
+
+    def report_table_widths(self, elems: list[Element]):
+        """Report the current width and the no-wrap width of tables with a table width directive and tables whose cells wrap as INFO (% of the table width cap).
+        Why: column width values are set from these numbers instead of an estimate from the rendered PNGs, which reduces tables widened more than needed.
+        A physically split table shares the column widths of the whole table before the split, so the line is printed once per table before typesetting"""
+        report = self.width_report()
+        for e in elems:
+            if e.kind != "table" or not e.data.get("rows"):
+                continue
+            rows, max_w = e.data["rows"], self.table_max_w
+            widths = e.data.get("col_widths") or lib.calc_col_widths(rows, max_w)
+            nowrap = lib.one_line_col_widths(rows)
+            if e.data.get("width_spec") or any(w < n for w, n in zip(widths, nowrap)):
+                report(f"INFO: table '{table_title(e)}' as % of the table width cap: current {pct_text([width_pct(sum(widths), max_w)])}% "
+                       f"(columns {pct_text([width_pct(w, max_w) for w in widths])}), "
+                       f"no-wrap {pct_text([width_pct(sum(nowrap), max_w)])}% (columns {pct_text([width_pct(w, max_w) for w in nowrap])})")
+
     def table(self, e: Element):
         """Apply table width and long-table directives, then call the writer's table record"""
         forced = e.data.get("col_widths")
         original = lib.calc_col_widths
         if forced:
-            lib.calc_col_widths = lambda rows, max_w: list(forced)  # use the group's common width instead of the lib calculation
+            lib.calc_col_widths = lambda rows, max_w: list(forced)  # use the widths set by a directive (column width values, the group's common width) instead of the lib calculation
         long_spec = e.data.get("long_spec")  # (장표: engine|split N) directive: applies long-table handling to this table only, regardless of row count
         saved_rows, saved_mode = lib.LONG_TABLE_ROWS, self.long_table_mode
         if long_spec:
@@ -627,6 +694,7 @@ class ProposalLayout:
         """Element traversal. Notes and source lines right after tables and figures are attached as bottom rows of the block, and source lines after body text move into a footnote of the preceding paragraph"""
         self.check_toc_styles()
         self.unify_table_widths(elems)
+        self.report_table_widths(elems)
         self.last_para = None
         self._body_started = False   # whether the first body element was recorded. Used for page break decisions of divider pages
         # With divider pages on, the first body page moves on to the chapter 1 divider and leaves a page with only the title line. The user did not ask for that title page, so skip it. The cover (--cover) carries the document title
@@ -2241,6 +2309,7 @@ def cmd_build(a):
         b.cell_break = a.cell_break
         b.notes = lib.NoteRegistry(a.footnote_merge)
         b.unify_mode = a.unify
+        b.report_widths = fmt == formats[0]   # column width WARN and INFO lines do not depend on the format, so only the first format prints them
         b.theme = a.theme
         b.doc_title = a.title
         b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise

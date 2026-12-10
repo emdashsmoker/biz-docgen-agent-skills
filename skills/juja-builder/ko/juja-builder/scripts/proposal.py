@@ -186,7 +186,13 @@ LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
-WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 3,2,2) 비율, (폭: 3,2,2, 80%) 비율과 표 폭
+WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
+WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # 열 폭 값의 구분 (쉼표나 빈칸)
+WIDTH_VALUE_RE = re.compile(r"\d+(?:\.\d+)?%?")   # 열 폭 값 하나. 끝에 %를 붙인 값은 이전 비율 표기의 표 폭이며 WARN 대상
+WIDTH_PCT_MAX = 100              # 열 폭 값의 기준 (표 폭 상한 = 100). 합계가 이 값을 넘으면 표가 표 폭 상한 밖으로 나감
+WIDTH_PCT_TOL = 0.01             # 열 폭 합계의 부동소수 오차 허용 (33.34 + 33.33 + 33.33 등)
+WIDTH_PCT_DIGITS = 2             # build INFO 줄의 열 폭 % 소수 자릿수. 출력값을 지시 줄에 그대로 옮겨 쓰는 정밀도
+WIDTH_ONE_CHAR_W = lib.CELL_MARGIN[0] + lib.CELL_MARGIN[1] + 2 * lib.CELL_UNIT_W   # 한글 1자가 담기는 열 폭. 이보다 좁은 값은 비율로 쓴 값으로 보고 WARN
 
 # ═══════════════════════════════════════════════════════════════════════
 # 설정부 2: 작업폴더 파일명과 점검 기준
@@ -398,6 +404,52 @@ def parse_for_check(path: str) -> tuple[list[Element], dict[str, str]]:
     return elems, footnotes
 
 
+def table_title(e: Element) -> str:
+    """WARN과 INFO 줄에서 표를 가리키는 이름 (캡션 문구, 캡션이 없으면 '-')"""
+    return lib.release_escapes(e.text) or "-"
+
+
+def width_spec_values(spec: str) -> list[str] | None:
+    """표 폭 지시의 값이 열 폭 값 목록이면 값 문자열 목록, 그룹명이면 None"""
+    parts = [x for x in WIDTH_VALUE_SEP_RE.split(spec.strip()) if x]
+    return parts if parts and all(WIDTH_VALUE_RE.fullmatch(x) for x in parts) else None
+
+
+def width_pct(w: float, max_w: int) -> float:
+    """폭(HWPUNIT)을 열 폭 값과 같은 단위(표 폭 상한 대비 %)로 바꾼 값"""
+    return round(w * WIDTH_PCT_MAX / max_w, WIDTH_PCT_DIGITS)
+
+
+def pct_text(values: list[float]) -> str:
+    """% 값 목록을 지시 줄에 그대로 옮겨 쓸 수 있는 문자열로 ('9.18, 12.98')"""
+    return ", ".join(f"{v:.{WIDTH_PCT_DIGITS}f}" for v in values)
+
+
+def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print) -> list[int] | None:
+    """열 폭 값 지시((폭: 15, 20, 25))를 열 폭으로 바꾼다. 값 하나가 열 하나의 폭(표 폭 상한 대비 %)이고 값의 합계가 표 폭.
+    Why: 지정한 값이 그대로 열의 크기가 되어야 같은 값을 쓴 열이 표가 달라도 같은 폭으로 조판된다. 표 폭 하한과 관계없이 지정한 값을 그대로 쓴다.
+    값이 맞지 않으면 report로 WARN을 알리고 None을 돌려 표마다 산정으로 조판"""
+    spec = ", ".join(parts)
+    if any(x.endswith("%") for x in parts):
+        report(f"WARN: 표 '{title}' (폭: {spec})의 % 값은 읽지 않는 표기. 열마다 폭을 표 폭 상한 대비 %로 기재. 표마다 산정으로 조판")
+        return None
+    values = [float(x) for x in parts]
+    if len(values) != ncol:
+        report(f"WARN: 표 '{title}' 열 폭 값 {len(values)}개가 열 수 {ncol}개와 달라 표마다 산정으로 조판")
+        return None
+    narrow = [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
+    if narrow:
+        report(f"WARN: 표 '{title}' 열 폭 값 {narrow[0]:g}%가 한글 1자가 담기는 폭 {pct_text([width_pct(WIDTH_ONE_CHAR_W, max_w)])}%보다 좁아 "
+               "표마다 산정으로 조판. 값은 열 하나의 폭(표 폭 상한 대비 %)이며 값의 합계가 표 폭")
+        return None
+    total = sum(values)
+    if total > WIDTH_PCT_MAX + WIDTH_PCT_TOL:
+        report(f"WARN: 표 '{title}' 열 폭 합계 {total:g}%가 {WIDTH_PCT_MAX}%를 넘어 표마다 산정으로 조판")
+        return None
+    # 열마다 따로 반올림. 잔차를 한 열에 모으면 값이 같은 열의 폭이 달라짐. 합계의 오차는 열 수의 절반 HWPUNIT 이내
+    return [round(max_w * v / WIDTH_PCT_MAX) for v in values]
+
+
 def estimate_table_lines(rows: list[list[str]]) -> int:
     """표 높이를 줄 수로 근사. 열 폭은 열별 최대 가중 길이에 비례 배분하고 셀 줄 수는 <br> 분절마다 접힘 줄 수를 합산."""
     ncol = max(len(r) for r in rows)
@@ -560,27 +612,22 @@ class ProposalLayout:
     def unify_table_widths(self, elems: list[Element]):
         """표 폭 지시를 열 폭으로 바꾼다. 지시는 원고의 `(폭: ...)` 줄이며 모델이 양식 반복 여부를 보고 정성적으로 지정한다.
         (폭: 그룹명) 같은 그룹명의 표는 그룹 전 행을 합쳐 1회 산정한 폭을 공유 (최대 필요폭 기준이므로 좁은 폭은 전파되지 않음)
-        (폭: 3,2,2) 비율로 표 폭 상한을 배분. (폭: 3,2,2, 80%) 상한의 80%를 비율로 배분
+        (폭: 15, 20, 25) 값 하나가 열 하나의 폭(표 폭 상한 대비 %). 값의 합계가 표 폭 (spec_col_widths)
         지시가 없는 표는 lib 규칙대로 표마다 산정. `--unify auto`일 때만 머리글 또는 첫 열 라벨이 같은 표를 자동 그룹으로 묶음
         Why 수동 우선: 어떤 표가 같은 양식인지는 문서 설계의 판단이며 기계 분류는 오인을 만든다."""
         tables = [e for e in elems if e.kind == "table" and e.data.get("rows")]
+        report = self.width_report()
         groups: dict[tuple, list[Element]] = {}
         for e in tables:
             spec = e.data.get("width_spec")
             if not spec:
                 continue
-            parts = [x.strip() for x in spec.split(",")]
-            if all(re.fullmatch(r"\d+(\.\d+)?%?", x) for x in parts):
-                ratio = [float(x) for x in parts if not x.endswith("%")]
-                pct = next((float(x[:-1]) / 100 for x in parts if x.endswith("%")), 1.0)
-                ncol = len(e.data["rows"][0])
-                if len(ratio) != ncol:
-                    print(f"WARN: (폭: {spec}) 비율 개수 {len(ratio)}가 열 수 {ncol}와 다름. 표마다 산정으로 대체")
-                    continue
-                total = int(self.table_max_w * pct)
-                widths = [int(total * r / sum(ratio)) for r in ratio]
-                widths[-1] += total - sum(widths)
-                e.data["col_widths"] = widths
+            parts = width_spec_values(spec)
+            if parts:
+                ncol = max(len(r) for r in e.data["rows"])
+                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report)
+                if widths:
+                    e.data["col_widths"] = widths
             else:
                 groups.setdefault(("G", spec), []).append(e)
         if getattr(self, "unify_mode", "manual") == "auto":
@@ -604,12 +651,32 @@ class ProposalLayout:
                 for t in sub:
                     t.data["col_widths"] = widths
 
+    def width_report(self):
+        """열 폭 WARN과 INFO 줄의 출력 함수. 열 폭은 산출 형식과 무관하므로 두 형식을 함께 산출하면 첫 형식에서만 출력"""
+        return print if getattr(self, "report_widths", True) else (lambda *_: None)
+
+    def report_table_widths(self, elems: list[Element]):
+        """표 폭 지시가 있는 표와 셀이 접히는 표의 현재 폭과 줄바꿈 없는 폭을 INFO로 알린다 (표 폭 상한 대비 %).
+        Why: 열 폭 값을 렌더링 PNG의 어림 대신 이 수치로 정하게 하여 필요 이상으로 넓힌 표를 줄인다.
+        물리 분할한 표는 분할 전 표 전체의 열 폭을 공유하므로 조판 전에 표마다 1회 출력"""
+        report = self.width_report()
+        for e in elems:
+            if e.kind != "table" or not e.data.get("rows"):
+                continue
+            rows, max_w = e.data["rows"], self.table_max_w
+            widths = e.data.get("col_widths") or lib.calc_col_widths(rows, max_w)
+            nowrap = lib.one_line_col_widths(rows)
+            if e.data.get("width_spec") or any(w < n for w, n in zip(widths, nowrap)):
+                report(f"INFO: 표 '{table_title(e)}' 표 폭 상한 대비 현재 폭 {pct_text([width_pct(sum(widths), max_w)])}% "
+                       f"(열별 {pct_text([width_pct(w, max_w) for w in widths])}), "
+                       f"줄바꿈 없는 폭 {pct_text([width_pct(sum(nowrap), max_w)])}% (열별 {pct_text([width_pct(w, max_w) for w in nowrap])})")
+
     def table(self, e: Element):
         """표 폭 지시와 장표 지시를 적용한 뒤 작성기의 표 기록을 호출"""
         forced = e.data.get("col_widths")
         original = lib.calc_col_widths
         if forced:
-            lib.calc_col_widths = lambda rows, max_w: list(forced)  # 그룹 공통 폭을 lib의 산정 대신 사용
+            lib.calc_col_widths = lambda rows, max_w: list(forced)  # 지시로 정한 폭(열 폭 값, 그룹 공통 폭)을 lib의 산정 대신 사용
         long_spec = e.data.get("long_spec")  # (장표: engine|split N) 지시: 행 수와 무관하게 이 표에만 장표 처리 적용
         saved_rows, saved_mode = lib.LONG_TABLE_ROWS, self.long_table_mode
         if long_spec:
@@ -638,6 +705,7 @@ class ProposalLayout:
         """요소 순회. 표와 그림 직후의 부기와 출처 줄은 블록 하단 행으로 붙이고 본문 뒤 출처 줄은 직전 문단의 각주로 옮김"""
         self.check_toc_styles()
         self.unify_table_widths(elems)
+        self.report_table_widths(elems)
         self.last_para = None
         self._body_started = False   # 본문 첫 요소 기록 여부. 간지의 쪽 나눔 판단에 사용
         # 간지를 켜면 본문 첫 쪽이 1장 간지로 넘어가 제목 줄만 남은 쪽이 생김. 유저가 요청하지 않은 속표지이므로 생략. 문서 제목은 표지(--cover)가 담당
@@ -2252,6 +2320,7 @@ def cmd_build(a):
         b.cell_break = a.cell_break
         b.notes = lib.NoteRegistry(a.footnote_merge)
         b.unify_mode = a.unify
+        b.report_widths = fmt == formats[0]   # 열 폭 WARN과 INFO 줄은 형식과 무관하므로 첫 형식에서만 출력
         b.theme = a.theme
         b.doc_title = a.title
         b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # 간지 기본값: 보고서 ON, 그 밖 OFF
