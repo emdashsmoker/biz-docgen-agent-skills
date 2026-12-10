@@ -342,14 +342,14 @@ MODULE_TABLE_SUFFIX = "모듈총괄표.md"   # 구 방식(원고/50_모듈총괄
 INSERT_MODULE_RE = re.compile(r"^\(\s*삽입\s*[:：]\s*모듈총괄표\s*\)$")
 WHITELIST_MASK = "◇"
 WHITELIST_MIN_LEN = 4   # 2-3자 일반명사("조사", "매핑")를 마스킹하면 "조사형" 같은 다른 점검을 가리므로 제외
-# 인용 항목. 출처 줄과 각주 정의에 적은 문헌의 기관명, 저자명, 자료명은 원문 표기를 유지하는 문구이므로 어조, 어휘, 수치 표기 점검에서 가림
-# 형식은 SKILL.md 원고 계위 절의 출처 표기 `기관명 또는 저자명(연도), 자료명`. 출처 구분 기호(lib.SOURCE_SEP)로 나눈 항목이 이 형식으로 시작하면 항목 전체가 인용
-# Why 항목 단위: 출처 줄이나 각주 정의를 줄 단위로 제외하면 같은 줄에 적은 해설 문장이 점검 밖에 놓임. 형식에 맞지 않는 항목은 해설로 보고 그대로 점검
+# 인용 항목. 출처 줄과 각주 정의에 기재한 문헌의 기관명, 저자명, 자료명은 원문 표기를 유지하는 문구이므로 어조, 어휘, 수치 표기 점검 대상에서 제외
+# 형식은 SKILL.md 원고 계위 절의 출처 표기 `기관명 또는 저자명(연도), 자료명`. 출처 구분 기호(lib.SOURCE_SEP)로 구분한 항목이 이 형식으로 시작하면 항목 전체가 인용
+# Why 항목 단위: 출처 줄이나 각주 정의를 줄 단위로 제외하면 같은 줄에 기재한 해설 문장이 점검 대상에서 누락. 형식에 맞지 않는 항목은 해설에 해당하여 그대로 점검
 CITATION_ENTRY_RE = re.compile(r"\s*\S.*?[(（]\s*\d{4}\s*[)）]\s*,\s*\S")
 CITATION_MASK = "◆"
-# 인용 항목에도 적용하는 문장 경고 (SENTENCE_WARN 라벨). 문장 부호는 문헌을 가리키는 낱말을 바꾸지 않고 교체할 수 있음
+# 인용 항목에도 적용하는 문장 경고 (SENTENCE_WARN 라벨). 문장 부호는 문헌을 식별하는 단어를 변경하지 않고 교체 가능
 CITATION_CHECKED = ("em dash",)
-# 출처 줄과 각주 정의에서 나온 지적에 붙이는 안내. Why: 인용한 문헌의 표기를 줄이거나 바꾸는 수정을 막고 형식 보완이나 해설 수정으로 유도
+# 출처 줄과 각주 정의에서 나온 지적에 추가하는 안내. Why: 인용한 문헌의 표기를 축약하거나 변경하는 수정을 방지하고 형식 보완이나 해설 수정으로 유도
 CITATION_HINT = " (출처 줄 또는 각주 정의. 문헌 인용이면 '기관명 또는 저자명(연도), 자료명' 형식으로 기재하고 기관명과 자료명은 원문 표기를 유지. 해설 문구이면 지적 항목을 수정)"
 TABLE_SEP_RE = lib.TABLE_SEP_RE
 Element = lib.Element
@@ -1732,7 +1732,7 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
             warns.append(f"RFP 원표기 '{rfp_term}'와 제안서 표기 '{use_term}' 혼용: {sorted(variants)}")
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
-    # 인용한 문헌의 표기는 금지 표현과 문장 경고의 대상이 아니므로 인용 항목을 가린 줄로 점검
+    # 인용한 문헌의 표기는 금지 표현과 문장 경고의 대상이 아니므로 인용 항목을 대체 문자로 치환한 줄로 점검
     cited_lines = {k: [mask_citation_entries(raw, start) for raw, start in zip(v, cite_starts[k])] for k, v in raw_lines.items()}
     for term in dict.fromkeys(FORBIDDEN_DEFAULT + forbidden):
         if not term:
@@ -1743,7 +1743,7 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
                     fails.append(f"금지 표현 '{term}' {k}:{i}{citation_hint(start)}")
     for pat, label in SENTENCE_WARN:
         n = 0
-        in_citation = label in CITATION_CHECKED   # 인용 항목에도 적용하는 경고는 가리지 않은 줄로 점검
+        in_citation = label in CITATION_CHECKED   # 인용 항목에도 적용하는 경고는 치환하지 않은 원문 줄로 점검
         for k, lines in raw_lines.items():
             for i, (raw, cited, start) in enumerate(zip(lines, cited_lines[k], cite_starts[k]), 1):
                 if raw.strip().startswith("|") or raw.strip().startswith(">"):
@@ -1922,7 +1922,7 @@ def citation_starts(lines: list[str]) -> list[int | None]:
 
 
 def mask_citation_entries(raw: str, start: int | None) -> str:
-    """인용 항목을 같은 길이의 가림 문자로 바꾼 줄. start 뒤 문구를 출처 구분 기호로 나누어 서지 형식 항목만 가림"""
+    """인용 항목을 같은 길이의 대체 문자로 치환한 줄. start 뒤 문구를 출처 구분 기호로 구분하여 서지 형식 항목만 치환"""
     if start is None:
         return raw
     entries = [CITATION_MASK * len(e) if CITATION_ENTRY_RE.match(e) else e for e in raw[start:].split(lib.SOURCE_SEP)]
@@ -1930,12 +1930,12 @@ def mask_citation_entries(raw: str, start: int | None) -> str:
 
 
 def mask_citations(lines: list[str]) -> list[str]:
-    """원고 줄 목록에서 인용 항목을 가린 줄 목록 (줄 수와 글자 위치 유지)"""
+    """원고 줄 목록에서 인용 항목을 대체 문자로 치환한 줄 목록 (줄 수와 글자 위치 유지)"""
     return [mask_citation_entries(raw, start) for raw, start in zip(lines, citation_starts(lines))]
 
 
 def citation_hint(start: int | None) -> str:
-    """출처 줄과 각주 정의에서 나온 지적 문구의 뒤에 붙이는 안내. 그 밖의 줄은 빈 문자열"""
+    """출처 줄과 각주 정의에서 나온 지적 문구 뒤에 추가하는 안내. 그 밖의 줄은 빈 문자열"""
     return CITATION_HINT if start is not None else ""
 
 
@@ -1956,7 +1956,7 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
-    # 화이트리스트 고정은 제안서 전용 (핵심 워딩 사전이 제안전략서에 있음). 보고서와 기획서는 모듈총괄표 명칭만 가림
+    # 화이트리스트 고정은 제안서 전용 (핵심 워딩 사전이 제안전략서에 있음). 보고서와 기획서는 모듈총괄표 명칭만 점검 대상에서 제외
     lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind == "proposal" else (None, None)
     if lock_fail:
         fails.append(lock_fail)
