@@ -29,7 +29,7 @@
 | pageLimit | 발주기관이 정한 분량 상한(슬라이드 수). 지정하면 task_multi 묶음 슬라이드를 허용 |
 | structure | module(기본), plan(연구개발계획 발표), sections(비R&D 공모 발표, 보고서형 PPT, 브리핑 덱). plan 과 sections 는 모듈과 Task 검사 대신 항목 전수 대응을 검사 |
 | chapters | 장 목록. 예: ["Ⅰ. 제안개요", ...] |
-| rfp.tasks | [{id: "T1", text, module}] RFP 과업 세부내용 전수. structure 가 plan 이면 계획서 항목, sections 이면 RFP 요구 항목을 등재. ID 는 섹션대장의 내부 추적용 |
+| rfp.tasks | [{id: "T1", text, module}] RFP 과업 세부내용 전수. structure 가 plan 이면 계획서 항목, sections 이면 RFP 요구 항목을 등재 (RFP 기반 사전진단보고서는 산출 범위 안의 요구항목만 등재). ID 는 섹션대장의 내부 추적용 |
 | rfp.moduleTasks | [{id: "M1-T2", title, rfp: ["T1", "T3"], rfpNamed}] 제안사가 설계한 Task. rfpNamed 는 title 이 RFP 가 정한 명칭일 때 true (예시 모듈명 검사 예외) |
 | rfp.evalItems | [{id: "A-1", name, score, quantitative}] 세부평가항목 |
 | rfp.wording | [{standard, variants: []}] 핵심 워딩의 표준 표기와 교체 대상 변형 표기. lint 는 standard 와 정확히 일치하는 구간을 가린 뒤 문장 규범과 비선호 어휘를 검사 (일치 구간 밖의 어휘는 그대로 검사) |
@@ -88,7 +88,7 @@
 | footnoteLabel, sourceLabel | 이 슬라이드의 라벨 없는 주석(번호 표기 덱)과 출처 표기 없는 출처 행(두 표기 공통)에 붙는 라벨. `meta.labels.common` 보다 우선 |
 | footnoteInline | true 이면 이 슬라이드의 이어 쓰기 대상을 1문단으로 조판. 대상은 번호 표기 덱의 같은 라벨 주석(예: "Note: 1) A   2) B", 항목 사이는 공백 3칸)과 출처 행(예: "출처: A; B"). 번호 표기 덱의 다른 라벨 주석과 ※ 표기 덱의 주석은 대상에서 제외 (줄마다 각자의 라벨이나 ※ 를 붙이는 줄 나눔 형태 유지). 기본 false. 지정 조건은 `references/writing-rules.md` 주석 절. lint 와 build 가 지정 슬라이드 목록을 INFO 로 출력 |
 | pointLabel | 이 슬라이드 Key Point 밴드의 전용 라벨. 라벨 칸 형식 덱에서만 기재 (작성 원칙은 `references/writing-rules.md` Key Point 라벨 절). 생략하면 meta.pointLabel 사용. 라벨이 없으면 틴트 상자 형식 |
-| markerNote | 마커 우측 부제 (단위, 기준 시점 등) |
+| markerNote | 마커 우측 부제 (단위, 기준 시점 등). 사전진단보고서의 예비 진단 슬라이드는 근거 범위 표기를 기재 (`references/pre-diagnosis.md` 슬라이드 작성 절) |
 | rfpTasks, moduleTasks, evalItems | 대응 ID 목록. lint 가 전수 대응과 배점 귀속을 검사 |
 | allowCount | RFP 가 지정한 개수를 헤드라인에 쓸 때 true (숫자 선언 검사 예외) |
 | notes, digest | 발표자 노트, --digest 요약 문장 |

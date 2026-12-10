@@ -127,6 +127,7 @@
 
 ## Report-style PPT
 
+- An output type in which the PPT itself is the report (it covers both manuscript conversion and direct writing from an RFP, topic or sources)
 - One slide per section
 - Place the section's points side by side as bullets panels (the md2storyboard draft places up to 5 panels per slide and moves overflow panels to the next slide)
 - A five-panel draft exceeds the recommended bullets column count (1-4), so merge panels or switch to another layout at the storyboard writing stage
@@ -135,5 +136,7 @@
 - Place 1-3 results summary slides after the overview chapter
 - Keep section numbers in section so the header shows continuing sections
 - Keep the source lines (source) carried over from the manuscript
-- Generate the draft with `md2storyboard.py --kind report`
-- Finish the draft by refining the headlines and panels
+- (Manuscript conversion) Generate the draft with `md2storyboard.py --kind report`
+- (Manuscript conversion) Finish the draft by refining the headlines and panels
+- (Direct writing) Design the contents from the RFP work details or the topic at step 3 structure confirmation, confirm the headline and layout type of each section, then write the storyboard
+- (RFP-based pre-diagnosis report) Apply `references/pre-diagnosis.md` for the diagnosis sheet, the derivation of the contents, source research and the slide composition by writing mode

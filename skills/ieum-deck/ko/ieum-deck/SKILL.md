@@ -1,6 +1,6 @@
 ---
 name: "ieum-deck"
-description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드 배치를 커스텀 슬라이드로 등록하여 재사용 (서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '보고서형 PPT', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 참조 파일은 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 커스텀 슬라이드 등록 시 custom-slides.md, 검수에서 review.md 를 읽을 것."
+description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드 배치를 커스텀 슬라이드로 등록하여 재사용 (서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '보고서형 PPT', '사전진단보고서 PPT', '사전진단 PPT', 'RFP 로 보고서 PPT 작성', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 사전진단보고서는 PPT 산출 요청에 이 스킬을 사용 (HWPX, DOCX 문서 산출 요청은 대상 밖). 참조 파일은 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, RFP 기반 사전진단보고서 작성 시 pre-diagnosis.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 커스텀 슬라이드 등록 시 custom-slides.md, 검수에서 review.md 를 읽을 것."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -84,7 +84,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 기업 R&D 과제와 상용화 지원사업 신청은 사업기획 골격의 신청형 변형을 사용
 - 서비스 기획과 IT 기획은 골격을 대상에 맞게 변형 (시장 및 사용자 조사, 기능 정의, 아키텍처, 출시 계획)
 - RFP 해부, 배점 귀속, 섹션대장은 공공 제안에만 적용
-- 워딩 트랙 선택은 공공 제안과 보고회 발표자료에 적용 (그 외 산출 대상은 general)
+    + (RFP 기반 사전진단보고서) RFP 해부 가운데 과업 세부내용의 전수 이관과 핵심 워딩을 적용 (`references/pre-diagnosis.md`)
+- 워딩 트랙 선택은 공공 제안, 보고회 발표자료, RFP 기반 사전진단보고서에 적용 (그 외 산출 대상은 general)
 
 ## 산출 대상
 
@@ -93,9 +94,11 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | 제안 발표자료 (변환) | 정성제안서(HWPX, DOCX, PDF, MD)와 RFP | 20분 발표 30-45장, 30분 발표 45-60장. 발주기관 지정값 우선 | 원고의 결론 문장에서 헤드라인을 추출. 원고 계위(`가-2`, `[1-2]`)는 Task ID(`M1-T2`)로 치환. 치환 대응표는 섹션대장에 보존 |
 | 제안 발표자료 (신규) | RFP | 변환과 동일 | RFP 해부, 제안전략, 스토리라인 순서로 설계 |
 | 보고회 발표자료 | 보고서 원고나 주제, 이전 단계 storyboard | 착수 40-55장, 중간 30-40장, 최종 50-60장 | `md2storyboard.py` 초안을 다듬음 |
-| 보고서형 PPT | 보고서 Markdown, HWPX 변환본 | 상한 없음. 절 1개당 슬라이드 1장 | `md2storyboard.py --kind report` |
+| 보고서형 PPT | 보고서 원고(Markdown, HWPX 변환본) 또는 RFP, 주제, 자료 | 상한 없음. 절 1개당 슬라이드 1장 | 원고 변환은 `md2storyboard.py --kind report` 초안을 보완. 직접 작성은 3단계에서 목차와 헤드라인을 설계. RFP 기반 사전진단보고서는 `references/pre-diagnosis.md` 의 절차를 적용 |
 | 브리핑 덱 | 보고서 원고, 조사 결과, 회의 자료 | 5-12장. 장 1개당 슬라이드 1장 | `md2storyboard.py --kind brief [--max N]` |
 | 일반 기획 PPT | 주제, 원고, 자료 | 요청 분량 | 과업 유형에 맞는 methods 골격을 적용. RFP 절차는 생략 |
+
+- 보고서형 PPT 는 PPT 자체가 보고서인 산출 대상 (원고 변환과 RFP, 주제, 자료 기반의 직접 작성에 모두 적용)
 
 ## 절차
 
@@ -103,7 +106,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 0 착수 질의 (사용자 확인 1)   이용 안내 제시 후 착수 질의 항목 전체를 한 번에 질의. 사용자가 "바로 실행" 을 명시한 경우에만 기본값 적용
 1 입력 변환                   python3 scripts/parse_input.py <RFP 또는 원고> <작업 폴더/출력.md> [--pdf] → md (hwpx 는 --pdf 로 배치 확인용 PDF 추가 생성)
                               python3 scripts/extract_images.py <원본> <img_dir> → 삽입 후보 이미지와 manifest.json (pdf, hwpx, pptx, docx)
-2 RFP 해부와 제안전략          00_rfp.md, 00_strategy.md (양식은 references/strategy.md). 변환 경로는 원고에서 역추출. 제안이 아니면 생략
+2 RFP 해부와 제안전략          00_rfp.md, 00_strategy.md (양식은 references/strategy.md). 변환 경로는 원고에서 역추출. 제안이 아니면 생략 (RFP 기반 사전진단보고서는 00_rfp.md, 00_diagnosis.md)
 3 구성 확정 (사용자 확인 2)    references/methods.md 를 읽고 모듈과 Task 를 구성 (원고에 구성이 있는 변환 경로 포함)
                               00_storyline.md(1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인)를 제시. 공공 제안은 ledger.json(섹션대장)과 배점 귀속 표를 함께 제시 → 승인 후 4단계 착수
 4 storyboard 작성              논지 파트를 먼저 작성. 공통 파트(company2slides.py 로 만든 common-slides.json)는 마지막에 복사하여 목차 위치에 배치
@@ -116,6 +119,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 의존성은 다른 단계보다 먼저 `python3 scripts/setup_deps.py --check` 로 확인
 - 미충족 의존성은 `python3 scripts/setup_deps.py` 로 설치
 - 단계별 산출물은 파일로 누적
+- RFP 기반 사전진단보고서는 착수 질의 전에 `references/pre-diagnosis.md` 를 읽고 그 파일의 절차 표로 2-4단계와 7단계의 수행 내용을 대체 (2단계는 00_rfp.md 와 00_diagnosis.md, 3단계는 00_diagnosis.md 와 00_storyline.md 제시, 4단계는 자료 조사 후 storyboard 작성, 7단계는 자체 검토)
 - 모듈과 Task 는 `references/methods.md` 를 읽은 뒤에 구성
     + (읽는 범위) 적용 규칙, 유형 판별, 공통 규범 절과 과업 유형에 해당하는 절
     + (원고에 구성이 있는 과업) 제안 발표자료 변환처럼 원고에 모듈과 Task 구성이 있어도 같은 범위를 읽음 (원고 구성을 옮길 때도 골격의 적용 방식과 공통 규범의 명칭, 모듈 개요, Task 항목 기준을 적용)
@@ -147,18 +151,20 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (질의 도구 밖 항목) 질의 도구에 담지 못한 항목은 응답 본문에 항목별 목록으로 기재하고 선택지 전체, 기본값 표시, 선택지 설명을 질의 도구의 항목과 같은 수준으로 제시
     + (발송 전 대조) 질의를 보내기 전에 질의에 담은 항목과 선택지를 아래 목록과 대조하여 빠진 항목과 선택지를 보완
 
-1. (산출 대상) 제안 발표자료 변환, 제안 발표자료 신규, 보고회 발표자료(착수, 중간, 최종), 보고서형 PPT, 브리핑 덱, 일반 기획 PPT
+1. (산출 대상) 제안 발표자료 변환, 제안 발표자료 신규, 보고회 발표자료(착수, 중간, 최종), 보고서형 PPT(원고 변환, 직접 작성, RFP 기반 사전진단보고서), 브리핑 덱, 일반 기획 PPT
+    + (RFP 기반 사전진단보고서) `references/pre-diagnosis.md` 절차 절의 경로 항목을 함께 질의하고 같은 절이 정한 제외 항목은 질의에서 제외
 2. (수행 구조) 산출 대상이 기본 구조를 정하므로 수행 구조 선택 절의 목록에 없는 문서만 확인
 3. (대상 지칭어) 본 과업, 본 연구, 본 과제, 본 사업, 본 프로젝트, 본 보고서 중 선택. RFP 표기가 있으면 RFP 표기를 사용
 4. (판형) 16:9(기본), A4 가로(인쇄 제출), 10.83×7.5, 4:3
 5. (헤드라인 문체) 명사형(기본) 또는 존댓말. 본문은 문체 선택과 관계없이 명사형
 6. (색 테마) navy(네이비 블루, 기본), mono(블랙 그레이), 사용자 지정 색 중 선택. 사용자 지정 색은 색상 코드(예: #1B4332)나 색 이름(예: 진녹색)으로 받음
-7. (과업 유형과 워딩 트랙) 공공 제안과 보고회 발표자료에만 해당
+7. (과업 유형과 워딩 트랙) 공공 제안, 보고회 발표자료, RFP 기반 사전진단보고서에만 해당
     + 과업 유형은 전략기획, 사업기획, 성과분석과 평가, 문제해결, 정보화(법정 ISP 대상 여부 확인), 지원사업 운영, 연구개발계획 발표, 비R&D 공모 발표, 혼합
     + 워딩 트랙은 rnd(국가연구개발 성과평가, 사업기획점검, R&D 사업기획), mgmt(공공기관 경영평가), general(기관 자체 평가, 비R&D 예비타당성조사, 일반 용역)
 8. (발표 시간과 분량) 발주기관 분량 상한이 있으면 `meta.pageLimit` 에 기록
 9. (목차 지정) 지정 목차의 유무를 확인. 지정 목차는 RFP 지정 목차, 평가항목 순서, 사용자가 정한 목차 등. 지정 목차가 있으면 그 순서를 사용
     + (지정 목차가 없는 덱) 목차는 3단계 구성 확정에서 storyline 과 함께 설계. 보고서형 PPT 와 브리핑 덱의 목차 원천은 입력 원고의 절 구성
+    + (원고 없이 직접 작성하는 보고서형 PPT) 목차 원천은 RFP 과업 내용이나 주제. RFP 기반 사전진단보고서의 목차 도출 기준은 `references/pre-diagnosis.md` 목차 설계 절
 10. (회사 프로필과 로고) 작업 폴더 company.md(양식 `assets/company.md`)의 작성 여부와 로고 파일 경로. 로고가 없으면 회사명 텍스트로 대체
 11. (회사 사실 정보) 유사 실적, 조직과 팀 전문성, 투입인력 이력, 재무, 인증의 제공 여부. 미제공 항목은 `[회사 확인]` 자리 표기로 산출
 12. (컨소시엄) 참여 여부와 기관별 지분, 투입 인월(M/M)
@@ -1056,6 +1062,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 - `references/review.md` 에 따라 배점 10점 이상 세부평가항목에 귀속된 슬라이드를 평가위원 관점으로 1회 검토
 - 검토 항목은 수치 무결성, 출처 신뢰도, 논리 비약, 이면 니즈 대응, 변별력, RFP 대응, 발주기관 존중
+- RFP 기반 사전진단보고서는 배점 기준 대신 `references/pre-diagnosis.md` 점검 절의 자체 검토 항목으로 덱 전체를 1회 검토
 
 ### 완료 조건
 
@@ -1069,6 +1076,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 조치 결과는 재빌드한 PNG 로 확인
 - 완료 보고 기재는 결함 조치를 대신하지 않음
 - 섹션대장의 대응 100% (RFP 과업, Task, 슬라이드)
+    + (RFP 기반 사전진단보고서) 산출 범위 안 요구항목의 슬라이드 대응 100% (`meta.rfp.tasks` 와 슬라이드의 `rfpTasks`)
 - 회사 사실 정보의 자리 표기 해소
 - WARN 은 조치하거나 `--allow-warn "유지 사유"` 를 붙였을 때만 통과
 - `--allow-warn` 을 쓴 경우 사유를 완료 보고에 그대로 기재
@@ -1108,8 +1116,8 @@ ieum-deck/
 │   ├── own_catalog.py       own-deck.json → 슬롯 목록 문서
 │   ├── compare.py           원본 PDF 와 재현 PNG 대조
 │   └── setup_deps.py        의존성 설치와 --check
-├── assets/  labels.json(라벨 기본값), font-metrics.json, company.md, common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+├── assets/  labels.json(라벨 기본값), font-metrics.json, company.md, diagnosis.md(진단서 양식), report-storyline.md(보고서 스토리라인 양식), common-slides.json, proposal-templates.json, recipe-demos.json
+└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, pre-diagnosis.md
 ```
 
 ## 흔한 실패

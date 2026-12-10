@@ -29,7 +29,7 @@
 | pageLimit | Page limit (slide count) set by the contracting agency. Setting it allows task_multi bundle slides |
 | structure | module (default), plan (R&D plan presentation), sections (non-R&D open call presentation, report-style PPT, briefing deck). plan and sections check full item coverage instead of the module and Task checks |
 | chapters | Chapter list. e.g. ["Ⅰ. 제안개요", ...] |
-| rfp.tasks | [{id: "T1", text, module}] Every RFP work item (과업 세부내용). With structure plan, list the plan items. With sections, list the RFP required items. The ID is for internal tracking in the section ledger |
+| rfp.tasks | [{id: "T1", text, module}] Every RFP work item (과업 세부내용). With structure plan, list the plan items. With sections, list the RFP required items (an RFP-based pre-diagnosis report lists only the requirements inside the output scope). The ID is for internal tracking in the section ledger |
 | rfp.moduleTasks | [{id: "M1-T2", title, rfp: ["T1", "T3"], rfpNamed}] Tasks designed by the bidder. rfpNamed is true when title is the name set by the RFP (exempt from the sample module name check) |
 | rfp.evalItems | [{id: "A-1", name, score, quantitative}] Detailed evaluation items |
 | rfp.wording | [{standard, variants: []}] Standard spelling of key wording and the variant spellings to replace. lint masks spans that exactly match standard before the sentence norm and discouraged vocabulary checks (words outside the matched spans are checked as usual) |
@@ -88,7 +88,7 @@
 | footnoteLabel, sourceLabel | Labels this slide adds to notes without a label (number-style deck) and to a source line without a source mark (both styles). Take precedence over `meta.labels.common` |
 | footnoteInline | When true, the run-on targets of this slide are set in one paragraph. The targets are the same-label notes of a number-style deck (e.g. "Note: 1) A   2) B", 3 spaces between items) and the source line (e.g. "Source: A; B"). Different-label notes of a number-style deck and notes of a ※-style deck are not targets (they keep the line-broken form, each line with its own label or ※). Default false. Conditions are in the Notes section of `references/writing-rules.md`. lint and build print the list of these slides as INFO |
 | pointLabel | Dedicated label of this slide's Key Point band. Set only in a label cell format deck (writing principles in the Key Point labels section of `references/writing-rules.md`). When omitted, meta.pointLabel applies. Without a label the format is the tint box |
-| markerNote | Subtitle to the right of the marker (unit, reference date, etc.) |
+| markerNote | Subtitle to the right of the marker (unit, reference date, etc.). A preliminary diagnosis slide of a pre-diagnosis report carries the range-of-grounds mark (slide writing section of `references/pre-diagnosis.md`) |
 | rfpTasks, moduleTasks, evalItems | Lists of matching IDs. lint checks full coverage and score attribution |
 | allowCount | true when the headline uses a count set by the RFP (exempt from the number declaration check) |
 | notes, digest | Speaker notes, --digest summary sentence |
