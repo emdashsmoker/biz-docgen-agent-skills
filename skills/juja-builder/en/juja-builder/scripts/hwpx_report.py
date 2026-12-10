@@ -694,6 +694,13 @@ def _word_units(cell: str) -> int:
     return max((_weighted_len(w) for ln in cell.split("\n") for w in ln.split()), default=0)
 
 
+def one_line_col_widths(rows: list[list[str]]) -> list[int]:
+    """Width at which the longest line of each column fits on one line (no-wrap width). A column narrower than this value wraps its cells"""
+    ncol = max(len(r) for r in rows)
+    cols = [[r[c] if c < len(r) else "" for r in rows] for c in range(ncol)]
+    return [max(COL_MIN_W, max(map(_line_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
+
+
 def calc_col_widths(rows: list[list[str]], max_w: int) -> list[int]:
     """Column width allocation. The sum is the table's actual width.
     If every column fits on one line, each column gets its one-line width (scaled up proportionally if the table is narrower than the floor).
@@ -701,7 +708,7 @@ def calc_col_widths(rows: list[list[str]], max_w: int) -> list[int]:
     Why: short columns keep their one-line width and only long columns fold at the baseline. Word width is guaranteed for every column to prevent line breaks in the middle of words."""
     ncol = max(len(r) for r in rows)
     cols = [[r[c] if c < len(r) else "" for r in rows] for c in range(ncol)]
-    one_line = [max(COL_MIN_W, max(map(_line_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
+    one_line = one_line_col_widths(rows)
     floor = [max(COL_MIN_W, max(map(_word_units, col)) * COL_UNIT_W + COL_PAD_W) for col in cols]
     if sum(one_line) <= max_w:
         target = max(sum(one_line), int(max_w * TABLE_MIN_RATIO))
