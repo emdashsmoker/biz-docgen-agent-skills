@@ -541,6 +541,8 @@ class DocxBuilder(M.TocMarks):
         line_scale = M.fit_line_scale(cell_style.para.line, self.fit)
         for ri, row in enumerate(rows):
             is_head = ri < hdr
+            # in a split table the header rows still stay on the page of the first body row and the last body row on the page of the source rows. _transparent_row ties the unit row and the source rows to the next row
+            keep = not page_split or is_head or (bool(sources) and ri == nrow - 1)
             row_h = M.row_height(line_counts[ri], line_scale)
             tr = sub(tbl, "w:tr")
             trpr = sub(tr, "w:trPr")
@@ -568,7 +570,7 @@ class DocxBuilder(M.TocMarks):
                     sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.HEADER_FILL.lstrip("#"))
                 sub(tcpr, "w:vAlign", w__val="center")
                 text = "" if cell["vmerge"] == "continue" or cell["text"].strip() in ("^", "<") else cell["text"]
-                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=not page_split)
+                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=keep)
                 c += span
         for k, src in enumerate(sources):
             self._transparent_row(tbl, widths, src, "source", "left")

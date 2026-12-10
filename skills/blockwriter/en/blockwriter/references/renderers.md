@@ -37,9 +37,9 @@ rhwp changes its command set and distribution often, so check the release state 
 4. Download the asset from `https://github.com/edwardkim/rhwp/releases/download/<tag>/<file name>` with `curl -fL`. If SHA256SUMS.txt exists, verify the file with `sha256sum -c` and stop if it does not match
 5. Extract it, make the executable runnable, and check `--version`. Put it in scripts/rhwp/ or pass `--rhwp path`. render searches scripts/rhwp/rhwp, PATH, and ~/.local/bin/rhwp in that order
 6. Check the current command set with `rhwp --help`. Command names can change between versions, so search by function
-    - The functions needed are PDF export, expectation checking, a glyph-outline output option, and a font folder option. The current values in scripts/config.py are RHWP_PDF_COMMAND (export-pdf), RHWP_VERIFY_COMMAND (verify), RHWP_PDF_OUTLINE_FLAG (--text-as-paths), and RHWP_FONT_PATH_FLAG (--font-path)
+    - The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The current values in scripts/config.py are RHWP_PDF_COMMAND (export-pdf), RHWP_VERIFY_COMMAND (verify), RHWP_PAGES_COMMAND (dump-pages), RHWP_PAGES_JSON_FLAG (--json), RHWP_PDF_OUTLINE_FLAG (--text-as-paths), and RHWP_FONT_PATH_FLAG (--font-path)
     - If a name is missing, find the command or option with the same function in the help and check its argument format with that command's `--help`
-    - If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf and rhwp_verify calls in render.py
+    - If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, and table_break_warnings calls in render.py
     - Only when the function exists nowhere, skip it and state the reason in the final report
 
 Option 2 rhwp source build
@@ -82,6 +82,7 @@ Use this when options 1 and 2 both fail or when Permission denial handling point
 - (Output folder) With `--outdir`, the PDF and page PNGs (p-N.png) are saved directly in that folder, with no subfolder. The copy used for rendering (the HWPX review copy, or a plain copy of a DOCX) and the LibreOffice conversion folder are also made in that folder and removed afterwards. Use it when rendering a document in the delivery folder so review files do not mix into the delivery folder. render deletes only the existing page PNGs in that folder before saving
 - (Name clash) The PDF and the PNG folder use the original's name. Rendering the same document with two engines, or rendering an HWPX and a DOCX with the same name, overwrites the earlier result, so give each render a different `--outdir`
 - For HWPX, `--engine auto` uses rhwp if available, otherwise LibreOffice with H2Orestart
+- (Divided table check) For an HWPX rendered with rhwp, render reads the row range on each page of a table divided at page boundaries and reports a page that holds only header rows with no body row, or only source rows, in a `WARN:` line. If rhwp has no page layout output command, an `INFO:` line says the check was skipped. The criteria for the adjustment are under cell fitting in the Typesetting adjustment section of references/layout.md
 - For HWPX, render creates a review-only copy (`_render_copy_*.hwpx`, with a unique suffix per copy), renders it, and deletes it afterward. The delivered file does not change
     - Soft hyphens (U+00AD) are replaced with hyphens. The approximate renderers do not draw U+00AD, so this keeps the hyphen bullets of user forms from showing as blanks. In the bullet definitions (header.xml) only the bullet symbols are replaced, and in the body (section*.xml) every U+00AD is replaced. The replacement glyph is SOFT_HYPHEN_GLYPH in config.py
     - Only for the soffice engine, number-restart controls in the middle of the body are removed

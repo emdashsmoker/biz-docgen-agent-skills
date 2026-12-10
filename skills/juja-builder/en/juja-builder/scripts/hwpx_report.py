@@ -1889,6 +1889,11 @@ class Builder(TocMarks):
         if page_split:  # treat-as-character off, 한/글 divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
+            if head:  # 한/글 repeats only the title-cell rows that run from the top of the table, so the unit row is set as title cells too
+                for tc in t.element.iter(f"{HP}tc"):
+                    addr = tc.find(f"{HP}cellAddr")
+                    if addr is not None and addr.get("rowAddr") == "0":
+                        tc.set("header", "1")
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
@@ -2386,6 +2391,74 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
 PAGE_PNG_RE = re.compile(r"p-\d+\.png")   # pdftoppm page PNG name (prefix p). What render deletes and counts
 
 
+# ── Row placement check of split tables ────────────────────────────────────
+RHWP_PAGES_COMMAND = "dump-pages"   # list the paragraphs and table rows placed on each page
+RHWP_PAGES_JSON_FLAG = "--json"
+BORDER_TAGS = tuple(f"{HH}{side}Border" for side in ("left", "right", "top", "bottom"))
+TABLE_BREAK_SKIPPED = (f"INFO: could not read the page layout output of rhwp {RHWP_PAGES_COMMAND}; the row placement check of split tables is skipped. "
+                       "Check the page PNGs for pages that hold only header rows or only source rows")
+
+
+def table_row_groups(path: str) -> dict[tuple[int, int], tuple[int, int, int, str]]:
+    """For each table of the document: (section index, paragraph index) → the value of row_groups"""
+    import lxml.etree as ET
+    groups = {}
+    with zipfile.ZipFile(path) as z:
+        fills = ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}borderFill")
+        borderless = {bf.get("id") for bf in fills
+                      if [b.get("type") for b in bf if b.tag in BORDER_TAGS] == ["NONE"] * len(BORDER_TAGS)}
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall(f"{HP}p")):
+                tbl = para.find(f"{HP}run/{HP}tbl")
+                if tbl is not None:
+                    groups[(si, pi)] = row_groups(tbl, borderless)
+    return groups
+
+
+def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
+    """(row count, index of the first body row, index of the first source row, caption text) of a table.
+    A unit row or a source row is a row made of one merged cell without borders, and a header row is a row made of header cells only"""
+    rows = [row.findall(f"{HP}tc") for row in tbl.findall(f"{HP}tr")]
+    spans = [cells[0].find(f"{HP}cellSpan") if len(cells) == 1 else None for cells in rows]
+    clear = [span is not None and span.get("colSpan") == tbl.get("colCnt") and cells[0].get("borderFillIDRef") in borderless
+             for cells, span in zip(rows, spans)]
+    head = [all(tc.get("header") == "1" for tc in cells) for cells in rows]
+    first_body = next((i for i in range(len(rows)) if not (clear[i] or head[i])), len(rows))
+    first_source = len(rows)
+    while first_source > first_body and clear[first_source - 1]:
+        first_source -= 1
+    caption = tbl.find(f"{HP}caption")
+    title = "".join(t.text or "" for t in caption.iter(f"{HP}t")) if caption is not None else ""
+    return len(rows), first_body, first_source, title
+
+
+def table_break_warnings(path: str, rhwp: str) -> list[str]:
+    """Lines that report, for tables split at a page boundary, the pages that hold only the unit row and header rows or only source rows without a body row. Based on the page layout of rhwp.
+    Why: hwpx has no property that keeps a row on the page of the next row, so typesetting cannot prevent this and only the render result shows it"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return [TABLE_BREAK_SKIPPED]
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    groups = table_row_groups(path)
+    lines = []
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
+                    if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
+                        continue   # tables that are not split and tables not found in the document structure are outside the check
+                    where = f"WARN: table '{title}' has no body row on page {page['pageIndex'] + 1}, only"
+                    if item["endRow"] <= first_body:
+                        lines.append(f"{where} header rows (unit row included). Adjust the layout so that the header rows share a page with the first body row (cell fitting in the Typesetting section of SKILL.md)")
+                    elif item["startRow"] >= first_source:
+                        lines.append(f"{where} source rows (※ note rows included). Adjust the layout so that the source rows share a page with the last body row (cell fitting in the Typesetting section of SKILL.md)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [TABLE_BREAK_SKIPPED]
+    return lines
+
+
 def cmd_render(a):
     src = a.input
     is_docx = src.lower().endswith(".docx")
@@ -2401,6 +2474,7 @@ def cmd_render(a):
     # Why: with --outdir, the PDF also goes to that folder, so an engine cross-check render does not overwrite the existing PDF
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
     used = to_pdf(work, pdf, engine, a.rhwp)
+    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used == "rhwp" else []
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):
@@ -2409,6 +2483,8 @@ def cmd_render(a):
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png} page(s))")
     else:
         print(f"OK[{used}]: {pdf} (PNG skipped because pdftoppm is missing)")
+    for line in breaks:
+        print(line)
 
 
 def cmd_check(a):

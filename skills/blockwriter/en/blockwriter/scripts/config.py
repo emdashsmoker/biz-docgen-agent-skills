@@ -189,6 +189,8 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # rhwp changes its command set often. If a name below is missing in the current version, find the command with the same function in `rhwp --help` and replace only the value
 RHWP_PDF_COMMAND = "export-pdf"          # export the document to PDF
 RHWP_VERIFY_COMMAND = "verify"           # check expectations
+RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page
+RHWP_PAGES_JSON_FLAG = "--json"
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # draw glyphs as outlines when fonts are not installed
 RHWP_FONT_PATH_FLAG = "--font-path"
@@ -444,6 +446,15 @@ MESSAGES = {
     "warn_verify_missing": {
         "ko": "WARN: rhwp {cmd} 명령이 이 버전에 없어 생략: `rhwp --help`에서 기대 조건 검증 기능의 명령을 찾아 config.py의 값을 교체",
         "en": "WARN: rhwp has no {cmd} command in this version; skipped. Find the expectation-check command in `rhwp --help` and update config.py"},
+    "warn_table_break_head": {
+        "ko": "WARN: 표 '{title}' {page}쪽에 본문 행 없이 머리글 행만 놓임(단위 행 포함). 머리글 행이 첫 본문 행과 같은 쪽에 놓이도록 조정 (references/layout.md 조판 조정 절의 셀 맞춤)",
+        "en": "WARN: table '{title}' has only header rows (unit row included) and no body row on page {page}. Adjust the layout so that the header rows share a page with the first body row (cell fitting in the Typesetting adjustment section of references/layout.md)"},
+    "warn_table_break_source": {
+        "ko": "WARN: 표 '{title}' {page}쪽에 본문 행 없이 출처 행만 놓임(※ 주석 행 포함). 출처 행이 마지막 본문 행과 같은 쪽에 놓이도록 조정 (references/layout.md 조판 조정 절의 셀 맞춤)",
+        "en": "WARN: table '{title}' has only source rows (※ note rows included) and no body row on page {page}. Adjust the layout so that the source rows share a page with the last body row (cell fitting in the Typesetting adjustment section of references/layout.md)"},
+    "info_table_break_skipped": {
+        "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 나뉜 표의 행 배치 점검 생략. 쪽 PNG에서 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 확인",
+        "en": "INFO: could not read the page layout output of rhwp {cmd}; the row placement check of split tables is skipped. Check the page PNGs for pages that hold only header rows or only source rows"},
     "verify_result": {"ko": "rhwp verify: {verdict} {items}", "en": "rhwp verify: {verdict} {items}"},
     "verify_parse_fail": {"ko": "rhwp verify 출력 해석 실패: {out}", "en": "Could not parse rhwp verify output: {out}"},
     "docx_check_parts": {

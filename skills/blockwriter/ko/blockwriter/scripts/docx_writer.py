@@ -543,6 +543,8 @@ class DocxBuilder(M.TocMarks):
         line_scale = M.fit_line_scale(cell_style.para.line, self.fit)
         for ri, row in enumerate(rows):
             is_head = ri < hdr
+            # 나누는 표에서도 머리글 행은 첫 본문 행과, 마지막 본문 행은 출처 행과 같은 쪽에 둠. 단위 행과 출처 행은 _transparent_row가 다음 행에 연결
+            keep = not page_split or is_head or (bool(sources) and ri == nrow - 1)
             row_h = M.row_height(line_counts[ri], line_scale)
             tr = sub(tbl, "w:tr")
             trpr = sub(tr, "w:trPr")
@@ -570,7 +572,7 @@ class DocxBuilder(M.TocMarks):
                     sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.HEADER_FILL.lstrip("#"))
                 sub(tcpr, "w:vAlign", w__val="center")
                 text = "" if cell["vmerge"] == "continue" or cell["text"].strip() in ("^", "<") else cell["text"]
-                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=not page_split)
+                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=keep)
                 c += span
         for k, src in enumerate(sources):
             self._transparent_row(tbl, widths, src, "source", "left")
