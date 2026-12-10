@@ -1891,6 +1891,11 @@ class Builder(TocMarks):
         if page_split:  # 글자취급 해제, 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
+            if head:  # 한/글은 표 맨 위부터 이어진 제목 셀 행만 반복하므로 단위 행도 제목 셀로 지정
+                for tc in t.element.iter(f"{HP}tc"):
+                    addr = tc.find(f"{HP}cellAddr")
+                    if addr is not None and addr.get("rowAddr") == "0":
+                        tc.set("header", "1")
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")

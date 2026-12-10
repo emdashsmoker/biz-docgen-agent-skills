@@ -1889,6 +1889,11 @@ class Builder(TocMarks):
         if page_split:  # treat-as-character off, 한/글 divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
+            if head:  # 한/글 repeats only the title-cell rows that run from the top of the table, so the unit row is set as title cells too
+                for tc in t.element.iter(f"{HP}tc"):
+                    addr = tc.find(f"{HP}cellAddr")
+                    if addr is not None and addr.get("rowAddr") == "0":
+                        tc.set("header", "1")
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
