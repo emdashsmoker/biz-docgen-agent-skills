@@ -2388,6 +2388,74 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
 PAGE_PNG_RE = re.compile(r"p-\d+\.png")   # pdftoppm 쪽 PNG 이름(접두 p). render가 지우고 세는 대상
 
 
+# ── 나뉜 표의 행 배치 점검 ──────────────────────────────────────────────────
+RHWP_PAGES_COMMAND = "dump-pages"   # 쪽마다 놓인 문단과 표 행의 목록 출력
+RHWP_PAGES_JSON_FLAG = "--json"
+BORDER_TAGS = tuple(f"{HH}{side}Border" for side in ("left", "right", "top", "bottom"))
+TABLE_BREAK_SKIPPED = (f"INFO: rhwp {RHWP_PAGES_COMMAND} 명령의 쪽 배치 출력을 읽지 못해 나뉜 표의 행 배치 점검 생략. "
+                       "쪽 PNG에서 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 확인")
+
+
+def table_row_groups(path: str) -> dict[tuple[int, int], tuple[int, int, int, str]]:
+    """문서의 표마다 (구역 순번, 문단 순번) → row_groups의 값"""
+    import lxml.etree as ET
+    groups = {}
+    with zipfile.ZipFile(path) as z:
+        fills = ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}borderFill")
+        borderless = {bf.get("id") for bf in fills
+                      if [b.get("type") for b in bf if b.tag in BORDER_TAGS] == ["NONE"] * len(BORDER_TAGS)}
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall(f"{HP}p")):
+                tbl = para.find(f"{HP}run/{HP}tbl")
+                if tbl is not None:
+                    groups[(si, pi)] = row_groups(tbl, borderless)
+    return groups
+
+
+def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
+    """표의 (행 수, 첫 본문 행 순번, 첫 출처 행 순번, 캡션 문구).
+    단위 행과 출처 행은 테두리 없는 병합 셀 하나로 된 행, 머리글 행은 제목 셀로만 된 행"""
+    rows = [row.findall(f"{HP}tc") for row in tbl.findall(f"{HP}tr")]
+    spans = [cells[0].find(f"{HP}cellSpan") if len(cells) == 1 else None for cells in rows]
+    clear = [span is not None and span.get("colSpan") == tbl.get("colCnt") and cells[0].get("borderFillIDRef") in borderless
+             for cells, span in zip(rows, spans)]
+    head = [all(tc.get("header") == "1" for tc in cells) for cells in rows]
+    first_body = next((i for i in range(len(rows)) if not (clear[i] or head[i])), len(rows))
+    first_source = len(rows)
+    while first_source > first_body and clear[first_source - 1]:
+        first_source -= 1
+    caption = tbl.find(f"{HP}caption")
+    title = "".join(t.text or "" for t in caption.iter(f"{HP}t")) if caption is not None else ""
+    return len(rows), first_body, first_source, title
+
+
+def table_break_warnings(path: str, rhwp: str) -> list[str]:
+    """쪽 경계에서 나뉜 표 중 본문 행 없이 단위 행과 머리글 행만 놓인 쪽, 출처 행만 놓인 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+    Why: hwpx는 행을 다음 행과 같은 쪽에 두는 속성이 없어 조판 단계에서 막을 수 없고 렌더 결과에서만 확인 가능"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return [TABLE_BREAK_SKIPPED]
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    groups = table_row_groups(path)
+    lines = []
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
+                    if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
+                        continue   # 나뉘지 않은 표와 문서 구조에서 찾지 못한 표는 점검 대상에서 제외
+                    where = f"WARN: 표 '{title}' {page['pageIndex'] + 1}쪽에 본문 행 없이"
+                    if item["endRow"] <= first_body:
+                        lines.append(f"{where} 머리글 행만 놓임(단위 행 포함). 머리글 행이 첫 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)")
+                    elif item["startRow"] >= first_source:
+                        lines.append(f"{where} 출처 행만 놓임(※ 주석 행 포함). 출처 행이 마지막 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [TABLE_BREAK_SKIPPED]
+    return lines
+
+
 def cmd_render(a):
     src = a.input
     is_docx = src.lower().endswith(".docx")
@@ -2403,6 +2471,7 @@ def cmd_render(a):
     # Why: --outdir 지정 시 PDF도 그 폴더에 둠. 엔진 교차 확인 렌더가 기존 PDF를 덮어쓰지 않게 함
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
     used = to_pdf(work, pdf, engine, a.rhwp)
+    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used == "rhwp" else []
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):
@@ -2411,6 +2480,8 @@ def cmd_render(a):
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)")
     else:
         print(f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
+    for line in breaks:
+        print(line)
 
 
 def cmd_check(a):

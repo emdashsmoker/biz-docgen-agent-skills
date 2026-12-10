@@ -643,11 +643,14 @@ class DocxBuilder(lib.TocMarks):
                     self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
         if page_split and head:  # Word는 표 첫 행부터 이어진 행만 반복하므로 단위 행도 반복 대상에 넣음
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
-        if not page_split:  # 한/글 글자취급 표처럼 쪽 경계에서 나누지 않고 표 전체를 다음 쪽으로 이동
-            for row in t.rows[:-1]:
-                for cell in row.cells:
-                    for p in cell.paragraphs:
-                        p.paragraph_format.keep_with_next = True
+        if page_split:  # 나누는 표: 단위 행과 머리글 행은 첫 본문 행과, 마지막 본문 행은 출처 행과 같은 쪽에 둠
+            kept = set(range(head + hdr)) | (set(range(head + nrow - 1, len(t.rows) - 1)) if sources else set())
+        else:  # 한/글 글자취급 표처럼 쪽 경계에서 나누지 않고 표 전체를 다음 쪽으로 이동
+            kept = set(range(len(t.rows) - 1))
+        for ri in sorted(kept):
+            for cell in t.rows[ri].cells:
+                for p in cell.paragraphs:
+                    p.paragraph_format.keep_with_next = True
         self._spacer(pos_role, "after")
         self.after_block = True
 

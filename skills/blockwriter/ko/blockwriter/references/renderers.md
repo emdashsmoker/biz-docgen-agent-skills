@@ -35,9 +35,9 @@ rhwp는 명령 체계와 배포 방식이 자주 바뀌는 프로젝트이므로
 4. 자산을 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`에서 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조하고 불일치하면 확보를 중단
 5. 압축을 풀고 실행 파일에 실행 권한을 준 뒤 `--version` 확인. scripts/rhwp/에 두거나 `--rhwp 경로`로 지정. render는 scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp 순으로 자동 탐색
 6. `rhwp --help`로 현재 버전의 명령 체계를 확인. 명령 이름은 버전마다 바뀔 수 있으므로 기능 기준으로 탐색
-    - 필요한 기능은 PDF 출력, 기대 조건 검증, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 현재 설정값은 scripts/config.py의 RHWP_PDF_COMMAND(export-pdf), RHWP_VERIFY_COMMAND(verify), RHWP_PDF_OUTLINE_FLAG(--text-as-paths), RHWP_FONT_PATH_FLAG(--font-path)
+    - 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 현재 설정값은 scripts/config.py의 RHWP_PDF_COMMAND(export-pdf), RHWP_VERIFY_COMMAND(verify), RHWP_PAGES_COMMAND(dump-pages), RHWP_PAGES_JSON_FLAG(--json), RHWP_PDF_OUTLINE_FLAG(--text-as-paths), RHWP_FONT_PATH_FLAG(--font-path)
     - 같은 이름이 없으면 도움말에서 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
-    - 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf와 rhwp_verify 호출부도 수정
+    - 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings 호출부도 수정
     - 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
 
 2순위 rhwp 소스 빌드
@@ -80,6 +80,7 @@ rhwp는 명령 체계와 배포 방식이 자주 바뀌는 프로젝트이므로
 - (산출 폴더) `--outdir`를 주면 PDF와 쪽 PNG(p-N.png)를 하위 폴더 없이 그 폴더에 저장. 렌더링에 쓰는 사본(HWPX 검수 사본, DOCX는 원본 복사본)과 LibreOffice 변환 폴더도 그 폴더에서 만들었다가 지움. 납품 폴더의 문서를 렌더링할 때 검수 파일이 납품 폴더에 섞이지 않게 지정. render는 그 폴더의 기존 쪽 PNG만 지운 뒤 새로 저장
 - (이름 겹침) PDF와 PNG 폴더는 원본 이름을 씀. 같은 문서를 두 엔진으로 렌더링하거나 이름이 같은 HWPX와 DOCX를 렌더링하면 뒤 결과가 앞 결과를 덮어쓰므로 렌더링마다 다른 `--outdir`를 지정
 - HWPX `--engine auto`는 rhwp가 있으면 rhwp, 없으면 LibreOffice와 H2Orestart
+- (나뉜 표 점검) rhwp로 렌더링한 HWPX는 쪽 경계에서 나뉜 표의 쪽별 행 범위를 읽어 본문 행 없이 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 `WARN:` 줄로 알림. rhwp에 쪽 배치 출력 명령이 없으면 `INFO:` 줄로 점검 생략을 알림. 조정 기준은 references/layout.md 조판 조정 절의 셀 맞춤
 - HWPX는 검수 전용 사본(`_render_copy_*.hwpx`, 이름마다 고유 접미사)을 만들어 렌더링하고 렌더링 후 사본을 지움. 납품 파일은 바뀌지 않음
     - 소프트 하이픈(U+00AD)을 하이픈으로 치환. 근사 렌더러가 U+00AD를 그리지 않아 유저 양식의 하이픈 글머리가 빈칸으로 보이는 현상을 막음. 글머리 정의(header.xml)에서는 글머리 기호만, 본문(section*.xml)에서는 모든 U+00AD를 치환. 치환 글리프는 config.py의 SOFT_HYPHEN_GLYPH
     - soffice 엔진일 때만 본문 중간의 번호 새로 시작 컨트롤을 제거

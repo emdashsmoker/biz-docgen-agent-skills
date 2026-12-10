@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from enum import Enum
 
@@ -169,8 +170,11 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         work = render_copy(src, strip_newnum=(engine == "soffice"), dest_dir=copy_dir)
     else:
         work = plain_copy(src, copy_dir) if copy_dir else src
+    breaks = []
     try:
         used = to_pdf(work, pdf, engine, rhwp_opt)
+        if is_hwpx and used == "rhwp":
+            breaks = table_break_warnings(work, rhwp_opt or find_rhwp())
     finally:   # 렌더링이 실패해도 검수 사본을 남기지 않음
         if work != src and os.path.exists(work):
             os.remove(work)
@@ -181,6 +185,79 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         print(msg("render_ok", engine=used, pdf=pdf, outdir=outdir, n=len(page_pngs(outdir))))
     else:
         print(msg("render_pdf_only", engine=used, pdf=pdf))
+    for line in breaks:
+        print(line)
+
+
+# ── 나뉜 표의 행 배치 점검 ──────────────────────────────────────────────────
+HWPX_NS = {"hp": "http://www.hancom.co.kr/hwpml/2011/paragraph", "hh": "http://www.hancom.co.kr/hwpml/2011/head"}
+BORDER_TAGS = tuple(f"{{{HWPX_NS['hh']}}}{side}Border" for side in ("left", "right", "top", "bottom"))
+
+
+def table_row_groups(path: str) -> dict[tuple[int, int], tuple[int, int, int, str]]:
+    """문서의 표마다 (구역 순번, 문단 순번) → row_groups의 값"""
+    groups = {}
+    with zipfile.ZipFile(path) as z:
+        fills = ET.fromstring(z.read("Contents/header.xml")).iter(f"{{{HWPX_NS['hh']}}}borderFill")
+        borderless = {bf.get("id") for bf in fills
+                      if [b.get("type") for b in bf if b.tag in BORDER_TAGS] == ["NONE"] * len(BORDER_TAGS)}
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall("hp:p", HWPX_NS)):
+                tbl = para.find("hp:run/hp:tbl", HWPX_NS)
+                if tbl is not None:
+                    groups[(si, pi)] = row_groups(tbl, borderless)
+    return groups
+
+
+def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
+    """표의 (행 수, 첫 본문 행 순번, 첫 출처 행 순번, 캡션 문구).
+    단위 행과 출처 행은 테두리 없는 병합 셀 하나로 된 행, 머리글 행은 제목 셀로만 된 행"""
+    rows = [row.findall("hp:tc", HWPX_NS) for row in tbl.findall("hp:tr", HWPX_NS)]
+    spans = [cells[0].find("hp:cellSpan", HWPX_NS) if len(cells) == 1 else None for cells in rows]
+    clear = [span is not None and span.get("colSpan") == tbl.get("colCnt") and cells[0].get("borderFillIDRef") in borderless
+             for cells, span in zip(rows, spans)]
+    head = [all(tc.get("header") == "1" for tc in cells) for cells in rows]
+    first_body = next((i for i in range(len(rows)) if not (clear[i] or head[i])), len(rows))
+    first_source = len(rows)
+    while first_source > first_body and clear[first_source - 1]:
+        first_source -= 1
+    return len(rows), first_body, first_source, caption_text(tbl)
+
+
+def caption_text(tbl) -> str:
+    """표 캡션의 문구. 캡션 번호는 자동 번호 필드에 저장된 값"""
+    text, number = f"{{{HWPX_NS['hp']}}}t", f"{{{HWPX_NS['hp']}}}autoNum"
+    caption = tbl.find("hp:caption", HWPX_NS)
+    if caption is None:
+        return ""
+    return "".join(el.get("num", "") if el.tag == number else el.text or ""
+                   for el in caption.iter() if el.tag in (text, number))
+
+
+def table_break_warnings(path: str, rhwp: str) -> list[str]:
+    """쪽 경계에서 나뉜 표 중 본문 행 없이 단위 행과 머리글 행만 놓인 쪽, 출처 행만 놓인 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+    Why: HWPX는 행을 다음 행과 같은 쪽에 두는 속성이 없어 조판 단계에서 막을 수 없고 렌더 결과에서만 확인 가능"""
+    if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return [msg("info_table_break_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    groups = table_row_groups(path)
+    lines = []
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
+                    if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
+                        continue   # 나뉘지 않은 표와 문서 구조에서 찾지 못한 표는 점검 대상에서 제외
+                    if item["endRow"] <= first_body:
+                        lines.append(msg("warn_table_break_head", page=page["pageIndex"] + 1, title=title))
+                    elif item["startRow"] >= first_source:
+                        lines.append(msg("warn_table_break_source", page=page["pageIndex"] + 1, title=title))
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [msg("info_table_break_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    return lines
 
 
 def rhwp_verify(path: str, expect: str) -> bool | None:

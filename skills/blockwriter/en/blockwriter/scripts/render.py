@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from enum import Enum
 
@@ -169,8 +170,11 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         work = render_copy(src, strip_newnum=(engine == "soffice"), dest_dir=copy_dir)
     else:
         work = plain_copy(src, copy_dir) if copy_dir else src
+    breaks = []
     try:
         used = to_pdf(work, pdf, engine, rhwp_opt)
+        if is_hwpx and used == "rhwp":
+            breaks = table_break_warnings(work, rhwp_opt or find_rhwp())
     finally:   # remove the review copy even when rendering fails
         if work != src and os.path.exists(work):
             os.remove(work)
@@ -181,6 +185,79 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         print(msg("render_ok", engine=used, pdf=pdf, outdir=outdir, n=len(page_pngs(outdir))))
     else:
         print(msg("render_pdf_only", engine=used, pdf=pdf))
+    for line in breaks:
+        print(line)
+
+
+# ── Row placement check of split tables ────────────────────────────────────
+HWPX_NS = {"hp": "http://www.hancom.co.kr/hwpml/2011/paragraph", "hh": "http://www.hancom.co.kr/hwpml/2011/head"}
+BORDER_TAGS = tuple(f"{{{HWPX_NS['hh']}}}{side}Border" for side in ("left", "right", "top", "bottom"))
+
+
+def table_row_groups(path: str) -> dict[tuple[int, int], tuple[int, int, int, str]]:
+    """For each table of the document: (section index, paragraph index) → the value of row_groups"""
+    groups = {}
+    with zipfile.ZipFile(path) as z:
+        fills = ET.fromstring(z.read("Contents/header.xml")).iter(f"{{{HWPX_NS['hh']}}}borderFill")
+        borderless = {bf.get("id") for bf in fills
+                      if [b.get("type") for b in bf if b.tag in BORDER_TAGS] == ["NONE"] * len(BORDER_TAGS)}
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall("hp:p", HWPX_NS)):
+                tbl = para.find("hp:run/hp:tbl", HWPX_NS)
+                if tbl is not None:
+                    groups[(si, pi)] = row_groups(tbl, borderless)
+    return groups
+
+
+def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
+    """(row count, index of the first body row, index of the first source row, caption text) of a table.
+    A unit row or a source row is a row made of one merged cell without borders, and a header row is a row made of header cells only"""
+    rows = [row.findall("hp:tc", HWPX_NS) for row in tbl.findall("hp:tr", HWPX_NS)]
+    spans = [cells[0].find("hp:cellSpan", HWPX_NS) if len(cells) == 1 else None for cells in rows]
+    clear = [span is not None and span.get("colSpan") == tbl.get("colCnt") and cells[0].get("borderFillIDRef") in borderless
+             for cells, span in zip(rows, spans)]
+    head = [all(tc.get("header") == "1" for tc in cells) for cells in rows]
+    first_body = next((i for i in range(len(rows)) if not (clear[i] or head[i])), len(rows))
+    first_source = len(rows)
+    while first_source > first_body and clear[first_source - 1]:
+        first_source -= 1
+    return len(rows), first_body, first_source, caption_text(tbl)
+
+
+def caption_text(tbl) -> str:
+    """Caption text of a table. The caption number is the value stored in the automatic number field"""
+    text, number = f"{{{HWPX_NS['hp']}}}t", f"{{{HWPX_NS['hp']}}}autoNum"
+    caption = tbl.find("hp:caption", HWPX_NS)
+    if caption is None:
+        return ""
+    return "".join(el.get("num", "") if el.tag == number else el.text or ""
+                   for el in caption.iter() if el.tag in (text, number))
+
+
+def table_break_warnings(path: str, rhwp: str) -> list[str]:
+    """Lines that report, for tables split at a page boundary, the pages that hold only the unit row and header rows or only source rows without a body row. Based on the page layout of rhwp.
+    Why: HWPX has no property that keeps a row on the page of the next row, so typesetting cannot prevent this and only the render result shows it"""
+    if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return [msg("info_table_break_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    groups = table_row_groups(path)
+    lines = []
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
+                    if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
+                        continue   # tables that are not split and tables not found in the document structure are outside the check
+                    if item["endRow"] <= first_body:
+                        lines.append(msg("warn_table_break_head", page=page["pageIndex"] + 1, title=title))
+                    elif item["startRow"] >= first_source:
+                        lines.append(msg("warn_table_break_source", page=page["pageIndex"] + 1, title=title))
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [msg("info_table_break_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    return lines
 
 
 def rhwp_verify(path: str, expect: str) -> bool | None:
