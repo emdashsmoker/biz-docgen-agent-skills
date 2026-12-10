@@ -30,14 +30,14 @@ Changelog rules
 ## 2026-12-10
 
 ### juja-builder
-- Changed the numbers of a table width directive from ratios spread over the whole table width cap to column width values (`(폭: 15, 20, 25)` sets the width of each column as % of the cap, the sum of the values is the table width, and the same value gives the same width in every table) (#204)
+- Changed the numbers of a table width directive from ratios spread over the whole table width cap to column width values (a directive such as `(폭: 15, 20, 25)` sets the width of each column as % of the cap, the sum of the values is the table width, and the same value gives the same width in every table) (#204, #205)
 - Added build `WARN:` lines for numeric width directives that are typeset by per-table calculation (a value with `%`, a value count that differs from the column count, a value narrower than one Hangul character, and a sum over 100) (#204)
-- Added a manuscript rule that unifies same-layout tables with different numbers of columns, such as module overview tables, with column width values (the same value for columns with the same role and the same sum for every table) (#204)
+- Added a manuscript rule that unifies same-layout tables with different numbers of columns, such as module overview tables, with column width values (the same value for columns with the same role and the same sum for every table) (#204, #205)
 - Added build `INFO:` lines that show the current width and the no-wrap width of each table with a width directive or wrapped cells as % of the table width cap (#204)
 
-* 표 폭 지시 줄의 숫자 해석을 표 폭 상한 전체의 배분 비율에서 열 폭 값으로 변경 (`(폭: 15, 20, 25)`는 열마다 폭을 상한 대비 %로 지정, 값의 합계가 표 폭, 같은 값은 표가 달라도 같은 폭) (#204)
+* 표 폭 지시 줄의 숫자 해석을 표 폭 상한 전체의 배분 비율에서 열 폭 값으로 변경 (`(폭: 15, 20, 25)` 등의 지시 줄은 열마다 폭을 상한 대비 %로 지정, 값의 합계가 표 폭, 같은 값은 표가 달라도 같은 폭) (#204, #205)
 * 표마다 산정으로 조판하는 숫자 폭 지시에 대한 build `WARN:` 줄 추가 (`%`가 붙은 값, 열 수와 다른 값 개수, 한글 1자 폭보다 좁은 값, 100을 넘는 합계) (#204)
-* 모듈 개요표처럼 열 수가 다른 같은 양식 표를 열 폭 값으로 통일하는 원고 규칙 추가 (역할이 같은 열에 같은 값 지정, 표마다 같은 합계 지정) (#204)
+* 모듈 개요표처럼 열 수가 다른 같은 양식 표를 열 폭 값으로 통일하는 원고 규칙 추가 (역할이 같은 열에 같은 값 지정, 표마다 같은 합계 지정) (#204, #205)
 * 폭 지시가 있는 표와 셀이 접힌 표의 현재 폭 및 줄바꿈 없는 폭을 표 폭 상한 대비 %로 보여주는 build `INFO:` 줄 추가 (#204)
 
 ## 2026-12-09
