@@ -331,6 +331,15 @@ MODULE_TABLE_SUFFIX = "모듈총괄표.md"   # identifying suffix for compatibil
 INSERT_MODULE_RE = re.compile(r"^\(\s*삽입\s*[:：]\s*모듈총괄표\s*\)$")
 WHITELIST_MASK = "◇"
 WHITELIST_MIN_LEN = 4   # masking 2-3 character common nouns ("조사", "매핑") hides other verdicts such as "조사형", so they are excluded
+# Citation entries. The organization, author and material names of works cited in source lines and footnote definitions keep their published wording, so the tone, vocabulary and figure-notation checks mask them
+# The format is the source notation of the Manuscript Hierarchy section of SKILL.md, `organization or author (year), material name`. An entry divided by the source separator (lib.SOURCE_SEP) is a citation as a whole when it starts in this format
+# Why per entry: excluding a whole source line or footnote definition leaves commentary written on the same line outside the checks. An entry that does not fit the format is read as commentary and checked as is
+CITATION_ENTRY_RE = re.compile(r"\s*\S.*?[(（]\s*\d{4}\s*[)）]\s*,\s*\S")
+CITATION_MASK = "◆"
+# Sentence warnings (SENTENCE_WARN labels) that also apply to citation entries. Punctuation can be replaced without changing the words that identify the work
+CITATION_CHECKED = ("em dash",)
+# Guidance appended to findings from source lines and footnote definitions. Why: it steers the fix to the format or the commentary and away from shortening or rewording the cited work
+CITATION_HINT = " (source line or footnote definition. For a cited work, write it as 'organization or author (year), material name' and keep the organization name and the material name as published. For commentary, fix the flagged wording)"
 TABLE_SEP_RE = lib.TABLE_SEP_RE
 Element = lib.Element
 
@@ -1666,7 +1675,7 @@ def check_density(path: str) -> tuple[bool, list[str], list[str]]:
             miss.append("(산출물) description")
         if not QUANTITY_RE.search(text) and not CONCRETE_MARK_RE.search(text):  # figures, or specification of target, material, method, or criterion
             miss.append("grounds of concreteness (scale figures or a description of target, material, method, criterion, or procedure)")
-        n_num = len(QUANTITY_RE.findall(text))
+        n_num = len(QUANTITY_RE.findall("\n".join(mask_citations(body))))   # an ordinal in a cited title ('제5차') is not a figure of the Task
         if n_num > QUANTITY_MANY:
             warns.append(f"{name}: {n_num} figures. Check whether figures were attached to uncountable work")
         if miss:
@@ -1710,23 +1719,28 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         variants = {k for k, v in texts.items() if rfp_term != use_term and rfp_term in v}
         if variants:
             warns.append(f"RFP notation '{rfp_term}' mixed with proposal notation '{use_term}': {sorted(variants)}")
+    raw_lines = {k: v.splitlines() for k, v in texts.items()}
+    cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
+    # the wording of cited works is outside prohibited expressions and sentence warnings, so the checks read lines with citation entries masked
+    cited_lines = {k: [mask_citation_entries(raw, start) for raw, start in zip(v, cite_starts[k])] for k, v in raw_lines.items()}
     for term in dict.fromkeys(FORBIDDEN_DEFAULT + forbidden):
         if not term:
             continue
-        for k, v in texts.items():
-            for i, ln in enumerate(v.splitlines(), 1):
+        for k, lines in cited_lines.items():
+            for i, (ln, start) in enumerate(zip(lines, cite_starts[k]), 1):
                 if term in ln:
-                    fails.append(f"prohibited expression '{term}' {k}:{i}")
+                    fails.append(f"prohibited expression '{term}' {k}:{i}{citation_hint(start)}")
     for pat, label in SENTENCE_WARN:
         n = 0
-        for k, v in texts.items():
-            for i, ln in enumerate(v.splitlines(), 1):
-                if ln.strip().startswith("|") or ln.strip().startswith(">"):
+        in_citation = label in CITATION_CHECKED   # a warning that also applies to citation entries is checked on the unmasked line
+        for k, lines in raw_lines.items():
+            for i, (raw, cited, start) in enumerate(zip(lines, cited_lines[k], cite_starts[k]), 1):
+                if raw.strip().startswith("|") or raw.strip().startswith(">"):
                     continue
-                if re.search(pat, ln):
+                if re.search(pat, raw if in_citation else cited):
                     n += 1
                     if n <= 3:
-                        warns.append(f"{label} {k}:{i} {ln.strip()[:50]}")
+                        warns.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
         if n > 3:
             warns.append(f"{label} and {n - 3} more")
     return not fails, fails, warns
@@ -1856,6 +1870,64 @@ def _mask_whitelist(ln: str, terms: list[str]) -> str:
     return ln
 
 
+def _source_body_start(raw: str) -> tuple[int, bool] | None:
+    """For a source line, (start of the text after the source label, whether the next line is read on). Otherwise None.
+    The order follows the typesetter parser (lib.parse_markdown): quote line (>), line starting with a source label, ※ note line, ※ note inside a bullet"""
+    st = raw.strip()
+    reads_next = True
+    if st.startswith(">"):
+        text = st.lstrip("> ")
+    elif lib.SOURCE_RE.match(st):
+        text = st
+    elif (note := lib._note_text(st)) is not None:
+        text = note
+    elif (m := lib.BULLET_RE.match(raw)) and (note := lib._note_text(m.group(2).strip())) is not None:
+        text, reads_next = note, False   # the parser does not read on after a ※ source line inside a bullet
+    else:
+        return None
+    label = lib.SOURCE_RE.match(text)
+    if not label:
+        return None
+    return len(raw.rstrip()) - len(text) + label.end(), reads_next
+
+
+def citation_starts(lines: list[str]) -> list[int | None]:
+    """For each line, the start of the text that holds citation entries. None for lines other than source lines, lines read on from them, and footnote definitions.
+    Why reuse the parser rules: the lines the checks read as citation places must be the lines the typesetter sets as source rows or footnotes"""
+    starts: list[int | None] = []
+    row_open = False   # the previous source line ended with the source separator, so the next line is read as the same source row
+    for raw in lines:
+        st = raw.strip()
+        start, reads_next = None, False
+        if row_open and lib._is_source_tail(raw):
+            start, reads_next = len(raw.rstrip()) - len(st.lstrip("> ")), True
+        elif (m := lib.FOOTNOTE_DEF_RE.match(st)):
+            start = len(raw.rstrip()) - len(st) + m.start(2)
+        elif (found := _source_body_start(raw)) is not None:
+            start, reads_next = found
+        starts.append(start)
+        row_open = reads_next and st.endswith(lib.SOURCE_SEP)
+    return starts
+
+
+def mask_citation_entries(raw: str, start: int | None) -> str:
+    """The line with citation entries replaced by mask characters of the same length. The text after start is divided by the source separator and only entries in the bibliographic format are masked"""
+    if start is None:
+        return raw
+    entries = [CITATION_MASK * len(e) if CITATION_ENTRY_RE.match(e) else e for e in raw[start:].split(lib.SOURCE_SEP)]
+    return raw[:start] + lib.SOURCE_SEP.join(entries)
+
+
+def mask_citations(lines: list[str]) -> list[str]:
+    """Manuscript lines with citation entries masked (line count and character positions kept)"""
+    return [mask_citation_entries(raw, start) for raw, start in zip(lines, citation_starts(lines))]
+
+
+def citation_hint(start: int | None) -> str:
+    """Guidance appended to a finding from a source line or footnote definition. Empty string for other lines"""
+    return CITATION_HINT if start is not None else ""
+
+
 def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
     """Agency naming verdict. '발주처' in subject position and unfilled naming slots are FAIL, other '발주처' are WARN.
     Why: some uses such as '발주처 협의' conventionally remain, so a blanket FAIL gives many false positives. Only repeated subjects are a certain defect."""
@@ -1881,30 +1953,33 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
         warns.append(lock_warn)
     for f in manuscript_files(work):
         name = os.path.basename(f)
-        for i, raw in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
-            ln = _mask_whitelist(raw, terms)
+        lines = open(f, encoding="utf-8").read().splitlines()
+        for i, (raw, cite_start) in enumerate(zip(lines, citation_starts(lines)), 1):
+            ln = _mask_whitelist(mask_citation_entries(raw, cite_start), terms)
             st = ln.strip()
             if lib.FIT_RE.match(st):   # an adjustment line is notation for the typesetter, so the tone check skips it
                 continue
             in_cell = st.startswith("|")
+            where = f"{name}:{i} {raw.strip()[:50]}{citation_hint(cite_start)}"
             for pat, label in TONE_FAIL + FRAMEWORK_FAIL:
                 if in_cell and "cross reference" in label:  # Task and Module numbers in table cells are normal use in overview, quick-reference, and schedule tables
                     continue
                 if (TASK_BAND_RE.match(st) or st.startswith("<표>") or WIDTH_SPEC_RE.match(st)) and "cross reference" in label:
                     continue
                 if re.search(pat, ln):
-                    fails.append(f"{label} {name}:{i} {raw.strip()[:50]}")
+                    fails.append(f"{label} {where}")
             for pat, label in TONE_WARN:
                 if re.search(pat, ln):
-                    warns.append(f"{label} {name}:{i} {raw.strip()[:50]}")
+                    warns.append(f"{label} {where}")
             client_fail, client_warn = _client_term_findings(ln)
-            fails += [f"{label} {name}:{i} {raw.strip()[:50]}" for label in client_fail]
-            warns += [f"{label} {name}:{i} {raw.strip()[:50]}" for label in client_warn]
+            fails += [f"{label} {where}" for label in client_fail]
+            warns += [f"{label} {where}" for label in client_warn]
             if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
-                if PERIOD_MID_RE.search(raw):
-                    fails.append(f"two sentences on one level item (sentences joined by a period. Split the second sentence into a separate level) {name}:{i} {raw.strip()[:50]}")
-                elif PERIOD_END_RE.search(raw):
-                    fails.append(f"period at line end (no period after a nominal ending) {name}:{i} {raw.strip()[:50]}")
+                sentence = mask_citation_entries(raw, cite_start)   # periods in a citation entry (p. 12, op. cit.) are bibliographic notation. Commentary on the same line is checked as is
+                if PERIOD_MID_RE.search(sentence):
+                    fails.append(f"two sentences on one level item (sentences joined by a period. Split the second sentence into a separate level) {where}")
+                elif PERIOD_END_RE.search(sentence):
+                    fails.append(f"period at line end (no period after a nominal ending) {where}")
     return not fails, fails, warns
 
 

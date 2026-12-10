@@ -138,6 +138,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | underlying needs (이면 니즈) | The client's circumstances at the time of procurement that the RFP does not write down |
 | key wording dictionary (핵심 워딩 사전) | The table in 00_제안전략서.md that collects noun phrases of the RFP task items in their original notation |
 | whitelist | The list of proper terms masked in the tone verdict of `check tone`. Sources are the key wording dictionary, the `RFP 용어` table of the diagnosis file, and the Module and Task names in the module overview table |
+| citation entry | The notation of a cited work written as `organization or author (year), material name` in a source line or a footnote definition. It keeps the published wording and is masked from the tone, vocabulary, and figure-notation checks. Defined in the Checks section |
 | `[확인]` | The marker for a place whose value is not yet confirmed. Never left in a delivered file |
 | approximate renderer (근사 렌더러) | rhwp and LibreOffice (H2Orestart), which draw hwpx as PDF without Hancom Office (한/글), and LibreOffice, which draws docx without Word. Some displays differ from the screen display of 한/글 and Word |
 | mandatory ISP | An informatization strategy plan that a system such as a law or budget guideline requires before an information system is built |
@@ -277,7 +278,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 | `check density workspace [--file manuscript]` | Judge Task density and lone □ in 원고/5*.md |
 | `check volume workspace [--file manuscript]` | Judge lone □ and a table right after □ in all manuscripts. For 원고/3*.md and 5*.md, also judge volume units (❍ per □, evidence lines, presence of a table per Task, character count) |
 | `check wording workspace` | Judge appearance of key wording dictionary terms, prohibited expressions, mixed notation, and banned sentences |
-| `check tone workspace [--reset-whitelist]` | Judge tone and vocabulary. FAIL conditions and warning targets are in the Checks section. Whitelist terms are masked from the verdict |
+| `check tone workspace [--reset-whitelist]` | Judge tone and vocabulary. FAIL conditions and warning targets are in the Checks section. Whitelist terms and citation entries are masked from the verdict |
 | `check numbers workspace` | Recalculate total rows of tables and check that composition ratios sum correctly |
 | `check fill workspace` | Judge leftover `[확인]` and participation rate overruns in 원고/4*.md and 6*.md. Leftover `[확인]` in 원고/3*.md and 5*.md is a warning |
 | `check all workspace [--skip check,check] [--skip-reason reason]` | Run the checks for the output type in one go (all of the above for a proposal, the Checks section of each reference file for pre-diagnosis and planning reports). Record in 05_점검기록.md. Exit code 0 when everything passes. `--skip` leaves out the named checks (Checks section) |
@@ -675,6 +676,9 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Write the won sign as `원` or `₩` (U+20A9). The backslash that the `₩` key of a Korean keyboard enters is read as an escape before a punctuation character and is not written
 - The source line `※ 출처: ` or `출처: ` goes right after tables and figures. Give it only to tables of external data and external figures
 - Write a source as `organization or author (year), material name`. Source lines and footnotes share this format
+    + Write the organization name, the author name, and the material name as published. Write the year as four digits in parentheses
+    + The checks read a source in this format as a citation entry and mask it from the tone, vocabulary, and figure-notation checks (Checks section). Do not shorten or reword a material name because a check flagged it
+    + A source line and a footnote definition hold sources only. Write commentary such as the calculation basis, reprocessing, or the reference date in the body or in a ※ note
 - When one table or figure has two or more sources, write the source label once and separate the sources with `;`. Choose between line breaks and joining
     + (Line breaks) End a source with `;` and write the next source on the next line. The typesetter breaks the lines inside the source row and aligns the second and later lines with the start of the first source
     + (Joining) Write all sources on one line, separated by `; `. A line that wraps at the row width starts where the first source starts
@@ -1017,6 +1021,13 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Korean terms shorter than four characters ("조사", "매핑") are excluded from masking. Masking short common nouns disables other verdicts such as "조사형". Uppercase English abbreviations (RFP, ISP) are collected even when short
     + Refix with `check tone --reset-whitelist` only when the user instructs a change to the dictionary or the module overview table
     + If vocabulary outside the whitelist is FAIL, replace it from the lexicon.md replacement table. Adding to the dictionary or renaming modules to avoid FAIL is a defect
+- Citation entries (Terms section) are masked from the tone and vocabulary verdict of `check tone`, the prohibited expressions and sentence warnings of `check wording`, and the figure count of `check density`. The organization, author, and material names of a work keep their published wording, so the style rules of the body do not apply to them
+    + (Citation places) Source lines (`출처:`, `※ 출처:`, `자료:`, and so on), lines read on from a source line that ends with `;`, and footnote definitions (`[^n]:`). These are the lines the typesetter sets as source rows or footnotes. Body lines and table cells are not citation places
+    + (Format) Among the entries of a citation place divided by `;`, an entry that starts as `organization or author (year), material name` is a citation entry. The year is four digits in parentheses. The entry is masked from its start to its end
+    + (Commentary) An entry that does not fit the format is read as commentary and checked by the same criteria as the body. Commentary written on inside a citation entry is masked with it, so write commentary in the body or in a ※ note (Manuscript Hierarchy section)
+    + (Punctuation) The em dash warning also applies to citation entries. Punctuation can be replaced without changing the words that identify the work. The period check reads the line with citation entries masked. Periods of bibliographic notation (`p. 12`, `op. cit.`, and so on) are left out of the findings, and commentary on the same line is checked as is
+    + (Handling a finding) Handle a finding from a source line or a footnote definition by the guidance at the end of the result line. For a cited work, fit the format and keep the organization name and the material name as published. For commentary, fix the flagged wording
+    + Writing body text or commentary in the format of a citation entry to avoid a check is a defect
 - To handle a FAIL, check the flagged item in the manuscript and fix it. If it is a misjudgment of the verdict logic, record the reason in the final report
     + If only misjudged FAILs remain, no `check all` PASS record is created. Report the misjudged items and reasons to the user. After user approval, run `build --force`
 - For manuscripts not written in Korean, skip the Korean-specific verdicts with `check all --skip`, then build
@@ -1309,6 +1320,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - (Analysis-centered writing for a derivation-centered Task) Only analysis targets and scale are stated, without criteria and procedures. Place a criteria table
 - (Skipping the module introduction) Going straight from the Module band to Tasks. Place (목적), (추진방안), and the overview table for every module
 - (Mixed levels inside a Task) A □ that repeats the band name under the Task band, or conclusion ❍ lines without labels between label ❍ lines. Place only label ❍ lines under the band. Move conclusions down to hyphens under the relevant label
+- (Rewording a cited material name) Shortening or rewording the material name of a cited work to clear a check finding. The source in the deliverable then differs from the published work. Fit the source to `organization or author (year), material name` and keep the material name as published (citation entries in the Checks section)
 - (Literal workaround of banned words) Replacing "게이트" with "관문" or "활용" with "쓰임새". Use the conventional vocabulary of lexicon.md
 - (Mechanical transplant of a standard framework) Applying the strategic planning framework ahead of the RFP's task structure. The RFP task details always take priority
 - (Planning out of proportion to scale) Presenting analysis procedures for large fiscal programs to a project worth a few hundred million won. Scale analysis procedures to the project size
