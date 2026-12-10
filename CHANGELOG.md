@@ -38,6 +38,17 @@ Changelog rules
 * 쪽 경계에서 나뉜 HWPX 표의 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 알리는 render `WARN:` 줄 추가 (rhwp의 쪽 배치 기준, 쪽 배치 명령이 없는 rhwp에서는 `INFO:` 줄로 점검 생략 안내) (#206)
 * 머리글 행만 놓인 쪽이나 출처 행만 놓인 쪽이 있는 나뉜 표의 조정 범위를 셀 맞춤의 모든 단계로 변경 (완전 자동 단계에 해당 표의 표별 조정 추가, 나뉜 표의 검수 항목 추가) (#206)
 
+### ieum-deck
+- Added an RFP-based pre-diagnosis report path to report-style PPTs (`references/diagnosis.md` with diagnosis design, RFP-first contents design, storyline approval, research with a source register, preliminary diagnosis slides marked "공개 자료 기준", direction (draft) headlines that end with "(안)", reader perspective rules and a self-review) (#207)
+- Added the diagnosis sheet form and the pre-diagnosis storyline form that are copied to the work folder as 00_diagnosis.md and 00_storyline.md (#207)
+- Changed the inputs of report-style PPTs from manuscripts only to manuscripts, RFPs, topics and material (the contents source now follows the writing method, conversion or direct writing) (#207)
+- Added pre-diagnosis report request phrases to the skill description (#207)
+
+* 보고서형 PPT에 RFP 기반 사전진단보고서 작성 절차 추가 (`references/diagnosis.md`의 진단 설계, RFP 우선 목차 설계, 스토리라인 승인, 자료대장 기반 자료 조사, "공개 자료 기준" 표기의 예비 진단 슬라이드, "(안)"으로 끝나는 방향(안) 헤드라인, 독자 관점 서술 규칙, 자체 검토) (#207)
+* 작업 폴더에 00_diagnosis.md와 00_storyline.md로 복사하는 진단서 양식 및 사전진단보고서 스토리라인 양식 추가 (#207)
+* 보고서형 PPT의 입력 범위를 원고에서 원고, RFP, 주제와 자료로 변경 (목차 원천을 원고 변환과 직접 작성으로 구분) (#207)
+* 스킬 description에 사전진단보고서 요청 표현 추가 (#207)
+
 ### juja-builder
 - Changed the numbers of a table width directive from ratios spread over the whole table width cap to column width values (a directive such as `(폭: 15, 20, 25)` sets the width of each column as % of the cap, the sum of the values is the table width, and the same value gives the same width in every table) (#204, #205)
 - Added build `WARN:` lines for numeric width directives that are typeset by per-table calculation (a value with `%`, a value count that differs from the column count, a value narrower than one Hangul character, and a sum over 100) (#204)
