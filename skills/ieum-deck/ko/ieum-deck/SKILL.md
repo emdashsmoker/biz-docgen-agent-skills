@@ -94,7 +94,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | 제안 발표자료 (변환) | 정성제안서(HWPX, DOCX, PDF, MD)와 RFP | 20분 발표 30-45장, 30분 발표 45-60장. 발주기관 지정값 우선 | 원고의 결론 문장에서 헤드라인을 추출. 원고 계위(`가-2`, `[1-2]`)는 Task ID(`M1-T2`)로 치환. 치환 대응표는 섹션대장에 보존 |
 | 제안 발표자료 (신규) | RFP | 변환과 동일 | RFP 해부, 제안전략, 스토리라인 순서로 설계 |
 | 보고회 발표자료 | 보고서 원고나 주제, 이전 단계 storyboard | 착수 40-55장, 중간 30-40장, 최종 50-60장 | `md2storyboard.py` 초안을 다듬음 |
-| 보고서형 PPT | 보고서 원고(Markdown, HWPX 변환본), RFP, 주제와 자료 | 상한 없음. 원고 변환은 절 1개당 슬라이드 1장, 직접 작성은 절 1개당 슬라이드 1장 이상 | 원고 변환은 `md2storyboard.py --kind report`. RFP, 주제, 자료로 직접 작성하는 덱은 3단계에서 목차를 설계. RFP 로 작성하는 사전진단보고서는 `references/diagnosis.md` |
+| 보고서형 PPT | 보고서 원고(Markdown, HWPX 변환본 등), RFP, 주제와 자료 | 상한 없음. 원고 변환은 절 1개당 슬라이드 1장, 직접 작성은 절 1개당 슬라이드 1장 이상 | 원고 변환은 `md2storyboard.py --kind report`. RFP, 주제, 자료로 직접 작성하는 덱은 3단계에서 목차를 설계. RFP 로 작성하는 사전진단보고서는 `references/diagnosis.md` |
 | 브리핑 덱 | 보고서 원고, 조사 결과, 회의 자료 | 5-12장. 장 1개당 슬라이드 1장 | `md2storyboard.py --kind brief [--max N]` |
 | 일반 기획 PPT | 주제, 원고, 자료 | 요청 분량 | 과업 유형에 맞는 methods 골격을 적용. RFP 절차는 생략 |
 

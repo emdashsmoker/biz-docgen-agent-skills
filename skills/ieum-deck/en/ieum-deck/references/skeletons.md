@@ -129,7 +129,7 @@
 
 - An output type where the PPT itself is the report
 - The writing method splits by input into conversion and direct writing
-- (Conversion) A deck that moves a report manuscript (Markdown, HWPX conversion) onto slides
+- (Conversion) A deck that moves a report manuscript (Markdown, HWPX conversion and so on) onto slides
     + One slide per section
     + Place the section's points side by side as bullets panels (the md2storyboard draft places up to 5 panels per slide and moves overflow panels to the next slide)
     + A five-panel draft exceeds the recommended bullets column count (1-4), so merge panels or switch to another layout at the storyboard writing stage
