@@ -950,7 +950,6 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Nominal endings (-함, -임, -필요, -추진, -제시). No honorific, colloquial, or informal style. Also avoid a colloquial or informal tone in endings, words, and expressions. For unnatural endings, see the Sentence Ending Vocabulary section of lexicon.md
 - Keep adnominal clauses (관형절, a clause whose predicate ends in -는, -(으)ㄴ, -(으)ㄹ, -던, or a similar ending and modifies the noun that follows) to a minimum, and write the same content as a nominal clause (-(으)ㅁ, -기, and so on) or a predicate noun phrase. An adnominal clause adds one more subject-predicate relation to the sentence and puts the content to deliver in a modifier position
     + For example, write "승인 절차가 중복되는 구조" ("a structure in which approval steps overlap") as "승인 절차가 중복됨" ("approval steps overlap"), and "이용자가 감소한 사실을 확인" ("confirmed the fact that users decreased") as "이용자 감소를 확인" ("confirmed the user decrease")
-    + Keep an adnominal clause that limits the modified noun so that converting it changes the meaning
 - Start adjacent sentences with different words and end them with different words
     + A shared first or last word signals that the sentences overlap in content or repeat a common element, so divide the content again
     + Merge overlapping content into one sentence and state a common element once, in the parent item or in one sentence

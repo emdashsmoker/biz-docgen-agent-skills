@@ -15,7 +15,6 @@
 - In Korean headlines and body text, keep adnominal clauses (관형절, a clause whose predicate ends in -는, -(으)ㄴ, -(으)ㄹ, -던, or a similar ending and modifies the noun that follows) to a minimum, and write the same content as a nominal clause (-(으)ㅁ, -기, and so on) or a predicate noun phrase
     + An adnominal clause adds one more subject-predicate relation to the sentence and puts the content to deliver in a modifier position
     + (Conversion examples) Write "달성할 필요" as "달성 필요", "승인 절차가 중복되는 구조" ("a structure in which approval steps overlap") as "승인 절차가 중복됨" ("approval steps overlap"), and "이용자가 감소한 사실을 확인" ("confirmed the fact that users decreased") as "이용자 감소를 확인" ("confirmed the user decrease")
-    + Keep an adnominal clause that limits the modified noun so that converting it changes the meaning
 - In Korean cell titles, panel headers, and titles of tables and charts, use no modifier that ends in an adnominal ending (-는, -(으)ㄴ, -(으)ㄹ, -던, and so on), and write a noun phrase (e.g. "시장 환경 변화" in place of "변화하는 시장 환경", and "신규 지원 제도" in place of "새로운 지원 제도")
 - When the form left after deleting only the adnominal ending does not restore to a natural sentence, replace it with another expression of the same meaning. For example, "건강한 산업 생태계" ("a healthy industrial ecosystem") reads as "the ecosystem of the health industry" once only the ending is deleted, so write it as "산업 생태계의 건전성" ("the soundness of the industrial ecosystem")
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
