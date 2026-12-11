@@ -12,7 +12,13 @@
 - Use commas for lists of items
 - Write list commas without omission
 - Body text uses noun endings
-- Correct a remaining adnominal form ("달성할 필요") to a noun phrase ("달성 필요")
+- In Korean headlines and body text, keep adnominal clauses (관형절, a clause whose predicate ends in -는, -(으)ㄴ, -(으)ㄹ, or -던 and modifies the noun that follows) to a minimum, and write the same content as a nominal clause (-(으)ㅁ, -기) or a predicate noun phrase
+    + An adnominal clause adds one more subject-predicate relation to the sentence and puts the content to deliver in a modifier position
+    + (Conversion examples) Write "달성할 필요" as "달성 필요", "승인 절차가 중복되는 구조" ("a structure in which approval steps overlap") as "승인 절차가 중복됨" ("approval steps overlap"), and "이용자가 감소한 사실을 확인" ("confirmed the fact that users decreased") as "이용자 감소를 확인" ("confirmed the user decrease")
+    + Keep an adnominal clause that limits the modified noun so that converting it changes the meaning
+- In Korean cell titles, panel headers, and titles of tables and charts, use no modifier that ends in an adnominal ending (-는, -(으)ㄴ, -(으)ㄹ, -던), and write a noun phrase (e.g. "시장 환경 변화" in place of "변화하는 시장 환경", and "신규 지원 제도" in place of "새로운 지원 제도")
+    + Apply this criterion also to a single adjective and to expressions such as -을 위한 (for), -에 따른 (following), and -에 대한 (about)
+    + A headline is a conclusion sentence, so it follows the criterion of minimal adnominal clauses
 - A form with the predicate cut off ("수립하는 것을 목적") is a grammar error
 - Rewrite a sentence with the predicate cut off in the "수립을 목적으로 추진" form (noun-ending conversion rules in `references/headline-patterns.md`)
 - Start adjacent sentences with different words and end them with different words
