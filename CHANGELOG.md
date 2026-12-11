@@ -30,19 +30,19 @@ Changelog rules
 ## 2026-12-11
 
 ### blockwriter
-- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in headings, keyword-style □ lines and captions, another expression for a form that does not restore to a natural sentence) (#209)
+- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in headings, keyword-style □ lines and captions, another expression for a form that does not restore to a natural sentence) (#209, #210)
 
-* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 장절 제목과 키워드형 □ 및 캡션의 관형사형 어미 수식어 미사용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209)
+* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 장절 제목과 키워드형 □ 및 캡션의 관형사형 어미 수식어 미사용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209, #210)
 
 ### ieum-deck
-- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in cell titles, panel headers and titles of tables and charts, with headlines under the sentence rule, another expression for a form that does not restore to a natural sentence) (#209)
+- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in cell titles, panel headers and titles of tables and charts, with headlines under the sentence rule, another expression for a form that does not restore to a natural sentence) (#209, #210)
 
-* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 칸 제목과 패널 헤더 및 표와 차트 제목의 관형사형 어미 수식어 미사용, 헤드라인은 문장 기준 적용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209)
+* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 칸 제목과 패널 헤더 및 표와 차트 제목의 관형사형 어미 수식어 미사용, 헤드라인은 문장 기준 적용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209, #210)
 
 ### juja-builder
-- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in headings, keyword-type □ headings, parenthetical sub-labels and captions, another expression for a form that does not restore to a natural sentence) (#209)
+- Added a rule that keeps adnominal clauses (관형절) to a minimum in Korean noun-ending text (the same content written as a nominal clause or a predicate noun phrase, no modifier with an adnominal ending in headings, keyword-type □ headings, parenthetical sub-labels and captions, another expression for a form that does not restore to a natural sentence) (#209, #210)
 
-* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 항 이상 계위 제목과 키워드형 □ 및 괄호 소제목과 캡션의 관형사형 어미 수식어 미사용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209)
+* 한국어 명사형 종결 문장의 관형절 최소화 규칙 추가 (명사절이나 서술성 명사구로 전환, 항 이상 계위 제목과 키워드형 □ 및 괄호 소제목과 캡션의 관형사형 어미 수식어 미사용, 자연스러운 복원이 어려운 형태의 표현 대체) (#209, #210)
 
 ## 2026-12-10
 
