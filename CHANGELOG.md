@@ -45,10 +45,10 @@ Changelog rules
 
 ### juja-builder
 - Added a rule that cites one representative source when several sources carry the same information (sources of the same information when a sentence is supported well enough whichever of them is cited, the most reliable source selected first, and among equally reliable sources the one that covers the widest range of the cited content) (#212)
-- Added a rule that keeps numbers in □ headings to a minimum and writes them in qualitative terms first (count declarations and numbers unrelated to the key message treated as noise, a number in an official name or in the RFP wording kept, a number kept after a conservative judgment when removing it would change what the heading refers to or weaken the key message, and only the symbols and numbers a □ heading needs in the output check) (#213)
+- Added a rule that keeps numbers in □ headings and bracketed subheadings to a minimum and writes them in qualitative terms first (count declarations and numbers unrelated to the key message treated as noise, a number in an official name or in the RFP wording kept, a number kept after a conservative judgment when removing it would change what the heading refers to or weaken the key message, and only the symbols and numbers a □ heading needs in the output check) (#213, #214)
 
 * 같은 정보의 출처에 대표 출처 1개만 표기하는 규칙 추가 (어느 출처를 표기해도 문장의 근거가 충분한 경우의 같은 정보 판단, 신뢰도가 가장 높은 출처의 선정, 신뢰도가 같은 경우 인용 내용의 수록 범위가 가장 넓은 출처의 선정) (#212)
-* □ 제목의 숫자 사용 최소화와 정성적 표현 우선 작성 규칙 추가 (핵심 메시지와 무관한 숫자 및 숫자 선언의 노이즈 판단, 공식 명칭이나 RFP 원문 표기에 포함된 숫자의 유지, 지칭 대상 변경 또는 핵심 메시지 약화 시 보수적 판단에 따른 숫자 사용, 결과물 점검 항목의 기호 및 숫자 기준) (#213)
+* □ 제목과 괄호 소제목의 숫자 사용 최소화와 정성적 표현 우선 작성 규칙 추가 (핵심 메시지와 무관한 숫자 및 숫자 선언의 노이즈 판단, 공식 명칭이나 RFP 원문 표기에 포함된 숫자의 유지, 지칭 대상 변경 또는 핵심 메시지 약화 시 보수적 판단에 따른 숫자 사용, 결과물 점검 항목의 기호 및 숫자 기준) (#213, #214)
 
 ## 2026-12-11
 
