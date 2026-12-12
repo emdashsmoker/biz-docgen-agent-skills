@@ -974,7 +974,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + "와" and "과" marking a relation between two nouns (사이, 간, 격차, 차이, 일치, 불일치, 연계, 연동, 정렬, 비교, 구분, 분리, 협력) stay. For example, "현행과 기준의 격차" and "성과지표와 성과목표의 연계"
     + "와" and "과" marking the partner of an action stay. For example, "OO공단과 공유", "사유와 함께 관리", "지역 대학과 공동 운영"
 - Do not use em dashes or arrows (→). A line break inside a table cell is `<br>`
-- Joining symbols are the middle dot (·), the slash (/) and the joining hyphen (-) that list or link separate words, as in "기획·분석" [planning·analysis], "cost/benefit" and "short-mid term". Treat joining symbols as characters that do not exist, and build words and sentences without them (hyphens for ranges are allowed)
+- Joining symbols are the middle dot (·), the slash (/) and the joining hyphen (-) that list or link separate words, as in "기획·분석" [planning·analysis], "cost/benefit", "short-mid term" and so on. Treat joining symbols as characters that do not exist, and build words and sentences without them (hyphens for ranges are allowed)
     + Joining symbols are easily overused as a way to skip the relation between words
     + Write a list with commas or a conjunction, and write the relation between words out as a phrase or a sentence
     + Official notation is notation in which the original text of an official name contains a joining symbol, and it is written as in the original
