@@ -977,9 +977,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 - Joining symbols are the middle dot (·), the slash (/) and the joining hyphen (-) that list or link separate words, as in "기획·분석" [planning·analysis], "cost/benefit" and "short-mid term". Treat joining symbols as characters that do not exist, and build words and sentences without them (hyphens for ranges are allowed)
     + Joining symbols are easily overused as a way to skip the relation between words
     + Write a list with commas or a conjunction, and write the relation between words out as a phrase or a sentence
-    + In proposals and other documents formally submitted outside the organization, use joining symbols rarely and only for official notation and conventional notation
-    + Official notation is notation in which the original text of an official name contains a joining symbol
-    + Conventional notation is notation whose form without the joining symbol is not in use in its field, such as "TCP/IP"
+    + Official notation is notation in which the original text of an official name contains a joining symbol, and it is written as in the original
+    + Conventional notation is notation whose form without the joining symbol is not in use in its field, such as "A/B test". Use it rarely and only in proposals and other documents formally submitted outside the organization
     + Judge conservatively whether a notation is official or conventional, and write without joining symbols when the judgment is difficult
 - Do not use formula-style notation that joins concepts with operator symbols (+, =, x and so on), such as "security + operations = trust" or "planning x analysis x execution". It does not read as a sentence written by a person, so describe the relation between the concepts in words. Real formulas such as numeric calculations and estimation formulas stay as they are
 - Do not use contrast constructions ("X가 아닌 Y", "단순한 X를 넘어 Y"). Describe Y directly
