@@ -139,8 +139,7 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 - Write the sources of body statements as `[^n]` footnotes
 - Write a source as `organization or author (year), material name`. Source lines and footnotes share this format
 - When several sources each support the same statement on their own, cite one representative source only (citing several sources for one statement lowers readability and adds to the reader's cognitive load)
-    - (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
-    - (Other sources) Cite another source only for a statement that the representative source does not confirm
+- Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on) as the representative source; among equally reliable sources select the one that covers the widest range of the cited content
 - Write source lines for tables with external data and figures taken from outside. Explanatory tables, methodology tables, methodology figures, and figures made with generative AI get no source line
 - Sources and notes cite only external material the reader can look up (do not cite items such as the target RFP, input files, internal documents, security-restricted material, personal information, the user's request, internal reasoning, or the drafting process)
 - Form elements where a source does not belong, such as the cover, the table of contents and the page header, get no source

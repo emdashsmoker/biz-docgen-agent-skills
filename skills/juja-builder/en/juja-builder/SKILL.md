@@ -680,8 +680,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + The checks read a source in this format as a citation entry and mask it from the tone, vocabulary, and figure-notation checks (Checks section). Do not shorten or reword a material name because a check flagged it
     + A source line and a footnote definition hold sources only. Write commentary such as the calculation basis, reprocessing, or the reference date in the body or in a ※ note
 - When several sources each support the same statement on their own, cite one representative source only (citing several sources for one statement lowers readability and adds to the reader's cognitive load)
-    + (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
-    + (Other sources) Cite another source only for a statement that the representative source does not confirm
+- Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on) as the representative source; among equally reliable sources select the one that covers the widest range of the cited content
 - When one table or figure has two or more sources, write the source label once and separate the sources with `;`. Choose between line breaks and joining
     + (Line breaks) End a source with `;` and write the next source on the next line. The typesetter breaks the lines inside the source row and aligns the second and later lines with the start of the first source
     + (Joining) Write all sources on one line, separated by `; `. A line that wraps at the row width starts where the first source starts
