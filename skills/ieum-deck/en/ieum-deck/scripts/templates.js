@@ -829,6 +829,7 @@ const STRAT_GAP = 0.16; // vertical gap between roof, pillars, result boxes and 
 const STRAT_RES_H = 0.42; // height of the result box under each pillar
 const STRAT_BASE_H = 0.5; // base (conclusion) height (one 14pt line plus margin; same value as the composite conclusion band)
 const STRAT_EAVE = 0.2; // how far the roof and base extend past the pillar group on each side
+const STRAT_HEAD_PAD = (T.PANEL.TITLE_H - A.lineHeightIn(T.SIZE.panelHead)) / 2; // margin above and below the pillar head text (the margin of the one-line head box TITLE_H)
 /** Roof (goal) + N strategy pillars + base (conclusion). slots: {goal, strategies:[{title, items:[], result}], conclusion} */
 function strategy(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
@@ -844,12 +845,16 @@ function strategy(ctx, slide, sb) {
   const cb = { x: b.x + STRAT_EAVE, y: top, w: b.w - 2 * STRAT_EAVE, h: bottom - top };
   const resH = hasRes ? STRAT_GAP + STRAT_RES_H : 0;
   const scols = cols(cb, Math.max(st.length, 1));
-  const bds = scols.map((c) => ({ x: c.x, y: c.y + T.PANEL.TITLE_H, w: c.w, h: c.h - T.PANEL.TITLE_H - resH }));
+  // A pillar title that wraps raises the head box by its line count, so the margin above and below the text stays that of a one-line head. Every pillar head takes the height of the longest title
+  const heads = st.map((x, i) => (x ? `${["①", "②", "③", "④", "⑤"][i]} ${x.title}` : ""));
+  const headLines = Math.max(1, ...heads.map((t) => A.estimateLines(t, scols[0].w - 2 * T.PANEL.LABEL_MG_X, T.SIZE.panelHead, true)));
+  const headH = Math.max(T.PANEL.TITLE_H, headLines * A.lineHeightIn(T.SIZE.panelHead) + 2 * STRAT_HEAD_PAD);
+  const bds = scols.map((c) => ({ x: c.x, y: c.y + headH, w: c.w, h: c.h - headH - resH }));
   // Pillar columns use one paragraph spacing
   const sgap = groupGap(bds.map((bd, i) => (st[i] ? bd : null)), st.map((x) => (x && x.items) || []), { noWarn: true });
   scols.forEach((c, i) => {
     const x = st[i]; if (!x) return;
-    label(ctx, slide, { x: c.x, y: c.y, w: c.w, h: T.PANEL.TITLE_H }, `${["①", "②", "③", "④", "⑤"][i]} ${x.title}`);
+    label(ctx, slide, { x: c.x, y: c.y, w: c.w, h: headH }, heads[i]);
     const bd = bds[i];
     frame(ctx, slide, bd); bullets(ctx, slide, bd, x.items || [], { noWarn: true, groupGapPt: sgap });
     if (x.result) { const rb = { x: c.x, y: bd.y + bd.h + STRAT_GAP, w: c.w, h: STRAT_RES_H }; frame(ctx, slide, rb, { line: T.COLOR.navy, pt: 1 }); A.text(slide, rb, x.result, { sz: T.SIZE.body, bold: true, align: "center" }); }
