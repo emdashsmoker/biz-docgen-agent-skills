@@ -47,10 +47,12 @@ Changelog rules
 - Added a rule that cites one representative source when several sources carry the same information (sources of the same information when a sentence is supported well enough whichever of them is cited, the most reliable source selected first, and among equally reliable sources the one that covers the widest range of the cited content) (#212)
 - Added a rule that keeps numbers in □ headings and bracketed subheadings to a minimum and writes them in qualitative terms first (count declarations and numbers unrelated to the key message treated as noise, a number in an official name or in the RFP wording kept, a number kept after a conservative judgment when removing it would change what the heading refers to or weaken the key message, and only the symbols and numbers a □ heading needs in the output check) (#213, #214)
 - Removed the tilde from the symbols excluded by the sentence rules (the hyphen exception for ranges kept) (#215)
+- Changed the ban on middle dots, slashes and joining hyphens in the sentence rules to a rule for joining symbols (words and sentences built as if the middle dot, the slash and the joining hyphen that list or link words did not exist, official notation written as in the original of an official name, conventional notation used rarely in documents formally submitted outside the organization after a conservative judgment, and the hyphen exception for ranges kept) (#216)
 
 * 같은 정보의 출처에 대표 출처 1개만 표기하는 규칙 추가 (어느 출처를 표기해도 문장의 근거가 충분한 경우의 같은 정보 판단, 신뢰도가 가장 높은 출처의 선정, 신뢰도가 같은 경우 인용 내용의 수록 범위가 가장 넓은 출처의 선정) (#212)
 * □ 제목과 괄호 소제목의 숫자 사용 최소화와 정성적 표현 우선 작성 규칙 추가 (핵심 메시지와 무관한 숫자 및 숫자 선언의 노이즈 판단, 공식 명칭이나 RFP 원문 표기에 포함된 숫자의 유지, 지칭 대상 변경 또는 핵심 메시지 약화 시 보수적 판단에 따른 숫자 사용, 결과물 점검 항목의 기호 및 숫자 기준) (#213, #214)
 * 문장 규칙의 제외 기호 목록에서 물결표 삭제 (범위 표기의 하이픈 예외 유지) (#215)
+* 문장 규칙의 가운뎃점, 빗금, 연결 하이픈 제한을 연결 기호 사용 규칙으로 변경 (낱말을 나열하거나 연결하는 가운뎃점, 빗금, 하이픈 없는 낱말 및 문장 구성, 공식 명칭 원문 표기의 유지, 보수적 판단에 따른 외부 공식 제출 문서의 관행 표기 사용, 범위 표기의 하이픈 예외 유지) (#216)
 
 ## 2026-12-11
 

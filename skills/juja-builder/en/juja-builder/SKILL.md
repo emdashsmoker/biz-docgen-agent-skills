@@ -973,7 +973,13 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Established names in a field keep their customary wording. For example, the BSC perspective name "학습과 성장"
     + "와" and "과" marking a relation between two nouns (사이, 간, 격차, 차이, 일치, 불일치, 연계, 연동, 정렬, 비교, 구분, 분리, 협력) stay. For example, "현행과 기준의 격차" and "성과지표와 성과목표의 연계"
     + "와" and "과" marking the partner of an action stay. For example, "OO공단과 공유", "사유와 함께 관리", "지역 대학과 공동 운영"
-- Do not use em dashes, separator symbols (/, ·, →), or connecting hyphens (hyphens for ranges are allowed). A line break inside a table cell is `<br>`
+- Do not use em dashes or arrows (→). A line break inside a table cell is `<br>`
+- Joining symbols are the middle dot (·), the slash (/) and the joining hyphen (-) that list or link separate words, as in "기획·분석" [planning·analysis], "cost/benefit", "short-mid term" and so on. Treat joining symbols as characters that do not exist, and build words and sentences without them (hyphens for ranges are allowed)
+    + Joining symbols are easily overused as a way to skip the relation between words
+    + Write a list with commas or a conjunction, and write the relation between words out as a phrase or a sentence
+    + Official notation is notation in which the original text of an official name contains a joining symbol, and it is written as in the original
+    + Conventional notation is notation whose form without the joining symbol is not in use in its field, such as "A/B test". Use it rarely and only in proposals and other documents formally submitted outside the organization
+    + Judge conservatively whether a notation is official or conventional, and write without joining symbols when the judgment is difficult
 - Do not use formula-style notation that joins concepts with operator symbols (+, =, x and so on), such as "security + operations = trust" or "planning x analysis x execution". It does not read as a sentence written by a person, so describe the relation between the concepts in words. Real formulas such as numeric calculations and estimation formulas stay as they are
 - Do not use contrast constructions ("X가 아닌 Y", "단순한 X를 넘어 Y"). Describe Y directly
 - For count declarations, apply the verdict in the Reader-Perspective Writing section
