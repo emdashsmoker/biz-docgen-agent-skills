@@ -828,6 +828,7 @@ const STRAT_GAP = 0.16; // 지붕, 기둥, 성과 상자, 기단 사이 세로 �
 const STRAT_RES_H = 0.42; // 기둥 아래 성과 상자 높이
 const STRAT_BASE_H = 0.5; // 기단(결론) 높이 (14pt 한 줄과 위아래 여백. composite 결론 밴드와 같은 값)
 const STRAT_EAVE = 0.2; // 지붕과 기단이 기둥 묶음 양옆으로 나오는 폭
+const STRAT_HEAD_PAD = (T.PANEL.TITLE_H - A.lineHeightIn(T.SIZE.panelHead)) / 2; // 기둥 머리 글줄 위아래 여백 (한 줄 머리 상자 TITLE_H 의 여백)
 /** 지붕(목표) + 전략 기둥 N열 + 기단(결론). slots: {goal, strategies:[{title, items:[], result}], conclusion} */
 function strategy(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
@@ -843,12 +844,16 @@ function strategy(ctx, slide, sb) {
   const cb = { x: b.x + STRAT_EAVE, y: top, w: b.w - 2 * STRAT_EAVE, h: bottom - top };
   const resH = hasRes ? STRAT_GAP + STRAT_RES_H : 0;
   const scols = cols(cb, Math.max(st.length, 1));
-  const bds = scols.map((c) => ({ x: c.x, y: c.y + T.PANEL.TITLE_H, w: c.w, h: c.h - T.PANEL.TITLE_H - resH }));
+  // 기둥 제목이 여러 줄이면 머리 상자를 줄 수만큼 높여 글줄 위아래 여백을 한 줄 머리와 같게 유지. 기둥 머리는 가장 긴 제목에 맞춰 같은 높이로 둠
+  const heads = st.map((x, i) => (x ? `${["①", "②", "③", "④", "⑤"][i]} ${x.title}` : ""));
+  const headLines = Math.max(1, ...heads.map((t) => A.estimateLines(t, scols[0].w - 2 * T.PANEL.LABEL_MG_X, T.SIZE.panelHead, true)));
+  const headH = Math.max(T.PANEL.TITLE_H, headLines * A.lineHeightIn(T.SIZE.panelHead) + 2 * STRAT_HEAD_PAD);
+  const bds = scols.map((c) => ({ x: c.x, y: c.y + headH, w: c.w, h: c.h - headH - resH }));
   // 기둥 열은 문단 간격을 하나로 맞춤
   const sgap = groupGap(bds.map((bd, i) => (st[i] ? bd : null)), st.map((x) => (x && x.items) || []), { noWarn: true });
   scols.forEach((c, i) => {
     const x = st[i]; if (!x) return;
-    label(ctx, slide, { x: c.x, y: c.y, w: c.w, h: T.PANEL.TITLE_H }, `${["①", "②", "③", "④", "⑤"][i]} ${x.title}`);
+    label(ctx, slide, { x: c.x, y: c.y, w: c.w, h: headH }, heads[i]);
     const bd = bds[i];
     frame(ctx, slide, bd); bullets(ctx, slide, bd, x.items || [], { noWarn: true, groupGapPt: sgap });
     if (x.result) { const rb = { x: c.x, y: bd.y + bd.h + STRAT_GAP, w: c.w, h: STRAT_RES_H }; frame(ctx, slide, rb, { line: T.COLOR.navy, pt: 1 }); A.text(slide, rb, x.result, { sz: T.SIZE.body, bold: true, align: "center" }); }
