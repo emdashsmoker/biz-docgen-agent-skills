@@ -679,7 +679,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Write the organization name, the author name, and the material name as published. Write the year as four digits in parentheses
     + The checks read a source in this format as a citation entry and mask it from the tone, vocabulary, and figure-notation checks (Checks section). Do not shorten or reword a material name because a check flagged it
     + A source line and a footnote definition hold sources only. Write commentary such as the calculation basis, reprocessing, or the reference date in the body or in a ※ note
-- When several sources carry the same information, cite one representative source only (citing several sources for the same information lengthens the source notes and lowers readability)
+- When several sources carry the same information, cite one representative source only (citing several sources for the same information lowers readability and adds to the reader's cognitive load)
     + (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
     + (Sources to keep) Keep the source of any information that the representative source does not carry
 - When one table or figure has two or more sources, write the source label once and separate the sources with `;`. Choose between line breaks and joining
