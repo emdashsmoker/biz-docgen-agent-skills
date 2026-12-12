@@ -179,8 +179,7 @@
     + (Module overview slides) The process, data used and deliverables boxes are an exception and take bullets (treated as a table where both conditions always hold)
 - Items in the same tier are consistent in having or not having numbers and symbols
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
-- When several sources carry the same information, cite one representative source only (citing several sources for the same information adds to the reader's checking load without adding evidence)
-    + (Sources of the same information) Sources that each support a statement on their own
+- When several sources carry the same information, cite one representative source only (citing several sources for the same information lengthens the source notes and lowers readability)
     + (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
     + (Sources to keep) Keep the source of any information that the representative source does not carry
 - Separate several sources with semicolons (the build joins a `source` array)

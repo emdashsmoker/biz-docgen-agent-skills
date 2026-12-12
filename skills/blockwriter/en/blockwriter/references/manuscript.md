@@ -138,8 +138,7 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 - A source line after a body paragraph becomes a footnote of the previous paragraph. The footnote holds only the source text, without the source label (`출처:`, `자료:`, and so on). A source line written over several lines is joined into one line in the footnote. A source line with no previous paragraph in the same section prints as a ※ note paragraph, and build reports it with the `[source line position]` lint
 - Write the sources of body statements as `[^n]` footnotes
 - Write a source as `organization or author (year), material name`. Source lines and footnotes share this format
-- When several sources carry the same information, cite one representative source only (citing several sources for the same information adds to the reader's checking load without adding evidence)
-    - (Sources of the same information) Sources that each support a statement on their own
+- When several sources carry the same information, cite one representative source only (citing several sources for the same information lengthens the source notes and lowers readability)
     - (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
     - (Sources to keep) Keep the source of any information that the representative source does not carry
 - Write source lines for tables with external data and figures taken from outside. Explanatory tables, methodology tables, methodology figures, and figures made with generative AI get no source line
