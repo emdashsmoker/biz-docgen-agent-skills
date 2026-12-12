@@ -978,7 +978,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + The three symbols are easily overused as a way to skip the relation between words
     + Write a list with commas or a conjunction, and write the relation between words out as a phrase or a sentence
     + In proposals and other documents formally submitted outside the organization, use the three symbols rarely and only for official notation and conventional notation
-    + Official notation is notation in which the original text of an official name contains the symbol, such as "3·1 운동" [March 1st Movement] or "COVID-19"
+    + Official notation is notation in which the original text of an official name contains the symbol, such as "대·중소기업 상생협력 촉진에 관한 법률" [the title of a Korean act] or "e-나라지표" [a statistics service of the Korean government]
     + Conventional notation is notation whose form without the symbol is not in use in its field, such as "TCP/IP"
     + Judge conservatively whether a notation is official or conventional, and write without the three symbols when the judgment is difficult
 - Do not use formula-style notation that joins concepts with operator symbols (+, =, x and so on), such as "security + operations = trust" or "planning x analysis x execution". It does not read as a sentence written by a person, so describe the relation between the concepts in words. Real formulas such as numeric calculations and estimation formulas stay as they are
