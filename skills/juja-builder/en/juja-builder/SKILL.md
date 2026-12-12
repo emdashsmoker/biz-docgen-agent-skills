@@ -973,7 +973,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Established names in a field keep their customary wording. For example, the BSC perspective name "학습과 성장"
     + "와" and "과" marking a relation between two nouns (사이, 간, 격차, 차이, 일치, 불일치, 연계, 연동, 정렬, 비교, 구분, 분리, 협력) stay. For example, "현행과 기준의 격차" and "성과지표와 성과목표의 연계"
     + "와" and "과" marking the partner of an action stay. For example, "OO공단과 공유", "사유와 함께 관리", "지역 대학과 공동 운영"
-- Do not use em dashes, separator symbols (/, ·, →), or connecting hyphens (tildes and hyphens for ranges are allowed). A line break inside a table cell is `<br>`
+- Do not use em dashes, separator symbols (/, ·, →), or connecting hyphens (hyphens for ranges are allowed). A line break inside a table cell is `<br>`
 - Do not use formula-style notation that joins concepts with operator symbols (+, =, x and so on), such as "security + operations = trust" or "planning x analysis x execution". It does not read as a sentence written by a person, so describe the relation between the concepts in words. Real formulas such as numeric calculations and estimation formulas stay as they are
 - Do not use contrast constructions ("X가 아닌 Y", "단순한 X를 넘어 Y"). Describe Y directly
 - For count declarations, apply the verdict in the Reader-Perspective Writing section
