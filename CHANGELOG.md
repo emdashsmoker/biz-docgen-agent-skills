@@ -39,9 +39,11 @@ Changelog rules
 ### ieum-deck
 - Added a rule that cites one representative source when several sources carry the same information (sources of the same information when a sentence is supported well enough whichever of them is cited, the most reliable source selected first, and among equally reliable sources the one that covers the widest range of the cited content) (#212)
 - Added a rule that keeps numbers in slide headlines to a minimum and writes them in qualitative terms first (number declarations and numbers unrelated to the key message treated as noise, and a number kept after a conservative judgment when removing it would change what the headline refers to or weaken the key message) (#213)
+- Fixed the pillar head boxes of the strategy template to grow with the line count of the longest pillar title (the margin above and below the text kept as in a one-line head, every pillar head set to the same height, and the item boxes below shortened by the same amount) (#217)
 
 * 같은 정보의 출처에 대표 출처 1개만 표기하는 규칙 추가 (어느 출처를 표기해도 문장의 근거가 충분한 경우의 같은 정보 판단, 신뢰도가 가장 높은 출처의 선정, 신뢰도가 같은 경우 인용 내용의 수록 범위가 가장 넓은 출처의 선정) (#212)
 * 슬라이드 헤드라인의 숫자 사용 최소화와 정성적 표현 우선 작성 규칙 추가 (핵심 메시지와 무관한 숫자 및 숫자 선언의 노이즈 판단, 지칭 대상 변경 또는 핵심 메시지 약화 시 보수적 판단에 따른 숫자 사용) (#213)
+* 추진전략 템플릿 기둥 머리 상자의 높이를 가장 긴 기둥 제목의 줄 수에 맞추는 조판 수정 (한 줄 머리와 같은 글줄 위아래 여백 유지, 모든 기둥 머리의 높이 통일, 늘어난 높이만큼 아래 항목 상자의 높이 축소) (#217)
 
 ### juja-builder
 - Added a rule that cites one representative source when several sources carry the same information (sources of the same information when a sentence is supported well enough whichever of them is cited, the most reliable source selected first, and among equally reliable sources the one that covers the widest range of the cited content) (#212)
