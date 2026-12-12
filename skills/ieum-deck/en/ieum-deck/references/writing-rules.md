@@ -180,7 +180,7 @@
 - Items in the same tier are consistent in having or not having numbers and symbols
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
 - When several sources carry the same information, cite one representative source only (citing several sources for the same information lowers readability and adds to the reader's cognitive load)
-    + (How to judge) When citing any one of the sources alone is enough to support a sentence, treat them as sources of the same information
+    + (How to judge) When a sentence is supported well enough whichever of the sources is cited, treat them as sources of the same information
     + (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
 - Separate several sources with semicolons (the build joins a `source` array)
     + (Line-broken source line) The build sets one source per line only when the source line passes one line (the semicolon stays at the line end)
