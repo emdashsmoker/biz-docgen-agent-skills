@@ -567,6 +567,11 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Slides where a source does not belong, such as the cover, contents and dividers, get no source
 - (Source omission judgment) A deck that chose on in kickoff item 21 leaves out, by the model's judgment, the sources of chapters and slides where a source is not customary (targets and omission scope in kickoff item 21)
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
+- When several sources carry the same information, write only one representative source (writing several sources for the same information gives the reader no more evidence to trace and only lengthens the source line)
+    + (Same information) Information whose subject, reference date, and figure or content are all the same (a document that re-cites or summarizes original data counts as a source that carries the same information as the original)
+    + (Choosing the representative source) Choose the most reliable source, such as primary data produced by its publisher, as the representative source (when reliability is equal, choose the source that holds the most of the content to be cited)
+    + (One source per item of information) Write one representative source for each item of information to be cited (when one source holds several items on one slide, write that one source)
+    + (Remaining sources) Use them only for cross-checking and leave them out of `source` and source notes
 - Start the first source item and any note item that cites a source with the same source mark as the deck sourceLabel ("Source:" in a default deck; details in the notation section of `references/writing-rules.md`)
 - Keep the note label and the source mark in one language pair across the deck (e.g. "Note:" with "Source:", "참조:" with "출처:")
 - Notes and the source line are set in the line-broken form (default)

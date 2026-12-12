@@ -138,6 +138,11 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
 - A source line after a body paragraph becomes a footnote of the previous paragraph. The footnote holds only the source text, without the source label (`출처:`, `자료:`, and so on). A source line written over several lines is joined into one line in the footnote. A source line with no previous paragraph in the same section prints as a ※ note paragraph, and build reports it with the `[source line position]` lint
 - Write the sources of body statements as `[^n]` footnotes
 - Write a source as `organization or author (year), material name`. Source lines and footnotes share this format
+- When several sources carry the same information, write only one representative source. Writing several sources for the same information gives the reader no more evidence to trace and only lengthens the footnotes and source lines
+    - (Same information) Information whose subject, reference date, and figure or content are all the same. A document that re-cites or summarizes original data counts as a source that carries the same information as the original
+    - (Choosing the representative source) Choose the most reliable source, such as primary data produced by its publisher, as the representative source. When reliability is equal, choose the source that holds the most of the content to be cited
+    - (One source per item of information) Write one representative source for each item of information to be cited. When one source holds several items in one paragraph, table, or figure, write that one source
+    - (Remaining sources) Use them only for cross-checking and leave them out of footnotes and source lines
 - Write source lines for tables with external data and figures taken from outside. Explanatory tables, methodology tables, methodology figures, and figures made with generative AI get no source line
 - Sources and notes cite only external material the reader can look up (do not cite items such as the target RFP, input files, internal documents, security-restricted material, personal information, the user's request, internal reasoning, or the drafting process)
 - Form elements where a source does not belong, such as the cover, the table of contents and the page header, get no source

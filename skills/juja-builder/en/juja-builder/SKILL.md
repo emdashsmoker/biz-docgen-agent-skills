@@ -679,6 +679,11 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + Write the organization name, the author name, and the material name as published. Write the year as four digits in parentheses
     + The checks read a source in this format as a citation entry and mask it from the tone, vocabulary, and figure-notation checks (Checks section). Do not shorten or reword a material name because a check flagged it
     + A source line and a footnote definition hold sources only. Write commentary such as the calculation basis, reprocessing, or the reference date in the body or in a ※ note
+- When several sources carry the same information, write only one representative source. Writing several sources for the same information gives the reader no more evidence to trace and only lengthens the footnotes and source lines
+    + (Same information) Information whose subject, reference date, and figure or content are all the same. A document that re-cites or summarizes original data counts as a source that carries the same information as the original
+    + (Choosing the representative source) Choose the most reliable source, such as primary data produced by its publisher, as the representative source. When reliability is equal, choose the source that holds the most of the content to be cited
+    + (One source per item of information) Write one representative source for each item of information to be cited. When one source holds several items in one paragraph, table, or figure, write that one source
+    + (Remaining sources) Use them only for cross-checking and leave them out of footnotes and source lines
 - When one table or figure has two or more sources, write the source label once and separate the sources with `;`. Choose between line breaks and joining
     + (Line breaks) End a source with `;` and write the next source on the next line. The typesetter breaks the lines inside the source row and aligns the second and later lines with the start of the first source
     + (Joining) Write all sources on one line, separated by `; `. A line that wraps at the row width starts where the first source starts

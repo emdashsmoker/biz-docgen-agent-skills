@@ -179,6 +179,11 @@
     + (Module overview slides) The process, data used and deliverables boxes are an exception and take bullets (treated as a table where both conditions always hold)
 - Items in the same tier are consistent in having or not having numbers and symbols
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
+- When several sources carry the same information, write only one representative source (writing several sources for the same information gives the reader no more evidence to trace and only lengthens the source line)
+    + (Same information) Information whose subject, reference date, and figure or content are all the same (a document that re-cites or summarizes original data counts as a source that carries the same information as the original)
+    + (Choosing the representative source) Choose the most reliable source, such as primary data produced by its publisher, as the representative source (when reliability is equal, choose the source that holds the most of the content to be cited)
+    + (One source per item of information) Write one representative source for each item of information to be cited (when one source holds several items on one slide, write that one source)
+    + (Remaining sources) Use them only for cross-checking and leave them out of `source` and source notes
 - Separate several sources with semicolons (the build joins a `source` array)
     + (Line-broken source line) The build sets one source per line only when the source line passes one line (the semicolon stays at the line end)
     + (Alignment of line-broken sources) The second source onward aligns with the start of the first source, after the source mark (in a ※-style deck with footnoteSourceMark, after the width of ※ and the source mark, as in "※ Source:")
