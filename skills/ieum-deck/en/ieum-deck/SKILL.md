@@ -568,7 +568,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - (Source omission judgment) A deck that chose on in kickoff item 21 leaves out, by the model's judgment, the sources of chapters and slides where a source is not customary (targets and omission scope in kickoff item 21)
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
 - When several sources carry the same information, cite one representative source only (citing several sources for the same information lowers readability and adds to the reader's cognitive load)
-    + (Sources of the same information) Sources that each support one statement on their own
+    + (How to judge) When citing any one of the sources alone is enough to support a sentence, treat them as sources of the same information
     + (Selection criteria) Select the most reliable source (whether it is the original source, whether it has editing and verification, and so on); among equally reliable sources select the one that covers the widest range of the cited content
 - Start the first source item and any note item that cites a source with the same source mark as the deck sourceLabel ("Source:" in a default deck; details in the notation section of `references/writing-rules.md`)
 - Keep the note label and the source mark in one language pair across the deck (e.g. "Note:" with "Source:", "참조:" with "출처:")
