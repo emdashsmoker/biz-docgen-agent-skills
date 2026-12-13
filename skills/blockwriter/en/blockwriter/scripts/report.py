@@ -138,7 +138,10 @@ def static_style_kinds(profile_spec: str, docx: bool) -> dict[str, str]:
     if not docx:
         import hwpx_writer
         profile = hwpx_writer.load_profile(profile_spec)
-        return {profile[role]: kind for role, kind in C.STATIC_STYLE_ROLES.items() if profile.get(role)}
+        kinds = {profile[role]: kind for role, kind in C.STATIC_STYLE_ROLES.items() if profile.get(role)}
+        if profile_spec in FORMS:   # documents made with the earlier heading style names get the same item kinds
+            kinds = {**{name: C.STATIC_STYLE_ROLES[role] for name, role in C.LEGACY_HEADING_STYLES.items()}, **kinds}
+        return kinds
     import docx_writer
     return docx_writer.style_kinds(profile_spec)
 def cmd_form(a):

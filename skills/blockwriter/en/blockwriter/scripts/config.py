@@ -177,6 +177,8 @@ STATIC_SUFFIX = "_static"       # suffix added to the file name of the static co
 STATIC_SCOPE_ALL = "all"        # toc-static --scope value: every item whose kind was identified
 # style role → TOC item kind, used by static conversion to identify the kind of a bookmark
 # caption styles are DOCX caption paragraphs; the figure position style is the HWPX paragraph holding a figure that is not placed in a table (FIGURE_IN_TABLE off)
+# Heading style names of the built-in forms before the number notation was added → role. Used by TOC staticizing to classify the items of documents made with an earlier version
+LEGACY_HEADING_STYLES = {"장 제목": "chapter", "절 제목": "section", "소절 제목": "subsection", "가나다 제목": "ganada"}
 STATIC_STYLE_ROLES = {"chapter": "chapter", "section": "section", "subsection": "subsection", "ganada": "ganada",
                       "table_title": "table", "fig_title": "figure", "fig_pos": "figure"}
 BLOCK_GAP_LINES = 0             # blank paragraphs before and after table/figure blocks. Spacing is handled by the table/figure position style margins

@@ -116,6 +116,17 @@ class Style:
     next_self: bool = True   # 다음 문단 스타일을 자기 자신으로 둘지 (False면 바탕글)
 
 
+# 스타일 목록의 앞자리에 놓는 역할 순서. 한/글은 스타일 목록의 1-10번째 스타일에 Ctrl+1부터 Ctrl+0까지의 단축키를 차례로 배정
+# Why 이 순서: 바탕글은 한/글 기본 배치의 첫 자리를 유지. 편집 중 적용 빈도가 높은 본문 계위(□, ○, -, ㆍ, ※)를 Ctrl+3부터 배치
+STYLE_SHORTCUT_ROLES = ("body", "chapter", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")
+
+
+def shortcut_order(styles: tuple) -> tuple:
+    """단축키 역할의 스타일을 STYLE_SHORTCUT_ROLES 순서로 앞자리에 놓고 나머지 스타일은 정의 순서를 유지"""
+    front = [s for role in STYLE_SHORTCUT_ROLES for s in styles if s.role == role]
+    return tuple(front + [s for s in styles if s.role not in STYLE_SHORTCUT_ROLES])
+
+
 @dataclass(frozen=True)
 class NoteSpec:
     """각주·미주 모양(hp:footNotePr, hp:endNotePr)"""
@@ -165,20 +176,20 @@ CHAPTER = Form(
     default_char=Char(GOTHIC, 11, border="plain"),
     first_para=("body", Para(align="CENTER", line=130, grid=False, break_word=True), Char(GOTHIC, 10)),
     first_line=(0, 1000, 1000, 850, 600, 48188, 393216),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10),
               Para(grid=False)),
         Style("chapter", "장 제목", "Chapter Heading",
               Char(GOTHIC, 20, bold=True),
               Para(line=140, margin=(0, 1000, 0, 0, 0), grid=False, keep_next=True)),
-        Style("section", "절 제목", "Section Heading",
+        Style("section", "1.1 절", "Section Heading",
               Char(GOTHIC, 15, bold=True),
               Para(line=140, margin=(0, 0, 0, 2500, 0), grid=False, keep_next=True)),
-        Style("subsection", "소절 제목", "Subsection Heading",
+        Style("subsection", "1.1.1 소절", "Subsection Heading",
               Char(GOTHIC, 14, bold=True),
               Para(line=140, margin=(0, 0, 0, 2000, 0), keep_next=True)),
-        Style("ganada", "가나다 제목", "Ganada Heading",
+        Style("ganada", "가. 가나다", "Ganada Heading",
               Char(GOTHIC, 13, bold=True),
               Para(line=140, margin=(-2290, 300, 0, 1500, 0), keep_next=True)),
         Style("square", "□ 내용", "Square Body",
@@ -240,7 +251,7 @@ CHAPTER = Form(
         Style("toc_section", "목차 절", "TOC Section",
               Char(GOTHIC, 12),
               Para(line=155, margin=(0, 1500, 0, 500, 0), tab="toc")),
-    ),
+    )),
 )
 
 # ── 장 없는 양식: 문서 제목 / N. / N.N / 가. / □ / ○ / - / ㆍ / ※ ────────────────
@@ -255,7 +266,7 @@ FLAT = Form(
     default_char=Char(GOTHIC, 12, border="brush"),
     first_para=("section", Para(line=130, margin=(-1310, 0, 0, 0, 0)), Char(BARUN, 15, border="brush")),
     first_line=(1500, 1500, 1500, 1275, 900, 48188, 2490368),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para()),
@@ -264,13 +275,13 @@ FLAT = Form(
               Para(align="CENTER", margin=(0, 0, 0, 0, 2000), legacy_margin=(0, 0, 0, 0, 2000), tab="auto_left",
                    keep_next=True),
               next_self=False),
-        Style("section", "절 제목", "Section Heading",
+        Style("section", "1. 절", "Section Heading",
               Char(BARUN, 15, bold=True, border="brush"),
               Para(margin=(0, 0, 0, 1500, 0), head=outline(1), tab="auto_left", keep_next=True)),
-        Style("subsection", "소절 제목", "Subsection Heading",
+        Style("subsection", "1.1 소절", "Subsection Heading",
               Char(BARUN, 14, bold=True, border="brush"),
               Para(margin=(0, 0, 0, 1500, 0), head=outline(2), tab="auto_left", keep_next=True)),
-        Style("ganada", "가나다 제목", "Ganada Heading",
+        Style("ganada", "가. 가나다", "Ganada Heading",
               Char(GOTHIC, 13, bold=True, border="brush"),
               Para(line=140, margin=(0, 500, 0, 1400, 0), legacy_margin=(0, 500, 0, 1400, 0),
                    keep_next=True)),
@@ -330,7 +341,7 @@ FLAT = Form(
         Style("page_number", "쪽 번호", "Page Number",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para(line=130, margin=(-1310, 0, 0, 0, 0)), kind="CHAR", next_self=False),
-    ),
+    )),
 )
 
 FORMS = {"chapter": CHAPTER, "flat": FLAT}

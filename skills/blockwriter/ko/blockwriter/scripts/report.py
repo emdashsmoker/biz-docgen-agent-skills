@@ -137,7 +137,10 @@ def static_style_kinds(profile_spec: str, docx: bool) -> dict[str, str]:
     if not docx:
         import hwpx_writer
         profile = hwpx_writer.load_profile(profile_spec)
-        return {profile[role]: kind for role, kind in C.STATIC_STYLE_ROLES.items() if profile.get(role)}
+        kinds = {profile[role]: kind for role, kind in C.STATIC_STYLE_ROLES.items() if profile.get(role)}
+        if profile_spec in FORMS:   # 이전 이름의 제목 스타일로 만든 문서도 같은 항목 종류로 판별
+            kinds = {**{name: C.STATIC_STYLE_ROLES[role] for name, role in C.LEGACY_HEADING_STYLES.items()}, **kinds}
+        return kinds
     import docx_writer
     return docx_writer.style_kinds(profile_spec)
 
