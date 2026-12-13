@@ -6,7 +6,7 @@
   skeleton  참조.hwpx → 스켈레톤.hwpx     (header.xml + 본문 구역 secPr만 남긴 빈 양식)
   export    문서.hwpx → 원고.md           (python-hwpx-automation to_markdown(rich=True))
   fill      문서.hwpx + 치환.json → 문서   (플레이스홀더 치환, 표 라벨 경로 채우기)
-  render    문서.hwpx → PDF + PNG         (rhwp export-pdf + pdftoppm)
+  render    문서.hwpx → PDF + PNG         (rhwp export-pdf + pdftoppm. --png-mode는 rhwp export-png로 PDF 구성)
   check     문서.hwpx 스키마 검증 + rhwp verify 기대값
 
 동작 확인 환경: python-hwpx 7.3.1, python-hwpx-automation 8.3.1, lxml 6.2.1, pillow 13.0.0, python-docx 1.2.0, openpyxl 3.1.5,
@@ -2399,14 +2399,22 @@ def resolve_engine(engine: str, rhwp_opt: str | None) -> str:
     return engine
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
-    """hwpx → PDF. engine: rhwp | soffice (auto는 resolve_engine으로 사전 확정). 사용한 엔진명을 반환."""
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+    """hwpx → PDF. engine: rhwp | soffice (auto는 resolve_engine으로 사전 확정). 사용한 엔진명을 반환.
+    png_mode: rhwp 경로에서 쪽 PNG 출력을 쪽 순서대로 담은 PDF를 산출."""
     rhwp = rhwp_opt or find_rhwp()
     soffice = find_soffice()
     engine = resolve_engine(engine, rhwp_opt)
     if engine == "rhwp":
         if not rhwp:
             sys.exit("ERROR: rhwp 미확보: SKILL.md 준비 절의 절차로 확보 후 --rhwp 경로 지정 또는 scripts/rhwp/ 에 배치")
+        if png_mode:
+            png_dir = tempfile.mkdtemp(prefix="rhwp-png-")
+            try:
+                png_pages_to_pdf(rhwp_png_pages(rhwp, src, png_dir), pdf)
+            finally:
+                shutil.rmtree(png_dir, ignore_errors=True)
+            return ENGINE_RHWP_PNG
         if not rhwp_supports(rhwp, "export-pdf"):
             sys.exit("ERROR: 이 rhwp 버전에 export-pdf 명령이 없음: `rhwp --help`로 PDF 출력 명령을 확인하여 수동 실행")
         cmd = [rhwp, "export-pdf", src, "-o", pdf]
@@ -2415,7 +2423,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0 or not os.path.exists(pdf):
             sys.exit(f"ERROR: rhwp 변환 실패 (문서 결함 신호일 수 있음): {(res.stderr or res.stdout)[-400:]}")
-        return "rhwp"
+        return ENGINE_RHWP
     if engine == "soffice":
         if not soffice:
             sys.exit("ERROR: LibreOffice 미확보: SKILL.md 준비 절의 폴백 설치 절차 참조")
@@ -2442,6 +2450,61 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
 
 
 PAGE_PNG_RE = re.compile(r"p-\d+\.png")   # pdftoppm 쪽 PNG 이름(접두 p). render가 지우고 세는 대상
+
+# ── PNG 모드 (rhwp의 쪽 PNG 출력으로 PDF 구성) ───────────────────────────────
+# 아래 명령과 옵션은 스크립트 작성 시점의 이름. 설치된 버전의 `rhwp --help`와 다르면 값만 교체
+RHWP_PNG_COMMAND = "export-png"     # 쪽마다 PNG 1장 출력
+RHWP_PNG_DPI_FLAG = "--dpi"
+RHWP_PNG_JSON_FLAG = "--json"       # 쪽 PNG 경로 목록을 stdout에 JSON으로 출력
+PNG_MODE_DPI = 200                  # PDF에 담는 쪽 이미지의 해상도. 인쇄한 글자의 판독에 필요한 수준
+PNG_MODE_JPEG_QUALITY = 95          # Pillow는 RGB 쪽 이미지를 PDF에 JPEG로 저장. 글자 가장자리의 압축 흔적을 줄이는 값
+ENGINE_RHWP = "rhwp"
+ENGINE_RHWP_PNG = "rhwp-png"        # PNG 모드로 렌더한 결과의 엔진 표기
+
+
+def _natural_key(name: str) -> list:
+    """파일 이름의 숫자를 수로 비교하는 정렬 키. 쪽 번호의 자릿수가 달라도 쪽 순서를 유지"""
+    return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
+
+
+def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
+    """rhwp의 쪽 PNG 출력 명령을 실행하고 쪽 순서의 PNG 경로 목록을 반환."""
+    cmd = [rhwp, RHWP_PNG_COMMAND, src, "-o", outdir]
+    if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_DPI_FLAG):
+        cmd += [RHWP_PNG_DPI_FLAG, str(PNG_MODE_DPI)]
+    if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_JSON_FLAG):
+        cmd.append(RHWP_PNG_JSON_FLAG)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    pages = sorted((os.path.join(outdir, f) for f in os.listdir(outdir) if f.lower().endswith(".png")),
+                   key=lambda path: _natural_key(os.path.basename(path)))
+    if res.returncode != 0 or not pages:
+        sys.exit("ERROR: rhwp 쪽 PNG 출력 실패: 쪽 PNG 출력 기능 없이 빌드된 실행 파일일 수 있음. "
+                 f"SKILL.md 준비 절의 PNG 모드 항목에 따라 해당 기능을 갖춘 실행 파일을 확보: {(res.stderr or res.stdout)[-400:]}")
+    try:   # 출력 목록(JSON)에 쪽 번호가 있으면 그 순서를 사용. 목록 형식이 다른 버전은 파일 이름의 번호 순서를 사용
+        listed = [os.path.join(outdir, os.path.basename(page["path"]))
+                  for page in sorted(json.loads(res.stdout)["pages"], key=lambda page: page["page"])]
+        if listed and all(os.path.exists(path) for path in listed):
+            pages = listed
+    except (ValueError, KeyError, TypeError):
+        pass
+    return pages
+
+
+def png_pages_to_pdf(pages: list[str], pdf: str) -> None:
+    """쪽 PNG를 쪽 순서대로 한 쪽에 1장씩 담은 PDF를 저장. 쪽 크기는 PNG에 기록된 해상도로 정해짐."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit("ERROR: pillow 미설치: PNG 모드의 PDF 구성에 필요. SKILL.md 준비 절의 의존성 설치 후 재실행")
+    dpi = float(PNG_MODE_DPI)
+    for index, path in enumerate(pages):
+        with Image.open(path) as im:
+            dpi = float(im.info.get("dpi", (dpi,))[0] or dpi)
+            rgba = im.convert("RGBA")
+        sheet = Image.new("RGB", rgba.size, "white")   # 투명한 바탕을 흰 종이로 채움. PDF의 JPEG 저장은 투명도를 담지 못함
+        sheet.paste(rgba, mask=rgba.getchannel("A"))
+        # Why: 쪽마다 파일에 이어 붙여 긴 문서의 메모리 사용을 한 쪽 분량으로 유지
+        sheet.save(pdf, "PDF", append=index > 0, resolution=dpi, quality=PNG_MODE_JPEG_QUALITY)
 
 
 # ── 나뉜 표의 행 배치 점검 ──────────────────────────────────────────────────
@@ -2526,8 +2589,10 @@ def cmd_render(a):
             os.remove(os.path.join(outdir, f))
     # Why: --outdir 지정 시 PDF도 그 폴더에 둠. 엔진 교차 확인 렌더가 기존 PDF를 덮어쓰지 않게 함
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
-    used = to_pdf(work, pdf, engine, a.rhwp)
-    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used == "rhwp" else []
+    if a.png_mode and (is_docx or engine != ENGINE_RHWP):
+        print(f"WARN: PNG 모드는 rhwp 경로에만 적용. {engine or '렌더러 없음'} 경로는 PDF 출력 명령으로 렌더")
+    used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
+    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used in (ENGINE_RHWP, ENGINE_RHWP_PNG) else []
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):
@@ -2712,6 +2777,7 @@ def main():
     r.add_argument("--keep-soft-hyphen", action="store_true", help="검수 사본 치환 없이 원본 그대로 렌더")
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="auto=rhwp 우선, 없으면 LibreOffice+H2Orestart 폴백")
+    r.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (hwpx의 rhwp 경로에만 적용)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="스키마 검증 + rhwp verify")

@@ -33,23 +33,27 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ## 준비
 
 ```bash
-pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-docx lxml pillow openpyxl fonttools
+pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-docx lxml pillow openpyxl fonttools
 ```
 
-- (설치 환경) 패키지와 프로그램은 실행 환경의 성격에 맞는 위치에 설치
-    - (격리 설치) 유저의 컴퓨터처럼 세션 뒤에도 유지되는 환경에서는 작업 전용 격리 환경(가상환경, conda 환경 등)과 사용자 단위 경로에 설치. 세션이 끝나면 폐기되는 일회용 실행 환경에서는 그 환경이 허용하는 방법으로 바로 설치
+- (설치 환경) 패키지와 프로그램은 실행 환경에 이미 있는 설치를 먼저 사용하고 새로 설치하는 경우 실행 환경의 성격에 맞는 위치에 설치
+    - (기존 의존성 우선) 설치 전에 실행 환경에 이미 있는 패키지와 프로그램(Python 패키지, rhwp, LibreOffice, 글꼴, poppler 등)의 버전과 동작을 확인. 이 절의 요구 조건(버전 범위, 필요한 기능, 렌더 시험 통과 등)을 충족하면 그대로 사용하고 설치를 생략
+    - (기존 의존성 유지) 세션 뒤에도 유지되는 환경(개인 데스크톱, 서비스를 유지보수하며 계속 사용하는 컨테이너 환경 등)에서는 요구 조건을 충족하지 못하는 기존 패키지와 프로그램을 그대로 유지하고 필요한 버전을 작업 전용 격리 환경(가상환경, conda 환경 등)이나 별도 폴더에 설치하여 사용. 기존 버전의 교체는 그 버전에 의존하는 다른 작업의 실패로 이어질 수 있음
+    - (격리 설치) 새로 설치하는 패키지와 프로그램은 유저의 컴퓨터처럼 세션 뒤에도 유지되는 환경에서 작업 전용 격리 환경(가상환경, conda 환경 등)과 사용자 단위 경로에 설치. 세션이 끝나면 폐기되는 일회용 실행 환경에서는 그 환경이 허용하는 방법으로 바로 설치
     - (시스템 변경) 운영체제 패키지 관리자, 관리자 권한, 시스템 Python의 패키지 보호 해제 옵션 등 실행 환경 전체를 바꾸는 설치는 일회용 실행 환경에서 바로 수행. 세션 뒤에도 유지되는 환경에서는 설치 대상과 명령을 유저에게 제시하고 허락을 받은 뒤 수행
     - (환경 확인) 일회용 여부, 운영체제, 패키지 관리자, 권한은 실행 환경에서 직접 확인하고 판단이 어려우면 유저에게 질문
-- python-hwpx와 python-hwpx-automation은 위 명령의 범위로 설치. 두 패키지는 공개 이름을 major 경계에서만 삭제하며 스크립트의 동작은 하한 버전(python-hwpx 7.3.1, python-hwpx-automation 8.3.1)에서 확인함. 설치된 버전이 범위 밖이면 스크립트가 설치 명령을 출력하고 중단
-- (HWPX 단계의 실패 대응) HWPX 단계(build, form, skeleton, export, fill, check)가 python-hwpx 오류로 중단되거나 렌더 검수에서 결함이 확인되면 하한 버전을 `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"`로 재설치하여 다시 실행. 재실행도 실패하면 실패한 호출부만 수정하고 수정 내용을 최종 보고에 기재
+- python-hwpx와 python-hwpx-automation은 위 명령의 범위로 설치. 두 패키지는 공개 이름을 major 경계에서만 삭제하며 스크립트의 동작은 하한 버전(python-hwpx 7.3.1, python-hwpx-automation 8.3.1)에서 확인함. 실행 환경에 이미 설치된 버전이 범위 안이면 그 버전을 사용. 설치된 버전이 범위 밖이면 스크립트가 설치 명령을 출력하고 중단. 이 경우 위 설치 환경 항목의 기준에 따라 범위 안의 버전을 설치
+- (HWPX 단계의 실패 대응) HWPX 단계(build, form, skeleton, export, fill, check)가 python-hwpx 오류로 중단되거나 렌더 검수에서 결함이 확인되면 하한 버전을 `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"`로 설치하여 다시 실행. 세션 뒤에도 유지되는 환경에서는 원래 있던 패키지의 버전 변경을 격리 환경에서 수행. 재실행도 실패하면 실패한 호출부만 수정하고 수정 내용을 최종 보고에 기재
 - (폐기 예고 경고) 실행 출력에 DeprecationWarning 줄이 보이면 작업을 계속하고 최종 보고에 그 문구를 그대로 기재
-- 나머지 패키지는 최신 버전 설치를 먼저 시도하고 설치된 최신 버전으로 작업
-- 나머지 패키지의 최신 API 변경으로 스크립트가 실패하면 스크립트를 최신 API에 맞게 수정
+- 나머지 패키지는 실행 환경에 이미 있는 버전을 사용하고 없는 패키지는 최신 버전으로 설치
+- 나머지 패키지의 API 차이로 스크립트가 실패하면 실패한 호출부를 사용 중인 버전의 API에 맞게 수정
 - 버전 고정은 수정할 수 없을 때의 마지막 수단. 고정하면 사유를 최종 보고에 기재
 - 검수 렌더링에는 렌더러가 필요. HWPX는 rhwp를 기본 렌더러로 확보하고 rhwp를 확보하지 못한 경우 LibreOffice와 H2Orestart를 대체 렌더러로 사용. DOCX는 LibreOffice를 사용. 확보 원칙, 명령 체계 확인, 렌더 시험은 references/renderers.md
     - (rhwp 출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로
-    - (확보 방식) rhwp는 최신 정식 버전을 사용하므로 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인. 이미 설치된 실행 파일, 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등 가능한 경로 중 소요 시간이 짧은 경로부터 시도
+    - (기존 실행 파일 우선) 실행 환경에 이미 있는 rhwp가 렌더 시험을 통과하면 버전과 관계없이 그대로 사용하고 확보를 생략
+    - (확보 순서) 새로 확보하는 rhwp는 최신 정식 버전. 공식 릴리스의 사전 빌드 실행 파일 수신을 가장 먼저 시도하고 실패하면 패키지 관리자 설치, 소스 빌드의 순서로 진행. 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인
     - (배치와 확인) 실행 파일은 render의 자동 탐색 위치(scripts/rhwp/, PATH, ~/.local/bin, cargo 설치 폴더)에 두거나 `--rhwp 경로`로 지정. 확보 직후 도움말로 명령 체계를 확인하고 렌더 시험을 수행
+- (PNG 모드) rhwp의 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출하는 HWPX 렌더 방식. 유저가 요청하거나 1단계 기획안 질문에서 고른 경우에만 적용하며 기본은 미적용. 적용하는 작업은 HWPX의 모든 render에 `--png-mode`를 지정. 요구 조건, 확인 시점, 확보 절차는 references/renderers.md의 PNG 모드 절
 - 쪽 PNG 생성에는 poppler(pdftoppm)가 필요. 없으면 render는 PDF까지만 산출
 - 내장 양식 글꼴은 나눔고딕이며 flat 제목만 나눔바른고딕. 두 글꼴 모두 한자는 네이버 배포본에만 있음. `fonts`로 설치 상태와 한자 포함 여부를 확인하고 `fonts --setup`으로 내려받기와 대체 글꼴을 설정. 글꼴 정책은 references/renderers.md
 - 문서를 산출하는 작업의 착수 순서는 아래로 고정. 렌더러 확보와 렌더 시험은 1단계 기획안 질문보다 먼저 수행. 원고만 만드는 작업(export, docx2md, xlsx2md)은 의존성 설치만 수행
@@ -80,7 +84,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python
 | 기존 HWPX 재편집 원고 | `export 문서.hwpx 원고.md --profile chapter` (계위 복원. 그림, 각주, 첨자는 복원하지 않음) |
 | DOCX 원고화 | `docx2md 문서.docx`로 문단 유형 출력 후 `docx2md 문서.docx 원고.md --map 대응.json` |
 | XLSX 원고화 | `xlsx2md 표.xlsx 원고.md [--allow-wide]` |
-| 시각 검수 | `render 문서.hwpx [--engine auto\|rhwp\|soffice] [--rhwp 경로] [--outdir 폴더]`, `render 문서.docx [--outdir 폴더]` |
+| 시각 검수 | `render 문서.hwpx [--engine auto\|rhwp\|soffice] [--rhwp 경로] [--outdir 폴더] [--png-mode]`, `render 문서.docx [--outdir 폴더]` |
 | 구조 검증 | `check 문서.hwpx [--expect "--expect-min-tables 2"]` (스키마, 이미지 매니페스트 정합, rhwp verify), `check 문서.docx` (구성 요약) |
 | 목차 정적화 (산출 이후) | `toc-static 제출파일 [--scope 항목,...\|all] [-o 산출] [--profile 프로파일]` (목차 정적화 절) |
 | 글꼴 점검 | `fonts`, `fonts --setup` |
@@ -127,6 +131,7 @@ check의 `--expect` 값은 rhwp verify의 기대 조건 인자로 그대로 전�
     - (PDF 동봉) 문서와 함께 PDF를 전달할지 질문. 기본은 미동봉. 질문에 아래 안내를 함께 제시
         - PDF는 검수 렌더러가 그린 근사 렌더링이므로 한/글 또는 Word의 표시와 다를 수 있음
         - HWPX의 PDF는 줄바꿈, 간격, 쪽 경계의 표시 결함이 포함될 가능성이 높음
+    - (PNG 모드) HWPX를 산출하는 경우에 질문. 미적용(기본, rhwp의 PDF 출력 명령으로 HWPX의 PDF를 산출) 또는 적용(rhwp의 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출. PDF의 각 쪽이 이미지 1장으로 구성되어 확대 화질이 쪽 이미지의 해상도로 정해짐) 중 택일. 적용을 고르면 답변을 받은 직후 references/renderers.md의 PNG 모드 절에 따라 렌더 시험을 수행
     - (용도) 풀보고서의 장 체계 문서는 chapter, 단독 문서와 풀보고서 삽입용 부분 원고는 flat. 표지는 용도와 관계없이 선택 요소. 목차는 chapter의 선택 요소. flat은 목차 스타일이 없어 목차를 생략
     - (양식 차이) 용도를 물을 때 함께 제시. chapter는 제N장, N.N, N.N.N, 가. 제목에 나눔고딕 굵게를 쓰고 캡션 번호가 장마다 다시 시작(표 1-3). flat은 문서 제목, N., N.N 제목에 나눔바른고딕 굵게, 가. 제목에 나눔고딕 굵게를 쓰고 캡션 번호가 문서 전체에 이어짐(표 3). 본문 계위 □, ○, -, ㆍ, ※와 본문 글꼴 나눔고딕은 두 양식이 같음. 목차 스타일은 chapter에만 있음
     - (쪽 나눔) chapter(기본), section, none 중 택일. build가 `HITL: [쪽 나눔]` 줄로 요소 8개 미만인 짧은 절의 수를 알림
@@ -197,7 +202,7 @@ check의 `--expect` 값은 rhwp verify의 기대 조건 인자로 그대로 전�
     - (쪽 채움) 마주 보는 두 쪽의 본문이 쪽 아래 끝까지 고르게 채워졌는지 확인. 정보 전달을 유지하는 범위에서 표, 그림, 문단의 크기와 위치 조정 등 양쪽을 균형 있게 채우는 조치를 수행. 기준은 references/layout.md의 쪽 채움 절
     - (줄 정리, 줄 간격 조정, 셀 맞춤) 1단계에서 유저가 고른 범위까지만 수행. 줄 끝에 여유가 거의 없는 줄이 있는 쪽, 쪽 채움이 어긋날 수 있는 쪽, 표가 쪽 경계에 걸린 쪽을 집중하여 확인. 대상과 값의 판단 기준은 references/layout.md의 조판 조정 절
     - (나뉜 표의 머리글 행과 출처 행) 쪽 경계에서 나뉜 표에 본문 행 없이 머리글 행만 놓인 쪽이나 출처 행만 놓인 쪽이 있으면 셀 맞춤의 범위와 관계없이 조정. HWPX는 render가 해당 표와 쪽을 `WARN:` 줄로 알림. 기준은 references/layout.md의 조판 조정 절
-    - (PDF 동봉) 1단계에서 동봉을 고른 경우 마지막 render가 만든 PDF를 문서와 같은 폴더에 복사하여 함께 전달
+    - (PDF 동봉) 1단계에서 동봉을 고른 경우 마지막 render가 만든 PDF를 문서와 같은 폴더에 복사하여 함께 전달. PNG 모드를 적용한 작업은 HWPX의 동봉 PDF도 쪽 이미지로 구성된 PDF
 5. (보고) 아래 항목을 유저에게 전달
     - 산출 경로, 고친 항목, 사용한 렌더러와 폴백 사유
     - (렌더러 한계) 검수 렌더러는 근사 렌더러이므로 한/글 또는 Word 표시와 다를 수 있다는 안내 1줄

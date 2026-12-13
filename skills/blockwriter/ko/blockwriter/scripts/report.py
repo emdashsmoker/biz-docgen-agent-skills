@@ -165,7 +165,7 @@ def cmd_fill(a):
 
 def cmd_render(a):
     import render
-    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen)
+    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode)
 
 
 def cmd_check(a):
@@ -271,6 +271,7 @@ def main():
     r.add_argument("--keep-soft-hyphen", action="store_true", help="HWPX 검수 사본 치환 없이 원본 그대로 렌더")
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="HWPX: auto=rhwp 우선, 없으면 LibreOffice+H2Orestart. DOCX는 항상 LibreOffice")
+    r.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (HWPX의 rhwp 경로에만 적용)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="구조 검증 (HWPX: 스키마, 이미지 매니페스트, rhwp verify / DOCX: 구성 요약)")
