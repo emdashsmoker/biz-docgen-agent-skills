@@ -52,7 +52,7 @@ Whichever route obtained rhwp, check the current command set with `rhwp --help`.
 
 - The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The command and option names the scripts pass to rhwp are the values of RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, and RHWP_FONT_PATH_FLAG in scripts/config.py
 - If the help has no name equal to a configured value, find the command or option with the same function and check its argument format with that command's `--help`
-- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, and table_break_warnings calls in render.py
+- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, table_break_warnings, and hwpx_paragraph_pages calls in render.py
 - By default render makes the page PNGs from the result of the PDF export command with pdftoppm, so an executable without the page PNG output feature still supports the review. PNG mode needs the page PNG output feature
 - Only when the function exists nowhere, skip it and state the reason in the final report
 
@@ -103,6 +103,9 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
 - If the text is not visible, check the fonts with `fonts`. If the problem cannot be solved, skip the DOCX rendering review and state this and the reason in the planning question turn
 - LibreOffice recalculates the PAGEREF page references of the TOC when it exports to PDF. The TOC page numbers in a review PDF can differ from the values stored in the document
 - Without pdftoppm (poppler), render produces only the PDF
+- (Same-page footnote cleanup) Reading DOCX pages for `build --footnote-page-dedupe` needs the LibreOffice option that exports bookmarks as PDF destinations and the poppler command that lists PDF destinations. The option and command names the script passes are the values SOFFICE_PDF_EXPORT_DESTS and PDF_DESTS_COMMAND in scripts/config.py
+    - Both values are the names at the time the script was written. If build prints the `INFO:` line that the cleanup was skipped, find the option and command with the same function in the help output and official documentation of the installed version and replace the values
+    - Reading HWPX pages uses the rhwp page layout output. build uses the rhwp found at the automatic search locations of render. With an rhwp that has no page layout output, or with only the fallback renderer, build skips the cleanup and says so on an `INFO:` line
 
 ## How render works
 

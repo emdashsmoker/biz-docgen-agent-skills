@@ -21,6 +21,8 @@ Hangul, Hancom Office, and HWPX are trademarks of Hancom Inc. This tool is indep
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import os
 import re
 import sys
@@ -63,19 +65,62 @@ def cmd_build(a):
     if a.toc_scope and not a.toc:
         sys.exit(msg("err_toc_scope_alone"))
     a.toc_scope = M.parse_toc_kinds(a.toc_scope, C.TOC_SCOPE_KINDS, "--toc-scope") if a.toc_scope else C.TOC_SCOPE_DEFAULT
-    if ext == ".hwpx":
-        import hwpx_writer
-        hwpx_writer.build_hwpx(a, elems, footnotes, out)
-    else:
-        if a.profile not in FORMS or a.skeleton:
-            sys.exit(msg("err_docx_builtin_only"))
-        import docx_writer
-        docx_writer.build_docx(a, elems, footnotes, out)
-    M.release_escapes_in_file(out)
+    if a.footnote_repeat and not a.footnote_merge:
+        sys.exit(msg("err_note_repeat_alone"))
+    a.footnote_repeat = a.footnote_repeat or C.DEFAULT_NOTE_REPEAT
+    if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
+        sys.exit(msg("err_docx_builtin_only"))
+    page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
+    notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
+    typeset(a, elems, footnotes, out, notes)
+    summary = ""
     if a.footnote_merge:
-        print(msg("build_ok_merged", out=out, n=len(elems), fn=count_footnotes(out), merged=count_merged_notes(out)))
+        summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
+    if a.footnote_page_dedupe:
+        summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
+    print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
+    if kept:
+        print(msg("info_page_dedupe_kept", n=kept))
+
+
+def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> list[tuple[int, int, bool]]:
+    """Typesets the manuscript elements with the typesetter of the output format and saves the file. Returns: footnote citation positions of an HWPX (for reading pages). Empty for a DOCX, which uses page-reading bookmarks"""
+    positions = []
+    if out.lower().endswith(".hwpx"):
+        import hwpx_writer
+        positions = hwpx_writer.build_hwpx(a, elems, footnotes, out, notes).note_positions
     else:
-        print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out)))
+        import docx_writer
+        docx_writer.build_docx(a, elems, footnotes, out, notes)
+    M.release_escapes_in_file(out)
+    return positions
+
+
+def plan_page_dedupe(a, elems, footnotes, out: str) -> tuple[dict[int, int], int]:
+    """Settles the targets of the same-page footnote cleanup by repeating typesetting and page reading. Returns: (citation index → citation index of the footnote kept on the same page, number of footnotes kept).
+    Why repeat: removing a footnote changes the page layout, so the cleaned document is read again and the targets are fixed when they stop changing.
+    The notices of the page-reading passes are discarded. The caller typesets once more with the fixed targets and prints the notices once"""
+    import render
+    drop, pinned = {}, set()
+    for round_no in range(C.PAGE_DEDUPE_MAX_ROUNDS):
+        notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, drop, probe=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            positions = typeset(a, elems, footnotes, out, notes)
+        if out.lower().endswith(".hwpx"):
+            pages, why = render.hwpx_note_pages(out, positions), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
+        else:
+            pages, why = render.docx_note_pages(out, len(notes.keys)), msg("why_no_docx_pages")
+        if pages is None:
+            print(msg("info_page_dedupe_no_pages", why=why))
+            return {}, 0
+        plan = M.page_duplicate_plan(notes, pages, pinned)
+        if plan == drop:
+            return drop, len(pinned)
+        if round_no >= C.PAGE_DEDUPE_FREE_ROUNDS:   # a citation that left the targets is never added again, which ends the rounds
+            pinned |= drop.keys() - plan.keys()
+        drop = plan
+    print(msg("info_page_dedupe_unsettled", n=C.PAGE_DEDUPE_MAX_ROUNDS))
+    return {}, 0
 
 
 def count_footnotes(path: str) -> int:
@@ -88,16 +133,6 @@ def count_footnotes(path: str) -> int:
             return 0
         # body footnotes, excluding separator footnotes (those with w:type)
         return len(re.findall(r"<w:footnote\b(?![^>]*w:type=)", z.read("word/footnotes.xml").decode("utf-8")))
-
-
-def count_merged_notes(path: str) -> int:
-    """Number of footnote references in the output file replaced by a cross-reference to the first footnote number (source footnote merging)"""
-    with zipfile.ZipFile(path) as z:
-        if path.lower().endswith(".hwpx"):
-            # TOC page references are the same CROSSREF field, so count only fields whose target is a footnote
-            return sum(z.read(n).decode("utf-8").count(">TARGET_FOOTNOTE<")
-                       for n in z.namelist() if re.match(r"Contents/section\d+\.xml$", n))
-        return len(re.findall(r"<w:instrText[^>]*>\s*NOTEREF\b", z.read("word/document.xml").decode("utf-8")))
 
 
 def cmd_toc_static(a):
@@ -298,9 +333,15 @@ def main():
     b.add_argument("--cell-break", action="store_true",
                    help="split every table by cell at page boundaries (default OFF: the whole table stays on one page). A page boundary line changes it per table")
     b.add_argument("--footnote-merge", choices=list(C.NOTE_MERGE_SCOPES),
-                   help="source footnote merging (default OFF): replaces a footnote that repeats the same text inside the scope "
-                        "with a cross-reference to the first footnote number. "
+                   help="source footnote merging (default OFF): merges footnotes that repeat the same text inside the scope "
+                        "into the first footnote. "
                         "Scope: square=□, section=section (##), chapter=chapter (#), document=whole document")
+    b.add_argument("--footnote-repeat", choices=list(C.NOTE_REPEATS),
+                   help="how a citation merged by source footnote merging is shown: number=cross-reference to the first footnote number (default), "
+                        "omit=nothing. Pass it together with --footnote-merge")
+    b.add_argument("--footnote-page-dedupe", action="store_true",
+                   help="same-page footnote cleanup (default OFF): when two or more footnotes with the same text fall on one page, only the first is kept. "
+                        "Pages are read from the page layout of the review renderer (rhwp for HWPX, LibreOffice and poppler for DOCX)")
     b.add_argument("--source-layout", choices=list(C.SOURCE_LAYOUTS), default=C.DEFAULT_SOURCE_LAYOUT,
                    help="line layout of table and figure source rows: auto=lines as written (default), break=one line per source, inline=joined into one line")
     b.add_argument("--toc", action="store_true",

@@ -126,7 +126,7 @@ class DocxBuilder(M.TocMarks):
         self.caption_n = {"TABLE": 0, "PICTURE": 0}
         self.fn_part = None
         self.fn_count = 0
-        self.notes = M.NoteRegistry(None)   # 출처 각주 통합 (build --footnote-merge)
+        self.notes = M.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리 (build --footnote-merge, --footnote-page-dedupe)
         self.last_para = None
         self.body_w = self.form.page.width - self.form.page.left - self.form.page.right
         self.table_max_w = self.body_w - C.TABLE_INDENT_MARGIN
@@ -404,10 +404,16 @@ class DocxBuilder(M.TocMarks):
 
     def _footnote_ref(self, p, text: str):
         """본문 각주 번호는 위 첨자, 번호 뒤 문자(한/글 각주 모양의 ')')를 같은 첨자로 붙인다.
-        출처 각주 통합 범위 안에서 문구가 같은 각주는 첫 각주 번호의 상호참조로 대체한다"""
-        first = self.notes.lookup(text)
-        if first is not None:
+        출처 각주 통합의 반복 인용과 쪽 중복 각주 정리의 대상은 앞 각주 번호의 상호참조로 대체하거나 표시를 생략한다"""
+        index = len(self.notes.keys)
+        action, first = self.notes.resolve(text)
+        if self.notes.probe:   # 쪽 판별용 조판. 인용 위치에 책갈피를 두어 렌더러가 그 위치의 쪽을 알리게 함
+            mark_id = C.DOCX_NOTE_PROBE_ID_BASE + index
+            p.append(el("w:bookmarkStart", w__id=mark_id, w__name=C.DOCX_NOTE_PROBE_BOOKMARK.format(n=index)))
+            p.append(el("w:bookmarkEnd", w__id=mark_id))
+        if action is M.NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not M.NoteAction.NEW:
             return
         notes = self._footnotes()
         self.fn_count += 1
@@ -417,7 +423,7 @@ class DocxBuilder(M.TocMarks):
         sub(rpr, "w:rStyle", w__val="FootnoteReference")
         sub(r, "w:footnoteReference", w__id=nid)
         p.append(r)
-        self.notes.remember(text, (nid, r))
+        self.notes.remember((nid, r))
         sup = el("w:rPr")
         sub(sup, "w:vertAlign", w__val="superscript")
         p.append(self._run(self.form.page.note_suffix, sup))
@@ -1028,8 +1034,8 @@ def drop_thumbnail(doc):
             getattr(rels, "_target_parts_by_rId", {}).pop(rid, None)
 
 
-def build_docx(a, elems, footnotes, out: str):
-    """build 명령의 DOCX 경로"""
+def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuilder:
+    """build 명령의 DOCX 경로. 조판을 마친 DocxBuilder(각주 인용 기록 포함)를 돌려준다"""
     b = DocxBuilder(a.profile, a.page_break)
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
@@ -1040,13 +1046,14 @@ def build_docx(a, elems, footnotes, out: str):
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
-    b.notes = M.NoteRegistry(a.footnote_merge)
+    b.notes = notes
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if refs:   # Word는 문서를 열 때 PAGEREF를 다시 계산하지 않으므로 유저가 Ctrl+A 후 F9로 갱신
         print(msg("toc_docx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="docx"))
+    return b
 
 
 def style_kinds(form_name: str) -> dict[str, str]:

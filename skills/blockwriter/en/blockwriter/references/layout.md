@@ -130,6 +130,20 @@ Source footnote merging
     - A paragraph with a cross-reference uses a paragraph shape whose bullet takes the style's character shape. When the bullet character shape follows the text, Hangul shrinks the bullet along with the superscript characters
 - (DOCX) The first footnote reference is wrapped in a bookmark, and a NOTEREF field that points to the bookmark goes at each repeated citation position
 - The number stored in the field is the footnote number at typesetting time. When editing changes the footnote numbers, a field update in Hangul or Word brings the numbers along
+- (`--footnote-repeat omit`) No field and no number go at the repeated citation positions. A paragraph with a repeated citation has the same paragraph shape and character shape as a paragraph without footnotes
+
+Same-page footnote cleanup
+
+- Applies only to a build with `--footnote-page-dedupe`. The targets and how they are shown are in the same-page footnote cleanup section of references/manuscript.md
+- (Rounds of typesetting and page reading) build repeats typesetting, page reading, and target selection, and fixes the targets when they equal those of the round before. Removing a footnote changes the page layout, so the pages of the cleaned document are read again
+    - The base values for the number of rounds are PAGE_DEDUPE_FREE_ROUNDS and PAGE_DEDUPE_MAX_ROUNDS in scripts/config.py
+    - If the targets do not settle within the maximum, build says so on an `INFO:` line and typesets every footnote
+- (Reading pages in HWPX) The section index and paragraph index of the paragraph that holds the citation are compared with the pages in the rhwp page layout output
+    - In a paragraph that spans two pages, only a citation at the paragraph end is read as the last page. A citation in the middle of such a paragraph is left out of the targets
+    - The page read is the page of the citation position. A footnote whose text the renderer carries over to the next page is also read by the page of its citation position
+- (Reading pages in DOCX) The typesetting pass that reads pages puts a bookmark at each citation position, LibreOffice exports the bookmarks as PDF destinations, and pdfinfo of poppler lists the page of each bookmark. The page-reading bookmarks are not left in the output document
+- (No means of reading pages) Without the means for the format, the rhwp page layout output (HWPX) or LibreOffice with pdfinfo (DOCX), build says so on an `INFO:` line and typesets every footnote. Obtaining the means and checking the command names are in references/renderers.md
+- (Display) A cleaned citation position shows a cross-reference to the number of the kept footnote in a build with `--footnote-merge` and `--footnote-repeat number` (default), and shows nothing in any other build
 
 HWPX package
 
@@ -151,7 +165,7 @@ DOCX converts the same form.py definitions into Word units.
 - (Other roles) Custom styles named after the form styles
 - (Caption numbers) Word number fields (SEQ 표, SEQ 그림; the name follows the caption label of a label file) with prefilled results. chapter adds the chapter number as text, and the field restarts at 1 at each Heading 1. The first caption field of each chapter also carries a switch that resets the number to 1 (`\r 1`). LibreOffice does not restart numbering at Heading 1. flat numbers continuously through the document
 - (Caption width) The caption paragraph is indented on both sides by half the difference between the body width and the table width, so it wraps at the same width as the HWPX caption object
-- (Footnotes) Word footnotes with `)` after the footnote number. Repeated citations under source footnote merging are NOTEREF fields
+- (Footnotes) Word footnotes with `)` after the footnote number. Repeated citations under source footnote merging are NOTEREF fields, and repeated citations under merging with omission show nothing
 - (Tables) In a table that is not divided, every row is kept with the next row so the table stays on one page. A table divided at page boundaries keeps the unit row and header rows with the first body row and the last body row with the source rows and ※ note rows, and releases the other rows. The unit row and header rows repeat as title rows. A single row splits across two pages only in a table set to the split
 - (Tables without a caption) The top margin of the figure position style moves into an empty paragraph before the table. It is left out for a table right after a page break
 - (Page settings) Hangul keeps a separate header area between the top margin and the body. The Word top margin is the Hangul top margin plus the header area, and the header position is the Hangul top margin. The bottom works the same way
@@ -356,8 +370,9 @@ Cell fitting
 - Check figure size and caption position, and look for clipped or overlapping text
 - Check that all four sides of each figure are visible. When the right side is cut, compare the picture width with the inner cell width (the cell width minus the left and right cell margins) in the XML
 - For a document with source footnote merging, check that the number at each repeated citation position equals the first footnote number and that the bullet of that paragraph has the same size as in other paragraphs
+- For a document with the same-page footnote cleanup, check the footnote area of each page PNG for footnotes with the same text left on one page. Keep a remaining footnote that is outside the page reading (a citation in the middle of a paragraph that spans two pages, or a footnote whose text the renderer carries over to the next page). For any other duplicate, read the reason on the `INFO: [same-page footnote cleanup]` line of the build output
 - If a TOC was inserted, confirm that the numbers of TOC entries and bookmarks in the build output match the scope, and check the entries, dotted leaders, and the alignment of the page-number positions on the TOC page PNG. The TOC page number `?` in an HWPX render is the placeholder and does not count as a defect. The TOC page numbers in a DOCX render are the values LibreOffice calculates
-- For DOCX, confirm in the structure summary of `check document.docx` that the counts of tables, figures, footnotes, and TOC page references match the manuscript. The table count includes the one-column tables that hold figures. The footnote count includes footnotes moved from source lines and leaves out citations merged by source footnote merging. The figure count is the number of image files in the document (one for the same file). The paragraph count is a reference value that includes cover, TOC, caption, and spacing paragraphs
+- For DOCX, confirm in the structure summary of `check document.docx` that the counts of tables, figures, footnotes, and TOC page references match the manuscript. The table count includes the one-column tables that hold figures. The footnote count includes footnotes moved from source lines and leaves out citations merged by source footnote merging and footnotes left out by the same-page footnote cleanup. The figure count is the number of image files in the document (one for the same file). The paragraph count is a reference value that includes cover, TOC, caption, and spacing paragraphs
 - Decide whether a difference found in the page PNGs is a defect with the judgment method in references/renderers.md
 - After the item checks, set the list aside and do one free review. Fix at your discretion anything that would look odd to a practitioner receiving the document for the first time, even if no rule covers it
     - (Design and alignment) Left alignment lines between levels, the balance of table and figure widths against the body width, the alignment lines of captions, unit lines, and source lines, consistent spacing, and the distribution of visual weight on a page

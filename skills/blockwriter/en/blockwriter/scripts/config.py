@@ -188,6 +188,14 @@ LONG_TABLE_GAP_LINES = 1
 # scope of source footnote merging (build --footnote-merge): □, section (##), chapter (#), whole document
 NOTE_MERGE_SCOPES = ("square", "section", "chapter", "document")
 NOTE_SCOPE_HEADING_LEVEL = {"section": 2, "chapter": 1}   # the scope changes at headings of this level or above
+# how a repeated citation inside the source footnote merging scope is shown (build --footnote-repeat): number is a cross-reference to the first footnote number, omit shows nothing
+NOTE_REPEATS = ("number", "omit")
+DEFAULT_NOTE_REPEAT = "number"
+# rounds of typesetting and page reading for the same-page footnote cleanup (build --footnote-page-dedupe).
+# Removing a footnote changes the page layout after it, so the targets settle from the front of the document. The free rounds pick the targets from scratch each time.
+# When the targets do not settle within the free rounds, a citation that left the targets is never added again, which ends the rounds. The maximum is a safety value for the case that still does not settle
+PAGE_DEDUPE_FREE_ROUNDS = 12
+PAGE_DEDUPE_MAX_ROUNDS = 30
 HWPX_CROSSREF_FIELD_ID = "628650598"   # field kind id of Hangul cross-reference fields (control id "%xrf" as an integer)
 
 # ── HWPX renderer (rhwp) ───────────────────────────────────────────────────
@@ -195,7 +203,7 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # The names below are the rhwp command names at the time this script was written. If the installed version has no such name, find the command with the same function in `rhwp --help` and replace only the value
 RHWP_PDF_COMMAND = "export-pdf"          # export the document to PDF
 RHWP_VERIFY_COMMAND = "verify"           # check expectations
-RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page
+RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page. Used by the row placement check of split tables and the same-page footnote cleanup
 RHWP_PAGES_JSON_FLAG = "--json"
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # draw glyphs as outlines when fonts are not installed
@@ -265,6 +273,15 @@ DOCX_TOC_BOOKMARK = "toc_{n:03d}_{slug}"
 DOCX_BOOKMARK_MAX = 40
 DOCX_NOTE_BOOKMARK = "_RefNote{n}"      # name of the bookmark that wraps the first footnote reference in source footnote merging (n is the footnote sequence number)
 DOCX_NOTE_BOOKMARK_ID_BASE = 1000000    # first id of footnote bookmarks. A range that does not overlap the TOC bookmark ids (from 1)
+# bookmark for reading pages in the same-page footnote cleanup (n is the citation index). Written only in the typesetting pass that reads pages, never left in the output document
+# The name uses letters and digits only. Characters such as the underscore change to another notation when the name becomes a PDF destination name
+DOCX_NOTE_PROBE_BOOKMARK = "bwnoteprobe{n}"
+DOCX_NOTE_PROBE_ID_BASE = 2000000       # first id of the page-reading bookmarks. A range that does not overlap the TOC bookmark ids and the footnote bookmark ids
+# The LibreOffice PDF export option and the poppler command below are the names at the time this script was written. They write bookmarks as PDF destinations and list the page of each destination.
+# If the installed version prints the notice that the cleanup was skipped, find the option and command with the same function and replace only the values
+SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
+SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 # values written to the font table (fontTable). When a document font is missing, Word uses this information to pick a substitute of the same family
 # Recorded as roman (serif family) when the English name contains Myeongjo, otherwise swiss (sans-serif family). Character set is Hangul (charset 81)
 DOCX_FONT_ALT_NAMES = {"나눔고딕": "NanumGothic", "나눔바른고딕": "NanumBarunGothic"}
@@ -407,9 +424,25 @@ MESSAGES = {
     "static_ok": {
         "ko": "OK: {out} (정적화 {done}건, 건너뜀 {skipped}건, 책갈피와 쪽 참조 유지 {kept}건)",
         "en": "OK: {out} ({done} made static, {skipped} skipped, {kept} bookmarks and page references kept)"},
-    "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn})", "en": "OK: {out} ({n} elements, {fn} footnotes)"},
-    "build_ok_merged": {"ko": "OK: {out} (요소 {n}, 각주 {fn}, 각주 통합 {merged}건)",
-                        "en": "OK: {out} ({n} elements, {fn} footnotes, {merged} merged footnote references)"},
+    "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn}{notes})", "en": "OK: {out} ({n} elements, {fn} footnotes{notes})"},
+    "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
+    "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
+    "err_note_repeat_alone": {
+        "ko": "ERROR: --footnote-repeat는 --footnote-merge와 함께 지정",
+        "en": "ERROR: pass --footnote-repeat together with --footnote-merge"},
+    "info_page_dedupe_kept": {
+        "ko": "INFO: [쪽 중복 각주 정리] 각주 {n}건은 정리할 때마다 남긴 각주와 다른 쪽으로 옮겨져 유지",
+        "en": "INFO: [same-page footnote cleanup] {n} footnotes were kept because each cleanup moved them to a different page from the remaining footnote"},
+    "info_page_dedupe_no_pages": {
+        "ko": "INFO: [쪽 중복 각주 정리] 쪽 배치를 판별하지 못해 정리 생략 ({why}). 중복 각주는 그대로 조판",
+        "en": "INFO: [same-page footnote cleanup] skipped because the page layout could not be read ({why}). Duplicate footnotes are typeset as they are"},
+    "info_page_dedupe_unsettled": {
+        "ko": "INFO: [쪽 중복 각주 정리] 조판과 쪽 판별을 {n}회 반복해도 정리 대상이 정해지지 않아 정리 생략. 중복 각주는 그대로 조판",
+        "en": "INFO: [same-page footnote cleanup] skipped because the targets did not settle after {n} rounds of typesetting and page reading. Duplicate footnotes are typeset as they are"},
+    "why_no_rhwp_pages": {
+        "ko": "rhwp {cmd} 명령의 쪽 배치 출력 없음", "en": "no page layout output from rhwp {cmd}"},
+    "why_no_docx_pages": {
+        "ko": "LibreOffice와 poppler의 책갈피 쪽 조회 불가", "en": "LibreOffice and poppler could not report the bookmark pages"},
     "err_docx_builtin_only": {
         "ko": "ERROR: DOCX는 내장 양식(chapter, flat)만 지원. 유저 HWPX 양식은 HWPX 산출에만 사용",
         "en": "ERROR: DOCX supports the built-in forms (chapter, flat) only. User HWPX forms apply to HWPX output"},

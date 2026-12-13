@@ -102,24 +102,25 @@ def plain_copy(src: str, dest_dir: str) -> str:
     return work
 
 
-def _soffice_pdf(src: str, pdf: str) -> str:
+def _soffice_pdf(src: str, pdf: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
     soffice = find_soffice()
     if not soffice:
         sys.exit(msg("err_no_soffice"))
     profile_dir = tempfile.mkdtemp(prefix="lo_profile_")   # 렌더링마다 전용 사용자 프로필을 쓰고 끝나면 삭제
     try:
-        return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"))
+        return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"), export)
     finally:
         shutil.rmtree(profile_dir, ignore_errors=True)
 
 
-def _soffice_convert(soffice: str, src: str, pdf: str, profile: str) -> str:
-    """LibreOffice로 PDF 변환. DOCX의 PAGEREF 쪽 참조는 LibreOffice가 PDF로 내보낼 때 다시 계산하여 표시한다"""
+def _soffice_convert(soffice: str, src: str, pdf: str, profile: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
+    """LibreOffice로 PDF 변환. DOCX의 PAGEREF 쪽 참조는 LibreOffice가 PDF로 내보낼 때 다시 계산하여 표시한다.
+    export는 내보내기 필터와 옵션(--convert-to 인자)"""
     # 같은 폴더의 동시 렌더링이 겹치지 않도록 변환 폴더 이름마다 고유 접미사. PDF를 둘 폴더에 만들어 납품 폴더를 건드리지 않음
     outdir = tempfile.mkdtemp(prefix="_lo_out_", dir=os.path.dirname(os.path.abspath(pdf)))
     try:
         env = {**os.environ, "LANG": os.environ.get("LANG") or "C.UTF-8"}
-        cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "pdf:writer_pdf_Export",
+        cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", export,
                "--outdir", outdir, src]
         res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=C.LIBREOFFICE_TIMEOUT)
         made = os.path.join(outdir, os.path.splitext(os.path.basename(src))[0] + ".pdf")
@@ -294,6 +295,62 @@ def caption_text(tbl) -> str:
         return ""
     return "".join(el.get("num", "") if el.tag == number else el.text or ""
                    for el in caption.iter() if el.tag in (text, number))
+
+
+# ── 쪽 중복 각주 정리의 쪽 판별 ────────────────────────────────────────────────
+def hwpx_paragraph_pages(path: str, rhwp: str) -> dict[tuple[int, int], list[int]] | None:
+    """(구역 순번, 문단 순번) → 문단이 놓인 쪽 순번(오름차순). rhwp의 쪽 배치 기준. 쪽 배치 출력을 읽지 못하면 None"""
+    if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    placed: dict[tuple[int, int], set[int]] = {}
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    placed.setdefault((page["section"], item["paraIndex"]), set()).add(page["pageIndex"])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return {key: sorted(pages) for key, pages in placed.items()}
+
+
+def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[int | None] | None:
+    """각주 인용 위치(구역 순번, 문단 순번, 문단 끝 여부)마다 인용이 놓인 쪽 순번. 판별하지 못한 인용은 None.
+    쪽 배치 출력을 쓸 수 없으면 목록 대신 None.
+    Why XML과 쪽 배치 출력의 대조: 쪽 경계는 조판 엔진의 계산 결과이며 조판기가 만든 XML에는 없음"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    pages = []
+    for section, paragraph, tail in positions:
+        on = placed.get((section, paragraph), [])
+        # 두 쪽에 걸친 문단은 문단 끝의 인용만 마지막 쪽으로 판별. 문단 중간의 인용은 줄 위치를 알 수 없어 판별하지 않음
+        pages.append(on[0] if len(on) == 1 else on[-1] if on and tail else None)
+    return pages
+
+
+def docx_note_pages(path: str, count: int) -> list[int | None] | None:
+    """판별용 책갈피를 둔 DOCX에서 인용 순번(0부터 count 미만)마다 책갈피가 놓인 쪽. 책갈피를 찾지 못한 인용은 None.
+    LibreOffice가 책갈피를 PDF 목적지로 내보내고 poppler가 목적지의 쪽을 조회. 변환이나 조회를 할 수 없으면 목록 대신 None"""
+    lister = shutil.which(C.PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="note_pages_")
+    try:
+        pdf = os.path.join(work, "probe.pdf")
+        try:
+            _soffice_pdf(path, pdf, C.SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # 변환 실패는 판별 불가로 돌려주어 조판이 정리 없이 계속되게 함
+            return None
+        listing = subprocess.run([lister, *C.PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    name = re.escape(C.DOCX_NOTE_PROBE_BOOKMARK.format(n="0")).replace("0", r"(\d+)")
+    found = {int(m.group(2)): int(m.group(1)) for m in re.finditer(rf'^\s*(\d+)\s.*"{name}"\s*$', listing, re.M)}
+    if count and not found:   # 목적지 내보내기나 목적지 조회를 지원하지 않는 버전
+        return None
+    return [found.get(index) for index in range(count)]
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

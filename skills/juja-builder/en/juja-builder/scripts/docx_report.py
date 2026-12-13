@@ -132,7 +132,7 @@ class DocxBuilder(lib.TocMarks):
         self.last_para = None
         self._warned: set[str] = set()
         self._footnotes: list[tuple[int, str]] = []
-        self.notes = lib.NoteRegistry(None)   # source footnote merging. The build command replaces it when a scope is given
+        self.notes = lib.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
         page = spec["page"]
         self.body_w = page["width"] - page["left"] - page["right"]
         self.table_max_w = self.body_w - lib.TABLE_INDENT_MARGIN
@@ -386,10 +386,16 @@ class DocxBuilder(lib.TocMarks):
         return p
 
     def add_footnote(self, p, text: str):
-        """Footnote reference. The number is Word's automatic number, and the closing parenthesis after it is attached as text to match the hwpx footnote number format (1))"""
-        first = self.notes.lookup(text)   # inside the source footnote merging scope, the same text becomes a cross-reference to the first footnote number
-        if first is not None:
+        """Footnote reference. The number is Word's automatic number, and the closing parenthesis after it is attached as text to match the hwpx footnote number format (1)).
+        A repeated citation of source footnote merging and a target of the same-page footnote cleanup become a cross-reference to the number of an earlier footnote, or show nothing"""
+        index = len(self.notes.keys)
+        action, first = self.notes.resolve(text)
+        if self.notes.probe:   # a typesetting pass that reads pages. A bookmark at the citation position lets the renderer report the page of that position
+            p._p.append(_w("bookmarkStart", id=lib.NOTE_PROBE_ID_BASE + index, name=lib.NOTE_PROBE_BOOKMARK.format(n=index)))
+            p._p.append(_w("bookmarkEnd", id=lib.NOTE_PROBE_ID_BASE + index))
+        if action is lib.NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not lib.NoteAction.NEW:
             return
         fid = len(self._footnotes) + 1
         r = p.add_run()
@@ -397,7 +403,7 @@ class DocxBuilder(lib.TocMarks):
         r._r.append(_w("footnoteReference", id=fid))
         p.add_run(FOOTNOTE_SUFFIX).font.superscript = True
         self._footnotes.append((fid, text))
-        self.notes.remember(text, (fid, r._r))
+        self.notes.remember((fid, r._r))
 
     def _note_crossref(self, p, fid: int, ref_run):
         """Cross-reference to a footnote number (Word NOTEREF field). Wraps the reference run of the first footnote in a bookmark and points to it

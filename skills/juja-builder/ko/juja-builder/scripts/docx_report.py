@@ -131,7 +131,7 @@ class DocxBuilder(lib.TocMarks):
         self.last_para = None
         self._warned: set[str] = set()
         self._footnotes: list[tuple[int, str]] = []
-        self.notes = lib.NoteRegistry(None)   # 출처 각주 통합. 조판 명령이 범위를 지정하면 교체
+        self.notes = lib.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리. 조판 명령이 옵션에 맞는 기록으로 교체
         page = spec["page"]
         self.body_w = page["width"] - page["left"] - page["right"]
         self.table_max_w = self.body_w - lib.TABLE_INDENT_MARGIN
@@ -386,10 +386,15 @@ class DocxBuilder(lib.TocMarks):
 
     def add_footnote(self, p, text: str):
         """각주 참조. 번호는 Word 자동 번호, 뒤의 닫는 괄호는 글자로 붙여 hwpx 각주 번호 형식(1))과 맞춤
-        출처 각주 통합 범위 안에서 문구가 같은 각주는 첫 각주 번호의 상호참조로 대체"""
-        first = self.notes.lookup(text)
-        if first is not None:
+        출처 각주 통합의 반복 인용과 쪽 중복 각주 정리의 대상은 앞 각주 번호의 상호참조로 대체하거나 표시를 생략"""
+        index = len(self.notes.keys)
+        action, first = self.notes.resolve(text)
+        if self.notes.probe:   # 쪽 판별용 조판. 인용 위치에 책갈피를 두어 렌더러가 그 위치의 쪽을 알리게 함
+            p._p.append(_w("bookmarkStart", id=lib.NOTE_PROBE_ID_BASE + index, name=lib.NOTE_PROBE_BOOKMARK.format(n=index)))
+            p._p.append(_w("bookmarkEnd", id=lib.NOTE_PROBE_ID_BASE + index))
+        if action is lib.NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not lib.NoteAction.NEW:
             return
         fid = len(self._footnotes) + 1
         r = p.add_run()
@@ -397,7 +402,7 @@ class DocxBuilder(lib.TocMarks):
         r._r.append(_w("footnoteReference", id=fid))
         p.add_run(FOOTNOTE_SUFFIX).font.superscript = True
         self._footnotes.append((fid, text))
-        self.notes.remember(text, (fid, r._r))
+        self.notes.remember((fid, r._r))
 
     def _note_crossref(self, p, fid: int, ref_run):
         """각주 번호 상호참조(Word NOTEREF 필드). 첫 각주의 참조 run을 책갈피로 감싸고 그 책갈피를 가리킴

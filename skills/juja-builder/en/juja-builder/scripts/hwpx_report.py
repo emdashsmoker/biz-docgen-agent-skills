@@ -30,6 +30,7 @@ import uuid
 import warnings
 import zipfile
 from dataclasses import dataclass, field
+from enum import Enum
 
 import toc_refs
 
@@ -164,6 +165,23 @@ LONG_TABLE_GAP_LINES = 1
 # scope of source footnote merging (build --footnote-merge): □, section (##), chapter (#), whole document
 NOTE_MERGE_SCOPES = ("square", "section", "chapter", "document")
 NOTE_SCOPE_HEADING_LEVEL = {"section": 2, "chapter": 1}   # the scope changes at headings of this level or above
+# how a repeated citation inside the source footnote merging scope is shown (build --footnote-repeat): number is a cross-reference to the first footnote number, omit shows nothing
+NOTE_REPEATS = ("number", "omit")
+DEFAULT_NOTE_REPEAT = "number"
+# rounds of typesetting and page reading for the same-page footnote cleanup (build --footnote-page-dedupe).
+# Removing a footnote changes the page layout after it, so the targets settle from the front of the document. The free rounds pick the targets from scratch each time.
+# When the targets do not settle within the free rounds, a citation that left the targets is never added again, which ends the rounds. The maximum is a safety value for the case that still does not settle
+PAGE_DEDUPE_FREE_ROUNDS = 12
+PAGE_DEDUPE_MAX_ROUNDS = 30
+# docx bookmark for reading pages in the same-page footnote cleanup (n is the citation index). Written only in the typesetting pass that reads pages, never left in the delivered document
+# The name uses letters and digits only. Characters such as the underscore change to another notation when the name becomes a PDF destination name
+NOTE_PROBE_BOOKMARK = "jujanoteprobe{n}"
+NOTE_PROBE_ID_BASE = 2000000    # first id of the page-reading bookmarks. A range that does not overlap the TOC bookmark ids and the footnote bookmark ids
+# The LibreOffice PDF export option and the poppler command below are the names at the time this script was written. They write bookmarks as PDF destinations and list the page of each destination.
+# If the installed version prints the notice that the cleanup was skipped, find the option and command with the same function and replace only the values
+SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
+SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 CROSSREF_FIELD_ID = "628650598"  # field kind id of 한/글 cross-reference fields (control id "%xrf" as an integer)
 
 # Labels: fixed strings printed into documents, manuscript notation the parser recognizes, and docx language tags. Defaults are the current Korean notation
@@ -1218,21 +1236,43 @@ def new_object_id() -> str:
     return str(uuid.uuid4().int & 0x7FFFFFFF)
 
 
-class NoteRegistry:
-    """Scope decision and first-footnote record for source footnote merging. Format-agnostic so the hwpx and docx writers decide alike.
-    When a footnote with the same text appears again inside the scope, the writer records a cross-reference to the first footnote number instead of a new footnote"""
+class NoteAction(Enum):
+    """How one footnote citation is typeset"""
+    NEW = "new"       # a new footnote
+    REF = "ref"       # a cross-reference to the number of an earlier footnote
+    OMIT = "omit"     # no footnote and no number
 
-    def __init__(self, scope: str | None):
+
+class NoteState(Enum):
+    """What typesetting did with one footnote citation"""
+    EMITTED = "emitted"            # written as a footnote
+    SCOPE_REPEAT = "scope_repeat"  # a repeated citation inside the source footnote merging scope
+    PAGE_DROP = "page_drop"        # merged into an earlier footnote on the same page by the same-page footnote cleanup
+
+
+class NoteRegistry:
+    """Decisions and citation records for source footnote merging and the same-page footnote cleanup. Format-agnostic so the hwpx and docx writers decide alike.
+    When a footnote with the same text appears again inside the scope, the writer records a cross-reference to the first footnote number instead of a new footnote, or shows nothing.
+    The citation index counts the footnote citations of the manuscript from 0 in typesetting order and names the same citation in every typesetting pass"""
+
+    def __init__(self, scope: str | None, repeat: str = DEFAULT_NOTE_REPEAT, page_drop: dict[int, int] | None = None,
+                 probe: bool = False):
         self.scope = scope            # None means no merging
+        self.repeat = repeat          # how a repeated citation inside the scope is shown: number (first footnote number), omit (nothing)
+        self.page_drop = page_drop or {}   # same-page footnote cleanup: citation index → citation index of the footnote kept on the same page
+        self.probe = probe            # a typesetting pass that reads pages. The writer leaves marks in the document for finding the citation positions
         self.first: dict[str, object] = {}
-        self.merged = 0
+        self.keys: list[str] = []            # citation index → text used for the merging decision
+        self.states: list[NoteState] = []    # citation index → what typesetting did
+        self.anchors: list[object] = []      # citation index → citation position used for reading the page (a value of each writer)
+        self.handles: dict[int, object] = {}   # citation index written as a footnote → footnote data a cross-reference points to
 
     @staticmethod
     def _key(text: str) -> str:
         return " ".join(text.split())
 
     def enter(self, kind: str, level: int = 0):
-        """Call before recording an element. Clears the first-footnote record when a scope boundary is crossed"""
+        """Call before writing an element. Clears the first-footnote record when a scope boundary is crossed"""
         if self.scope == "square":
             edge = kind in ("heading", "band", "square")
         else:
@@ -1240,16 +1280,50 @@ class NoteRegistry:
         if edge:
             self.first.clear()
 
-    def lookup(self, text: str):
-        """Record of the earlier footnote with the same text in the same scope, or None"""
-        found = self.first.get(self._key(text)) if self.scope else None
-        if found is not None:
-            self.merged += 1
-        return found
+    def resolve(self, text: str, anchor=None) -> tuple[NoteAction, object]:
+        """How to typeset one footnote citation, with the footnote data a cross-reference points to. After writing a new footnote, register its data with remember"""
+        key, index = self._key(text), len(self.keys)
+        self.keys.append(key)
+        self.anchors.append(anchor)
+        kept = self.page_drop.get(index)
+        if kept in self.handles:   # an earlier footnote on the same page stands for this citation
+            self.states.append(NoteState.PAGE_DROP)
+            if self.scope and key:   # later repeated citations in the scope also point to the kept footnote
+                self.first[key] = self.handles[kept]
+            shown = self.scope and self.repeat == "number"   # a document that shows the number again also shows it in the same-page cleanup
+            return (NoteAction.REF if shown else NoteAction.OMIT), self.handles[kept]
+        first = self.first.get(key) if self.scope else None
+        if first is not None:
+            self.states.append(NoteState.SCOPE_REPEAT)
+            return (NoteAction.REF if self.repeat == "number" else NoteAction.OMIT), first
+        self.states.append(NoteState.EMITTED)
+        return NoteAction.NEW, None
 
-    def remember(self, text: str, handle):
-        if self.scope and self._key(text):
-            self.first[self._key(text)] = handle
+    def remember(self, handle):
+        """Call after writing the citation just resolved as a footnote. handle is the footnote data the writer uses to build a cross-reference"""
+        index = len(self.keys) - 1
+        self.handles[index] = handle
+        if self.scope and self.keys[index]:
+            self.first[self.keys[index]] = handle
+
+    def count(self, state: NoteState) -> int:
+        return self.states.count(state)
+
+
+def page_duplicate_plan(notes: NoteRegistry, pages: list[int | None], pinned: set[int]) -> dict[int, int]:
+    """Targets of the same-page footnote cleanup for the next typesetting pass. Returns: citation index → citation index of the footnote kept on the same page.
+    notes is the record of the last pass, pages is the page read for each citation index in the result of that pass (None for a citation whose page could not be read), pinned is the citations left out of the targets.
+    On each page, the first of the citations with the same text is kept and the others become targets. A citation cleaned in the last pass is read again by the page of its position,
+    so a citation that moved to a different page from the kept footnote after the footnote was removed leaves the targets"""
+    drop: dict[int, int] = {}
+    first_on_page: dict[tuple[int, str], int] = {}
+    for index, key in enumerate(notes.keys):
+        if notes.states[index] is NoteState.SCOPE_REPEAT or pages[index] is None or not key:
+            continue
+        kept = first_on_page.setdefault((pages[index], key), index)
+        if kept != index and index not in pinned:
+            drop[index] = kept
+    return drop
 
 
 def cell_line_role(line: str, profile: dict) -> str | None:
@@ -1340,7 +1414,8 @@ class Builder(TocMarks):
         self.long_table_mode = "engine"
         self.cell_break = False
         self.after_block = False
-        self.notes = NoteRegistry(None)   # source footnote merging. The build command replaces it when a scope is given
+        self.notes = NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
+        self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). Recorded before saving
 
     def _manual_symbols(self) -> dict[str, str]:
         """If the style's heading is BULLET, 한/글 draws the symbol. If NONE, the symbol must be written into the body."""
@@ -1426,7 +1501,8 @@ class Builder(TocMarks):
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
-        for kind, seg in inline_segments(text):
+        segments = inline_segments(text)
+        for i, (kind, seg) in enumerate(segments):
             if kind == "bold":
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, bold=True))
             elif kind == "italic":
@@ -1435,7 +1511,9 @@ class Builder(TocMarks):
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, script=kind))
             elif kind == "footnote":
                 if footnotes is not None:
-                    self.add_footnote(p, footnotes.get(seg, ""))
+                    # a citation with no text after it sits on the last line of the paragraph. This decides the page of a citation in a paragraph that spans two pages
+                    tail = all(k == "footnote" or not s.strip() for k, s in segments[i + 1:])
+                    self.add_footnote(p, footnotes.get(seg, ""), tail)
             else:  # text, code
                 p.add_run(seg, char_pr_id_ref=cp)
         return p
@@ -1469,17 +1547,33 @@ class Builder(TocMarks):
             return next(cell.iter(f"{HP}p"))
         return next(a for a in holder.element.iterancestors() if a.tag == f"{HP}p")
 
-    def add_footnote(self, p, text: str):
-        """Attach a footnote at the current end of the paragraph. Inside the source footnote merging scope, a footnote with the same text
-        becomes a cross-reference to the first footnote number"""
-        first = self.notes.lookup(text)
-        if first is not None:
+    def add_footnote(self, p, text: str, tail: bool = True):
+        """Attach a footnote at the current end of the paragraph. A repeated citation of source footnote merging and a target of the same-page footnote cleanup
+        become a cross-reference to the number of an earlier footnote, or show nothing. tail tells whether no paragraph text follows the citation"""
+        action, first = self.notes.resolve(text, (p.element, tail))
+        if action is NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not NoteAction.NEW:
             return
         el = p.add_footnote(text).element
         if not el.get("instId"):   # the id a cross-reference points to. Older library versions do not write it
             el.set("instId", new_object_id())
-        self.notes.remember(text, (el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
+        self.notes.remember((el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
+
+    def find_note_positions(self) -> list[tuple[int, int, bool]]:
+        """(section index, paragraph index in the section, at paragraph end) for each footnote citation position. The same-page footnote cleanup compares them with the page layout output of the renderer.
+        Call right before saving, after the cover and the table of contents split the sections"""
+        where = {}
+        for si, section in enumerate(self.doc.sections):
+            for pi, pe in enumerate(section.element.findall(f"{HP}p")):
+                where[pe] = (si, pi)
+        positions = []
+        for pe, tail in self.notes.anchors:
+            top = pe
+            while top not in where:   # a paragraph inside a table cell is read by the position of the paragraph that holds the table
+                top = top.getparent()
+            positions.append((*where[top], tail and top is pe))
+        return positions
 
     def _note_crossref(self, p, inst_id: str, number: str, suffix: str):
         """Cross-reference to a footnote number. Written in the structure 한/글 saves (a field-begin run, then a superscript run holding
@@ -2062,6 +2156,7 @@ class Builder(TocMarks):
             print(f"WARN: {len(issues)} schema validation issues")
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self.find_note_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -2397,9 +2492,10 @@ def resolve_engine(engine: str, rhwp_opt: str | None) -> str:
     return engine
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False,
+           soffice_export: str = SOFFICE_PDF_EXPORT) -> str:
     """hwpx → PDF. engine: rhwp | soffice (auto is settled beforehand by resolve_engine). Returns the name of the engine used.
-    png_mode: on the rhwp route, write a PDF that holds the page PNG output in page order."""
+    png_mode: on the rhwp route, write a PDF that holds the page PNG output in page order. soffice_export: the LibreOffice export filter with its options."""
     rhwp = rhwp_opt or find_rhwp()
     soffice = find_soffice()
     engine = resolve_engine(engine, rhwp_opt)
@@ -2431,7 +2527,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool
         # a separate profile per call: a fixed profile causes lock conflicts with other typesetting sessions running at the same time
         profile = tempfile.mkdtemp(prefix="lo-profile-")
         cmd = [soffice, f"-env:UserInstallation={pathlib.Path(profile).as_uri()}", "--headless",
-               "--convert-to", "pdf:writer_pdf_Export", "--outdir", outdir, src]
+               "--convert-to", soffice_export, "--outdir", outdir, src]
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
         finally:
@@ -2546,6 +2642,67 @@ def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
     caption = tbl.find(f"{HP}caption")
     title = "".join(t.text or "" for t in caption.iter(f"{HP}t")) if caption is not None else ""
     return len(rows), first_body, first_source, title
+
+
+# ── Page reading for the same-page footnote cleanup ────────────────────────────────────────────────
+PAGE_DEDUPE_NO_RHWP_PAGES = f"no page layout output from rhwp {RHWP_PAGES_COMMAND}"
+PAGE_DEDUPE_NO_DOCX_PAGES = "LibreOffice and poppler could not report the bookmark pages"
+
+
+def hwpx_paragraph_pages(path: str, rhwp: str) -> dict[tuple[int, int], list[int]] | None:
+    """(section index, paragraph index) → page indexes the paragraph is placed on (ascending). Based on the rhwp page layout. None when the page layout output cannot be read"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    placed: dict[tuple[int, int], set[int]] = {}
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    placed.setdefault((page["section"], item["paraIndex"]), set()).add(page["pageIndex"])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return {key: sorted(pages) for key, pages in placed.items()}
+
+
+def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[int | None] | None:
+    """Page index of each footnote citation position (section index, paragraph index, at paragraph end). None for a citation whose page could not be read.
+    None instead of the list when the page layout output is not available.
+    Why the XML is compared with the page layout output: page boundaries are a result of the layout engine and are not in the XML the writer produces"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    pages = []
+    for section, paragraph, tail in positions:
+        on = placed.get((section, paragraph), [])
+        # in a paragraph that spans two pages, only a citation at the paragraph end is read as the last page. A citation in the middle has no known line position and is not read
+        pages.append(on[0] if len(on) == 1 else on[-1] if on and tail else None)
+    return pages
+
+
+def docx_note_pages(path: str, count: int) -> list[int | None] | None:
+    """Page of the bookmark of each citation index (0 up to count) in a docx that holds the page-reading bookmarks. None for a citation whose bookmark was not found.
+    LibreOffice exports the bookmarks as PDF destinations and poppler lists the page of each destination. None instead of the list when the conversion or the listing is not possible"""
+    lister = shutil.which(PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="note_pages_")
+    try:
+        probe = shutil.copy(path, os.path.join(work, "probe.docx"))   # keeps the conversion folder outside the delivery folder
+        pdf = os.path.join(work, "probe.pdf")
+        try:
+            to_pdf(probe, pdf, "soffice", None, soffice_export=SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # a failed conversion is returned as unreadable pages so typesetting goes on without the cleanup
+            return None
+        listing = subprocess.run([lister, *PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    name = re.escape(NOTE_PROBE_BOOKMARK.format(n="0")).replace("0", r"(\d+)")
+    found = {int(m.group(2)): int(m.group(1)) for m in re.finditer(rf'^\s*(\d+)\s.*"{name}"\s*$', listing, re.M)}
+    if count and not found:   # a version without the destination export or the destination listing
+        return None
+    return [found.get(index) for index in range(count)]
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

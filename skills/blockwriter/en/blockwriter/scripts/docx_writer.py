@@ -126,7 +126,7 @@ class DocxBuilder(M.TocMarks):
         self.caption_n = {"TABLE": 0, "PICTURE": 0}
         self.fn_part = None
         self.fn_count = 0
-        self.notes = M.NoteRegistry(None)   # source footnote merging (build --footnote-merge)
+        self.notes = M.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup (build --footnote-merge, --footnote-page-dedupe)
         self.last_para = None
         self.body_w = self.form.page.width - self.form.page.left - self.form.page.right
         self.table_max_w = self.body_w - C.TABLE_INDENT_MARGIN
@@ -403,10 +403,17 @@ class DocxBuilder(M.TocMarks):
         return self.fn_part.element
 
     def _footnote_ref(self, p, text: str):
-        """The body footnote number is superscript; the character after the number (')' as in Hangul footnote shape) gets the same superscript"""
-        first = self.notes.lookup(text)   # inside the source footnote merging scope, the same text becomes a cross-reference to the first footnote number
-        if first is not None:
+        """The body footnote number is superscript; the character after the number (')' as in Hangul footnote shape) gets the same superscript.
+        A repeated citation of source footnote merging and a target of the same-page footnote cleanup become a cross-reference to the number of an earlier footnote, or show nothing"""
+        index = len(self.notes.keys)
+        action, first = self.notes.resolve(text)
+        if self.notes.probe:   # a typesetting pass that reads pages. A bookmark at the citation position lets the renderer report the page of that position
+            mark_id = C.DOCX_NOTE_PROBE_ID_BASE + index
+            p.append(el("w:bookmarkStart", w__id=mark_id, w__name=C.DOCX_NOTE_PROBE_BOOKMARK.format(n=index)))
+            p.append(el("w:bookmarkEnd", w__id=mark_id))
+        if action is M.NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not M.NoteAction.NEW:
             return
         notes = self._footnotes()
         self.fn_count += 1
@@ -416,7 +423,7 @@ class DocxBuilder(M.TocMarks):
         sub(rpr, "w:rStyle", w__val="FootnoteReference")
         sub(r, "w:footnoteReference", w__id=nid)
         p.append(r)
-        self.notes.remember(text, (nid, r))
+        self.notes.remember((nid, r))
         sup = el("w:rPr")
         sub(sup, "w:vertAlign", w__val="superscript")
         p.append(self._run(self.form.page.note_suffix, sup))
@@ -1025,8 +1032,8 @@ def drop_thumbnail(doc):
             getattr(rels, "_target_parts_by_rId", {}).pop(rid, None)
 
 
-def build_docx(a, elems, footnotes, out: str):
-    """DOCX path of the build command"""
+def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuilder:
+    """DOCX path of the build command. Returns the DocxBuilder after typesetting (with the footnote citation records)"""
     b = DocxBuilder(a.profile, a.page_break)
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
@@ -1037,13 +1044,14 @@ def build_docx(a, elems, footnotes, out: str):
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
-    b.notes = M.NoteRegistry(a.footnote_merge)
+    b.notes = notes
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if refs:   # Word does not recalculate PAGEREF when it opens a document, so the user updates with Ctrl+A then F9
         print(msg("toc_docx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="docx"))
+    return b
 
 
 def style_kinds(form_name: str) -> dict[str, str]:

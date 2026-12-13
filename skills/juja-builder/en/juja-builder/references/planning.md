@@ -158,7 +158,8 @@
     + PNG mode. Ask when the work produces an hwpx. Choose one of off (default) and on. The option descriptions are in the kickoff question list of the SKILL.md Procedure section, and the steps to apply it are in the PNG mode item of the SKILL.md Preparation section
     + Whether to insert a table of contents, page numbers, a cover, and divider pages. With a table of contents, also ask for its scope (the default is chapters and sections; the listing conditions are under the table of contents scope in the SKILL.md Typesetting section; subsections, items, Module, and Task can be added) and give the bookmark notice of the SKILL.md Typesetting section
     + Long-table handling for tables that run past one page (engine or split). Defined in the SKILL.md Long Table Handling section
-    + Source footnote inheritance (off by default, short form, merging) and its scope (□, section, chapter, whole document). Defined in the SKILL.md Manuscript Hierarchy section
+    + Source footnote inheritance (off by default, short form, merging, merging with omission) and its scope (□, section, chapter, whole document). Defined in the SKILL.md Manuscript Hierarchy section
+    + Same-page footnote cleanup (off by default, on). Present the renderer dependence notice of the SKILL.md Manuscript Hierarchy section with the on choice. Defined in the SKILL.md Manuscript Hierarchy section
     + Source line layout (automatic by default, fixed line breaks, fixed joining). Defined in the SKILL.md Manuscript Hierarchy section
     + Source omission judgment (off by default, on). Whether the model leaves out by its own judgment the sources of sections where a source is not customary (business overview, summary, To-Be, future plans, expected effects, methodology and so on). Present the risk notice of the SKILL.md Manuscript Hierarchy section with the on choice. Defined in the SKILL.md Manuscript Hierarchy section
     + The line tidying level (no tidying by default, shorten the wording, ratio and letter spacing adjustment), the line tidying margin (base by default, +1 character, +2 characters, +3 characters, +4 characters, free input), whether to apply the line spacing adjustment (off by default), and the cell fitting level (off by default, semi-automatic, fully automatic). Defined in the SKILL.md Typesetting section
@@ -221,7 +222,7 @@
 
 ## Typesetting
 
-- The command is `build workspace --title "document title" --format format --page-break handling`. Add `--footnote-merge scope` when the user chose merging for source footnote inheritance. Add `--source-layout break` or `--source-layout inline` when the user chose fixed line breaks or fixed joining for the source line layout
+- The command is `build workspace --title "document title" --format format --page-break handling`. Add `--footnote-merge scope` when the user chose merging or merging with omission for source footnote inheritance. For merging with omission, also add `--footnote-repeat omit`. Add `--footnote-page-dedupe` when the user chose on for the same-page footnote cleanup. Add `--source-layout break` or `--source-layout inline` when the user chose fixed line breaks or fixed joining for the source line layout
 - For a document whose chapters are mostly half a page or less, use `--page-break none`. A new page per chapter makes large empty spaces
 - Table of contents, page numbers, cover, and divider pages are OFF by default. Turn them on by the kickoff answers
 - With the table of contents on, set its scope with `--toc-scope`. How the page numbers are recorded and the bookmark notice are in the SKILL.md Typesetting section. Static conversion is in the Table of Contents Static Conversion section of extras.md

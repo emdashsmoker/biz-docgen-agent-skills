@@ -37,6 +37,7 @@ import uuid
 import warnings
 import zipfile
 from dataclasses import dataclass, field
+from enum import Enum
 
 import toc_refs
 
@@ -170,6 +171,23 @@ LONG_TABLE_GAP_LINES = 1
 # 출처 각주 통합 범위 (build --footnote-merge): □, 절(##), 장(#), 문서 전체
 NOTE_MERGE_SCOPES = ("square", "section", "chapter", "document")
 NOTE_SCOPE_HEADING_LEVEL = {"section": 2, "chapter": 1}   # 이 수준 이상의 제목에서 범위가 바뀜
+# 출처 각주 통합 범위 안 반복 인용의 표시 (build --footnote-repeat): number는 첫 각주 번호의 상호참조, omit은 표시 생략
+NOTE_REPEATS = ("number", "omit")
+DEFAULT_NOTE_REPEAT = "number"
+# 쪽 중복 각주 정리 (build --footnote-page-dedupe)의 조판과 쪽 판별 반복 횟수.
+# 각주를 지우면 뒤쪽 쪽 배치가 바뀌므로 대상은 문서 앞쪽부터 차례로 정해짐. 자유 반복은 매번 대상을 처음부터 다시 정하는 구간.
+# 자유 반복 안에 정해지지 않으면 대상에서 빠진 인용을 다시 넣지 않는 방식으로 바꾸어 반복을 끝냄. 상한은 그 뒤에도 정해지지 않는 경우의 안전값
+PAGE_DEDUPE_FREE_ROUNDS = 12
+PAGE_DEDUPE_MAX_ROUNDS = 30
+# 쪽 중복 각주 정리의 docx 쪽 판별용 책갈피 (n은 인용 순번). 판별용 조판에만 기록하고 납품 문서에는 남기지 않음
+# 이름은 글자와 숫자로만 구성. PDF 목적지 이름으로 옮겨질 때 밑줄 등의 문자는 다른 표기로 바뀜
+NOTE_PROBE_BOOKMARK = "jujanoteprobe{n}"
+NOTE_PROBE_ID_BASE = 2000000    # 판별용 책갈피 id 시작값. 목차 책갈피, 각주 책갈피 id와 겹치지 않는 범위
+# 아래는 스크립트 작성 시점의 LibreOffice PDF 내보내기 옵션과 poppler 명령 이름. 책갈피를 PDF 목적지로 기록하고 목적지의 쪽을 조회.
+# 설치된 버전에서 판별 생략 알림이 나오면 같은 기능의 옵션과 명령을 찾아 값만 교체
+SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
+SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 CROSSREF_FIELD_ID = "628650598"  # 한/글 상호참조 필드의 종류 id (제어 id "%xrf"의 정수 표기)
 
 # 라벨: 문서에 찍히는 고정 문자열, 원고에서 인식하는 표기, docx 언어 태그. 기본값은 현행 한국어 표기
@@ -1221,14 +1239,36 @@ def new_object_id() -> str:
     return str(uuid.uuid4().int & 0x7FFFFFFF)
 
 
-class NoteRegistry:
-    """출처 각주 통합의 범위 판단과 첫 각주 기록. hwpx와 docx 작성기가 같은 판단을 쓰도록 형식 무관으로 둠.
-    범위 안에서 문구가 같은 각주가 다시 나오면 작성기가 새 각주 대신 첫 각주 번호의 상호참조를 기록"""
+class NoteAction(Enum):
+    """각주 인용 하나의 조판 방식"""
+    NEW = "new"       # 새 각주
+    REF = "ref"       # 앞 각주 번호의 상호참조
+    OMIT = "omit"     # 각주와 번호 표시 생략
 
-    def __init__(self, scope: str | None):
+
+class NoteState(Enum):
+    """각주 인용 하나가 조판에서 처리된 결과"""
+    EMITTED = "emitted"            # 각주로 기록
+    SCOPE_REPEAT = "scope_repeat"  # 출처 각주 통합의 범위 안 반복 인용
+    PAGE_DROP = "page_drop"        # 쪽 중복 각주 정리로 같은 쪽의 앞 각주에 합침
+
+
+class NoteRegistry:
+    """출처 각주 통합과 쪽 중복 각주 정리의 판단과 인용 기록. hwpx와 docx 작성기가 같은 판단을 쓰도록 형식 무관으로 둠.
+    범위 안에서 문구가 같은 각주가 다시 나오면 작성기가 새 각주 대신 첫 각주 번호의 상호참조를 기록하거나 표시를 생략.
+    인용 순번은 원고의 각주 인용을 조판 순서대로 0부터 센 값이며 조판을 다시 해도 같은 인용을 가리킴"""
+
+    def __init__(self, scope: str | None, repeat: str = DEFAULT_NOTE_REPEAT, page_drop: dict[int, int] | None = None,
+                 probe: bool = False):
         self.scope = scope            # None이면 통합하지 않음
+        self.repeat = repeat          # 범위 안 반복 인용의 표시: number(첫 각주 번호), omit(생략)
+        self.page_drop = page_drop or {}   # 쪽 중복 각주 정리: 인용 순번 → 같은 쪽에 남길 각주의 인용 순번
+        self.probe = probe            # 쪽 판별용 조판. 작성기가 인용 위치를 찾을 표지를 문서에 남김
         self.first: dict[str, object] = {}
-        self.merged = 0
+        self.keys: list[str] = []            # 인용 순번 → 통합 판단용 문구
+        self.states: list[NoteState] = []    # 인용 순번 → 처리 결과
+        self.anchors: list[object] = []      # 인용 순번 → 쪽 판별에 쓸 인용 위치 (작성기별 값)
+        self.handles: dict[int, object] = {}   # 각주로 기록한 인용 순번 → 상호참조가 가리킬 각주 정보
 
     @staticmethod
     def _key(text: str) -> str:
@@ -1243,16 +1283,50 @@ class NoteRegistry:
         if edge:
             self.first.clear()
 
-    def lookup(self, text: str):
-        """같은 범위에서 먼저 나온 같은 문구 각주의 기록. 없으면 None"""
-        found = self.first.get(self._key(text)) if self.scope else None
-        if found is not None:
-            self.merged += 1
-        return found
+    def resolve(self, text: str, anchor=None) -> tuple[NoteAction, object]:
+        """각주 인용 하나의 조판 방식과 상호참조 대상 각주 정보. 새 각주는 기록 뒤 remember로 각주 정보를 등록"""
+        key, index = self._key(text), len(self.keys)
+        self.keys.append(key)
+        self.anchors.append(anchor)
+        kept = self.page_drop.get(index)
+        if kept in self.handles:   # 같은 쪽의 앞 각주가 이 인용을 대신함
+            self.states.append(NoteState.PAGE_DROP)
+            if self.scope and key:   # 범위 안의 이후 반복 인용도 남긴 각주를 가리킴
+                self.first[key] = self.handles[kept]
+            shown = self.scope and self.repeat == "number"   # 번호 재표시를 고른 문서는 쪽 정리에서도 번호를 표시
+            return (NoteAction.REF if shown else NoteAction.OMIT), self.handles[kept]
+        first = self.first.get(key) if self.scope else None
+        if first is not None:
+            self.states.append(NoteState.SCOPE_REPEAT)
+            return (NoteAction.REF if self.repeat == "number" else NoteAction.OMIT), first
+        self.states.append(NoteState.EMITTED)
+        return NoteAction.NEW, None
 
-    def remember(self, text: str, handle):
-        if self.scope and self._key(text):
-            self.first[self._key(text)] = handle
+    def remember(self, handle):
+        """방금 resolve한 인용을 각주로 기록한 뒤 호출. handle은 작성기가 상호참조를 만들 때 쓰는 각주 정보"""
+        index = len(self.keys) - 1
+        self.handles[index] = handle
+        if self.scope and self.keys[index]:
+            self.first[self.keys[index]] = handle
+
+    def count(self, state: NoteState) -> int:
+        return self.states.count(state)
+
+
+def page_duplicate_plan(notes: NoteRegistry, pages: list[int | None], pinned: set[int]) -> dict[int, int]:
+    """쪽 중복 각주 정리의 다음 조판 대상. 반환: 인용 순번 → 같은 쪽에 남길 각주의 인용 순번.
+    notes는 직전 조판의 기록, pages는 그 조판 결과에서 인용 순번마다 판별한 쪽(판별하지 못한 인용은 None), pinned는 대상에서 제외할 인용.
+    쪽마다 문구가 같은 인용 중 첫 인용을 남기고 나머지를 대상으로 정함. 직전 조판에서 정리한 인용도 그 위치의 쪽으로 다시 판별하므로
+    각주를 지운 뒤 쪽 배치가 바뀌어 남긴 각주와 다른 쪽에 놓인 인용은 대상에서 빠짐"""
+    drop: dict[int, int] = {}
+    first_on_page: dict[tuple[int, str], int] = {}
+    for index, key in enumerate(notes.keys):
+        if notes.states[index] is NoteState.SCOPE_REPEAT or pages[index] is None or not key:
+            continue
+        kept = first_on_page.setdefault((pages[index], key), index)
+        if kept != index and index not in pinned:
+            drop[index] = kept
+    return drop
 
 
 def cell_line_role(line: str, profile: dict) -> str | None:
@@ -1343,7 +1417,8 @@ class Builder(TocMarks):
         self.long_table_mode = "engine"
         self.cell_break = False
         self.after_block = False
-        self.notes = NoteRegistry(None)   # 출처 각주 통합. 조판 명령이 범위를 지정하면 교체
+        self.notes = NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리. 조판 명령이 옵션에 맞는 기록으로 교체
+        self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). 저장 전에 기록
 
     def _manual_symbols(self) -> dict[str, str]:
         """스타일의 heading이 BULLET이면 한/글이 기호를 그리고, NONE이면 본문에 기호를 넣어야 한다."""
@@ -1429,7 +1504,8 @@ class Builder(TocMarks):
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
-        for kind, seg in inline_segments(text):
+        segments = inline_segments(text)
+        for i, (kind, seg) in enumerate(segments):
             if kind == "bold":
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, bold=True))
             elif kind == "italic":
@@ -1438,7 +1514,9 @@ class Builder(TocMarks):
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, script=kind))
             elif kind == "footnote":
                 if footnotes is not None:
-                    self.add_footnote(p, footnotes.get(seg, ""))
+                    # 뒤에 글자가 없는 인용은 문단의 마지막 줄에 놓임. 두 쪽에 걸친 문단에서 인용의 쪽을 정하는 근거
+                    tail = all(k == "footnote" or not s.strip() for k, s in segments[i + 1:])
+                    self.add_footnote(p, footnotes.get(seg, ""), tail)
             else:  # text, code
                 p.add_run(seg, char_pr_id_ref=cp)
         return p
@@ -1472,16 +1550,33 @@ class Builder(TocMarks):
             return next(cell.iter(f"{HP}p"))
         return next(a for a in holder.element.iterancestors() if a.tag == f"{HP}p")
 
-    def add_footnote(self, p, text: str):
-        """각주를 문단의 현재 끝에 붙임. 출처 각주 통합 범위 안에서 문구가 같은 각주는 첫 각주 번호의 상호참조로 대체"""
-        first = self.notes.lookup(text)
-        if first is not None:
+    def add_footnote(self, p, text: str, tail: bool = True):
+        """각주를 문단의 현재 끝에 붙임. 출처 각주 통합의 반복 인용과 쪽 중복 각주 정리의 대상은 앞 각주 번호의 상호참조로 대체하거나
+        표시를 생략. tail은 인용 뒤에 문단 글자가 없는지 여부"""
+        action, first = self.notes.resolve(text, (p.element, tail))
+        if action is NoteAction.REF:
             self._note_crossref(p, *first)
+        if action is not NoteAction.NEW:
             return
         el = p.add_footnote(text).element
         if not el.get("instId"):   # 상호참조가 가리킬 id. 구버전 라이브러리는 기록하지 않음
             el.set("instId", new_object_id())
-        self.notes.remember(text, (el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
+        self.notes.remember((el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
+
+    def find_note_positions(self) -> list[tuple[int, int, bool]]:
+        """각주 인용 위치마다 (구역 순번, 구역 안 문단 순번, 문단 끝 여부). 쪽 중복 각주 정리가 렌더러의 쪽 배치 출력과 대조.
+        표지와 목차가 구역을 나눈 뒤, 저장 직전에 호출"""
+        where = {}
+        for si, section in enumerate(self.doc.sections):
+            for pi, pe in enumerate(section.element.findall(f"{HP}p")):
+                where[pe] = (si, pi)
+        positions = []
+        for pe, tail in self.notes.anchors:
+            top = pe
+            while top not in where:   # 표 셀 안의 문단은 표를 담은 문단의 위치로 판별
+                top = top.getparent()
+            positions.append((*where[top], tail and top is pe))
+        return positions
 
     def _note_crossref(self, p, inst_id: str, number: str, suffix: str):
         """각주 번호 상호참조. 한/글이 저장하는 구조(필드 시작 run, 위첨자 run 안의 번호와 필드 끝과 번호 뒤 글자)와 같게 기록.
@@ -2064,6 +2159,7 @@ class Builder(TocMarks):
             print(f"WARN: 스키마 검증 이슈 {len(issues)}건")
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self.find_note_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -2399,9 +2495,10 @@ def resolve_engine(engine: str, rhwp_opt: str | None) -> str:
     return engine
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False,
+           soffice_export: str = SOFFICE_PDF_EXPORT) -> str:
     """hwpx → PDF. engine: rhwp | soffice (auto는 resolve_engine으로 사전 확정). 사용한 엔진명을 반환.
-    png_mode: rhwp 경로에서 쪽 PNG 출력을 쪽 순서대로 담은 PDF를 산출."""
+    png_mode: rhwp 경로에서 쪽 PNG 출력을 쪽 순서대로 담은 PDF를 산출. soffice_export: LibreOffice의 내보내기 필터와 옵션."""
     rhwp = rhwp_opt or find_rhwp()
     soffice = find_soffice()
     engine = resolve_engine(engine, rhwp_opt)
@@ -2433,7 +2530,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool
         # 호출마다 별도 프로필 사용: 고정 프로필은 동시 실행되는 다른 조판 세션과 잠금이 충돌
         profile = tempfile.mkdtemp(prefix="lo-profile-")
         cmd = [soffice, f"-env:UserInstallation={pathlib.Path(profile).as_uri()}", "--headless",
-               "--convert-to", "pdf:writer_pdf_Export", "--outdir", outdir, src]
+               "--convert-to", soffice_export, "--outdir", outdir, src]
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=600)
         finally:
@@ -2548,6 +2645,67 @@ def row_groups(tbl, borderless: set[str]) -> tuple[int, int, int, str]:
     caption = tbl.find(f"{HP}caption")
     title = "".join(t.text or "" for t in caption.iter(f"{HP}t")) if caption is not None else ""
     return len(rows), first_body, first_source, title
+
+
+# ── 쪽 중복 각주 정리의 쪽 판별 ────────────────────────────────────────────────
+PAGE_DEDUPE_NO_RHWP_PAGES = f"rhwp {RHWP_PAGES_COMMAND} 명령의 쪽 배치 출력 없음"
+PAGE_DEDUPE_NO_DOCX_PAGES = "LibreOffice와 poppler의 책갈피 쪽 조회 불가"
+
+
+def hwpx_paragraph_pages(path: str, rhwp: str) -> dict[tuple[int, int], list[int]] | None:
+    """(구역 순번, 문단 순번) → 문단이 놓인 쪽 순번(오름차순). rhwp의 쪽 배치 기준. 쪽 배치 출력을 읽지 못하면 None"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    placed: dict[tuple[int, int], set[int]] = {}
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    placed.setdefault((page["section"], item["paraIndex"]), set()).add(page["pageIndex"])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return {key: sorted(pages) for key, pages in placed.items()}
+
+
+def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[int | None] | None:
+    """각주 인용 위치(구역 순번, 문단 순번, 문단 끝 여부)마다 인용이 놓인 쪽 순번. 판별하지 못한 인용은 None.
+    쪽 배치 출력을 쓸 수 없으면 목록 대신 None.
+    Why XML과 쪽 배치 출력의 대조: 쪽 경계는 조판 엔진의 계산 결과이며 작성기가 만든 XML에는 없음"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    pages = []
+    for section, paragraph, tail in positions:
+        on = placed.get((section, paragraph), [])
+        # 두 쪽에 걸친 문단은 문단 끝의 인용만 마지막 쪽으로 판별. 문단 중간의 인용은 줄 위치를 알 수 없어 판별하지 않음
+        pages.append(on[0] if len(on) == 1 else on[-1] if on and tail else None)
+    return pages
+
+
+def docx_note_pages(path: str, count: int) -> list[int | None] | None:
+    """판별용 책갈피를 둔 docx에서 인용 순번(0부터 count 미만)마다 책갈피가 놓인 쪽. 책갈피를 찾지 못한 인용은 None.
+    LibreOffice가 책갈피를 PDF 목적지로 내보내고 poppler가 목적지의 쪽을 조회. 변환이나 조회를 할 수 없으면 목록 대신 None"""
+    lister = shutil.which(PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="note_pages_")
+    try:
+        probe = shutil.copy(path, os.path.join(work, "probe.docx"))   # 변환 중간 폴더를 납품 폴더 밖에 둠
+        pdf = os.path.join(work, "probe.pdf")
+        try:
+            to_pdf(probe, pdf, "soffice", None, soffice_export=SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # 변환 실패는 판별 불가로 돌려주어 조판이 정리 없이 계속되게 함
+            return None
+        listing = subprocess.run([lister, *PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    name = re.escape(NOTE_PROBE_BOOKMARK.format(n="0")).replace("0", r"(\d+)")
+    found = {int(m.group(2)): int(m.group(1)) for m in re.finditer(rf'^\s*(\d+)\s.*"{name}"\s*$', listing, re.M)}
+    if count and not found:   # 목적지 내보내기나 목적지 조회를 지원하지 않는 버전
+        return None
+    return [found.get(index) for index in range(count)]
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

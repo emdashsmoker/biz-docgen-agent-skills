@@ -13,6 +13,7 @@ import unicodedata
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 
 import config as C
@@ -977,13 +978,36 @@ def table_pos_role(has_caption: bool, has_fig_pos: bool) -> str:
 
 
 # ── Source footnote merging ────────────────────────────────────────────────────────────
-class NoteRegistry:
-    """Scope decision and first-footnote record for source footnote merging. Format-agnostic so the HWPX and DOCX typesetters decide alike.
-    When a footnote with the same text appears again inside the scope, the typesetter records a cross-reference to the first footnote number instead of a new footnote"""
+class NoteAction(Enum):
+    """How one footnote citation is typeset"""
+    NEW = "new"       # a new footnote
+    REF = "ref"       # a cross-reference to the number of an earlier footnote
+    OMIT = "omit"     # no footnote and no number
 
-    def __init__(self, scope: str | None):
+
+class NoteState(Enum):
+    """What typesetting did with one footnote citation"""
+    EMITTED = "emitted"            # written as a footnote
+    SCOPE_REPEAT = "scope_repeat"  # a repeated citation inside the source footnote merging scope
+    PAGE_DROP = "page_drop"        # merged into an earlier footnote on the same page by the same-page footnote cleanup
+
+
+class NoteRegistry:
+    """Decisions and citation records for source footnote merging and the same-page footnote cleanup. Format-agnostic so the HWPX and DOCX typesetters decide alike.
+    When a footnote with the same text appears again inside the scope, the typesetter records a cross-reference to the first footnote number instead of a new footnote, or shows nothing.
+    The citation index counts the footnote citations of the manuscript from 0 in typesetting order and names the same citation in every typesetting pass"""
+
+    def __init__(self, scope: str | None, repeat: str = C.DEFAULT_NOTE_REPEAT, page_drop: dict[int, int] | None = None,
+                 probe: bool = False):
         self.scope = scope            # None means no merging
+        self.repeat = repeat          # how a repeated citation inside the scope is shown: number (first footnote number), omit (nothing)
+        self.page_drop = page_drop or {}   # same-page footnote cleanup: citation index → citation index of the footnote kept on the same page
+        self.probe = probe            # a typesetting pass that reads pages. The typesetter leaves marks in the document for finding the citation positions
         self.first: dict[str, object] = {}
+        self.keys: list[str] = []            # citation index → text used for the merging decision
+        self.states: list[NoteState] = []    # citation index → what typesetting did
+        self.anchors: list[object] = []      # citation index → citation position used for reading the page (a value of each typesetter)
+        self.handles: dict[int, object] = {}   # citation index written as a footnote → footnote data a cross-reference points to
 
     @staticmethod
     def _key(text: str) -> str:
@@ -998,13 +1022,52 @@ class NoteRegistry:
         if edge:
             self.first.clear()
 
-    def lookup(self, text: str):
-        """Record of the earlier footnote with the same text in the same scope, or None"""
-        return self.first.get(self._key(text)) if self.scope else None
+    def resolve(self, text: str, anchor=None) -> tuple[NoteAction, object]:
+        """How to typeset one footnote citation, with the footnote data a cross-reference points to. After writing a new footnote, register its data with remember"""
+        key, index = self._key(text), len(self.keys)
+        self.keys.append(key)
+        self.anchors.append(anchor)
+        kept = self.page_drop.get(index)
+        if kept in self.handles:   # an earlier footnote on the same page stands for this citation
+            self.states.append(NoteState.PAGE_DROP)
+            if self.scope and key:   # later repeated citations in the scope also point to the kept footnote
+                self.first[key] = self.handles[kept]
+            shown = self.scope and self.repeat == "number"   # a document that shows the number again also shows it in the same-page cleanup
+            return (NoteAction.REF if shown else NoteAction.OMIT), self.handles[kept]
+        first = self.first.get(key) if self.scope else None
+        if first is not None:
+            self.states.append(NoteState.SCOPE_REPEAT)
+            return (NoteAction.REF if self.repeat == "number" else NoteAction.OMIT), first
+        self.states.append(NoteState.EMITTED)
+        return NoteAction.NEW, None
 
-    def remember(self, text: str, handle):
-        if self.scope and self._key(text):
-            self.first[self._key(text)] = handle
+    def remember(self, handle):
+        """Call after writing the citation just resolved as a footnote. handle is the footnote data the typesetter uses to build a cross-reference"""
+        index = len(self.keys) - 1
+        self.handles[index] = handle
+        if self.scope and self.keys[index]:
+            self.first[self.keys[index]] = handle
+
+    def count(self, state: NoteState) -> int:
+        return self.states.count(state)
+
+
+def page_duplicate_plan(notes: NoteRegistry, pages: list[int | None], pinned: set[int]) -> dict[int, int]:
+    """Targets of the same-page footnote cleanup for the next typesetting pass. Returns: citation index → citation index of the footnote kept on the same page.
+    notes is the record of the last pass, pages is the page read for each citation index in the result of that pass (None for a citation whose page could not be read), pinned is the citations left out of the targets.
+    On each page, the first of the citations with the same text is kept and the others become targets. A citation cleaned in the last pass is read again by the page of its position,
+    so a citation that moved to a different page from the kept footnote after the footnote was removed leaves the targets"""
+    drop: dict[int, int] = {}
+    first_on_page: dict[tuple[int, str], int] = {}
+    for index, key in enumerate(notes.keys):
+        if notes.states[index] is NoteState.SCOPE_REPEAT or pages[index] is None or not key:
+            continue
+        kept = first_on_page.setdefault((pages[index], key), index)
+        if kept != index and index not in pinned:
+            drop[index] = kept
+    return drop
+
+
 # ── Inline formatting ───────────────────────────────────────────────────────────────
 def inline_segments(text: str) -> list[tuple[str, str]]:
     """Splits inline formatting into a list of (kind, text).

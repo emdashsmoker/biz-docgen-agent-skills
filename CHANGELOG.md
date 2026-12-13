@@ -52,6 +52,8 @@ Changelog rules
 - Changed the heading style names from the section level down to begin with the number notation (1.1 절, 1.1.1 소절, 가. 가나다 in chapter and 1. 절, 1.1 소절 in flat, with the earlier names still recognized by toc-static and skeleton) (#223)
 - Changed the rhwp download to start at the release asset addresses (the checksum file first and then the asset named in it, a failure rule that lists the attempts in order with a record of the address and response of each attempt, attempts kept within the official repository addresses with the network settings left as they are) (#223)
 - Added the `memo` command, which inserts memos into an HWPX at the places the user asks for (memo JSON with a phrase in the paragraph and the memo text, body paragraphs and table cells as targets, run only on user request and outside the planning questions, saved only when every entry can be inserted, memo list printed from the saved file) (#224)
+- Added the merging with omission choice to source footnote inheritance (`build --footnote-merge scope --footnote-repeat omit`, a choice in the planning questions, the footnote kept at the first citation in the scope, neither a footnote nor a number at later citations of the same text, no cross-reference field written) (#225)
+- Added the same-page footnote cleanup, which keeps only the first of the footnotes with the same text on one page (`build --footnote-page-dedupe`, off by default, a planning question, pages read from the rhwp page layout output for HWPX and from LibreOffice with pdfinfo for DOCX, the number of the kept footnote shown in a document with merging, an `INFO:` line and every footnote typeset without the means of reading pages) (#225)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -75,6 +77,8 @@ Changelog rules
 * 절 이하 제목 스타일의 이름을 번호 표기로 시작하는 이름으로 변경 (chapter의 1.1 절, 1.1.1 소절, 가. 가나다와 flat의 1. 절, 1.1 소절, 목차 정적화와 skeleton의 이전 이름 인식 유지) (#223)
 * rhwp 내려받기의 시작 주소를 릴리스 자산 주소로 변경 (체크섬 파일 수신 후 자산 수신, 시도 순서를 정한 실패 기준과 시도별 주소 및 응답의 기록, 네트워크 설정을 유지한 공식 저장소 주소 범위의 시도) (#223)
 * 유저가 요청한 위치에 HWPX 메모를 삽입하는 `memo` 명령 추가 (문단에 든 문구와 메모 내용을 적는 메모 JSON, 본문 문단과 표 셀 대상, 유저 요청 시에만 수행하며 기획안 질문에서 제외, 모든 항목을 삽입할 수 있는 경우에만 저장, 저장한 파일의 메모 목록 출력) (#224)
+* 출처 각주 상속에 통합 생략 선택지 추가 (`build --footnote-merge 범위 --footnote-repeat omit`, 기획안 질문의 선택지, 범위 안 첫 인용 위치의 각주 유지, 문구가 같은 이후 인용 위치의 각주와 번호 표시 생략, 상호참조 필드 미기록) (#225)
+* 같은 쪽에 놓인 문구가 같은 각주 중 첫 각주만 남기는 쪽 중복 각주 정리 추가 (`build --footnote-page-dedupe`, 기본 미적용, 기획안 질문 항목, HWPX는 rhwp 쪽 배치 출력과 DOCX는 LibreOffice와 pdfinfo로 쪽 판별, 통합을 고른 문서는 남긴 각주의 번호 표시, 쪽 판별 수단 부재 시 `INFO:` 줄 출력 후 모든 각주 조판) (#225)
 
 ### ieum-deck
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (HWPX input converted with to_markdown of python-hwpx-automation first, the later paths kept, a `WARN:` line printed when a later path is used, both ranges checked by `setup_deps.py --check`) (#218)
@@ -141,6 +145,8 @@ Changelog rules
 - Changed the rhwp download to start at the release asset addresses (the checksum file first and then the asset named in it, a failure rule that lists the attempts in order with a record of the address and response of each attempt, attempts kept within the official repository addresses with the network settings left as they are) (#223)
 - Added the `memo` command, which inserts memos into an hwpx at the places the user asks for (memo JSON with a phrase in the paragraph and the memo text, body paragraphs and table cells as targets, run only on user request and outside the kickoff questions, saved only when every entry can be inserted, memo list printed from the saved file) (#224)
 - Added the reference file references/extras.md for the features performed only on user request (table of contents static conversion steps moved from SKILL.md, memo insertion steps, one line kept in SKILL.md for each feature) (#224)
+- Added the merging with omission choice to source footnote inheritance (`build --footnote-merge scope --footnote-repeat omit`, a choice in the kickoff questions, the footnote kept at the first citation in the scope, neither a footnote nor a number at later citations of the same text, no cross-reference field written) (#225)
+- Added the same-page footnote cleanup, which keeps only the first of the footnotes with the same text on one page (`build --footnote-page-dedupe`, off by default, a kickoff question, pages read from the rhwp page layout output for hwpx and from LibreOffice with pdfinfo for docx, the number of the kept footnote shown in a document with merging, an `INFO:` line and every footnote typeset without the means of reading pages, the paragraph text comparison of `--format both` done on a pass before the cleanup) (#225)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -173,6 +179,8 @@ Changelog rules
 * rhwp 내려받기의 시작 주소를 릴리스 자산 주소로 변경 (체크섬 파일 수신 후 자산 수신, 시도 순서를 정한 실패 기준과 시도별 주소 및 응답의 기록, 네트워크 설정을 유지한 공식 저장소 주소 범위의 시도) (#223)
 * 유저가 요청한 위치에 hwpx 메모를 삽입하는 `memo` 명령 추가 (문단에 든 문구와 메모 내용을 적는 메모 JSON, 본문 문단과 표 셀 대상, 유저 요청 시에만 수행하며 착수 질의에서 제외, 모든 항목을 삽입할 수 있는 경우에만 저장, 저장한 파일의 메모 목록 출력) (#224)
 * 유저 요청 시에만 수행하는 기능의 참조 파일 references/extras.md 추가 (SKILL.md의 목차 정적화 절차 이동, 메모 삽입 절차 수록, SKILL.md에 기능별 안내 1줄 유지) (#224)
+* 출처 각주 상속에 통합 생략 선택지 추가 (`build --footnote-merge 범위 --footnote-repeat omit`, 착수 질의의 선택지, 범위 안 첫 인용 위치의 각주 유지, 문구가 같은 이후 인용 위치의 각주와 번호 표시 생략, 상호참조 필드 미기록) (#225)
+* 같은 쪽에 놓인 문구가 같은 각주 중 첫 각주만 남기는 쪽 중복 각주 정리 추가 (`build --footnote-page-dedupe`, 기본 미적용, 착수 질의 항목, hwpx는 rhwp 쪽 배치 출력과 docx는 LibreOffice와 pdfinfo로 쪽 판별, 통합을 고른 문서는 남긴 각주의 번호 표시, 쪽 판별 수단 부재 시 `INFO:` 줄 출력 후 모든 각주 조판, `--format both`의 문단 글자 대조는 정리 전 조판으로 수행) (#225)
 
 ## 2026-12-12
 

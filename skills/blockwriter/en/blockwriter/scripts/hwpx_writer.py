@@ -113,7 +113,8 @@ class Builder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
-        self.notes = M.NoteRegistry(None)   # source footnote merging (build --footnote-merge)
+        self.notes = M.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup (build --footnote-merge, --footnote-page-dedupe)
+        self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). build records it before saving
 
     def _manual_symbols(self) -> dict[str, str]:
         """If the style's heading is BULLET, Hangul draws the symbol; otherwise the symbol is written into the text."""
@@ -194,7 +195,8 @@ class Builder(M.TocMarks):
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
-        for kind, seg in M.inline_segments(text):
+        segments = M.inline_segments(text)
+        for i, (kind, seg) in enumerate(segments):
             if kind == "bold":
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, bold=True))
             elif kind == "italic":
@@ -203,7 +205,9 @@ class Builder(M.TocMarks):
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, script=kind))
             elif kind == "footnote":
                 if footnotes is not None:
-                    self._add_footnote(p, footnotes.get(seg, ""), cp)
+                    # a citation with no text after it sits on the last line of the paragraph. This decides the page of a citation in a paragraph that spans two pages
+                    tail = all(k == "footnote" or not s.strip() for k, s in segments[i + 1:])
+                    self._add_footnote(p, footnotes.get(seg, ""), cp, tail)
             else:
                 p.add_run(seg, char_pr_id_ref=cp)
         return p
@@ -222,18 +226,21 @@ class Builder(M.TocMarks):
         run.insert(0, ctrl)
         return name
 
-    def _add_footnote(self, p, text: str, body_cp: str):
+    def _add_footnote(self, p, text: str, body_cp: str, tail: bool = True):
         """Places the footnote reference in a run with the paragraph's base character shape and applies the same inline formatting as body text to the footnote text.
-        The library puts the reference in the paragraph's last run (subscript, bold, etc.) and builds the footnote text with a single character shape"""
-        first = self.notes.lookup(text)   # inside the source footnote merging scope, the same text becomes a cross-reference to the first footnote number
-        if first is not None:
+        The library puts the reference in the paragraph's last run (subscript, bold, etc.) and builds the footnote text with a single character shape.
+        A repeated citation of source footnote merging and a target of the same-page footnote cleanup become a cross-reference to the number of an earlier footnote, or show nothing.
+        tail tells whether no paragraph text follows the citation"""
+        action, first = self.notes.resolve(text, (p.element, tail))
+        if action is M.NoteAction.REF:
             self._note_crossref(p, str(body_cp), *first)
+        if action is not M.NoteAction.NEW:
             return
         note = p.add_footnote("", run_attributes={"charPrIDRef": str(body_cp)})
         if not note.element.get("instId"):   # the id a cross-reference points to. Older library versions do not write it
             note.element.set("instId", new_object_id())
-        self.notes.remember(text, (note.element.get("instId"), note.element.get("number"),
-                                   chr(int(note.element.get("suffixChar", str(ord(")")))))))
+        self.notes.remember((note.element.get("instId"), note.element.get("number"),
+                             chr(int(note.element.get("suffixChar", str(ord(")")))))))
         run = note.element.find(f".//{HP}subList/{HP}p/{HP}run")   # the run holding the footnote number
         base_cp = run.get("charPrIDRef")
         empty_t = run.find(f"{HP}t")
@@ -263,6 +270,20 @@ class Builder(M.TocMarks):
         pe.insert(at, begin_run)
         pe.insert(at + 1, sup_run)
         pe.set("paraPrIDRef", self._bullet_shape_pp(pe.get("paraPrIDRef"), base_cp))
+
+    def _note_positions(self) -> list[tuple[int, int, bool]]:
+        """(section index, paragraph index in the section, at paragraph end) for each footnote citation position. The same-page footnote cleanup compares them with the page layout output of the renderer"""
+        where = {}
+        for si, section in enumerate(self.doc.sections):
+            for pi, pe in enumerate(section.element.findall(f"{HP}p")):
+                where[pe] = (si, pi)
+        positions = []
+        for pe, tail in self.notes.anchors:
+            top = pe
+            while top not in where:   # a paragraph inside a table cell is read by the position of the paragraph that holds the table
+                top = top.getparent()
+            positions.append((*where[top], tail and top is pe))
+        return positions
 
     def _bullet_shape_pp(self, base_pp: str, cp: str) -> str:
         """Paragraph shape whose bullet uses the character shape cp. A paragraph shape without a bullet is returned as is.
@@ -893,6 +914,7 @@ class Builder(M.TocMarks):
             print(msg("warn_schema", n=len(issues)))
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self._note_positions()   # final positions, after the cover and the table of contents split the sections
         save_hwpx(self.doc, out)
         self.doc.close()
 
@@ -992,16 +1014,16 @@ def repair_manifest(path: str) -> int:
     return len(missing)
 
 
-def build_hwpx(a, elems, footnotes, out: str):
-    """HWPX path of the build command"""
+def build_hwpx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> Builder:
+    """HWPX path of the build command. Returns the Builder after typesetting (with the footnote citation records)"""
     workdir = tempfile.mkdtemp(prefix="blockwriter_")   # holds the built-in form skeleton; deleted when typesetting ends
     try:
-        _build_hwpx(a, elems, footnotes, out, workdir)
+        return _build_hwpx(a, elems, footnotes, out, workdir, notes)
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
+def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegistry) -> Builder:
     profile = load_profile(a.profile)
     skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir) if a.profile in FORMS else None)
     if not skeleton or not os.path.exists(skeleton):
@@ -1016,7 +1038,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
-    b.notes = M.NoteRegistry(a.footnote_merge)
+    b.notes = notes
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:
@@ -1026,6 +1048,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
         print(msg("toc_hwpx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="hwpx"))
+    return b
 
 
 # ── Skeleton extraction from a user form ────────────────────────────────────────
