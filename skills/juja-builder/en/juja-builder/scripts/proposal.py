@@ -246,8 +246,8 @@ VOLUME_SQUARE_MIN_CHARS = 350   # lower bound of characters per □ (about 0.5 p
 SQUARE_PER_SECTION_MAX = 4       # □ within a section (##) or subsection (###). Group into subsections at 5 or more
 CIRCLE_PER_SQUARE_MAX = 4        # ❍ under □
 DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or more
-SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width. Based on rhwp v0.8.6 rendering)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍, hyphen, and ․ are capped at 2 lines, ※ at 1 line (characters including spaces. Based on rhwp v0.8.6 rendering)
+SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width. Based on the Hangul screen and rhwp v0.8.6 rendering. rhwp v0.9.2 wraps one character earlier)
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍, hyphen, and ․ are capped at 2 lines, ※ at 1 line (characters including spaces. Based on the Hangul screen and rhwp v0.8.6 rendering)
 SCHEDULE_MARK = "■"              # period cell notation in the schedule chart. Converted to a shaded cell at typesetting
 SCHEDULE_FILL = "#D9D9D9"      # fill of schedule period cells (the same gray as table headers)
 
