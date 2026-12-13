@@ -11,8 +11,13 @@ from pathlib import Path
 LANG = "ko"   # CLI 메시지 언어: ko | en
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-# python-hwpx 7.0에서 스크립트가 쓰는 API가 삭제되어 6.12.0으로 고정
-HWPX_PIP_SPEC = '"python-hwpx==6.12.0"'
+# python-hwpx와 python-hwpx-automation의 지원 범위 (하한 이상, 상한 미만).
+# 두 패키지는 공개 이름을 major 경계에서만 삭제하므로 상한은 다음 major. 하한은 이 스크립트의 동작을 확인한 버전
+HWPX_VERSION_RANGE = ("7.3.1", "8")
+HWPX_AUTOMATION_VERSION_RANGE = ("8.3.1", "9")
+HWPX_PIP_SPEC = '"python-hwpx>={},<{}" "python-hwpx-automation>={},<{}"'.format(*HWPX_VERSION_RANGE, *HWPX_AUTOMATION_VERSION_RANGE)
+# 범위 안의 새 버전에서 실패할 때 재설치하는 동작 확인 버전
+HWPX_VERIFIED_PIP_SPEC = f'"python-hwpx=={HWPX_VERSION_RANGE[0]}" "python-hwpx-automation=={HWPX_AUTOMATION_VERSION_RANGE[0]}"'
 
 # ── 양식별 번호 체계. 스타일 이름은 form.py가 정한다 ─────────────────────────
 # numbering: manual은 번호를 본문에 직접 기입, auto는 한/글 개요 번호에 맡김
@@ -122,8 +127,7 @@ SPACE_EM_DOCX = 0.28            # Word 빈칸 폭. 나눔고딕 빈칸 글자 �
 DEFAULT_PAGE_BREAK = "chapter"  # --page-break를 지정하지 않은 build의 새 쪽 시작 단위
 DEFAULT_LONG_TABLE = "engine"   # --long-table을 지정하지 않은 build의 장표 처리 방식
 HEADER_FILL = "#D9D9D9"         # 표 머리글 배경
-BORDER_WIDTH = "0.15 mm"        # 셀 선 굵기
-BORDER_WIDTH_MM = 0.15
+BORDER_WIDTH_MM = 0.15          # 셀 선 굵기
 BORDER_COLOR = "#000000"
 EDGE_OPEN_SIDES = True          # 표 좌우 바깥선을 비움. 좌측 끝 셀은 왼선, 우측 끝 셀은 오른선 없음
 FIGURE_IN_TABLE = True          # 그림을 투명 1열 표에 넣어 그림과 출처가 함께 이동 (캡션은 HWPX 캡션 개체, DOCX 표 뒤 문단)
@@ -316,8 +320,11 @@ MESSAGES = {
         "en": "INFO: table '{title}' as % of the ○ level width: current {cur}% (columns {cur_cols}), no-wrap {nowrap}% (columns {nowrap_cols})"},
     "warn_image_missing": {"ko": "WARN: 이미지 없음 {path}", "en": "WARN: image not found {path}"},
     "err_no_hwpx": {
-        "ko": f"ERROR: python-hwpx 미설치. `pip install {HWPX_PIP_SPEC}` 후 재실행",
-        "en": f"ERROR: python-hwpx is not installed. Run `pip install {HWPX_PIP_SPEC}` and retry"},
+        "ko": f"ERROR: python-hwpx 또는 python-hwpx-automation 미설치 ({{err}}). `pip install {HWPX_PIP_SPEC}` 후 재실행",
+        "en": f"ERROR: python-hwpx or python-hwpx-automation is not installed ({{err}}). Run `pip install {HWPX_PIP_SPEC}` and retry"},
+    "err_hwpx_version": {
+        "ko": f"ERROR: 설치된 python-hwpx {{found}}은 지원 범위 밖. `pip install {HWPX_PIP_SPEC}` 후 재실행",
+        "en": f"ERROR: the installed python-hwpx {{found}} is outside the supported range. Run `pip install {HWPX_PIP_SPEC}` and retry"},
     "err_no_docx": {
         "ko": "ERROR: python-docx 미설치. `pip install -U python-docx` 후 재실행",
         "en": "ERROR: python-docx is not installed. Run `pip install -U python-docx` and retry"},
@@ -326,10 +333,10 @@ MESSAGES = {
         "en": "ERROR: skeleton zip has a corrupt entry {item}. Check the form file"},
     "err_skeleton_load": {
         "ko": "ERROR: 스켈레톤 로드 실패 ({err}). python-hwpx 버전 문제 가능성. `pip show python-hwpx` 확인 후 "
-              f"`pip install {HWPX_PIP_SPEC}`로 고정 버전 재설치. "
+              f"`pip install {HWPX_VERIFIED_PIP_SPEC}`로 동작 확인 버전 재설치. "
               "이후에도 실패하면 이 스크립트의 실패 호출부를 수정 (python-hwpx API로 문서를 새로 조립하는 우회는 결함)",
         "en": "ERROR: failed to load the skeleton ({err}). Likely a python-hwpx version issue: check `pip show python-hwpx` "
-              f"and reinstall the pinned version with `pip install {HWPX_PIP_SPEC}`. "
+              f"and reinstall the verified version with `pip install {HWPX_VERIFIED_PIP_SPEC}`. "
               "If it still fails, fix the failing call site in this script (assembling the document directly with the python-hwpx API is a defect)"},
     "err_missing_styles": {
         "ko": "ERROR: 스켈레톤에 없는 스타일 {names}: 프로파일 수정 또는 `skeleton` 명령으로 스타일 목록 확인",
@@ -533,6 +540,17 @@ NOTICE = {
            "(This product was developed with reference to Hancom's published HWP document file (.hwp) specification.)\n"
            "Hangul, Hancom Office, and HWPX are trademarks of Hancom Inc. This tool is independent and not affiliated with Hancom Inc."),
 }
+
+
+def _version_numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in version.split("+")[0].split(".") if n.isdigit())
+
+
+def hwpx_version_supported(version: str) -> bool:
+    """python-hwpx 버전이 HWPX_VERSION_RANGE 안인지 확인. 번호를 읽을 수 없는 버전 문자열은 판별하지 않고 통과"""
+    found = _version_numbers(version)
+    low, high = (_version_numbers(v) for v in HWPX_VERSION_RANGE)
+    return len(found) < 2 or low <= found < high
 
 
 def msg(msg_key: str, /, **kw) -> str:

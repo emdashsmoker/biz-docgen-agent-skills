@@ -51,6 +51,18 @@ def load_profile(spec: str) -> dict:
     return prof
 
 
+def hwpx_document_class():
+    """python-hwpx의 문서 클래스. 설치 버전이 지원 범위 밖이면 설치 명령을 안내하고 중단한다.
+    Why: 범위 밖 버전은 메서드와 인자 이름이 달라 조판 도중의 오류로 끝나므로 원인을 불러오는 지점에서 알림"""
+    try:
+        import hwpx
+    except ImportError as ex:
+        sys.exit(msg("err_no_hwpx", err=ex))
+    if not C.hwpx_version_supported(hwpx.__version__):
+        sys.exit(msg("err_hwpx_version", found=hwpx.__version__))
+    return hwpx.HwpxDocument
+
+
 def builtin_skeleton(form_name: str, workdir: str) -> str:
     path = os.path.join(workdir, f"_skeleton_{form_name}.hwpx")
     return write_skeleton(FORMS[form_name], path)
@@ -58,10 +70,7 @@ def builtin_skeleton(form_name: str, workdir: str) -> str:
 
 class Builder(M.TocMarks):
     def __init__(self, skeleton: str, profile: dict, page_break: str = "chapter"):
-        try:
-            from hwpx import HwpxDocument
-        except ImportError:
-            sys.exit(msg("err_no_hwpx"))
+        HwpxDocument = hwpx_document_class()
         try:
             with zipfile.ZipFile(skeleton) as z:
                 bad = z.testzip()
@@ -129,7 +138,8 @@ class Builder(M.TocMarks):
             self._warned.add(role)
             print(msg("warn_no_style", role=role))
         sid, s = self.styles[self.p.get(role) or self.p["body"]]
-        return {"style_id_ref": sid, "para_pr_id_ref": s.para_pr_id_ref, "char_pr_id_ref": s.char_pr_id_ref}
+        # add_paragraph, add_table, add_picture의 인자 이름과 같은 키. style은 스타일 번호(숫자 문자열)이며 스타일 이름과 섞이지 않음
+        return {"style": sid, "para_pr_id_ref": s.para_pr_id_ref, "char_pr_id_ref": s.char_pr_id_ref}
 
     def _run_style(self, base_cp: str, **fmt) -> str:
         """기준 글자 모양을 복제하고 굵게·기울임·첨자만 더한다.
@@ -163,12 +173,15 @@ class Builder(M.TocMarks):
                     e.insert(idx, ET.Element(f"{HH}{t}"))
                     idx += 1
 
+        # 머리 파트의 ensure_char_property는 python-hwpx의 공개 이름 목록 밖의 메서드. 목록 안의 doc.styles.ensure_run은
+        # 정해진 서식 인자만 받아 글자 모양 요소를 직접 비교하고 고치는 predicate와 modifier를 대신하지 못하므로 유지
         el = self.header.ensure_char_property(predicate=same, modifier=add, base_char_pr_id=base_cp)
         self._cp_cache[key] = el.get("id")
         return self._cp_cache[key]
 
-    def para(self, role: str, text: str, footnotes: dict | None = None, no_heading: bool = False, **attrs):
-        """스타일, 문단 모양, 글자 모양 참조 3종을 함께 지정해야 서식이 붙는다."""
+    def para(self, role: str, text: str, footnotes: dict | None = None, no_heading: bool = False):
+        """스타일, 문단 모양, 글자 모양 참조 3종을 함께 지정한다.
+        Why: style만 주면 스타일의 기본 모양이 적용되어 조판 조정과 번호 처리로 파생한 문단 모양과 글자 모양이 반영되지 않음"""
         r = self.refs(role)
         if role == "square" and self.numbered_square and M.NUMBERED_SQUARE_RE.match(text):   # 1. 2. 3. 숫자 헤더
             r["para_pr_id_ref"] = self._numbered_pp(str(r["para_pr_id_ref"]), str(r["char_pr_id_ref"]), text)
@@ -178,7 +191,8 @@ class Builder(M.TocMarks):
             text = self.manual_symbol.get(role, "") + text
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
-        p = self.doc.add_paragraph("", **r, **self._take_break(attrs))
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
         for kind, seg in M.inline_segments(text):
             if kind == "bold":
@@ -250,7 +264,6 @@ class Builder(M.TocMarks):
         pe.insert(at, begin_run)
         pe.insert(at + 1, sup_run)
         pe.set("paraPrIDRef", self._bullet_shape_pp(pe.get("paraPrIDRef"), base_cp))
-        p.section.mark_dirty()
 
     def _bullet_shape_pp(self, base_pp: str, cp: str) -> str:
         """글머리표의 글자 모양을 cp로 지정한 문단 모양. 글머리표 없는 문단 모양은 그대로 돌려준다.
@@ -272,8 +285,8 @@ class Builder(M.TocMarks):
         fixed.find(f"{HH}paraHead").set("charPrIDRef", str(cp))
         bullets.append(fixed)
         bullets.set("itemCnt", str(len(bullets)))
-        self._pp_cache[key] = self.header.ensure_paragraph_format(
-            base_para_pr_id=base_pp, heading={"type": "BULLET", "idRef": fixed.get("id"), "level": hd.get("level", "0")})
+        self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(
+            base_para_pr_id_ref=base_pp, heading={"type": "BULLET", "idRef": fixed.get("id"), "level": hd.get("level", "0")})
         return self._pp_cache[key]
 
     def _flush_pp(self, base_pp: str) -> str:
@@ -281,8 +294,8 @@ class Builder(M.TocMarks):
         유저 양식의 그림 위치 스타일에 여백이 있으면 그 폭만큼 줄이 좁아져 그림이 잘린다"""
         key = (str(base_pp), "FLUSH")
         if key not in self._pp_cache:
-            self._pp_cache[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=base_pp, margins={"left": 0, "right": 0, "intent": 0})
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0})
         return self._pp_cache[key]
 
     def _inline_runs(self, pe, base_cp: str):
@@ -307,13 +320,14 @@ class Builder(M.TocMarks):
             pe.insert(idx, new_run)
             idx += 1
 
-    def _take_break(self, attrs: dict | None = None) -> dict:
-        """'---' 쪽 나눔을 다음 문단 또는 표·그림을 담은 문단에 적용"""
-        attrs = dict(attrs or {})
-        if self.pending_break:
-            attrs["pageBreak"] = "1"
-            self.pending_break = False
-        return attrs
+    def _take_break(self) -> bool:
+        """대기 중인 '---' 쪽 나눔을 꺼낸다. 호출한 쪽이 다음 문단 또는 표·그림을 담은 문단의 page_break에 적용"""
+        pending, self.pending_break = self.pending_break, False
+        return pending
+
+    def _object_paragraph(self):
+        """add_table, add_picture가 방금 만든 개체를 담은 문단. 두 메서드는 개체 문단을 마지막 구역 끝에 추가한다"""
+        return self.doc.sections[-1].paragraphs[-1]
 
     def _centered_refs(self, role: str) -> dict:
         """표·그림 문단은 스타일 정렬과 무관하게 가운데. 유저 양식의 표 위치 스타일이 왼쪽이어도 표가 왼쪽에 붙지 않음."""
@@ -330,7 +344,7 @@ class Builder(M.TocMarks):
     def _aligned_pp(self, base_pp: str, align: str) -> str:
         key = (str(base_pp), align)
         if key not in self._pp_cache:
-            self._pp_cache[key] = self.header.ensure_paragraph_format(base_para_pr_id=base_pp, alignment=align)
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=base_pp, alignment=align)
         return self._pp_cache[key]
 
     def _hanging_pp(self, base_pp: str, hang: int) -> str:
@@ -338,9 +352,9 @@ class Builder(M.TocMarks):
         양쪽 정렬은 강제 줄 나눔으로 끝난 줄의 빈칸을 늘리므로 왼쪽 정렬"""
         key = (str(base_pp), "HANG", hang)
         if key not in self._pp_cache:
-            tab = self.header.ensure_tab_definition(auto_tab_left=True)
-            pp = self.header.ensure_paragraph_format(base_para_pr_id=base_pp, alignment="LEFT",
-                                                     margins={"intent": -hang}, tab_pr_id_ref=str(tab))
+            tab = self.doc.styles.ensure_tab_definition(auto_tab_left=True)
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=base_pp, alignment="LEFT",
+                                                         margins={"intent": -hang}, tab_pr_id_ref=str(tab))
             legacy = self.header.element.find(f".//{HH}paraPr[@id='{pp}']//{HP}default/{HH}margin/{HC}intent")
             if legacy is not None:   # 구형 한/글용 저장값(hp:default)은 새 값의 2배로 기록 (양식 생성 규칙과 동일)
                 legacy.set("value", str(-2 * hang))
@@ -359,8 +373,8 @@ class Builder(M.TocMarks):
             return str(pp)
         key = (str(pp), "FIT", fit["line"])
         if key not in self._pp_cache:
-            self._pp_cache[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=pp, line_spacing_percent=round(M.fit_value("line", base, fit)))
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=pp, line_spacing=round(M.fit_value("line", base, fit)))
         return self._pp_cache[key]
 
     def _fit_cp(self, cp, fit: dict | None) -> str:
@@ -382,8 +396,8 @@ class Builder(M.TocMarks):
     def _no_bullet_pp(self, base_pp: str) -> str:
         key = (base_pp, "NOBULLET")
         if key not in self._pp_cache:
-            self._pp_cache[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=base_pp, heading={"type": "NONE", "idRef": "0", "level": "0"})
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=base_pp, heading={"type": "NONE", "idRef": "0", "level": "0"})
         return self._pp_cache[key]
 
     def _numbered_pp(self, base_pp: str, cp: str, text: str) -> str:
@@ -394,8 +408,8 @@ class Builder(M.TocMarks):
         key = (base_pp, "NUMBERED", hang)
         if key not in self._pp_cache:
             # 한/글 내어쓰기는 첫 줄을 왼쪽 여백에 두고 둘째 줄부터 내어쓰기 폭만큼 들여 시작 (음수 intent)
-            pp = self.header.ensure_paragraph_format(base_para_pr_id=self._no_bullet_pp(base_pp), alignment="LEFT",
-                                                     margins={"intent": -hang})
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=self._no_bullet_pp(base_pp), alignment="LEFT",
+                                                         margins={"intent": -hang})
             # 구형 한/글용 저장값(hp:default)은 새 값의 2배로 기록 (양식 생성 규칙과 동일)
             legacy = self.header.element.find(f".//{HH}paraPr[@id='{pp}']//{HP}default/{HH}margin/{HC}intent")
             if legacy is not None:
@@ -439,8 +453,9 @@ class Builder(M.TocMarks):
         body_ref = self.refs("body")
         center = self._aligned_pp(str(body_ref["para_pr_id_ref"]), "CENTER")
 
-        def front(text="", cp=None, pp=center, **attrs):
-            p = self.doc.add_paragraph("", **body_ref, **attrs)
+        def front(text="", cp=None, pp=center, page_break=False):
+            p = self.doc.add_paragraph("", **body_ref)
+            p.page_break = page_break
             p.element.set("paraPrIDRef", pp)
             if text:
                 p.add_run(text, char_pr_id_ref=cp or str(body_ref["char_pr_id_ref"]))
@@ -467,17 +482,17 @@ class Builder(M.TocMarks):
             for it in M.toc_layout(self.toc_items):
                 if it["kind"] == "title":
                     front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
-                          pageBreak="1" if cover or not it["first"] else "0")
+                          page_break=bool(cover or not it["first"]))
                     continue
                 item, text, left = it["item"], it["text"], it["indent"]
                 r = self.refs("toc_chapter" if item == "chapter" else "toc_section")
                 pp, cp = str(r["para_pr_id_ref"]), str(r["char_pr_id_ref"])
                 if item not in ("chapter", "section"):   # 장과 절은 스타일의 여백 그대로
                     if left not in indent_pp:
-                        indent_pp[left] = self.header.ensure_paragraph_format(base_para_pr_id=pp, margins={"left": left})
+                        indent_pp[left] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"left": left})
                     pp = indent_pp[left]
                 p = front(text, cp, pp)
-                p.element.set("styleIDRef", str(r["style_id_ref"]))
+                p.element.set("styleIDRef", str(r["style"]))
                 if it["name"]:   # 항목 문구, 오른쪽 점선 탭, 쪽 참조 순서
                     tnode = [t for t in p.element.iter(f"{HP}t") if t.text][-1]
                     unit = C.TOC_UNIT_W.get(item, C.TOC_UNIT_W_DEFAULT)
@@ -486,12 +501,11 @@ class Builder(M.TocMarks):
                     ref_run = ET.Element(f"{HP}run", charPrIDRef=cp)
                     p.element.findall(f"{HP}run")[-1].addnext(ref_run)
                     toc_page_ref(ref_run, it["name"], toc_refs.PLACEHOLDER)
-        for sec in (s0, s1):
-            sec.mark_dirty() if hasattr(sec, "mark_dirty") else None
 
     def set_header(self, spec: str | None):
         """머리말 (기본 OFF). "텍스트;align=LEFT|CENTER|RIGHT". 본문 구역에만 적용.
-        python-hwpx가 머리말을 secPr 안과 ctrl 두 곳에 쓰므로 secPr 안 사본을 제거하고 ctrl 사본의 문단 정렬을 지정."""
+        python-hwpx는 머리말을 첫 문단의 ctrl 한 곳에 쓴다. 6.x로 만든 양식은 secPr 안에 머리말 사본과 headerApply를
+        함께 두었고 이 둘은 OWPML 스키마에 없는 구조이므로 양식에 남은 것을 제거한 뒤 ctrl 쪽 문단의 정렬을 지정."""
         if not spec:
             return
         text, align = parse_header_spec(spec)
@@ -501,7 +515,7 @@ class Builder(M.TocMarks):
         first = sec.paragraphs[0].element
         sec_pr = first.find(f".//{HP}secPr")
         if sec_pr is not None:
-            for h in list(sec_pr.iter(f"{HP}header")):
+            for h in [el for tag in ("header", "headerApply") for el in sec_pr.iter(f"{HP}{tag}")]:
                 h.getparent().remove(h)
         for h in first.iter(f"{HP}header"):
             for pe in h.iter(f"{HP}p"):
@@ -544,8 +558,8 @@ class Builder(M.TocMarks):
     def _border_fill(self, sides: list[str], fill: str | None = None) -> str:
         """테두리 정의를 만들고 4변 상태를 요소에서 직접 확인·강제한다.
         라이브러리 버전에 따라 active_borders 해석이 달라 투명 행에 선이 남는 사례가 있었다."""
-        bid = self.header.ensure_border_fill(border_color=C.BORDER_COLOR, border_width=C.BORDER_WIDTH,
-                                             active_borders=sides, fill_color=fill)
+        bid = self.doc.styles.ensure_border_fill(border_color=C.BORDER_COLOR, border_width_mm=C.BORDER_WIDTH_MM,
+                                                 active_borders=sides, fill_color=fill)
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
         if el is not None:
             for side in ("left", "right", "top", "bottom"):
@@ -567,7 +581,7 @@ class Builder(M.TocMarks):
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
-            pe.set("styleIDRef", str(u["style_id_ref"]))
+            pe.set("styleIDRef", str(u["style"]))
             for run in pe.iter(f"{HP}run"):
                 run.set("charPrIDRef", cp)
         for ci in range(ncol):
@@ -618,10 +632,11 @@ class Builder(M.TocMarks):
     def attach_caption(self, holder, kind: str, text: str, side: str, width: int):
         """개체 부착 캡션(한/글 캡션 기능). 번호는 자동 번호 필드이며 장 시작 시 재시작."""
         r = self.refs("table_title" if kind == "TABLE" else "fig_title")
+        # set_caption은 python-hwpx의 공개 이름 목록 밖의 메서드. 목록에 캡션을 만드는 다른 이름이 없어 유지
         cap = holder.set_caption("", side=side, width=width, char_pr_id_ref=r["char_pr_id_ref"])
         cp = cap.paragraphs[0]
         cp.element.set("paraPrIDRef", str(r["para_pr_id_ref"]))
-        cp.element.set("styleIDRef", str(r["style_id_ref"]))
+        cp.element.set("styleIDRef", str(r["style"]))
         for run in [c for c in cp.element if c.tag == f"{HP}run"]:
             cp.element.remove(run)
         open_b, close_b = C.caption_marks(kind)
@@ -660,8 +675,8 @@ class Builder(M.TocMarks):
         p = self.para(role, label, no_heading=manual and level in (2, 3))
         self.toc_mark(role, label, p)
         if level == 1 and self.p.get("caption_prefix"):   # 장별 <표 N-1>부터 재시작
-            p.add_new_num(kind="TABLE", number=1)
-            p.add_new_num(kind="PICTURE", number=1)
+            p.add_number_restart(kind="TABLE", number=1)
+            p.add_number_restart(kind="PICTURE", number=1)
             self.caption_counts = {"TABLE": 0, "PICTURE": 0}
 
     # ── 표 ──────────────────────────────────────────────────────────────
@@ -685,10 +700,11 @@ class Builder(M.TocMarks):
         engine_long = nrow > C.LONG_TABLE_ROWS and not e.data.get("split_done")   # 장표: 글자처럼 취급 해제 대상
         # 쪽 경계에서 나누는 표: 글자처럼 취급 해제 대상
         page_split = M.table_page_split(e, C.LONG_TABLE_PAGE_SPLIT["hwpx"] if engine_long else None, self.cell_break)
-        break_attrs = self._take_break()   # 쪽 나눔은 표를 담은 문단에 적용 (앞의 빈 문단은 앞 쪽 끝에 남음)
+        break_before = self._take_break()   # 쪽 나눔은 표를 담은 문단에 적용 (앞의 빈 문단은 앞 쪽 끝에 남음)
         if page_split:
             self._long_table_gap()
-        t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r, **break_attrs)
+        t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
+        self._object_paragraph().page_break = break_before
         if e.text:
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
@@ -728,7 +744,7 @@ class Builder(M.TocMarks):
                     br = bullet_roles[li] if li < len(bullet_roles) and not is_head else None
                     bref = self.refs(br) if br else None
                     pe.set("paraPrIDRef", self._fit_pp(str(bref["para_pr_id_ref"]) if bref else pp, fit))
-                    pe.set("styleIDRef", str(bref["style_id_ref"] if bref else ref["style_id_ref"]))
+                    pe.set("styleIDRef", str(bref["style"] if bref else ref["style"]))
                     line_cp = self._fit_cp(str(bref["char_pr_id_ref"]) if bref else cp, fit)
                     for run in pe.iter(f"{HP}run"):
                         run.set("charPrIDRef", line_cp)
@@ -776,7 +792,6 @@ class Builder(M.TocMarks):
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
         self._mark_pending_caption()
-        t.mark_dirty()
         if page_split:
             self._long_table_gap()
 
@@ -796,8 +811,8 @@ class Builder(M.TocMarks):
         w_hu, h_hu, table_w = M.fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
         sources = e.data.get("sources", [])
         if not C.FIGURE_IN_TABLE:
-            pic = self.doc.add_picture(data, fmt, width_mm=w_hu * 25.4 / 7200, height_mm=h_hu * 25.4 / 7200,
-                                       **r, **self._take_break())
+            pic = self.doc.add_picture(data, fmt, width_mm=w_hu * 25.4 / 7200, height_mm=h_hu * 25.4 / 7200, **r)
+            self._object_paragraph().page_break = self._take_break()
             if e.text:
                 self.attach_caption(pic, "PICTURE", e.text, "BOTTOM", w_hu)
             self._mark_pending_caption()
@@ -805,18 +820,18 @@ class Builder(M.TocMarks):
                 self.para("source", src)
             return
         # 투명 1열 표에 그림을 넣고 표를 그림 번호 유형으로 지정. 내부 그림은 번호 집계에서 제외
-        t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r, **self._take_break())
+        t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
+        self._object_paragraph().page_break = self._take_break()
         item = self.doc.media.add_image(data, fmt)
-        item_id = getattr(item, "item_id", item)   # 라이브러리 버전에 따라 객체 또는 문자열
         cell = t.cell(0, 0)
-        pic = cell.paragraphs[0].add_picture(str(item_id), width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
+        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
         img = next((el for el in pic.element.iter() if el.tag.endswith("}img")), None)
         if img is None or not img.get("binaryItemIDRef"):
             sys.exit(msg("err_image_ref", path=e.data["path"]))
         pic.element.set("numberingType", "NONE")
         for pe in cell.element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", self._flush_pp(str(r["para_pr_id_ref"])))
-            pe.set("styleIDRef", str(r["style_id_ref"]))
+            pe.set("styleIDRef", str(r["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
         # 표 폭 산정에 쓴 좌우 여백을 셀에 직접 기록. 라이브러리의 표 기본 여백이 바뀌어도 그림 폭과 셀 안 폭이 같음
         cell.element.set("hasMargin", "1")
@@ -837,7 +852,6 @@ class Builder(M.TocMarks):
         if e.text:
             self.attach_caption(t, "PICTURE", e.text, "BOTTOM", table_w)
         self._mark_pending_caption()
-        t.mark_dirty()
 
     # ── 실행 ────────────────────────────────────────────────────────────
     def build(self, elems: list[M.Element], footnotes: dict, out: str):
@@ -915,7 +929,7 @@ def new_object_id() -> str:
 
 def save_hwpx(doc, path: str):
     """라이브러리는 임시 파일(권한 0600)을 옮겨 저장하므로 저장 뒤 일반 파일과 같은 권한으로 되돌린다"""
-    doc.save_to_path(os.path.abspath(path))
+    doc.save(os.path.abspath(path))
     umask = os.umask(0)
     os.umask(umask)
     os.chmod(path, 0o666 & ~umask)
@@ -1064,8 +1078,7 @@ def skeleton_from_template(src_path: str, out_path: str, section: int | None):
                 z.writestr(zipfile.ZipInfo("mimetype"), data, compress_type=zipfile.ZIP_STORED)
             else:
                 z.writestr(it, data)
-    from hwpx import HwpxDocument
-    doc = HwpxDocument.open(os.path.abspath(out_path))
+    doc = hwpx_document_class().open(os.path.abspath(out_path))
     names = [st.name for st in doc.styles.values()]
     bullets = {bid: b.char for bid, b in doc.styles.bullets.items()} if hasattr(doc.styles, "bullets") else {}
     doc.close()
@@ -1081,14 +1094,17 @@ def skeleton_from_template(src_path: str, out_path: str, section: int | None):
 
 
 def fill(src: str, mapping: str, out: str | None):
-    from hwpx import HwpxDocument
     spec = json.loads(Path(mapping).read_text(encoding="utf-8"))
-    doc = HwpxDocument.open(os.path.abspath(src))
+    doc = hwpx_document_class().open(os.path.abspath(src))
     total = 0
     for old, new in spec.get("replace", {}).items():
         total += doc.text.replace(old, new) or 0
     if spec.get("cells"):   # "라벨 > right" 경로로 표 셀 채우기
-        res = doc.tables.fill_by_path(spec["cells"])
+        try:
+            from hwpx_automation.forms import fill_by_path
+        except ImportError as ex:
+            sys.exit(msg("err_no_hwpx", err=ex))
+        res = fill_by_path(doc, spec["cells"])
         print(msg("fill_cells", ok=res["applied_count"], fail=res["failed_count"]))
         for f in res.get("failed", []):   # 실패 사유 예: 라벨이 문서에 여러 번 나옴(ambiguous label)
             print(msg("fill_cell_failed", path=f.get("path"), reason=f.get("reason")))
@@ -1099,8 +1115,7 @@ def fill(src: str, mapping: str, out: str | None):
 def check(path: str, expect: str) -> int:
     """스키마 검증, 이미지 매니페스트 정합, rhwp 기대 조건 대조. 기대 조건 불일치를 포함한 이슈 수를 반환."""
     import render
-    from hwpx import HwpxDocument
-    doc = HwpxDocument.open(os.path.abspath(path))
+    doc = hwpx_document_class().open(os.path.abspath(path))
     report = doc.validate()
     issues = list(getattr(report, "issues", []))
     with zipfile.ZipFile(path) as z:

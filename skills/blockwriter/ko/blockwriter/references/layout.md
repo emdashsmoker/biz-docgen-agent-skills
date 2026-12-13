@@ -209,7 +209,7 @@ DOCX는 form.py의 같은 정의를 Word 단위로 옮긴다.
 - 렌더러가 글머리 정의를 목록 위치로 참조하므로 새 글머리 정의는 목록 끝에 id 순서로 추가
 - H2Orestart 변환에 필요하므로 스타일을 추가할 때 engName, langID, lockForm 속성을 기입
 - 여백과 용지 크기는 머리말과 꼬리말을 추가하기 전에 확정. python-hwpx는 머리말과 꼬리말의 영역 폭을 생성 시점의 여백으로 한 번만 계산하므로 나중에 여백을 바꾸면 영역 폭이 본문 폭과 어긋남
-- 머리말은 secPr 밖의 ctrl 사본이 유효. python-hwpx의 머리말 설정이 만드는 secPr 안 사본은 제거하고 ctrl 사본의 문단 정렬을 지정 (`--header`가 자동 처리)
+- 머리말은 첫 문단의 ctrl 안에 기록. python-hwpx 6.x로 만든 유저 양식에 남은 secPr 안의 머리말 사본과 headerApply는 제거하고 ctrl 쪽 문단의 정렬을 지정 (`--header`가 자동 처리)
 
 ## 라벨
 

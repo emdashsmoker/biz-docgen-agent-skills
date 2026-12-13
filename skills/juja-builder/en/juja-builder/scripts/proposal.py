@@ -5,7 +5,7 @@
 Composition: hwpx_report.py is the format-agnostic typesetting layer (manuscript parser, inline notation, table layout calculation, figure size, TOC order) and the hwpx writer,
 docx_report.py is the docx writer. This file handles judgments per output type (heading numbers, bands, caption numbers, table width directives) and the verdict rules.
 Why the split: one content source (MD manuscripts) and one format source (settings), with judgments computed once, so hwpx and docx record the same result.
-Verified environment: Python 3.11-3.12, python-hwpx 6.12.0, python-docx 1.2.0, lxml, pillow, poppler 24.02, rhwp v0.8.6, LibreOffice (docx rendering)
+Verified environment: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, rhwp v0.9.2, LibreOffice 24.2 (docx rendering)
 
 Format notice: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 Trademark notice: 한/글 (Hangul), Hancom Office, and HWPX are trademarks of Hancom Inc. (한글과컴퓨터)
@@ -22,17 +22,13 @@ import shutil
 import subprocess
 import sys
 import copy
-import warnings
 import zipfile
 from datetime import datetime
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-# Keep python-hwpx DeprecationWarnings visible so API removals show during runs. The version pin covers the 7.0 API changes
-warnings.filterwarnings("default", category=DeprecationWarning, message=r".*hwpx")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSET_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "assets")
 sys.path.insert(0, SCRIPT_DIR)
-import hwpx_report as lib  # noqa: E402  format-agnostic layer such as the parser and table layout calculation, and the hwpx writer
+import hwpx_report as lib  # noqa: E402  format-agnostic layer such as the parser and table layout calculation, and the hwpx writer. This module also sets the display filter for deprecation warnings
 import docx_report as docx_lib  # noqa: E402  docx writer
 import toc_refs  # noqa: E402  lookup and static conversion of TOC bookmarks and page references
 from lxml import etree  # noqa: E402  installed together as a python-hwpx dependency
@@ -162,7 +158,7 @@ BAND_STYLE = {
 }
 DIVIDER_TOP_LINES = 18   # empty 바탕글 lines above the divider band (288pt of about 700pt body height). The band sits slightly above the middle of the page
 BAND_GAP_W = 1000        # width of the empty cell between the number cell and title cell (about 3.5mm). An empty cell instead of cell margins makes the gap look the same in every renderer
-BAND_BORDER_W = "0.12 mm"
+BAND_BORDER_W_MM = 0.12
 # addition per line for row height estimation. 10pt table text × 130% line spacing = 1300, plus 150 spacing after cell bullet paragraphs
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
@@ -797,10 +793,11 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             return super().attach_caption(holder, kind, text, side, width)
         role = "table_title" if kind == "TABLE" else "fig_title"
         r = self.refs(role)
+        # set_caption is a method outside the python-hwpx public name list. Kept because the list has no other name that creates captions
         cap = holder.set_caption("", side=side, width=width, gap=lib.CAPTION_GAP, char_pr_id_ref=r["char_pr_id_ref"])
         cp = cap.paragraphs[0]
         cp.element.set("paraPrIDRef", str(r["para_pr_id_ref"]))
-        cp.element.set("styleIDRef", str(r["style_id_ref"]))
+        cp.element.set("styleIDRef", str(r["style"]))
         for run in [c for c in cp.element if c.tag == f"{HP}run"]:
             cp.element.remove(run)
         cp.add_run(label["text"], char_pr_id_ref=r["char_pr_id_ref"])
@@ -831,18 +828,15 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
 
     def chapter_started(self, p):
         if self.p.get("caption_prefix"):  # restart from <표 N-1> per chapter
-            p.add_new_num(kind="TABLE", number=1)
-            p.add_new_num(kind="PICTURE", number=1)
+            p.add_number_restart(kind="TABLE", number=1)
+            p.add_number_restart(kind="PICTURE", number=1)
 
     def band_emit(self, spec: dict):
         """Put a one-row, three-cell table in the band position paragraph. Why a table: table cell fill displays more consistently across renderers than paragraph shading"""
         self.gap()
         r = self._centered_refs(BAND_POS_ROLE)
-        attrs = {}
-        if self.pending_break:
-            attrs["pageBreak"] = "1"
-            self.pending_break = False
-        p = self.doc.add_paragraph("", **r, **attrs)
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
         t = p.add_table(1, len(spec["cells"]), width=self.table_max_w)
         t.element.set("numberingType", "NONE")  # bands are excluded from the table number count (prevents contaminating automatic caption numbers)
         t.set_column_widths(spec["widths"])
@@ -857,7 +851,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             cp = self._band_char(pt, color)
             for pe in cell.element.iter(f"{HP}p"):
                 pe.set("paraPrIDRef", self._aligned_pp(str(ref["para_pr_id_ref"]), align))
-                pe.set("styleIDRef", str(ref["style_id_ref"]))
+                pe.set("styleIDRef", str(ref["style"]))
                 for run in pe.iter(f"{HP}run"):
                     run.set("charPrIDRef", cp)
             cell.element.set("borderFillIDRef", fills[ci])
@@ -873,7 +867,6 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
-        t.mark_dirty()
         return p
 
     def divider_emit(self, spec: dict, new_page: bool):
@@ -881,7 +874,8 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         body = self.refs("body")
         first = None
         for i in range(DIVIDER_TOP_LINES):
-            q = self.doc.add_paragraph("", **body, **({"pageBreak": "1"} if i == 0 and new_page else {}))
+            q = self.doc.add_paragraph("", **body)
+            q.page_break = i == 0 and new_page
             first = first or q
         first.add_page_hiding(header=True, footer=True, page_num=True)
         return self.band_emit(spec)
@@ -889,8 +883,8 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
     def _band_fill(self, fill: str | None, border: str | None) -> str:
         """Fill and border of band cells. The border color is set separately from table rules."""
         sides = ["top", "bottom", "left", "right"] if border else []
-        bid = str(self.header.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width=BAND_BORDER_W,
-                                                 active_borders=sides, fill_color=fill))
+        bid = str(self.doc.styles.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width_mm=BAND_BORDER_W_MM,
+                                                     active_borders=sides, fill_color=fill))
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
         if el is not None:
             for side in ("left", "right", "top", "bottom"):
@@ -952,7 +946,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             print(f"WARN: {len(issues)} schema validation issues")
             for it in list(issues)[:5]:
                 print("   ", it)
-        self.doc.save_to_path(os.path.abspath(out))
+        self.doc.save(os.path.abspath(out))
         self.doc.close()
 
 
@@ -1254,7 +1248,7 @@ def write_default_skeleton(base_dir: str) -> str:
     Why regenerate every time: keeps the workspace template from diverging from the settings part even when the skill is updated. Change the template by editing the settings part or with build --skeleton"""
     base = _skeleton_base_path()
     if not os.path.exists(base):
-        sys.exit(f"ERROR: empty new python-hwpx document not found {base}. Check the python-hwpx installation and version (reinstall the pinned version with `pip install {lib.HWPX_PIP_SPEC}`)")
+        sys.exit(f"ERROR: empty new python-hwpx document not found {base}. Check the python-hwpx installation and version (reinstall the verified version with `pip install {lib.HWPX_VERIFIED_PIP_SPEC}`)")
     out = default_skeleton_path(base_dir)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".tmp"
@@ -1276,7 +1270,7 @@ def write_default_skeleton(base_dir: str) -> str:
     except (SkeletonBaseError, AttributeError, KeyError, ValueError, etree.XMLSyntaxError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)
-        sys.exit(f"ERROR: failed to create the default skeleton ({e}). The structure of the empty new python-hwpx document presumably changed (reinstall the pinned version with `pip install {lib.HWPX_PIP_SPEC}`)")
+        sys.exit(f"ERROR: failed to create the default skeleton ({e}). The structure of the empty new python-hwpx document presumably changed (reinstall the verified version with `pip install {lib.HWPX_VERIFIED_PIP_SPEC}`)")
     os.replace(tmp, out)
     return out
 
@@ -1361,7 +1355,7 @@ def _hwpx_cell_text(tc) -> str:
 
 
 def _hwpx_table_lines(tbl) -> list[str]:
-    """Fill the grid by cell addresses and merge spans. python-hwpx export_markdown pulls cells after a vertical merge forward, which misaligns points"""
+    """Fill the grid by cell addresses and merge spans, and mark merged positions with ^ and <. The python-hwpx-automation Markdown conversion outputs merged positions as empty cells, so the merge spans of points cannot be read"""
     rows, cols = int(tbl.get("rowCnt", "0")), int(tbl.get("colCnt", "0"))
     if not rows or not cols:
         return []
@@ -2237,7 +2231,7 @@ def docx_spec() -> dict:
     """Template definition passed to the docx writer. Uses only the settings values (SKELETON_*) shared with the hwpx skeleton"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
             "styles": SKELETON_BASE_STYLES + SKELETON_STYLES, "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
-            "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border": BAND_BORDER_W,
+            "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
 
@@ -2591,7 +2585,7 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             d = zin.read(it.filename)
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
-            # rhwp (as of v0.8.6) draws cell bullets directly. Character insertion applies only to the soffice path (strip_newnum) to prevent double display
+            # rhwp (as of v0.9.2) draws cell bullets directly. Character insertion applies only to the soffice path (strip_newnum) to prevent double display
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():

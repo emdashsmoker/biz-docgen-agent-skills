@@ -22,8 +22,12 @@ from config import msg
 
 # ── Renderer lookup ────────────────────────────────────────────────────────
 def find_rhwp() -> str | None:
+    # Folders where cargo install places executables. They let rhwp installed with cargo be found where PATH lacks these folders
+    cargo_bins = [os.path.join(root, "bin") for root in (os.environ.get("CARGO_INSTALL_ROOT"), os.environ.get("CARGO_HOME"),
+                                                          os.path.expanduser("~/.cargo")) if root]
     for cand in (os.path.join(C.SCRIPT_DIR, "rhwp", "rhwp"), os.path.join(C.SCRIPT_DIR, "rhwp", "rhwp.exe"),
-                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp")):
+                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp"),
+                 *(os.path.join(folder, name) for folder in cargo_bins for name in ("rhwp", "rhwp.exe"))):
         if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None

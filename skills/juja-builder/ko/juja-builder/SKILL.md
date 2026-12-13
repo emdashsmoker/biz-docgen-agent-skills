@@ -198,60 +198,71 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ## 준비
 
 ```bash
-pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-system-packages
+pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow python-docx pdfplumber --break-system-packages
 ```
 
-- 의존성 설치를 다른 작업보다 먼저 수행. 로컬 환경은 가상환경 안에서 `--break-system-packages` 없이 설치. python-hwpx 외 패키지의 최신 API 변경으로 스크립트가 실패하면 실패한 호출부만 최신 API에 맞게 수정
-- python-hwpx는 6.12.0으로 고정. 7.0 이상에서는 스크립트가 쓰는 API(add_paragraph의 style_id_ref 인자 등)가 삭제되어 build가 중단됨. 다른 버전이 설치되어 있으면 위 명령으로 6.12.0을 다시 설치
+- 의존성 설치를 다른 작업보다 먼저 수행. 로컬 환경은 가상환경 안에서 `--break-system-packages` 없이 설치. python-hwpx와 python-hwpx-automation 외 패키지의 최신 API 변경으로 스크립트가 실패하면 실패한 호출부만 최신 API에 맞게 수정
+- python-hwpx와 python-hwpx-automation은 위 명령의 범위로 설치. 두 패키지는 공개 이름을 major 경계에서만 삭제하며 스크립트의 동작은 하한 버전(python-hwpx 7.3.1, python-hwpx-automation 8.3.1)에서 확인함. 설치된 버전이 범위 밖이면 스크립트가 설치 명령을 출력하고 중단
+    + (HWPX 단계의 실패 대응) HWPX 단계(init, selftest, build, skeleton 등)가 python-hwpx 오류로 중단되거나 렌더 검수에서 결함이 확인되면 하한 버전을 `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"`로 재설치하여 다시 실행. 재실행도 실패하면 실패한 호출부만 수정하고 수정 내용을 최종 보고에 기재
+    + (폐기 예고 경고) 실행 출력에 DeprecationWarning 줄이 보이면 작업을 계속하고 최종 보고에 그 문구를 그대로 기재
 - 착수 순서는 아래로 고정. 렌더러 확보와 렌더 시험은 착수 질의보다 먼저 수행
     + 6단계는 원고와 점검 기록으로 컨텍스트가 가장 찬 구간. 이 시점의 렌더러 확보는 시도 축소와 조기 포기로 실패율이 높음. 착수 시점의 확보와 시험은 실패 원인을 해결할 시간을 남김
     1. 의존성 설치(위 pip 명령)
-    2. 렌더러 확보(아래 1-3순위)
+    2. 렌더러 확보(아래 1-5순위)
     3. `init 작업폴더`
     4. `selftest 작업폴더`로 표본 원고의 조판과 렌더링을 점검. PASS면 산출 PNG 1장에서 글머리, 밴드, 표의 표시를 확인. FAIL이면 다음 순위 렌더러로 이동 후 재실행
     5. `rfp` 변환과 착수 질의
-- 2순위(소스 빌드)로 넘어가면 빌드는 세션과 분리된 백그라운드 프로세스로 실행. 빌드 중에는 3번과 5번(`init`, `rfp` 변환, 착수 질의)을 병행. 4번 `selftest`는 빌드 완료 후 실행
-    + 1단계 진입 전에 `selftest` PASS를 확인. 빌드가 그때까지 끝나지 않으면 3순위 설치 후 soffice 경로로 PASS를 먼저 확보. 빌드 완료 후 rhwp로 `selftest`를 재실행
+- 3순위(cargo 설치)나 4순위(소스 빌드)로 넘어가면 빌드는 세션과 분리된 백그라운드 프로세스로 실행. 빌드 중에는 3번과 5번(`init`, `rfp` 변환, 착수 질의)을 병행. 4번 `selftest`는 빌드 완료 후 실행
+    + 1단계 진입 전에 `selftest` PASS를 확인. 빌드가 그때까지 끝나지 않으면 5순위 설치 후 soffice 경로로 PASS를 먼저 확보. 빌드 완료 후 rhwp로 `selftest`를 재실행
 - `selftest` 결과는 state.json의 checks.render에 기록(엔진, 쪽수, 오류). 이 기록이 세션 인계와 6단계의 렌더러 판단 근거
 - `selftest`는 같은 표본의 docx 조판과 LibreOffice 렌더링도 점검. 결과는 state.json의 checks.render_docx에 기록
     + docx 납품은 이 기록의 PASS가 조건
-    + LibreOffice가 없으면 3순위의 apt 명령으로 설치
+    + LibreOffice가 없으면 5순위의 apt 명령으로 설치
 - 스킬 폴더가 읽기 전용인 환경에서 스크립트 수정이 필요하면 스킬 폴더 전체를 쓰기 가능한 경로에 복사. 이후 `<SKILL>`은 사본 폴더
-- 동작 확인 환경은 Python 3.11-3.12, python-hwpx 6.12.0, python-docx 1.2.0, lxml, pillow, pdfplumber 0.11, pypdfium2 5.x, poppler 24.02, rhwp v0.8.6, LibreOffice 24.x. 설치는 python-hwpx만 6.12.0으로 고정하고 나머지는 최신 버전으로 수행. 이 기록은 버전 차이로 실패할 때 원인을 추적하는 기준
-- 렌더러 1순위는 rhwp CLI(https://github.com/edwardkim/rhwp). 아래 절차로 GitHub 릴리스의 CLI 실행 파일을 직접 확보. npm 패키지(@rhwp/core, @rhwp/editor)는 라이브러리와 편집기 용도. CLI 확보 경로에서 제외. PyPI 등 다른 패키지 저장소의 같은 이름 패키지도 제외 대상. 2순위(소스 빌드)로의 이동 조건은 릴리스 확보 실패의 확인. 실행 환경의 권한 거부는 아래 rhwp 권한 거부 항목을 따름
+- 동작 확인 환경은 Python 3.13, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2, pillow 13.0, pdfplumber 0.11, pypdfium2 5.x, poppler 24.02, rhwp v0.9.2, LibreOffice 24.x. 설치는 위 pip 명령의 범위와 나머지 패키지의 최신 버전으로 수행. 이 기록은 버전 차이로 실패할 때 원인을 추적하는 기준
+- 렌더러 확보 순서는 기존 rhwp 실행 파일(1순위), rhwp 릴리스 바이너리(2순위), rhwp cargo 설치(3순위), rhwp 소스 빌드(4순위), LibreOffice와 H2Orestart(5순위). 앞 순위를 실제로 시도하여 실패한 경우에만 다음 순위로 이동. 실행 환경의 권한 거부는 아래 rhwp 권한 거부 항목을 따름
+    + rhwp CLI(https://github.com/edwardkim/rhwp)의 확보 경로는 저장소의 릴리스와 소스, crates.io 등록본. npm 패키지(@rhwp/core, @rhwp/editor)는 라이브러리와 편집기 용도. CLI 확보 경로에서 제외. PyPI 등 다른 패키지 저장소의 같은 이름 패키지도 제외 대상
     + (GitHub 저장소 연결) 세션에 GitHub 저장소를 연결하는 도구가 실행 환경에 있으면 첫 GitHub 접근 전에 호출. 인자는 소유자 `edwardkim`, 저장소 이름 `rhwp`를 각각 따로 전달. 도구 응답이 안내하는 접근 경로는 아래 절차에 반영. 도구가 없거나 호출이 거부되면 이 단계를 건너뜀
+- 1순위는 기존 rhwp 실행 파일. `rhwp --version` 동작 또는 render 자동 탐색 위치(`<SKILL>/scripts/rhwp/`, PATH, `~/.local/bin`, cargo 설치 폴더)의 실행 파일을 확인
+    + 실행 파일이 있으면 버전을 2순위 1번의 최신 태그와 대조. 최신이면 확보를 생략. 낮으면 2순위부터 진행하여 최신본으로 교체. 특정 버전 지정을 유저가 요청한 경우에만 그 버전을 유지
+- 2순위는 rhwp 릴리스 바이너리. 아래 절차로 GitHub 릴리스의 CLI 실행 파일을 직접 확보. 3순위로의 이동 조건은 릴리스 확보 실패의 확인
     + GitHub의 주소 체계와 페이지 구성은 바뀔 수 있음. 모델은 현재 상태를 확인하여 아래 순서로 릴리스를 확보
     + GitHub 주소는 웹 화면 경로와 파일 전달 경로로 나뉨. 네트워크 허용 목록을 쓰는 실행 환경에서는 웹 화면 경로(`releases/latest`, `releases/expanded_assets`, `api.github.com`)의 403 상황에서도 파일 전달 경로(`releases/download/<태그>/<파일명>`)와 git 프로토콜이 통과하는 경우가 있음
-    + 1순위 실패는 4번 파일 전달 경로의 수신 실패로만 확인
-    1. 기존 실행 파일(`rhwp --version` 동작 또는 `<SKILL>/scripts/rhwp/rhwp` 존재)이 있으면 버전을 아래 2번의 최신 태그와 대조. 최신이면 확보를 생략. 낮으면 아래 절차로 최신본 수신 후 교체. 특정 버전 지정을 유저가 요청한 경우에만 그 버전을 유지
-    2. 태그는 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp` 출력의 버전 태그 중 최고 버전으로 확인. git 접근이 막힌 경우에만 https://github.com/edwardkim/rhwp/releases/latest 리다이렉트의 최종 주소 끝에서 확인. 특정 버전이 필요하면 그 태그를 사용
-    3. 자산 목록은 `curl -fL`로 받은 `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt`의 파일명 열에서 확인. 이 파일이 없으면 `releases/expanded_assets/<태그>`, GitHub API `/repos/edwardkim/rhwp/releases/tags/<태그>` 순으로 시도. API는 비인증 호출 한도(시간당 60회) 때문에 공용 IP에서 403이 자주 발생. 이 사유로 API를 마지막 순서에 배치. 릴리스 페이지 본문은 자산 목록을 늦게 불러옴. 이 본문은 자산 목록의 근거로 쓰지 않음
+    + 2순위 실패는 3번 파일 전달 경로의 수신 실패로만 확인
+    1. 태그는 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp` 출력의 버전 태그 중 최고 버전으로 확인. git 접근이 막힌 경우에만 https://github.com/edwardkim/rhwp/releases/latest 리다이렉트의 최종 주소 끝에서 확인. 특정 버전이 필요하면 그 태그를 사용
+    2. 자산 목록은 `curl -fL`로 받은 `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt`의 파일명 열에서 확인. 이 파일이 없으면 `releases/expanded_assets/<태그>`, GitHub API `/repos/edwardkim/rhwp/releases/tags/<태그>` 순으로 시도. API는 비인증 호출 한도(시간당 60회) 때문에 공용 IP에서 403이 자주 발생. 이 사유로 API를 마지막 순서에 배치. 릴리스 페이지 본문은 자산 목록을 늦게 불러옴. 이 본문은 자산 목록의 근거로 쓰지 않음
         + 최고 버전 태그에 릴리스가 없으면(SHA256SUMS.txt 404) 다음 버전 태그에서 재시도
-    4. 자산 목록에서 현 플랫폼(OS, CPU)에 맞는 압축 파일을 선택. 파일명 패턴은 가정하지 않음. 선택한 파일을 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`에서 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조 후 압축을 해제. 불일치하면 확보를 중단
-    5. 실행 파일은 실행 권한 부여 후 `<SKILL>/scripts/rhwp/`에 배치. 이 폴더에 쓸 수 없으면 `~/.local/bin`에 배치. 두 위치 모두 render가 자동 탐색. 다른 위치에 두면 `render --rhwp 경로`
-    6. `rhwp --version`과 `rhwp export-pdf --help`로 동작을 확인. export-pdf가 없는 버전이면 `rhwp --help`에서 PDF 출력 명령을 확인
+    3. 자산 목록에서 현 플랫폼(OS, CPU)에 맞는 압축 파일을 선택. 파일명 패턴은 가정하지 않음. 선택한 파일을 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`에서 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조 후 압축을 해제. 불일치하면 확보를 중단
+    4. 실행 파일은 실행 권한 부여 후 `<SKILL>/scripts/rhwp/`에 배치. 이 폴더에 쓸 수 없으면 `~/.local/bin`에 배치. 두 위치 모두 render의 자동 탐색 위치. 다른 위치에 두면 `render --rhwp 경로`
+    5. `rhwp --version`과 `rhwp export-pdf --help`로 동작을 확인. export-pdf가 없는 버전이면 `rhwp --help`에서 PDF 출력 명령을 확인
     + 확보한 실행 파일은 스킬을 다시 패키징할 때 포함하지 않음
-- 2순위는 rhwp 소스 빌드. 파일 전달 경로의 자산 수신이 403이나 저장소 접근 거부로 막힌 환경에서도 git 프로토콜이 통과하는 경우가 있음. 릴리스 확보가 실패하면 3순위 전에 2순위를 시도
+- 3순위는 rhwp cargo 설치. rhwp는 crates.io에 등록되어 있어 cargo가 있는 환경에서는 저장소 클론 없이 CLI 설치 가능
+    1. `cargo --version`으로 cargo를 확인하고 `cargo info rhwp`의 rust-version 값을 `rustc --version`과 대조. cargo가 없거나 설치된 Rust가 요구 버전보다 낮으면 4순위로 이동
+    2. `cargo install rhwp --locked --bin rhwp` 실행. 의존 패키지를 모두 컴파일하므로 릴리스 바이너리 수신보다 훨씬 오래 걸림. 4순위의 백그라운드 실행 안내를 함께 적용
+    3. 실행 파일은 cargo 설치 폴더(기본 `~/.cargo/bin`)에 설치되며 이 폴더는 render의 자동 탐색 위치에 포함. 2순위 5번의 방법으로 동작을 확인
+    + cargo 기본 빌드는 PDF 출력(export-pdf), 기대 조건 검증(verify), 쪽 배치 출력(dump-pages)을 지원. PNG 직접 출력(export-png)은 지원하지 않으며 render는 쪽 PNG를 pdftoppm으로 만들므로 검수에 영향 없음
+    + 설치 실패 시 4순위로 이동. 사유는 최종 보고에 기재
+- 4순위는 rhwp 소스 빌드. 릴리스 자산 수신과 crates.io 접근이 막힌 환경에서도 git 프로토콜이 통과하는 경우가 있음. 3순위가 실패하면 5순위 전에 4순위를 시도
     + rhwp는 변경이 잦은 프로젝트. 빌드 방법은 `git clone`으로 받은 저장소의 그 시점 구성으로 판단
     1. 판단 재료는 저장소 루트의 빌드 매니페스트와 워크스페이스 구성, 툴체인 핀, CI 설정, 개발 문서
     2. CLI 바이너리와 PDF 내보내기 경로를 담은 타깃을 확인. 그 타깃만 빌드
     3. 빌드 시간을 줄이는 프로파일이나 피처 조합이 있으면 선택. 검수용 바이너리는 최적화 수준보다 완료 시간을 우선
-    4. 산출 바이너리를 1순위 5번의 위치(render 자동 탐색 위치)에 배치. 1순위 6번의 방법으로 동작을 확인
-    + 클론 용량은 수 GB에 이를 수 있음. 저장소에는 빌드와 무관한 대용량 자료가 섞여 있을 수 있음. 클론 전에 여유 공간을 확인. 용량이 부담되면 이력 없는 부분 클론(blob 지연 수신과 sparse checkout)으로 빌드에 필요한 경로만 받음
-    + 부분 클론에 포함할 경로도 저장소 구성으로 판단. 재료는 워크스페이스 멤버 경로, 매니페스트가 경로를 명시한 타깃 파일, 소스가 빌드 시점에 불러오는 파일, 컨테이너 빌드의 제외 목록
-    + 빌드가 '파일 없음'으로 실패하면 오류에 나온 파일만 추가로 받음. 그 파일이 큰 폴더 안에 있는 경우에도 해당 파일 1개만 받음
+    4. 산출 바이너리를 2순위 4번의 위치(render 자동 탐색 위치)에 배치. 2순위 5번의 방법으로 동작을 확인
+    + 저장소에는 빌드와 무관한 대용량 자료(견본 문서, 검증 자료 등)가 포함되어 있어 전체 클론은 용량과 수신 시간의 부담이 큼. 클론 전에 여유 공간을 확인하고 이력 없는 부분 클론(blob 지연 수신과 sparse checkout)으로 빌드에 필요한 경로만 받는 방식을 기본으로 사용
+    + 부분 클론에 포함할 경로도 저장소 구성으로 판단. 판단 근거는 워크스페이스 멤버 경로, 경로 의존 패키지, 매니페스트가 경로를 명시한 타깃 파일, 패키지 포함 목록(include)의 파일, 소스가 빌드 시점에 불러오는 파일, 컨테이너 빌드의 제외 목록
+    + 빌드가 '파일 없음'으로 실패하면 오류에 표시된 파일만 추가로 받음. 그 파일이 큰 폴더 안에 있는 경우에도 해당 파일 1개만 받음
     + 기본 브랜치의 최신 커밋은 개발 중 상태일 수 있음. 릴리스 페이지가 막힌 환경에서도 `git ls-remote --tags`로 태그 목록은 확인 가능. 최신 릴리스 태그를 우선 빌드. 태그 빌드가 실패하면 기본 브랜치로 재시도
     + 빌드는 오래 걸릴 수 있음. 명령 1회의 실행 시간에 상한이 있는 실행 환경은 빌드를 세션과 분리된 백그라운드 프로세스로 실행. 명령 종료 시 하위 프로세스를 정리하는 실행 환경도 같음. 분리한 빌드는 로그를 주기적으로 확인. 중단된 빌드는 같은 명령의 재실행으로 이어서 진행
     + 빌드 후 클론 폴더와 빌드 산출 폴더는 삭제해도 무방
-    + git 접근 거부나 빌드 실패 시 3순위로 이동. 사유는 최종 보고에 기재
-- 3순위는 LibreOffice와 H2Orestart. Debian 계열 기준으로 `apt-get update` 후 `apt-get install -y --no-install-recommends libreoffice-writer libreoffice-java-common default-jre-headless libreoffice-h2orestart fonts-nanum poppler-utils`. 이후 `render --engine soffice`
-- rhwp 권한 거부는 실행 환경의 권한 검사가 rhwp를 받거나 실행하는 명령(태그 조회, 내려받기, 클론, 빌드, 실행)을 거부한 경우. 거부가 나오면 rhwp 확보를 그 자리에서 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질의. 답을 받기 전에는 3순위 확보, `selftest`, 1단계 이후 작업을 진행하지 않음
+    + git 접근 거부나 빌드 실패 시 5순위로 이동. 사유는 최종 보고에 기재
+- 5순위는 LibreOffice와 H2Orestart. Debian 계열 기준으로 `apt-get update` 후 `apt-get install -y --no-install-recommends libreoffice-writer libreoffice-java-common default-jre-headless libreoffice-h2orestart fonts-nanum poppler-utils`. 이후 `render --engine soffice`
+- rhwp 권한 거부는 실행 환경의 권한 검사가 rhwp를 받거나 실행하는 명령(태그 조회, 내려받기, cargo 설치, 클론, 빌드, 실행)을 거부한 경우. 거부가 나오면 rhwp 확보를 그 자리에서 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질의. 답을 받기 전에는 5순위 확보, `selftest`, 1단계 이후 작업을 진행하지 않음
     + (분류 기준) 명령이 실행되지 않고 실행 환경의 거부 응답만 돌아오면 권한 거부. 명령 실행 뒤의 403, 연결 오류, 저장소 접근 거부는 네트워크 실패로 보고 위 순위 이동 규칙을 적용
-    + (질의 이유) 권한 거부는 유저의 허용으로만 풀림. 질의 없이 3순위로 넘어가면 유저가 허용할 기회가 사라짐
-    + (중단 범위) 같은 rhwp 코드를 다른 경로(2순위 소스 빌드, 다른 내려받기 도구)로 받는 시도도 중단. rhwp와 무관한 착수 순서 항목(`init`, `rfp` 변환)은 계속 진행
+    + (질의 이유) 권한 거부는 유저의 허용으로만 풀림. 질의 없이 5순위로 넘어가면 유저가 허용할 기회가 사라짐
+    + (중단 범위) 같은 rhwp 코드를 다른 경로(3순위 cargo 설치, 4순위 소스 빌드, 다른 내려받기 도구)로 받는 시도도 중단. rhwp와 무관한 착수 순서 항목(`init`, `rfp` 변환)은 계속 진행
     + (질의 시점) 착수 순서 2번의 거부는 착수 질의 목록의 맨 앞 항목으로 질의. 이후 단계의 거부는 거부 시점에 질의
-    + (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 2순위 없이 3순위로 `selftest` 진행
-- 세 경로가 모두 실패하면 render를 생략. 생략 사실과 사유는 착수 질의 턴에 유저에게 고지. 최종 보고에도 같은 내용을 기재
+    + (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 남은 rhwp 순위 없이 5순위로 `selftest` 진행
+- 다섯 경로가 모두 실패하면 render를 생략. 생략 사실과 사유는 착수 질의 턴에 유저에게 고지. 최종 보고에도 같은 내용을 기재
 - 발표자료 변환 경로의 pptx 입력은 LibreOffice(`soffice`)로 PDF 변환. 설치는 `apt-get install -y --no-install-recommends libreoffice-impress fonts-nanum fonts-noto-cjk`. 한글 글꼴이 없으면 변환본의 줄바꿈과 도식 배치가 원본과 달라짐. pdf 입력은 LibreOffice 없이 처리
 - 렌더링 검수에는 나눔 글꼴이 필요. Debian 계열은 `apt-get install -y --no-install-recommends fonts-nanum`. 글꼴이 없으면 근사 렌더러가 대체 글꼴을 사용. 이 경우 글자 폭과 줄바꿈이 납품본과 달라짐
 - poppler-utils는 RFP pdf 입력(pdftotext)과 페이지 PNG 산출(pdftoppm)에 필요. pdfplumber는 발표자료 pdf의 본문과 표 추출에 필요. pdfplumber와 함께 설치되는 pypdfium2는 쪽 PNG, 도식 캡처, pdf 원본의 이미지 추출에 필요
@@ -309,7 +320,7 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
 | 6 조판과 검수 | 납품/제안서.hwpx 또는 .docx, 페이지 PNG | 검수 항목 통과, 재량 조정 기록 |
 
 - 착수 질의로 아래 항목을 한 번에 질의. 선택형 항목의 선택지 제시 기준은 대화 응답 절. 1단계 진입 조건은 답변 수령과 state.json의 checks.render PASS. 렌더러 확보, `init`, `selftest`, `rfp` 변환은 질의 전에 실행(순서는 준비 절의 착수 순서). `rfp` 변환본은 과업 유형 분류에 사용(요구항목과 배점의 이관은 1단계)
-    + rhwp 허용 여부. 준비 절의 rhwp 권한 거부가 있었던 경우 목록의 맨 앞에 배치. 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(릴리스 수신, 필요 시 클론과 빌드, rhwp 실행)을 함께 제시. 출처와 명령을 밝힌 질의여야 유저의 허용 범위가 분명해짐
+    + rhwp 허용 여부. 준비 절의 rhwp 권한 거부가 있었던 경우 목록의 맨 앞에 배치. 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(릴리스 수신, 필요 시 cargo 설치 또는 클론과 빌드, rhwp 실행)을 함께 제시. 출처와 명령을 밝힌 질의여야 유저의 허용 범위가 분명해짐
     + 제안 대상의 범위(전체 또는 특정 파트)
     + 컨소시엄 구성 여부와 각 사의 역할
     + 연구책임자 후보와 참여인력 후보
@@ -332,8 +343,8 @@ pip install -U "python-hwpx==6.12.0" pillow python-docx pdfplumber --break-syste
     + 제안 배경의 서술 분량. 상세(상황과 문제를 여러 논점으로 서술) 또는 간결(각 1-2개 논점). 추천값은 분류한 과업 유형을 배경 골격 절의 목록과 대조하여 함께 제시. 목록 밖 과업은 추천값 없이 질의. 무응답이면 목록 안 과업은 추천값, 목록 밖 과업은 상세를 적용. 질의 문구에는 배경 골격 절의 구분 명칭 같은 설계 언어를 쓰지 않음
     + 스토리라인 확정 깊이. 기본(논증 절의 □ 판단문과 Task별 1줄) 또는 심화(오리지널 섹션 전체의 □ 제목과 ❍ 주장 요지). 무응답이면 기본
     + 문서 언어와 라벨. 기본은 한국어 문서와 한국어 라벨. 다른 언어면 라벨 파일 작성과 한국어 전용 점검의 생략을 함께 확정(조판 절의 문서 라벨, references/labels.md)
-- 착수 질의 턴에 렌더 시험 결과를 1줄로 보고(엔진, PASS 또는 FAIL). 소스 빌드를 병행 중이면 진행 상태를 같은 줄에 기재. rhwp 허용 질의 중이면 허용 대기로 기재
-- 렌더러 확보의 세 경로가 모두 실패하여 렌더 생략을 고지한 경우는 그 고지가 checks.render PASS를 대신함
+- 착수 질의 턴에 렌더 시험 결과를 1줄로 보고(엔진, PASS 또는 FAIL). cargo 설치나 소스 빌드를 병행 중이면 진행 상태를 같은 줄에 기재. rhwp 허용 질의 중이면 허용 대기로 기재
+- 렌더러 확보의 다섯 경로가 모두 실패하여 렌더 생략을 고지한 경우는 그 고지가 checks.render PASS를 대신함
 - 00_제안전략서.md는 단계별로 채움. 0단계에 착수 질의 답변으로 채우는 필드를 기입. 1단계에 RFP 원문에서 확인하는 필드(사업 기본조건, 작성 규정, 핵심 워딩 사전 포함)를 기입. 2단계에 대응 모듈, 담을 섹션, 대응 섹션을 기입
 - 1단계는 01_RFP원문.md 전문을 읽음(`rfp` 미실행이면 먼저 실행). 모델이 요구항목, 세부평가항목, 사업 기본조건, 작성 규정을 RFP 해부 절의 규칙으로 이관
     + 스크립트는 형식 변환만 담당. RFP의 절 구성, 글머리, 표 사용 여부는 발주처마다 다름. 이 차이로 정규식 추출은 오탐과 누락을 냄. 추출은 원문을 읽은 모델의 판단으로 수행

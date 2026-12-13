@@ -2,7 +2,7 @@
 """setup_deps.py: installs and checks dependencies (assumes network access. No offline bundle)
 Usage: python3 setup_deps.py          install, then check
        python3 setup_deps.py --check  check only (exit code 0 means pass)
-Installs: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 or later, python-hwpx 6.12.0, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
+Installs: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 or later, python-hwpx 7.3.1 or later and below 8, python-hwpx-automation 8.3.1 or later and below 9, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
 Viewing hwpx as PDF additionally needs rhwp(https://github.com/edwardkim/rhwp) or the LibreOffice H2Orestart extension
 """
 import os
@@ -15,8 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PYPDF_MIN = "6.19"  # Lowest version verified for PDF image extraction (decode_as_image). 3.x often fails to decode images
-HWPX_PIN = "6.12.0"  # 7.0 moved export_markdown to a separate package, which sends hwpx to a fallback path without Markdown tables
-PIP_PKGS = ["python-pptx", f"pypdf>={PYPDF_MIN}", f"python-hwpx=={HWPX_PIN}", "pyhwp", "markitdown[all]", "pdfplumber", "pillow", "numpy", "lxml"]
+# Supported range of python-hwpx and python-hwpx-automation (lower bound inclusive, upper bound exclusive).
+# Both packages remove public names only at a major boundary, so the upper bound is the next major. The lower bound is the version parse_input.py was verified with
+HWPX_RANGES = {"python-hwpx": ("7.3.1", "8"), "python-hwpx-automation": ("8.3.1", "9")}
+PIP_PKGS = ["python-pptx", f"pypdf>={PYPDF_MIN}", *(f"{name}>={low},<{high}" for name, (low, high) in HWPX_RANGES.items()),
+            "pyhwp", "markitdown[all]", "pdfplumber", "pillow", "numpy", "lxml"]
 NPM_PKG = "pptxgenjs@3.12.0"
 
 
@@ -59,7 +62,7 @@ def font_ok():
 
 def check():
     ok = True
-    for mod in ("pptx", "hwpx", "markitdown", "pdfplumber", "PIL", "numpy", "lxml"):
+    for mod in ("pptx", "hwpx", "hwpx_automation", "markitdown", "pdfplumber", "PIL", "numpy", "lxml"):
         try:
             __import__(mod)
             print(f"[OK] python {mod}")
@@ -73,13 +76,14 @@ def check():
         pypdf_ver, pypdf_ok = "not installed", False
     print(f"[{'OK' if pypdf_ok else 'FAIL'}] python pypdf {pypdf_ver} ({PYPDF_MIN} or later required)")
     ok &= pypdf_ok
-    try:
-        hwpx_ver = version("python-hwpx")
-    except PackageNotFoundError:
-        hwpx_ver = "not installed"
-    hwpx_ok = hwpx_ver == HWPX_PIN
-    print(f"[{'OK' if hwpx_ok else 'FAIL'}] python python-hwpx {hwpx_ver} ({HWPX_PIN} pinned)")
-    ok &= hwpx_ok
+    for name, (low, high) in HWPX_RANGES.items():
+        try:
+            found = version(name)
+            in_range = version_tuple(low) <= version_tuple(found) < version_tuple(high)
+        except PackageNotFoundError:
+            found, in_range = "not installed", False
+        print(f"[{'OK' if in_range else 'FAIL'}] python {name} {found} ({low} or later and below {high} required)")
+        ok &= in_range
     node_ok = subprocess.run(["node", "-e", "require('pptxgenjs')"], cwd=ROOT, capture_output=True).returncode == 0
     print("[OK] pptxgenjs" if node_ok else "[FAIL] pptxgenjs (npm install pptxgenjs@3.12.0 in skill root)")
     ok &= node_ok
@@ -91,7 +95,8 @@ def check():
     print("[OK] NanumGothic" if f else "[FAIL] NanumGothic font")
     ok &= f
     # Optional dependency used only for the hwpx layout-check PDF (parse_input.py --pdf). Not part of the pass verdict
-    rhwp = shutil.which("rhwp")
+    from parse_input import find_rhwp   # same search locations as parse_input.py --pdf
+    rhwp = find_rhwp()
     print("[INFO] hwpx PDF conversion: rhwp " + ("found" if rhwp else "not found. Without the LibreOffice H2Orestart extension, --pdf conversion is not possible (the extension is not checked)"))
     return 0 if ok else 1
 

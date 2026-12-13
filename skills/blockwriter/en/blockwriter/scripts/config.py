@@ -11,8 +11,13 @@ from pathlib import Path
 LANG = "en"   # CLI message language: ko | en
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-# python-hwpx 7.0 removed APIs the scripts use, so the version is pinned to 6.12.0
-HWPX_PIP_SPEC = '"python-hwpx==6.12.0"'
+# Supported range of python-hwpx and python-hwpx-automation (lower bound inclusive, upper bound exclusive).
+# Both packages remove public names only at major boundaries, so the upper bound is the next major. The lower bound is the version on which this script's behavior was verified
+HWPX_VERSION_RANGE = ("7.3.1", "8")
+HWPX_AUTOMATION_VERSION_RANGE = ("8.3.1", "9")
+HWPX_PIP_SPEC = '"python-hwpx>={},<{}" "python-hwpx-automation>={},<{}"'.format(*HWPX_VERSION_RANGE, *HWPX_AUTOMATION_VERSION_RANGE)
+# Verified versions to reinstall when a newer version within the range fails
+HWPX_VERIFIED_PIP_SPEC = f'"python-hwpx=={HWPX_VERSION_RANGE[0]}" "python-hwpx-automation=={HWPX_AUTOMATION_VERSION_RANGE[0]}"'
 
 # ── Numbering per form. Style names are defined in form.py ─────────────────────────
 # numbering: manual writes numbers into the text, auto leaves them to Hangul outline numbering
@@ -122,8 +127,7 @@ SPACE_EM_DOCX = 0.28            # Word space width. The space glyph width of Nan
 DEFAULT_PAGE_BREAK = "chapter"  # new-page unit for a build without --page-break
 DEFAULT_LONG_TABLE = "engine"   # long-table handling for a build without --long-table
 HEADER_FILL = "#D9D9D9"         # table header background
-BORDER_WIDTH = "0.15 mm"        # cell border width
-BORDER_WIDTH_MM = 0.15
+BORDER_WIDTH_MM = 0.15          # cell border width
 BORDER_COLOR = "#000000"
 EDGE_OPEN_SIDES = True          # leave the table's left and right outer borders open: no left border on the leftmost cell, no right border on the rightmost cell
 FIGURE_IN_TABLE = True          # put a figure in a transparent one-column table so the figure and source move together (the caption is an HWPX caption object or a DOCX paragraph after the table)
@@ -316,8 +320,11 @@ MESSAGES = {
         "en": "INFO: table '{title}' as % of the ○ level width: current {cur}% (columns {cur_cols}), no-wrap {nowrap}% (columns {nowrap_cols})"},
     "warn_image_missing": {"ko": "WARN: 이미지 없음 {path}", "en": "WARN: image not found {path}"},
     "err_no_hwpx": {
-        "ko": f"ERROR: python-hwpx 미설치. `pip install {HWPX_PIP_SPEC}` 후 재실행",
-        "en": f"ERROR: python-hwpx is not installed. Run `pip install {HWPX_PIP_SPEC}` and retry"},
+        "ko": f"ERROR: python-hwpx 또는 python-hwpx-automation 미설치 ({{err}}). `pip install {HWPX_PIP_SPEC}` 후 재실행",
+        "en": f"ERROR: python-hwpx or python-hwpx-automation is not installed ({{err}}). Run `pip install {HWPX_PIP_SPEC}` and retry"},
+    "err_hwpx_version": {
+        "ko": f"ERROR: 설치된 python-hwpx {{found}}은 지원 범위 밖. `pip install {HWPX_PIP_SPEC}` 후 재실행",
+        "en": f"ERROR: the installed python-hwpx {{found}} is outside the supported range. Run `pip install {HWPX_PIP_SPEC}` and retry"},
     "err_no_docx": {
         "ko": "ERROR: python-docx 미설치. `pip install -U python-docx` 후 재실행",
         "en": "ERROR: python-docx is not installed. Run `pip install -U python-docx` and retry"},
@@ -326,10 +333,10 @@ MESSAGES = {
         "en": "ERROR: skeleton zip has a corrupt entry {item}. Check the form file"},
     "err_skeleton_load": {
         "ko": "ERROR: 스켈레톤 로드 실패 ({err}). python-hwpx 버전 문제 가능성. `pip show python-hwpx` 확인 후 "
-              f"`pip install {HWPX_PIP_SPEC}`로 고정 버전 재설치. "
+              f"`pip install {HWPX_VERIFIED_PIP_SPEC}`로 동작 확인 버전 재설치. "
               "이후에도 실패하면 이 스크립트의 실패 호출부를 수정 (python-hwpx API로 문서를 새로 조립하는 우회는 결함)",
         "en": "ERROR: failed to load the skeleton ({err}). Likely a python-hwpx version issue: check `pip show python-hwpx` "
-              f"and reinstall the pinned version with `pip install {HWPX_PIP_SPEC}`. "
+              f"and reinstall the verified version with `pip install {HWPX_VERIFIED_PIP_SPEC}`. "
               "If it still fails, fix the failing call site in this script (assembling the document directly with the python-hwpx API is a defect)"},
     "err_missing_styles": {
         "ko": "ERROR: 스켈레톤에 없는 스타일 {names}: 프로파일 수정 또는 `skeleton` 명령으로 스타일 목록 확인",
@@ -533,6 +540,17 @@ NOTICE = {
            "(This product was developed with reference to Hancom's published HWP document file (.hwp) specification.)\n"
            "Hangul, Hancom Office, and HWPX are trademarks of Hancom Inc. This tool is independent and not affiliated with Hancom Inc."),
 }
+
+
+def _version_numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in version.split("+")[0].split(".") if n.isdigit())
+
+
+def hwpx_version_supported(version: str) -> bool:
+    """Checks whether a python-hwpx version is within HWPX_VERSION_RANGE. A version string whose numbers cannot be read passes without a check"""
+    found = _version_numbers(version)
+    low, high = (_version_numbers(v) for v in HWPX_VERSION_RANGE)
+    return len(found) < 2 or low <= found < high
 
 
 def msg(msg_key: str, /, **kw) -> str:

@@ -22,8 +22,12 @@ from config import msg
 
 # ── 렌더러 탐색 ────────────────────────────────────────────────────────────
 def find_rhwp() -> str | None:
+    # cargo install이 실행 파일을 두는 폴더. PATH에 이 폴더가 없는 실행 환경에서도 cargo로 설치한 rhwp를 찾기 위함
+    cargo_bins = [os.path.join(root, "bin") for root in (os.environ.get("CARGO_INSTALL_ROOT"), os.environ.get("CARGO_HOME"),
+                                                          os.path.expanduser("~/.cargo")) if root]
     for cand in (os.path.join(C.SCRIPT_DIR, "rhwp", "rhwp"), os.path.join(C.SCRIPT_DIR, "rhwp", "rhwp.exe"),
-                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp")):
+                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp"),
+                 *(os.path.join(folder, name) for folder in cargo_bins for name in ("rhwp", "rhwp.exe"))):
         if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None

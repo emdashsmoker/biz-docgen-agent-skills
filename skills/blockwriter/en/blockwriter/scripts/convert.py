@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import config as C
@@ -37,13 +38,16 @@ def guess_role(text: str) -> str | None:
 def hwpx_to_md(src: str, out: str | None, profile_spec: str | None, image_dir: str | None):
     """Creates a manuscript from an existing HWPX: plain viewing (Markdown export with formatting) or level restoration (--profile).
     Level restoration maps style names back to roles and guesses the rest from symbols and numbering patterns. Figures, footnotes, and superscripts/subscripts are not restored."""
-    from hwpx import HwpxDocument
-    from hwpx_writer import load_profile
-    doc = HwpxDocument.open(os.path.abspath(src))
+    from hwpx_writer import hwpx_document_class, load_profile
+    doc = hwpx_document_class().open(os.path.abspath(src))
     out = out or os.path.splitext(src)[0] + ".md"
     if not profile_spec:
+        try:
+            from hwpx_automation.markdown import to_markdown
+        except ImportError as ex:
+            sys.exit(msg("err_no_hwpx", err=ex))
         kw = {"image_dir": image_dir, "image_ref_prefix": os.path.basename(image_dir) + "/"} if image_dir else {}
-        md = doc.text.markdown(rich=True, detect_headings=True, **kw)
+        md = to_markdown(doc, rich=True, detect_headings=True, **kw)
         Path(out).write_text(md, encoding="utf-8")
         print(msg("export_ok", out=out, n=len(md), extra=""))
         return
@@ -70,13 +74,14 @@ def hwpx_to_md(src: str, out: str | None, profile_spec: str | None, image_dir: s
             if p.tables:
                 for t in p.tables:
                     grid, seen = [], set()
-                    for row in t.get_cell_map():   # merged cells: content only at the first position, the rest empty
+                    for row in t.cell_map:   # merged cells: content only at the first position, the rest empty
                         line = []
                         for pos in row:
                             key = id(pos.cell.element)
                             line.append("" if key in seen else pos.cell.text.replace("\n", "<br>"))
                             seen.add(key)
                         grid.append(line)
+                    # The table's caption is an attribute outside python-hwpx's list of public names. It is kept because the list has no other name that reads a caption from a table object
                     cap = t.caption.text.strip() if getattr(t, "caption", None) else ""
                     if cap:
                         lines.append("<표> " + LEADING_MARK_RE.sub("", cap))

@@ -8,66 +8,89 @@ GitHub에서 받는 요소는 rhwp(소유자 `edwardkim`, 저장소 이름 `rhwp
 
 ## HWPX 렌더러 확보 순서
 
-rhwp 릴리스 바이너리가 1순위, rhwp 소스 빌드가 2순위, LibreOffice와 H2Orestart가 3순위다. 앞 순위 절차를 실제로 수행하고 실패한 경우에만 다음 순위로 이동한다. 실행 환경의 권한 거부는 아래 권한 거부 처리를 따른다.
+확보 순서는 기존 rhwp 실행 파일(1순위), rhwp 릴리스 바이너리(2순위), rhwp cargo 설치(3순위), rhwp 소스 빌드(4순위), LibreOffice와 H2Orestart(5순위)다. 앞 순위 절차를 실제로 수행하고 실패한 경우에만 다음 순위로 이동한다. 실행 환경의 권한 거부는 아래 권한 거부 처리를 따른다.
 
-각 순위에서 렌더러를 확보한 직후 렌더 시험을 한다. 글꼴 준비(`fonts --setup`)를 마친 뒤 산출 폴더 밖의 임시 폴더에 `안녕하세요!` 한 줄짜리 원고를 두고 `build 시험.md 렌더시험.hwpx --profile flat`으로 조판한다. 이어서 `render 렌더시험.hwpx --engine rhwp`(3순위는 `--engine soffice`)로 렌더하고 쪽 PNG(poppler가 없으면 PDF)를 열어 `안녕하세요!`가 보이는지 확인한다. rhwp는 문서 글꼴이 없으면 글자를 뺀 PDF를 만들고 render도 성공으로 출력하므로 PDF 생성만으로는 확인하지 않는다. 빈 쪽이면 `fonts`로 글꼴 상태를 먼저 확인한다. 글꼴이 갖춰졌는데도 빈 쪽이면 확보가 끝났어도 그 순위를 실패로 보고 다음 순위로 이동한다. 렌더러 문제를 문서 작성 전에 걸러야 검수 단계에서 작업이 끊기지 않는다.
+각 순위에서 렌더러를 확보한 직후 렌더 시험을 한다. 글꼴 준비(`fonts --setup`)를 마친 뒤 산출 폴더 밖의 임시 폴더에 `안녕하세요!` 한 줄짜리 원고를 두고 `build 시험.md 렌더시험.hwpx --profile flat`으로 조판한다. 이어서 `render 렌더시험.hwpx --engine rhwp`(5순위는 `--engine soffice`)로 렌더하고 쪽 PNG(poppler가 없으면 PDF)를 열어 `안녕하세요!`가 보이는지 확인한다. rhwp는 문서 글꼴이 없으면 글자를 뺀 PDF를 만들고 render도 성공으로 출력하므로 PDF 생성만으로는 확인하지 않는다. 빈 쪽이면 `fonts`로 글꼴 상태를 먼저 확인한다. 글꼴이 갖춰졌는데도 빈 쪽이면 확보가 끝났어도 그 순위를 실패로 보고 다음 순위로 이동한다. 렌더러 문제를 문서 작성 전에 걸러야 검수 단계에서 작업이 끊기지 않는다.
 
-실행 환경에 따라 GitHub의 웹 화면 경로(`releases/latest`, `releases/expanded_assets`, `api.github.com`)는 403이어도 파일 전달 경로(`releases/download/<태그>/<파일명>`)와 git 프로토콜은 통과할 수 있다. 1순위 실패는 4단계(파일 수신)의 실패로 확인한다.
+실행 환경에 따라 GitHub의 웹 화면 경로(`releases/latest`, `releases/expanded_assets`, `api.github.com`)는 403이어도 파일 전달 경로(`releases/download/<태그>/<파일명>`)와 git 프로토콜은 통과할 수 있다. 2순위 실패는 3단계(파일 수신)의 실패로 확인한다.
 
 권한 거부 처리
 
 실행 환경의 권한 검사(도구 실행 승인, 자동 승인 결정 등)는 외부 코드를 받거나 실행하는 명령을 실행 전에 거부할 수 있다. 이 거부는 실행 환경이 유저 확인을 요구한다는 신호이므로 허용 여부는 유저가 정한다.
 
 - (분류 기준) 명령이 실행되지 않고 실행 환경의 거부 응답만 돌아오면 권한 거부. 명령이 실행된 뒤 발생한 403, 연결 오류, 저장소 접근 거부는 네트워크 실패로 보고 위 순위 이동 규칙을 적용
-- (대상 명령) rhwp의 태그 조회, 내려받기, 클론, 빌드, 실행 명령
-- (재시도 중단) 같은 rhwp 코드를 다른 경로로 받는 시도를 멈춤. 다른 경로는 2순위 소스 빌드와 다른 내려받기 도구
-- (유저 질문) 거부가 나오면 rhwp 확보를 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질문. 답을 받기 전에는 3순위로 넘어가지 않음. 질문 시점과 질문 내용은 SKILL.md 준비 절의 rhwp 권한 거부와 1단계의 rhwp 허용 항목
-- (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 2순위 없이 3순위로 렌더 시험 진행
+- (대상 명령) rhwp의 태그 조회, 내려받기, cargo 설치, 클론, 빌드, 실행 명령
+- (재시도 중단) 같은 rhwp 코드를 다른 경로로 받는 시도를 멈춤. 다른 경로는 3순위 cargo 설치, 4순위 소스 빌드, 다른 내려받기 도구
+- (유저 질문) 거부가 나오면 rhwp 확보를 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질문. 답을 받기 전에는 5순위로 넘어가지 않음. 질문 시점과 질문 내용은 SKILL.md 준비 절의 rhwp 권한 거부와 1단계의 rhwp 허용 항목
+- (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 남은 rhwp 순위 없이 5순위로 렌더 시험 진행
 
-1순위 rhwp 릴리스 바이너리 (https://github.com/edwardkim/rhwp)
+1순위 기존 rhwp 실행 파일
+
+1. `rhwp --version` 실행 또는 render의 자동 탐색 위치에 있는 실행 파일 확인. 자동 탐색 위치는 scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, cargo 설치 폴더(환경 변수 CARGO_INSTALL_ROOT와 CARGO_HOME의 bin, ~/.cargo/bin) 순
+2. 실행 파일이 있으면 아래 rhwp 명령 체계 확인으로 이동. 없으면 2순위로 이동
+
+2순위 rhwp 릴리스 바이너리 (https://github.com/edwardkim/rhwp)
 
 rhwp는 명령 체계와 배포 방식이 자주 바뀌는 프로젝트이므로 확보할 때마다 릴리스 상태를 확인한다.
 
-1. `rhwp --version` 실행 또는 scripts/rhwp/rhwp 존재 확인. 있으면 6단계로 이동
-2. 태그는 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp` 출력의 버전 태그 중 최고 버전으로 정함. git 접근이 막힌 경우에만 releases/latest 리다이렉트의 최종 URL 끝에서 취득. 릴리스 페이지 HTML은 자산 목록을 늦게 불러오므로 태그와 자산 판단에 쓰지 않음
-3. 자산 목록은 `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt`를 `curl -fL`로 받아 파일명 열에서 취득. 이 파일이 없으면 `releases/expanded_assets/<태그>`, GitHub API `/repos/edwardkim/rhwp/releases/tags/<태그>` 순으로 시도. 자산 목록의 실제 파일명에서 현재 플랫폼(OS, CPU)에 맞는 자산을 선택
+1. 태그는 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp` 출력의 버전 태그 중 최고 버전으로 정함. git 접근이 막힌 경우에만 releases/latest 리다이렉트의 최종 URL 끝에서 취득. 릴리스 페이지 HTML은 자산 목록을 늦게 불러오므로 태그와 자산 판단에 쓰지 않음
+2. 자산 목록은 `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt`를 `curl -fL`로 받아 파일명 열에서 취득. 이 파일이 없으면 `releases/expanded_assets/<태그>`, GitHub API `/repos/edwardkim/rhwp/releases/tags/<태그>` 순으로 시도. 자산 목록의 실제 파일명에서 현재 플랫폼(OS, CPU)에 맞는 자산을 선택
     - 최고 버전 태그에 릴리스가 없으면(SHA256SUMS.txt 404) 다음 버전 태그로 내려가서 다시 시도
-4. 자산을 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`에서 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조하고 불일치하면 확보를 중단
-5. 압축을 풀고 실행 파일에 실행 권한을 준 뒤 `--version` 확인. scripts/rhwp/에 두거나 `--rhwp 경로`로 지정. render는 scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp 순으로 자동 탐색
-6. `rhwp --help`로 현재 버전의 명령 체계를 확인. 명령 이름은 버전마다 바뀔 수 있으므로 기능 기준으로 탐색
-    - 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 현재 설정값은 scripts/config.py의 RHWP_PDF_COMMAND(export-pdf), RHWP_VERIFY_COMMAND(verify), RHWP_PAGES_COMMAND(dump-pages), RHWP_PAGES_JSON_FLAG(--json), RHWP_PDF_OUTLINE_FLAG(--text-as-paths), RHWP_FONT_PATH_FLAG(--font-path)
-    - 같은 이름이 없으면 도움말에서 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
-    - 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings 호출부도 수정
-    - 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
+3. 자산을 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`에서 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조하고 불일치하면 확보를 중단
+4. 압축을 풀고 실행 파일에 실행 권한을 준 뒤 `--version` 확인. scripts/rhwp/에 두거나 `--rhwp 경로`로 지정
+5. 아래 rhwp 명령 체계 확인을 수행
 
-2순위 rhwp 소스 빌드
+3순위 rhwp cargo 설치
 
-릴리스 파일 수신이 403이나 저장소 접근 거부로 막혀도 git 프로토콜은 통과하는 환경이 있으므로 3순위로 가기 전에 소스 빌드를 시도한다.
+rhwp는 crates.io에 등록되어 있어 cargo가 있는 환경에서는 저장소를 받지 않고 CLI를 설치할 수 있다.
 
-1. rhwp 저장소를 `git clone` 한 뒤 클론한 저장소를 직접 살펴 빌드 방법을 판단
-2. rhwp는 빌드 방식도 자주 바뀌므로 저장소의 빌드 설정, 워크스페이스 구성, 툴체인 지정, CI 설정, 개발 문서를 읽고 그 시점의 방법을 따름
-3. CLI 바이너리 타깃과 PDF 내보내기 기능이 어느 타깃에 있는지 확인한 뒤 그 타깃만 빌드
-4. 빌드 시간을 줄이는 프로파일이나 기능 조합이 있으면 선택. 검수용 바이너리이므로 최적화 수준보다 완료 시간을 우선
-5. 산출 바이너리를 scripts/rhwp/rhwp에 두고 1순위 5단계와 6단계의 `--version`, `--help` 확인을 똑같이 수행한 뒤 render로 동작 확인
-6. 클론 용량이 수 GB에 이를 수 있으므로 착수 전 여유 디스크를 확인. 빌드 후 클론 폴더는 삭제해도 무방
-7. git 접근도 막히거나 빌드가 실패하면 3순위로 이동하고 실패한 단계를 최종 보고에 기재
+1. `cargo --version`으로 cargo를 확인하고 `cargo info rhwp`의 rust-version 값을 `rustc --version`과 대조. cargo가 없거나 설치된 Rust가 요구 버전보다 낮으면 4순위로 이동
+2. `cargo install rhwp --locked --bin rhwp` 실행. 의존 패키지를 모두 컴파일하므로 릴리스 바이너리 수신보다 훨씬 오래 걸림. SKILL.md 준비 절에 따라 세션과 분리된 백그라운드 프로세스로 실행하고 로그를 주기적으로 확인
+3. 실행 파일은 cargo 설치 폴더(기본 ~/.cargo/bin)에 설치되며 이 폴더는 render의 자동 탐색 위치에 포함. `--version` 확인 후 아래 rhwp 명령 체계 확인을 수행
+4. cargo 기본 빌드는 PDF 출력, 기대 조건 검증, 쪽 배치 출력을 지원. 쪽 PNG 직접 출력 명령은 지원하지 않으며 render는 쪽 PNG를 pdftoppm으로 만들므로 검수에 영향 없음
+5. 설치가 실패하면 4순위로 이동하고 실패한 단계를 최종 보고에 기재
 
-3순위 LibreOffice와 H2Orestart
+4순위 rhwp 소스 빌드
 
-1순위와 2순위가 모두 실패했거나 권한 거부 처리가 3순위를 가리키는 경우에 사용한다. 폴백 사유(순위별 실패 단계 또는 거부된 명령)는 최종 보고에 기재한다.
+릴리스 파일 수신과 crates.io 접근이 막혀도 git 프로토콜은 통과하는 환경이 있으므로 5순위로 가기 전에 소스 빌드를 시도한다.
+
+1. 클론 전에 여유 디스크를 확인. rhwp 저장소는 빌드와 무관한 대용량 자료(견본 문서, 검증 자료 등)를 포함하므로 전체 클론은 용량과 수신 시간의 부담이 큼
+2. 빌드에 필요한 경로만 받는 부분 클론을 기본 방식으로 사용. `git clone --depth 1 --filter=blob:none --sparse https://github.com/edwardkim/rhwp`로 최상위 파일만 받은 뒤 `git sparse-checkout set --no-cone`으로 필요한 경로를 추가
+    - 필요한 경로는 최상위 빌드 매니페스트(Cargo.toml)에서 확인. 패키지 소스 폴더, 워크스페이스 멤버 경로, 경로 의존 패키지, 경로를 명시한 타깃 파일, 패키지 포함 목록(include)의 파일
+    - 빌드가 '파일 없음'으로 실패하면 오류에 표시된 파일만 추가로 받고 같은 빌드 명령을 다시 실행
+3. rhwp는 빌드 방식도 자주 바뀌므로 저장소의 빌드 설정, 워크스페이스 구성, 툴체인 지정, CI 설정, 개발 문서를 읽고 그 시점의 방법을 따름. 저장소가 Rust 툴체인 버전을 지정하면 빌드 명령이 그 버전의 툴체인을 추가로 내려받을 수 있음
+4. CLI 바이너리 타깃과 PDF 내보내기 기능이 어느 타깃에 있는지 확인한 뒤 그 타깃만 빌드
+5. 빌드 시간을 줄이는 프로파일이나 기능 조합이 있으면 선택. 검수용 바이너리이므로 최적화 수준보다 완료 시간을 우선
+6. 빌드는 SKILL.md 준비 절에 따라 세션과 분리된 백그라운드 프로세스로 실행하고 로그를 주기적으로 확인
+7. 산출 바이너리를 scripts/rhwp/rhwp에 두고 `--version` 확인과 아래 rhwp 명령 체계 확인을 수행한 뒤 render로 동작 확인
+8. 빌드 후 클론 폴더와 빌드 산출 폴더는 삭제해도 무방
+9. git 접근도 막히거나 빌드가 실패하면 5순위로 이동하고 실패한 단계를 최종 보고에 기재
+
+rhwp 명령 체계 확인
+
+1순위부터 4순위까지 어느 순위로 확보했든 `rhwp --help`로 현재 버전의 명령 체계를 확인한다. 명령 이름은 버전마다 바뀔 수 있으므로 기능 기준으로 탐색한다.
+
+- 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 현재 설정값은 scripts/config.py의 RHWP_PDF_COMMAND(export-pdf), RHWP_VERIFY_COMMAND(verify), RHWP_PAGES_COMMAND(dump-pages), RHWP_PAGES_JSON_FLAG(--json), RHWP_PDF_OUTLINE_FLAG(--text-as-paths), RHWP_FONT_PATH_FLAG(--font-path)
+- 같은 이름이 없으면 도움말에서 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
+- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings 호출부도 수정
+- 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
+
+5순위 LibreOffice와 H2Orestart
+
+1순위부터 4순위까지 모두 실패했거나 권한 거부 처리가 5순위를 가리키는 경우에 사용한다. 폴백 사유(순위별 실패 단계 또는 거부된 명령)는 최종 보고에 기재한다.
 
 1. Debian 계열은 `apt-get update` 후 `apt-get install -y --no-install-recommends libreoffice-writer libreoffice-java-common default-jre-headless libreoffice-h2orestart fonts-nanum poppler-utils`
 2. 다른 운영체제는 LibreOffice 공식 배포판을 설치하고 H2Orestart 확장(https://extensions.libreoffice.org/en/extensions/show/27504)을 확장 관리자 또는 `unopkg add`로 등록
 3. `unopkg list --shared`(또는 `unopkg list`)에서 H2Orestart 등록 확인
 4. `render 문서.hwpx --engine soffice`로 변환. render는 전용 사용자 프로필과 ASCII 임시 파일명을 자동 적용
 
-- 세 순위 모두 실패하면 render와 `check --expect`를 생략. 생략 사실과 사유를 기획안 질문 턴에 고지하고 최종 보고에도 기재
+- 다섯 순위 모두 실패하면 render와 `check --expect`를 생략. 생략 사실과 사유를 기획안 질문 턴에 고지하고 최종 보고에도 기재
 - 변환 실패는 문서 결함 신호일 수 있으므로 check 결과와 교차 확인
 - H2Orestart는 rhwp보다 엄격하여 요소 순서와 참조 ID 결함을 추가로 드러냄
 
 ## DOCX 렌더러
 
-- DOCX는 항상 LibreOffice로 렌더링. 설치는 위 3순위 1-2단계에서 H2Orestart를 제외한 구성
+- DOCX는 항상 LibreOffice로 렌더링. 설치는 위 5순위 1-2단계에서 H2Orestart를 제외한 구성
 - LibreOffice 설치와 글꼴 준비(`fonts --setup`)를 마친 뒤 렌더 시험을 수행. HWPX 렌더 시험과 같은 `안녕하세요!` 한 줄 원고를 산출 폴더 밖의 임시 폴더에 두고 `build 시험.md 렌더시험.docx --profile flat`으로 조판. 이어서 `render 렌더시험.docx --outdir <임시 폴더>/docx`로 렌더하고 쪽 PNG(poppler가 없으면 PDF)에서 `안녕하세요!`가 보이는지 확인. `--outdir`를 따로 지정하는 이유는 HWPX 렌더 시험과 PDF 이름이 겹치기 때문
 - 글자가 보이지 않으면 `fonts`로 글꼴 상태를 확인. 해결하지 못하면 DOCX 렌더 검수를 생략하고 생략 사실과 사유를 기획안 질문 턴에 고지
 - LibreOffice는 PDF로 내보낼 때 목차의 PAGEREF 쪽 참조를 다시 계산하여 표시. 검수 PDF의 목차 쪽번호는 문서에 저장된 값과 다를 수 있음
@@ -104,7 +127,7 @@ rhwp와 H2Orestart는 한/글을, LibreOffice는 Word를 독립적으로 근사�
 - 머리말의 세로 위치, 표 행 높이 눌림, 장표 분할 위치와 제목 행 반복, 글꼴 대체에 따른 줄바꿈 위치
 - 자동번호와 필드로 계산되는 번호(캡션 번호, 쪽번호, 목차 쪽번호)의 표시. 번호는 XML의 자동번호와 필드로 확인하며 한/글과 Word가 계산함. HWPX 목차 쪽번호는 자리 표시 값 `?`로 보임
 
-확인된 사례 (rhwp v0.8.6, H2Orestart 0.6.1 기준 예시, 버전 업데이트 시 동작 변동 가능)
+확인된 사례 (rhwp v0.9.2, H2Orestart 0.6.1 기준 예시, 버전 업데이트 시 동작 변동 가능)
 
 - rhwp는 다음 문단과 같은 쪽에 두는 설정을 반영하지 않아 제목이나 □가 쪽 끝에 남을 수 있음
 - H2Orestart는 표와 그림의 캡션 개체, 각주 본문, 꼬리말 쪽번호를 그리지 않음. 이 요소는 rhwp 렌더와 XML로 확인

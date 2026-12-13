@@ -2,7 +2,7 @@
 """setup_deps.py: 의존성 설치와 확인 (네트워크 가능 환경 기준. 오프라인 번들 없음)
 사용: python3 setup_deps.py          설치 후 확인
       python3 setup_deps.py --check  확인만 (종료 코드 0 이면 통과)
-설치 대상: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 이상, python-hwpx 6.12.0, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
+설치 대상: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 이상, python-hwpx 7.3.1 이상 8 미만, python-hwpx-automation 8.3.1 이상 9 미만, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
 hwpx 를 PDF 로 볼 때는 rhwp(https://github.com/edwardkim/rhwp) 또는 LibreOffice H2Orestart 확장이 추가로 필요
 """
 import os
@@ -15,8 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PYPDF_MIN = "6.19"  # PDF 이미지 추출(decode_as_image)을 검증한 최저 버전. 3.x 는 이미지 디코딩 실패가 잦음
-HWPX_PIN = "6.12.0"  # 7.0 은 export_markdown 을 별도 패키지로 옮겨 hwpx 표가 마크다운 표로 나오지 않는 대체 경로로 넘어감
-PIP_PKGS = ["python-pptx", f"pypdf>={PYPDF_MIN}", f"python-hwpx=={HWPX_PIN}", "pyhwp", "markitdown[all]", "pdfplumber", "pillow", "numpy", "lxml"]
+# python-hwpx 와 python-hwpx-automation 의 지원 범위 (하한 이상, 상한 미만).
+# 두 패키지는 공개 이름을 major 경계에서만 삭제하므로 상한은 다음 major. 하한은 parse_input.py 의 동작을 확인한 버전
+HWPX_RANGES = {"python-hwpx": ("7.3.1", "8"), "python-hwpx-automation": ("8.3.1", "9")}
+PIP_PKGS = ["python-pptx", f"pypdf>={PYPDF_MIN}", *(f"{name}>={low},<{high}" for name, (low, high) in HWPX_RANGES.items()),
+            "pyhwp", "markitdown[all]", "pdfplumber", "pillow", "numpy", "lxml"]
 NPM_PKG = "pptxgenjs@3.12.0"
 
 
@@ -59,7 +62,7 @@ def font_ok():
 
 def check():
     ok = True
-    for mod in ("pptx", "hwpx", "markitdown", "pdfplumber", "PIL", "numpy", "lxml"):
+    for mod in ("pptx", "hwpx", "hwpx_automation", "markitdown", "pdfplumber", "PIL", "numpy", "lxml"):
         try:
             __import__(mod)
             print(f"[OK] python {mod}")
@@ -73,13 +76,14 @@ def check():
         pypdf_ver, pypdf_ok = "미설치", False
     print(f"[{'OK' if pypdf_ok else 'FAIL'}] python pypdf {pypdf_ver} ({PYPDF_MIN} 이상 필요)")
     ok &= pypdf_ok
-    try:
-        hwpx_ver = version("python-hwpx")
-    except PackageNotFoundError:
-        hwpx_ver = "미설치"
-    hwpx_ok = hwpx_ver == HWPX_PIN
-    print(f"[{'OK' if hwpx_ok else 'FAIL'}] python python-hwpx {hwpx_ver} ({HWPX_PIN} 고정)")
-    ok &= hwpx_ok
+    for name, (low, high) in HWPX_RANGES.items():
+        try:
+            found = version(name)
+            in_range = version_tuple(low) <= version_tuple(found) < version_tuple(high)
+        except PackageNotFoundError:
+            found, in_range = "미설치", False
+        print(f"[{'OK' if in_range else 'FAIL'}] python {name} {found} ({low} 이상 {high} 미만 필요)")
+        ok &= in_range
     node_ok = subprocess.run(["node", "-e", "require('pptxgenjs')"], cwd=ROOT, capture_output=True).returncode == 0
     print("[OK] pptxgenjs" if node_ok else "[FAIL] pptxgenjs (npm install pptxgenjs@3.12.0 in skill root)")
     ok &= node_ok
@@ -91,7 +95,8 @@ def check():
     print("[OK] NanumGothic" if f else "[FAIL] NanumGothic 서체")
     ok &= f
     # hwpx 의 배치 확인용 PDF(parse_input.py --pdf)에만 쓰는 선택 의존성. 통과 여부 확인에는 넣지 않음
-    rhwp = shutil.which("rhwp")
+    from parse_input import find_rhwp   # parse_input.py --pdf 와 같은 탐색 위치
+    rhwp = find_rhwp()
     print("[INFO] hwpx PDF 변환: rhwp " + ("있음" if rhwp else "없음. LibreOffice H2Orestart 확장이 없으면 --pdf 변환 불가 (확장 설치 여부는 확인하지 않음)"))
     return 0 if ok else 1
 
