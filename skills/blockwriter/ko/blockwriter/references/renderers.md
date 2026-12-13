@@ -17,9 +17,10 @@ rhwp 확보 원칙
 - (목표) 현재 플랫폼(운영체제, CPU)에서 실행되고 PDF 출력 기능을 갖춘 rhwp 실행 파일(CLI)의 확보와 렌더 시험 통과
 - (출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로를 사용. 이름이 같거나 비슷한 다른 패키지(라이브러리나 편집기 용도의 패키지 등)는 CLI 확보 대상에서 제외
 - (배포 상태 확인) 확보할 때마다 공식 저장소의 안내 문서, 릴리스, 패키지 등록 정보 등에서 그 시점의 최신 정식 버전과 배포 방식을 확인하고 확인한 안내를 따름
+- (주소와 명령 예시) 실행 환경의 보안 검사는 문서에 명시되지 않은 주소의 접근을 거부하는 경우가 있으므로 접근할 주소를 구체적으로 기재. 최신 릴리스 `https://github.com/edwardkim/rhwp/releases/latest`, 릴리스 자산 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`, 태그 조회 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`, 저장소 API `https://api.github.com/repos/edwardkim/rhwp/releases/tags/<태그>`, 패키지 등록 정보 `https://crates.io/crates/rhwp`와 설치 명령 `cargo install rhwp --locked --bin rhwp` 등. 예시는 작성 시점의 값이며 공식 안내와 다르면 공식 안내를 따름
 - (경로 선택) 가능한 경로 중 소요 시간이 짧은 경로부터 시도. 경로의 예시는 이미 설치된 실행 파일의 사용, 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등. 한 경로가 실패하면 원인을 확인하고 남은 경로를 실제로 시도
 - (접근 수단) 실행 환경의 네트워크 정책은 같은 출처에도 접근 수단(웹 화면, 파일 직접 수신, git 프로토콜, 패키지 레지스트리 등)마다 다르게 적용될 수 있음. 한 수단의 실패는 그 수단의 실패로 판단하고 다른 수단을 시도
-- (무결성) 배포처가 체크섬이나 서명을 공개하면 받은 파일과 대조. 불일치하는 파일은 사용하지 않고 그 경로의 확보를 중단
+- (무결성) 배포처가 체크섬이나 서명(릴리스의 `SHA256SUMS.txt` 등)을 공개하면 받은 파일과 대조. 불일치하는 파일은 사용하지 않고 그 경로의 확보를 중단
 - (배치) 실행 파일은 scripts/rhwp/ 또는 사용자 단위 경로에 배치. render의 자동 탐색 위치는 scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, cargo 설치 폴더(환경 변수 CARGO_INSTALL_ROOT와 CARGO_HOME의 bin, ~/.cargo/bin) 순. 다른 위치는 `--rhwp 경로`로 지정
 - (컴파일이 필요한 경로) 패키지 관리자의 소스 설치와 소스 빌드는 실행 파일 수신보다 오래 걸림. SKILL.md 준비 절에 따라 세션과 분리된 백그라운드 프로세스로 실행하고 로그를 주기적으로 확인
 - (기록) 확보한 버전과 경로, 실패한 경로와 사유를 최종 보고에 기재

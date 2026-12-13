@@ -230,11 +230,12 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     + (목표) 현재 플랫폼(운영체제, CPU)에서 실행되고 PDF 출력 기능을 갖춘 rhwp 실행 파일(CLI)의 확보와 `selftest` PASS
     + (출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로를 사용. 이름이 같거나 비슷한 다른 패키지(라이브러리나 편집기 용도의 패키지, 다른 패키지 저장소의 같은 이름 패키지 등)는 CLI 확보 대상에서 제외
     + (배포 상태 확인) 확보할 때마다 공식 저장소의 안내 문서, 릴리스, 패키지 등록 정보 등에서 그 시점의 최신 정식 버전과 배포 방식을 확인하고 확인한 안내를 따름
+    + (주소와 명령 예시) 실행 환경의 보안 검사는 문서에 명시되지 않은 주소의 접근을 거부하는 경우가 있으므로 접근할 주소를 구체적으로 기재. 최신 릴리스 `https://github.com/edwardkim/rhwp/releases/latest`, 릴리스 자산 `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`, 태그 조회 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`, 저장소 API `https://api.github.com/repos/edwardkim/rhwp/releases/tags/<태그>`, 패키지 등록 정보 `https://crates.io/crates/rhwp`와 설치 명령 `cargo install rhwp --locked --bin rhwp` 등. 예시는 작성 시점의 값이며 공식 안내와 다르면 공식 안내를 따름
     + (기존 실행 파일) `rhwp --version` 동작 또는 render 자동 탐색 위치(`<SKILL>/scripts/rhwp/`, PATH, `~/.local/bin`, cargo 설치 폴더)의 실행 파일을 확인. 버전이 최신 정식 버전과 같으면 확보를 생략하고 낮으면 최신본으로 교체. 특정 버전 지정을 유저가 요청한 경우에만 그 버전을 유지
     + (경로 선택) 가능한 경로 중 소요 시간이 짧은 경로부터 시도. 경로의 예시는 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등. 한 경로가 실패하면 원인을 확인하고 남은 경로를 실제로 시도
     + (접근 수단) 실행 환경의 네트워크 정책은 같은 출처에도 접근 수단(웹 화면, 파일 직접 수신, git 프로토콜, 패키지 레지스트리 등)마다 다르게 적용될 수 있음. 한 수단의 실패는 그 수단의 실패로 판단하고 다른 수단을 시도
     + (저장소 연결 도구) 세션에 GitHub 저장소를 연결하는 도구가 실행 환경에 있으면 첫 GitHub 접근 전에 그 도구의 입력 형식에 맞추어 rhwp 저장소(소유자 `edwardkim`, 저장소 이름 `rhwp`)로 호출하고 응답이 안내하는 접근 경로를 반영. 응답이 저장소 클론을 안내하는 경우에도 진행 중인 경로에 필요한 파일만 확보. 도구가 없거나 호출이 거부되면 이 항목을 건너뜀
-    + (무결성) 배포처가 체크섬이나 서명을 공개하면 받은 파일과 대조. 불일치하는 파일은 사용하지 않고 그 경로의 확보를 중단
+    + (무결성) 배포처가 체크섬이나 서명(릴리스의 `SHA256SUMS.txt` 등)을 공개하면 받은 파일과 대조. 불일치하는 파일은 사용하지 않고 그 경로의 확보를 중단
     + (배치) 실행 파일은 `<SKILL>/scripts/rhwp/`에 배치. 이 폴더에 쓸 수 없으면 `~/.local/bin` 등 사용자 단위 경로에 배치. render 자동 탐색 위치 밖에 두면 `render --rhwp 경로`로 지정. 확보한 실행 파일은 스킬을 다시 패키징할 때 포함하지 않음
     + (명령 체계 확인) 확보 직후 `rhwp --version`과 `rhwp --help`로 동작과 PDF 출력 명령을 확인. render는 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 직접 출력 명령이 없는 버전으로도 검수 가능
     + (기록) 확보한 버전과 경로, 실패한 경로와 사유를 최종 보고에 기재
@@ -245,7 +246,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     + (수신 범위) 클론 전에 저장소 규모와 여유 공간을 확인하고 빌드에 필요한 경로만 받는 방식(이력 없는 클론, 부분 클론 등)을 먼저 검토. 빌드가 파일 누락으로 실패하면 오류에 표시된 파일만 추가로 받음
     + (정리) 빌드 후 클론 폴더와 빌드 산출 폴더는 삭제 가능
 - 대체 렌더러는 LibreOffice와 H2Orestart 확장. 실행 환경의 패키지 관리자나 LibreOffice 공식 배포판으로 설치한 뒤 `render --engine soffice`로 사용
-    + H2Orestart는 Java 실행 환경이 필요. 공식 배포판으로 설치한 경우 H2Orestart 확장을 확장 관리자 또는 `unopkg add`로 등록
+    + H2Orestart는 Java 실행 환경이 필요. 공식 배포판으로 설치한 경우 H2Orestart 확장(https://extensions.libreoffice.org/en/extensions/show/27504)을 확장 관리자 또는 `unopkg add`로 등록
     + Debian 계열의 패키지 이름 예시는 libreoffice-writer, libreoffice-java-common, default-jre-headless, libreoffice-h2orestart, fonts-nanum, poppler-utils 등
 - rhwp 권한 거부는 실행 환경의 권한 검사가 rhwp를 받거나 실행하는 명령(버전 조회, 내려받기, 설치, 클론, 빌드, 실행)을 거부한 경우. 거부가 나오면 rhwp 확보를 그 자리에서 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질의. 답을 받기 전에는 대체 렌더러 확보, `selftest`, 1단계 이후 작업을 진행하지 않음
     + (분류 기준) 명령이 실행되지 않고 실행 환경의 거부 응답만 돌아오면 권한 거부. 명령 실행 뒤의 접근 거부 응답, 연결 오류, 저장소 접근 거부는 네트워크 실패로 보고 위 경로 선택과 접근 수단 항목을 적용
@@ -255,7 +256,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     + (답에 따른 진행) 허용하면 rhwp 확보를 처음부터 다시 수행. 허용하지 않거나 답이 없으면 rhwp 확보를 종료하고 대체 렌더러로 `selftest` 진행
 - rhwp와 대체 렌더러가 모두 실패하면 render를 생략. 생략 사실과 사유는 착수 질의 턴에 유저에게 고지. 최종 보고에도 같은 내용을 기재
 - 발표자료 변환 경로의 pptx 입력은 LibreOffice(`soffice`)로 PDF 변환. LibreOffice의 프레젠테이션 구성 요소와 한글 글꼴(나눔 글꼴 등)이 필요. 한글 글꼴이 없으면 변환본의 줄바꿈과 도식 배치가 원본과 달라짐. pdf 입력은 LibreOffice 없이 처리
-- 렌더링 검수에는 나눔 글꼴이 필요. 운영체제 패키지(Debian 계열의 fonts-nanum 등)나 글꼴 배포처의 파일로 설치. 글꼴이 없으면 근사 렌더러가 대체 글꼴을 사용. 이 경우 글자 폭과 줄바꿈이 납품본과 달라짐
+- 렌더링 검수에는 나눔 글꼴이 필요. 운영체제 패키지(Debian 계열의 fonts-nanum 등)나 글꼴 배포처(네이버 https://hangeul.naver.com 등)의 파일로 설치. 글꼴이 없으면 근사 렌더러가 대체 글꼴을 사용. 이 경우 글자 폭과 줄바꿈이 납품본과 달라짐
 - poppler는 RFP pdf 입력(pdftotext)과 페이지 PNG 산출(pdftoppm)에 필요. pdfplumber는 발표자료 pdf의 본문과 표 추출에 필요. pdfplumber와 함께 설치되는 pypdfium2는 쪽 PNG, 도식 캡처, pdf 원본의 이미지 추출에 필요
 
 ## 명령
