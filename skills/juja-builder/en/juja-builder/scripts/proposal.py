@@ -1226,10 +1226,11 @@ def _sk_build_header(xml: bytes, styles: list) -> bytes:
 
 
 def _sk_order_styles(head, style_rows: list):
-    """Move the styles of the shortcut roles to the front of the style list and renumber the style ids in list order
+    """Move the template styles to the front of the style list and renumber the style ids in list order. The order is the styles of the shortcut roles, the other template styles, then the base styles of the blank new document
     Why renumber: Hangul finds a style by its place in the list, not by its id, so the id is kept equal to the place"""
     styles = _sk_container(head, "styles")
     names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in style_rows if r == role]
+    names += [name for name, *_ in style_rows if name not in names]   # the other template styles follow the shortcut roles in definition order
     front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
     rest = [st for st in styles if st not in front]
     ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]

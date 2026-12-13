@@ -1237,10 +1237,11 @@ def _sk_build_header(xml: bytes, styles: list) -> bytes:
 
 
 def _sk_order_styles(head, style_rows: list):
-    """단축키 역할의 스타일을 스타일 목록의 앞자리로 옮기고 스타일 번호를 목록 순서로 다시 부여
+    """양식 스타일을 스타일 목록의 앞자리로 옮기고 스타일 번호를 목록 순서로 다시 부여. 단축키 역할의 스타일, 나머지 양식 스타일, 빈 새 문서의 기본 스타일 순
     Why 번호 재부여: 한/글은 스타일을 번호가 아닌 목록 안의 자리로 찾으므로 번호와 자리를 일치시킴"""
     styles = _sk_container(head, "styles")
     names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in style_rows if r == role]
+    names += [name for name, *_ in style_rows if name not in names]   # 나머지 양식 스타일은 정의 순서로 단축키 역할 뒤에 배치
     front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
     rest = [st for st in styles if st not in front]
     ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]
