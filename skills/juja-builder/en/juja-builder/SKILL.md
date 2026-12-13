@@ -39,6 +39,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | report.md | Procedure, diagnosis design, RFP-first principle, table of contents derivation and TOC examples, storyline finalization, source research, manuscript writing, check targets, and typesetting options for the pre-diagnosis report | All of it right after `init` when the output type is the pre-diagnosis report |
 | planning.md | Design streams, planning type examples, short-form examples, initiative card format, procedure, planning design, check targets, and typesetting options for the planning report | All of it right after `init` when the output type is the planning report |
 | labels.md | How to supply document labels, the key table with defaults, an English example, and how to proceed with manuscripts in another language | All of it before the first check when the document language in the kickoff answers is not Korean |
+| extras.md | Extra features performed only when the user asks for them (memo insertion) | The section of the feature when the user asks for it |
 
 ## Output Types
 
@@ -306,7 +307,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `build workspace [output path]` | Merge 원고/*.md in file name order. Typeset 납품/{제안서, 사전진단보고서, 기획보고서}.hwpx and .docx (file names are the output.* labels). The default skeleton is regenerated on every run. When both formats are produced, compare the character order of paragraphs and print the result |
 | `render output.hwpx or output.docx` | Output PDF and page PNGs (`--engine auto\|rhwp\|soffice`, `--rhwp path`, `--outdir folder`, `--dpi value`, `--png-mode`. docx uses LibreOffice). `--png-mode` is the PNG mode of the Preparation section. The default output location is next to the original. With `--outdir`, PDF and PNGs go to that folder. When a review item is hard to judge from the page PNGs, render again with a higher `--dpi` value. Rendering an hwpx on the rhwp path reports a page that holds only header rows with no body row, or only source rows, in a table divided at a page boundary, in a `WARN:` line |
 | `toc-static SUBMITTED_FILE [--scope item,...\|all] [-o output]` | Table of contents static conversion after delivery. Makes a copy in which the bookmarks of the given items are removed and their page numbers are plain text. Without `--scope` it only prints the item status (table of contents static conversion in the Typesetting section) |
-| `memo document.hwpx [memos.json] [-o output.hwpx]` | Inserts the memos the user asked for into an hwpx. Without the memo JSON it only prints the memos in the document (memo insertion in the Typesetting section) |
+| `memo document.hwpx [memos.json] [-o output.hwpx]` | Inserts the memos the user asked for into an hwpx. Without the memo JSON it only prints the memos in the document (Memo Insertion section of extras.md) |
 | `selftest workspace` | Judge the render path by typesetting a sample manuscript to hwpx and docx and rendering it. Output goes to workspace/_렌더시험/. Verdicts are recorded in state.json checks.render and checks.render_docx (the `--engine`, `--rhwp`, and `--png-mode` options are the same as for render) |
 | `skeleton template.hwpx skeleton.hwpx` | Extract a skeleton and a draft profile from a template the client specified |
 | `python3 <SKILL>/scripts/extract_images.py source output_folder [--min-px 64] [--min-kb 2]` | Extract candidate images for insertion and manifest.json from the RFP and user-submitted literature (pdf, hwpx, pptx, docx) |
@@ -1279,33 +1280,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Items whose page number is `?` are left as they are and reported in a `WARN:` line. Repeat the update request to the user
     + The item kind is identified from where the bookmark sits (inside a captioned table, in a band cell) and from the paragraph style. For a client template, also pass `--profile profile.json`. Bookmarks that cannot be identified are printed as other and are not part of all (they can be chosen with `--scope other`)
     + References the user inserted in the editor also become plain text when they target a target bookmark. Footnote number cross-references and the bookmarks for footnote merging are not changed. The line layout values saved by 한/글 are kept
-- Memo insertion is hwpx post-processing performed only when the user asks for it. It is not part of the kickoff questions
-    + (Scope of the request) Insert only the memos the user specified, at the places the user specified. The review renderers do not show memos, so a memo the user did not ask for stays in the document without the user knowing
-    + (Checking the request) If the request lacks the place or the text of a memo, ask only for the missing item
-    + (Target places) Body paragraphs and table cells. The text of chapter, Module, and Task bands is in table cells. If the user names another place such as a caption, header, footer or footnote, offer a nearby body paragraph or table cell instead and insert the memo at the place the user chooses
-    + (1 Timing) For a document typeset with this skill, run it after the step 6 render review is finished. Make the review render and the bundled PDF from the file as it was before the memos. A paragraph with a memo can be laid out differently by a review renderer. For an existing hwpx the user submitted, run it when the request arrives
-    + (2 Memo JSON) Write the memos the user asked for as a list of entries
-
-        ```json
-        [
-          {"at": "phrase in the paragraph that takes the memo", "text": "memo text"},
-          {"at": "phrase in the paragraph", "match": "characters the memo covers", "nth": 2, "text": "memo text", "author": "author"}
-        ]
-        ```
-
-        + (`at`) Required. A phrase in the paragraph that takes the memo. Choose a phrase found in only one paragraph of the document
-        + (`text`) Required. The memo text. Write a line break as `\n`
-        + (`match`) Optional. The characters in the paragraph that the memo covers. Choose characters within one stretch of the same character shape. When omitted, the memo covers the whole paragraph
-        + (`nth`) Optional. Which paragraph to use when several hold the same phrase (document order, from 1). In a document with a table of contents, a heading phrase appears in both the table of contents entry and the heading paragraph, so point `nth` at the heading paragraph
-        + (`author`) Optional. Name of the memo author. Fill it in only when the user gives one
-    + (3 Run) `memo document.hwpx memos.json [-o output.hwpx]`. Without an output path the input file is saved. For a file the user submitted, save a copy with `-o`
-    + (4 Errors) If the output has an `ERROR:` line, the command ends without changing the file. Fix the memo JSON according to the reason and the candidate paragraphs in the output, then run it again. For an entry whose phrase was not found, set `at` again from the paragraph text without bullet symbols and automatic numbers
-    + (5 Check) The command reads the saved file again and prints the memos in the document. Compare the memo count, the paragraph of each memo, and each memo text in this list with the user's request
-    + (6 Report) Give the user the memo count and the place of each memo. The review render and the PDF do not show memos, so add one line asking the user to check the memos in 한/글
-    + (Rebuild) build makes a new file without memos. If the manuscript is fixed and rebuilt after memos were inserted, finish the review and then run memo again with the same memo JSON
-    + (Request for more memos) The command skips an entry when the paragraph already has a memo with the same text. Add the new entries to the existing memo JSON and run it
-    + (Listing memos) `memo document.hwpx` prints the memos in the document without changing the file
-    + (docx) memo is hwpx only. Say so when the user asks for memos in a docx
+- Memo insertion is hwpx post-processing performed only when the user asks for it. It is not part of the kickoff questions. Insert only the memos the user specified, at the places the user specified. The steps are in the Memo Insertion section of extras.md
 - Extract a client template with `skeleton template.hwpx skeleton.hwpx`. Fill style names into the null roles of the draft profile, then run `build --profile profile.json --skeleton skeleton.hwpx`
 
 ### Document Labels
