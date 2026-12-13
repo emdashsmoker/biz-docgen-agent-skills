@@ -19,11 +19,12 @@ Principles for obtaining rhwp
 - (Goal) An rhwp executable (CLI) that runs on the current platform (operating system, CPU) and can export PDF, and a passed render test
 - (Origin) Use the official rhwp repository (https://github.com/edwardkim/rhwp) and the distribution routes that repository points to. Other packages with the same or a similar name (packages meant as a library or an editor, and so on) are not a source of the CLI
 - (Distribution check) Each time, check the latest stable version and the distribution method at that time in the guidance documents, releases, package registry entries, and so on of the official repository, and follow what they say
-- (Example addresses and commands) The security check of an execution environment sometimes refuses access to an address that the document does not name, so the addresses to reach are written out. Examples are the latest release `https://github.com/edwardkim/rhwp/releases/latest`, a release asset `https://github.com/edwardkim/rhwp/releases/download/<tag>/<file name>`, the tag lookup `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`, the repository API `https://api.github.com/repos/edwardkim/rhwp/releases/tags/<tag>`, the package registry entry `https://crates.io/crates/rhwp` with the install command `cargo install rhwp --locked --bin rhwp`, and so on. The examples are the values at the time of writing. Where the official guidance differs, follow the official guidance
-- (Route choice) Among the routes available, try the one that takes the least time first. Examples of routes are using an executable that is already installed, downloading a prebuilt executable, installing with a package manager, and building from source. When a route fails, find the cause and actually try the remaining routes
+- (Example addresses and commands) The security check of an execution environment sometimes refuses access to an address that the document does not name, so the addresses to reach are written out. Examples are the latest release `https://github.com/edwardkim/rhwp/releases/latest`, a release asset `https://github.com/edwardkim/rhwp/releases/download/<tag>/<file name>`, the tag lookup `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`, the repository API `https://api.github.com/repos/edwardkim/rhwp/releases/tags/<tag>`, and so on. The examples are the values at the time of writing. Where the official guidance differs, follow the official guidance
+- (Route choice) Among the routes available, try the one that takes the least time first. Examples of routes are using an executable that is already installed, downloading a prebuilt executable, installing with a package manager (cargo and so on), and building from source. When a route fails, find the cause and actually try the remaining routes
 - (Access methods) The network policy of an execution environment can apply differently to each access method for the same origin (web pages, direct file download, the git protocol, a package registry, and so on). Treat the failure of one method as the failure of that method only and try another. For example, where the release list page and the repository API are refused, look up the version tags over the git protocol and read the asset file names from a file that can be downloaded directly (the checksum file of a release and so on). If the latest tag has no distribution files, try again with the previous stable version
 - (Integrity) If the distributor publishes checksums or signatures (`SHA256SUMS.txt` in a release and so on), compare them with the downloaded file. Do not use a file that does not match, and stop that route
 - (Placement) Put the executable in scripts/rhwp/ or a per-user path. render searches scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, and the cargo install folder (the bin of the CARGO_INSTALL_ROOT and CARGO_HOME environment variables, then ~/.cargo/bin), in that order. Pass any other location with `--rhwp path`
+- (cargo install) If cargo is present and the installed Rust is at least the rust-version value of `cargo info rhwp`, install the CLI executable with `cargo install rhwp --locked --bin rhwp`. The executable goes to the cargo install folder, which is among the locations render searches automatically. The command and options are the values at the time of writing. Where the official guidance differs, follow the official guidance
 - (Routes that need compiling) A source install by a package manager and a source build take longer than downloading an executable. As the Setup section of SKILL.md says, run them as a background process detached from the session and check the log periodically
 - (Record) State the obtained version and route, and the failed routes with their reasons, in the final report
 
@@ -99,7 +100,7 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
 
 ## Renderer limits
 
-rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderers keep improving, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
+rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderer behavior can differ after an update, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
 
 Judgment method
 
@@ -115,7 +116,7 @@ Items not judged (every renderer)
 
 Elements that renderers display differently
 
-An approximate renderer can display some settings (the keep-with-next setting and so on) and elements (caption objects of tables and figures, footnote bodies, footer page numbers, and so on) differently from Hangul. What a renderer displays widens as it improves, so check an element that is hard to confirm in one renderer's result in the other renderer's render and the XML.
+An approximate renderer can display some settings (the keep-with-next setting and so on) and elements (caption objects of tables and figures, footnote bodies, footer page numbers, and so on) differently from Hangul. What a renderer displays can differ after an update, so check an element that is hard to confirm in one renderer's result in the other renderer's render and the XML.
 
 ## Fonts
 
