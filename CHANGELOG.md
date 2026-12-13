@@ -45,6 +45,9 @@ Changelog rules
 - Changed the order for obtaining rhwp to a fixed order (the prebuilt executable of the official release first, then a package manager install, then a source build, with the release route counted as failed only after the tag lookup and the direct asset download) (#221)
 - Changed the install guide to use the packages and programs the execution environment already has when they meet the requirements (an existing rhwp that passes the render test used whatever its version, an unfit existing install kept and the required version installed in an isolated environment on a machine that persists, `-U` removed from the pip command) (#221)
 - Added PNG mode, which builds the PDF of an HWPX from the page PNG output of rhwp (`render --png-mode`, off by default, a planning question, and steps for obtaining an rhwp that has the page PNG output feature) (#221)
+- Added a rule for a read-only skill folder (the whole skill folder copied to a writable path when the scripts need changes, with the commands run from the copy) (#222)
+- Changed the placement of the rhwp executable to scripts/rhwp/ first and a per-user path such as `~/.local/bin` when that folder is not writable (#222)
+- Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the permission denial handling) (#222)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -61,6 +64,9 @@ Changelog rules
 * rhwp 확보 순서를 고정 순서로 변경 (공식 릴리스의 사전 빌드 실행 파일, 패키지 관리자 설치, 소스 빌드 순, 태그 조회와 자산 직접 수신 이후의 릴리스 경로 실패 판단) (#221)
 * 설치 안내를 실행 환경의 기존 패키지와 프로그램 우선 사용 기준으로 변경 (렌더 시험을 통과한 기존 rhwp의 버전 무관 사용, 세션 뒤에도 유지되는 환경의 요구 조건 미충족 설치 유지와 격리 환경 설치, pip 명령의 `-U` 삭제) (#221)
 * HWPX의 PDF를 rhwp 쪽 PNG 출력으로 구성하는 PNG 모드 추가 (`render --png-mode`, 기본 미적용, 기획안 질문 항목, 쪽 PNG 출력 기능을 갖춘 rhwp의 확보 절차) (#221)
+* 읽기 전용 스킬 폴더 규칙 추가 (스크립트 수정이 필요한 경우 스킬 폴더 전체를 쓰기 가능한 경로에 복사, 사본 폴더에서 명령 실행) (#222)
+* rhwp 실행 파일의 배치 위치를 scripts/rhwp/ 우선으로 변경 (이 폴더에 쓸 수 없는 경우 `~/.local/bin` 등 사용자 단위 경로에 배치) (#222)
+* 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 권한 거부 처리 적용) (#222)
 
 ### ieum-deck
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (HWPX input converted with to_markdown of python-hwpx-automation first, the later paths kept, a `WARN:` line printed when a later path is used, both ranges checked by `setup_deps.py --check`) (#218)
@@ -75,6 +81,8 @@ Changelog rules
 - Changed the order for obtaining rhwp to a fixed order (the prebuilt executable of the official release first, then a package manager install, then a source build, with the release route counted as failed only after the tag lookup and the direct asset download) (#221)
 - Changed the install guide to use the packages and programs the execution environment already has when they meet the requirements (packages marked `[OK]` by `setup_deps.py --check` used as they are, an existing rhwp that passes the conversion test used whatever its version, an unfit existing install kept and the required version installed in an isolated environment on a machine that persists) (#221)
 - Added a step that builds a PDF from the page PNG output of rhwp when the user asks for PNG mode (#221)
+- Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the rhwp permission denial item) (#222)
+- Fixed the PNG mode sentence that could be read as an output mode of the deck (the PDF conversion of an hwpx input named as its target) (#222)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (python-hwpx-automation의 to_markdown을 hwpx 입력 변환 1순위로 적용, 기존 후순위 변환 방법 유지, 후순위 변환 시 `WARN:` 줄 출력, `setup_deps.py --check`의 두 범위 점검) (#218)
 * HWPX 변환 결과의 Markdown 문법 중복 글자를 to_markdown의 이스케이프 표기로 변경 (`R&amp;D`, `3\~5` 등, 원문 글자로 읽는 단계와 계층 표기 원고 사용 전 줄머리 `\- `의 `- ` 정리 단계 추가) (#218)
@@ -88,6 +96,8 @@ Changelog rules
 * rhwp 확보 순서를 고정 순서로 변경 (공식 릴리스의 사전 빌드 실행 파일, 패키지 관리자 설치, 소스 빌드 순, 태그 조회와 자산 직접 수신 이후의 릴리스 경로 실패 판단) (#221)
 * 설치 안내를 실행 환경의 기존 패키지와 프로그램 우선 사용 기준으로 변경 (`setup_deps.py --check`의 `[OK]` 패키지 사용, 변환 시험을 통과한 기존 rhwp의 버전 무관 사용, 세션 뒤에도 유지되는 환경의 요구 조건 미충족 설치 유지와 격리 환경 설치) (#221)
 * 사용자의 PNG 모드 요청 시 rhwp 쪽 PNG 출력으로 PDF를 구성하는 단계 추가 (#221)
+* 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 rhwp 권한 거부 항목 적용) (#222)
+* 덱의 출력 방식으로 읽힐 수 있는 PNG 모드 문장 수정 (적용 대상을 hwpx 입력의 PDF 변환으로 명시) (#222)
 
 ### juja-builder
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (scripts moved to the python-hwpx 7.x call names, Markdown export and table cell filling taken from python-hwpx-automation, a version outside the range stopped with the install command) (#218)
@@ -115,6 +125,7 @@ Changelog rules
 - Changed the order for obtaining rhwp to a fixed order (the prebuilt executable of the official release first, then a package manager install, then a source build, with the release route counted as failed only after the tag lookup and the direct asset download) (#221)
 - Changed the install guide to use the packages and programs the execution environment already has when they meet the requirements (an existing rhwp that passes `selftest` used whatever its version, an unfit existing install kept and the required version installed in an isolated environment on a machine that persists, `-U` removed from the pip command) (#221)
 - Added PNG mode, which builds the PDF of an HWPX from the page PNG output of rhwp (`render --png-mode` and `selftest --png-mode`, off by default, a kickoff question, and steps for obtaining an rhwp that has the page PNG output feature) (#221)
+- Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the rhwp permission denial item) (#222)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -141,6 +152,7 @@ Changelog rules
 * rhwp 확보 순서를 고정 순서로 변경 (공식 릴리스의 사전 빌드 실행 파일, 패키지 관리자 설치, 소스 빌드 순, 태그 조회와 자산 직접 수신 이후의 릴리스 경로 실패 판단) (#221)
 * 설치 안내를 실행 환경의 기존 패키지와 프로그램 우선 사용 기준으로 변경 (`selftest`를 통과한 기존 rhwp의 버전 무관 사용, 세션 뒤에도 유지되는 환경의 요구 조건 미충족 설치 유지와 격리 환경 설치, pip 명령의 `-U` 삭제) (#221)
 * HWPX의 PDF를 rhwp 쪽 PNG 출력으로 구성하는 PNG 모드 추가 (`render --png-mode`와 `selftest --png-mode`, 기본 미적용, 착수 질의 항목, 쪽 PNG 출력 기능을 갖춘 rhwp의 확보 절차) (#221)
+* 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 rhwp 권한 거부 항목 적용) (#222)
 
 ## 2026-12-12
 
