@@ -53,6 +53,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-do
     - (rhwp 출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로
     - (기존 실행 파일 우선) 실행 환경에 이미 있는 rhwp가 렌더 시험을 통과하면 버전과 관계없이 그대로 사용하고 확보를 생략
     - (확보 순서) 새로 확보하는 rhwp는 최신 정식 버전. 공식 릴리스의 사전 빌드 실행 파일 수신을 가장 먼저 시도하고 실패하면 패키지 관리자 설치, 소스 빌드의 순서로 진행. 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인
+    - (실패 판단) 사전 빌드 실행 파일은 릴리스 자산 주소에서 직접 수신. 이 경로의 실패는 references/renderers.md의 실패 기준에 적힌 시도를 모두 수행한 뒤 판단
     - (배치와 확인) 실행 파일은 render의 자동 탐색 위치(scripts/rhwp/, PATH, ~/.local/bin, cargo 설치 폴더)에 두거나 `--rhwp 경로`로 지정. 확보 직후 도움말로 명령 체계를 확인하고 렌더 시험을 수행
 - (PNG 모드) rhwp의 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출하는 HWPX 렌더 방식. 유저가 요청하거나 1단계 기획안 질문에서 고른 경우에만 적용하며 기본은 미적용. 적용하는 작업은 HWPX의 모든 render에 `--png-mode`를 지정. 요구 조건, 확인 시점, 확보 절차는 references/renderers.md의 PNG 모드 절
 - 쪽 PNG 생성에는 poppler(pdftoppm)가 필요. 없으면 render는 PDF까지만 산출
