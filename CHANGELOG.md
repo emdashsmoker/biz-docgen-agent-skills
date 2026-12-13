@@ -48,6 +48,9 @@ Changelog rules
 - Added a rule for a read-only skill folder (the whole skill folder copied to a writable path when the scripts need changes, with the commands run from the copy) (#222)
 - Changed the placement of the rhwp executable to scripts/rhwp/ first and a per-user path such as `~/.local/bin` when that folder is not writable (#222)
 - Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the permission denial handling) (#222)
+- Changed the order of the HWPX style list of the built-in forms so that the shortcuts of the body level styles start at Ctrl+3 (바탕글, 장 제목 or 문서 제목, □, ○, -, ㆍ, ※, then the section, subsection and 가나다 headings in the first ten places) (#223)
+- Changed the heading style names from the section level down to begin with the number notation (1.1 절, 1.1.1 소절, 가. 가나다 in chapter and 1. 절, 1.1 소절 in flat, with the earlier names still recognized by toc-static and skeleton) (#223)
+- Changed the rhwp download to start at the release asset addresses (the checksum file first and then the asset named in it, a failure rule that lists the attempts in order with a record of the address and response of each attempt, attempts kept within the official repository addresses with the network settings left as they are) (#223)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -67,6 +70,9 @@ Changelog rules
 * 읽기 전용 스킬 폴더 규칙 추가 (스크립트 수정이 필요한 경우 스킬 폴더 전체를 쓰기 가능한 경로에 복사, 사본 폴더에서 명령 실행) (#222)
 * rhwp 실행 파일의 배치 위치를 scripts/rhwp/ 우선으로 변경 (이 폴더에 쓸 수 없는 경우 `~/.local/bin` 등 사용자 단위 경로에 배치) (#222)
 * 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 권한 거부 처리 적용) (#222)
+* 내장 양식의 HWPX 스타일 목록 순서 변경 (1-10번째에 바탕글, 장 제목 또는 문서 제목, □, ○, -, ㆍ, ※, 절, 소절, 가나다 순 배치, 본문 계위 스타일의 단축키가 Ctrl+3부터 시작) (#223)
+* 절 이하 제목 스타일의 이름을 번호 표기로 시작하는 이름으로 변경 (chapter의 1.1 절, 1.1.1 소절, 가. 가나다와 flat의 1. 절, 1.1 소절, 목차 정적화와 skeleton의 이전 이름 인식 유지) (#223)
+* rhwp 내려받기의 시작 주소를 릴리스 자산 주소로 변경 (체크섬 파일 수신 후 자산 수신, 시도 순서를 정한 실패 기준과 시도별 주소 및 응답의 기록, 네트워크 설정을 유지한 공식 저장소 주소 범위의 시도) (#223)
 
 ### ieum-deck
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (HWPX input converted with to_markdown of python-hwpx-automation first, the later paths kept, a `WARN:` line printed when a later path is used, both ranges checked by `setup_deps.py --check`) (#218)
@@ -83,6 +89,7 @@ Changelog rules
 - Added a step that builds a PDF from the page PNG output of rhwp when the user asks for PNG mode (#221)
 - Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the rhwp permission denial item) (#222)
 - Fixed the PNG mode sentence that could be read as an output mode of the deck (the PDF conversion of an hwpx input named as its target) (#222)
+- Changed the rhwp download to start at the release asset addresses (the checksum file first and then the asset named in it, a failure rule that lists the attempts in order with a record of the address and response of each attempt, attempts kept within the official repository addresses with the network settings left as they are) (#223)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (python-hwpx-automation의 to_markdown을 hwpx 입력 변환 1순위로 적용, 기존 후순위 변환 방법 유지, 후순위 변환 시 `WARN:` 줄 출력, `setup_deps.py --check`의 두 범위 점검) (#218)
 * HWPX 변환 결과의 Markdown 문법 중복 글자를 to_markdown의 이스케이프 표기로 변경 (`R&amp;D`, `3\~5` 등, 원문 글자로 읽는 단계와 계층 표기 원고 사용 전 줄머리 `\- `의 `- ` 정리 단계 추가) (#218)
@@ -98,6 +105,7 @@ Changelog rules
 * 사용자의 PNG 모드 요청 시 rhwp 쪽 PNG 출력으로 PDF를 구성하는 단계 추가 (#221)
 * 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 rhwp 권한 거부 항목 적용) (#222)
 * 덱의 출력 방식으로 읽힐 수 있는 PNG 모드 문장 수정 (적용 대상을 hwpx 입력의 PDF 변환으로 명시) (#222)
+* rhwp 내려받기의 시작 주소를 릴리스 자산 주소로 변경 (체크섬 파일 수신 후 자산 수신, 시도 순서를 정한 실패 기준과 시도별 주소 및 응답의 기록, 네트워크 설정을 유지한 공식 저장소 주소 범위의 시도) (#223)
 
 ### juja-builder
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (scripts moved to the python-hwpx 7.x call names, Markdown export and table cell filling taken from python-hwpx-automation, a version outside the range stopped with the install command) (#218)
@@ -126,6 +134,9 @@ Changelog rules
 - Changed the install guide to use the packages and programs the execution environment already has when they meet the requirements (an existing rhwp that passes `selftest` used whatever its version, an unfit existing install kept and the required version installed in an isolated environment on a machine that persists, `-U` removed from the pip command) (#221)
 - Added PNG mode, which builds the PDF of an HWPX from the page PNG output of rhwp (`render --png-mode` and `selftest --png-mode`, off by default, a kickoff question, and steps for obtaining an rhwp that has the page PNG output feature) (#221)
 - Changed the rule on trying another access method to apply to the network failure of one method (a permission denial follows the rhwp permission denial item) (#222)
+- Changed the order of the style list of the default skeleton (바탕글, 밴드 제목, □, ○, -, ·, ※, then the section, subsection and item headings in the first ten places with the shortcuts Ctrl+1 to Ctrl+0, the other template styles from the 11th place, the 한/글 base styles after them) (#223)
+- Changed the style names of the default skeleton to begin with the notation of the level (body level styles with the bullet symbol such as □ 논점, heading styles from the section level down with the number notation of the output type such as 1. 절 or 1.1 절, 밴드 칸 renamed to 밴드 제목, with the earlier heading names still recognized by toc-static) (#223)
+- Changed the rhwp download to start at the release asset addresses (the checksum file first and then the asset named in it, a failure rule that lists the attempts in order with a record of the address and response of each attempt, attempts kept within the official repository addresses with the network settings left as they are) (#223)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -153,6 +164,9 @@ Changelog rules
 * 설치 안내를 실행 환경의 기존 패키지와 프로그램 우선 사용 기준으로 변경 (`selftest`를 통과한 기존 rhwp의 버전 무관 사용, 세션 뒤에도 유지되는 환경의 요구 조건 미충족 설치 유지와 격리 환경 설치, pip 명령의 `-U` 삭제) (#221)
 * HWPX의 PDF를 rhwp 쪽 PNG 출력으로 구성하는 PNG 모드 추가 (`render --png-mode`와 `selftest --png-mode`, 기본 미적용, 착수 질의 항목, 쪽 PNG 출력 기능을 갖춘 rhwp의 확보 절차) (#221)
 * 다른 접근 수단의 시도 조건을 한 수단의 네트워크 실패로 변경 (권한 거부는 rhwp 권한 거부 항목 적용) (#222)
+* 기본 스켈레톤의 스타일 목록 순서 변경 (Ctrl+1부터 Ctrl+0까지의 단축키가 배정되는 1-10번째에 바탕글, 밴드 제목, □, ○, -, ·, ※, 절, 항, 목 순 배치, 나머지 양식 스타일의 11번째 이후 배치, 한/글 기본 스타일의 후순위 배치) (#223)
+* 기본 스켈레톤의 스타일 이름을 계위 표기로 시작하는 이름으로 변경 (본문 계위 스타일의 글머리 기호 표기 □ 논점 등, 절 이하 제목 스타일의 산출 유형별 번호 표기 1. 절과 1.1 절 등, 밴드 칸의 밴드 제목 이름 변경, 목차 정적화의 이전 제목 이름 인식 유지) (#223)
+* rhwp 내려받기의 시작 주소를 릴리스 자산 주소로 변경 (체크섬 파일 수신 후 자산 수신, 시도 순서를 정한 실패 기준과 시도별 주소 및 응답의 기록, 네트워크 설정을 유지한 공식 저장소 주소 범위의 시도) (#223)
 
 ## 2026-12-12
 
