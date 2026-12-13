@@ -60,7 +60,8 @@ SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252
 # Level 4 (·) and notes (※) also use the bullet feature. The gap after the symbol (a fixed HWPUNIT value) applies equally to narrow symbols,
 # and the second line aligns with the text start of the first line (writing the symbol as body text lost the space after ※
 # and shifted the start of the second line in rhwp rendering)
-SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-"}
+SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-",
+                   "summary": "◇"}
 # Style definitions. This table is the single source of the skeleton styles and of the role → style name mapping of PROFILES
 # font: body|head, pt: font size, align, left/indent/prev/next: HWPUNIT, ls: line spacing %,
 # bullet: bullet key (SKELETON_GLYPHS), keep: keep with next, widow: widow and orphan control
@@ -90,6 +91,7 @@ SKELETON_STYLES = [
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # first line of a planning report (build --title)
+    ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # summary lines inside a summary box (◇ bullet, bold). Kept at the end of the table so existing style numbers stay the same
 ]
 # Base styles: styles already present in an empty new python-hwpx document. Overwritten with these values when the skeleton is created so hwpx and docx read the same values
 SKELETON_BASE_STYLES = [
@@ -104,7 +106,7 @@ SKELETON_SHORTCUT_KEEP = 1   # number of leading base styles of the blank new do
 SKELETON_SHORTCUT_ROLES = ("band_cell", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # role order placed after them
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 width, height (HWPUNIT)
 # NanumBarunGothic glyph widths (em). For computing symbol width of docx bullets. 한/글 measures directly from the font, so hwpx does not use this
-SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
+SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, "◇": 0.892, " ": 0.224}
 # Space width (em). The skeleton character shape turns off 'space suited to the font' (useFontSpace=0), so 한/글 fixes spaces at half the font size
 # docx adds character spacing to spaces to match the same width
 SKELETON_SPACE_EM = 0.5
@@ -163,11 +165,11 @@ PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items(
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
          "plan": {"profile": "plan"}}
-# Color theme: applies only to bands. Chosen with build --theme. base fills the chapter number cell, tint fills the Module label cell,
-# dark is the label text and the Task label border
+# Color theme: applies only to bands and summary boxes. Chosen with build --theme. base fills the chapter number cell, tint fills the Module label cell,
+# dark is the label text, the Task label border, and the top and bottom rules of a summary box. pale fills a summary box
 THEMES = {
-    "navy": {"base": "#6B8EC2", "tint": "#E3E9F3", "dark": "#35578F"},
-    "mono": {"base": "#262626", "tint": "#D9D9D9", "dark": "#1A1A1A"},
+    "navy": {"base": "#6B8EC2", "tint": "#E3E9F3", "dark": "#35578F", "pale": "#EDF1F8"},
+    "mono": {"base": "#262626", "tint": "#D9D9D9", "dark": "#1A1A1A", "pale": "#EFEFEF"},
 }
 DEFAULT_THEME = "navy"
 # Table format keeps the typesetter defaults regardless of theme (black 0.15mm rules, gray #D9D9D9 header). Why: it must match the conventional format editors use when fixing tables in 한/글
@@ -194,6 +196,14 @@ BAND_BORDER_W_MM = 0.12
 # addition per line for row height estimation. 10pt table text × 130% line spacing = 1300, plus 150 spacing after cell bullet paragraphs
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
+# Summary box: a one-row, one-cell table that holds the summary lines of a chapter or section. The fill is a pale theme color and rules go on the top and bottom only (Summary Box section of references/extras.md)
+# Why a table: as with bands, table cell fill displays more consistently across renderers than paragraph shading, and the box moves as one object in Hangul
+SUMMARY_MARK = "◇"               # marker of a summary line in the manuscript. Consecutive summary lines go into one box
+SUMMARY_ROLE = "summary"         # style role of summary lines. A client form whose profile lacks this role uses the SUMMARY_FALLBACK_ROLE style with the marker typed as body text
+SUMMARY_FALLBACK_ROLE = "circle"
+SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # color values are theme keys
+SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # inner margins of the box: left, right, top, bottom (HWPUNIT. 3mm on the sides, 1.5mm on the top and bottom)
+SUMMARY_LINES_DEFAULT = 3        # default number of lines in one summary box. More lines get a check volume warning
 # the ※ in transparent-row notes below tables and figures is typed as body text, so users can delete or change it like ordinary text in Hangul and edit the notes easily
 NOTE_PREFIX = "※ "       # marker of note lines below tables and figures that are not source lines
 # symbols the typesetter writes as body text when the detail or note style of a client skeleton has no bullet definition. The default skeleton uses the bullet feature
@@ -281,7 +291,8 @@ DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or
 # The two caps below are based on the screen and PDF export of the Hangul program. The behavior of a review renderer can differ after an update,
 # so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
 SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍, hyphen, and ․ are capped at 2 lines, ※ at 1 line (characters including spaces)
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍, hyphen, ․, and ◇ are capped at 2 lines, ※ at 1 line (characters including spaces)
+# the ◇ cap is the ❍ cap times the line width ratio (inner box width ÷ ❍ line width, about 0.95), which gives 81.8, lowered to allow for the wider bold glyphs
 SCHEDULE_MARK = "■"              # period cell notation in the schedule chart. Converted to a shaded cell at typesetting
 SCHEDULE_FILL = "#D9D9D9"      # fill of schedule period cells (the same gray as table headers)
 
@@ -291,7 +302,7 @@ SENTENCE_WARN = [(r"—", "em dash"), (r"가 아닌 ", "contrast construction 'X
                  (r"(으며|하며|이며)\s", "compound sentence with connective ending"), (r"(?<=[가-힣])(하고|되고)\s", "compound sentence with connective ending (-하고)"), (r"(그리고|그러나|그래서|하지만)\s", "conjunctive adverb"),
                  (r"(본 제안서|본 절에서|앞서 언급|다음과 같이|살펴보면|정리하면|요약하면)", "meta statement marker"),
                  (r"(MECE|피라미드 원칙|제1원칙|맥킨지식)", "thinking framework name exposed")]
-FRAMEWORK_FAIL = [(r"\b(SCQA|SCR|SCQ|PREP)\b", "background framework name exposed"),
+FRAMEWORK_FAIL = [(r"\b(SCQA|SCR|SCQ|PREP|WWH)\b", "framework name exposed"),
                   (r"\((S|C|Q|A|R)\s*(상황|전개|질문|답|해결)\)", "framework stage name exposed"),
                   (r"(상황|전개|질문|해결)\s*단계로\s*(구성|서술)", "framework stage name exposed")]
 TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그쳐|그친)", "implying client policy shortcomings"),
@@ -323,8 +334,8 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "colloquial adverb (delete or replace with figures or criteria)"),
              (r"^```", "code block fence (formulas go in two-column tables)")]
 # Periods on hierarchy lines. One sentence per level item. Joining two sentences with a period or ending a line with a period is judged FAIL
-# Targets are □, ❍(-), evidence (+), and ※ lines. Table cells, footnotes, source lines, and captions are excluded because dates and bibliographic notation use periods
-HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
+# Targets are □, ❍(-), evidence (+), ※, and ◇ lines. Table cells, footnotes, source lines, and captions are excluded because dates and bibliographic notation use periods
+HIER_LINE_RE = re.compile(r"^\s*(□|◇|[-+*]\s|※)")
 PERIOD_EXEMPT_RE = re.compile(r"^\s*(\[\^|※\s*출처|출처\s*[:：]|<표>|!\[)")
 PERIOD_MID_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s+[가-힣(A-Za-z\d]")   # the form "확정. 이후". Decimal points (3.5) and URLs are excluded
 PERIOD_END_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s*$")
@@ -382,7 +393,8 @@ Element = lib.Element
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
     - `(폭: ...)`, `(장표: ...)`, and `(쪽 경계: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
-    - `Module 1. title` and `Task 1-1. title` lines are turned into band elements"""
+    - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
+    - `◇ summary` lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
     kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
@@ -423,7 +435,29 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
             e.data["kind"] = "module" if m.group(1).lower() == "module" else "task"
-    return elems, footnotes
+    return merge_summary_lines(elems), footnotes
+
+
+def merge_summary_lines(elems: list[Element]) -> list[Element]:
+    """Turn statement lines that start with the summary marker into summary elements and add consecutive summary lines to the lines of the element before them.
+    Why after the parser: the lib parser reads a line without a marker as a ○ statement, so the element kind is changed at this layer, as with bands"""
+    out: list[Element] = []
+    for e in elems:
+        if e.kind == "circle" and e.text.startswith(SUMMARY_MARK):
+            line = e.text[len(SUMMARY_MARK):].strip()
+            if out and out[-1].kind == "summary":
+                out[-1].data["lines"].append(line)
+                continue
+            e.kind, e.text = "summary", line
+            e.data["lines"] = [line]
+        out.append(e)
+    return out
+
+
+def summary_plain(line: str) -> tuple[str, int]:
+    """The characters of a summary line without emphasis and script notation, and the number of footnote citations. A summary box holds plain characters only"""
+    segs = lib.inline_segments(line)
+    return "".join(seg for kind, seg in segs if kind != "footnote"), sum(kind == "footnote" for kind, _ in segs)
 
 
 def parse_for_check(path: str) -> tuple[list[Element], dict[str, str]]:
@@ -522,6 +556,9 @@ def attached_row_lines(table: Element, after: list[Element], source_layout: str)
 def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False,
          source_layout: str = lib.DEFAULT_SOURCE_LAYOUT) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
+    for e in elems:
+        if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
+            out.append(f"[summary box footnote] {dropped} footnote citation(s) in the box '{e.text[:24]}' are left out of typesetting. Put the source on the evidence paragraph of the summarized body text")
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
@@ -539,8 +576,8 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
 # ═══════════════════════════════════════════════════════════════════════
 class ProposalLayout:
     """Typesetting judgments for proposals, pre-diagnosis reports, and planning reports. The hwpx and docx writers both inherit it and record the same results
-    Judgment targets: heading numbers and page breaks, band composition, caption text and numbers, table width and long-table directives, notes below tables, element traversal
-    Record functions the writers implement: para, heading_para, band_emit (records the number-cell paragraph in band_host), chapter_started, add_footnote,
+    Judgment targets: heading numbers and page breaks, band composition, summary box composition, caption text and numbers, table width and long-table directives, notes below tables, element traversal
+    Record functions the writers implement: para, heading_para, band_emit (records the number-cell paragraph in band_host), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save"""
 
     def _cell_line_role(self, line: str) -> str | None:
@@ -622,6 +659,20 @@ class ProposalLayout:
         self.toc_mark(e.data["kind"], e.text.strip(), self.band_host)
         self.after_block = True
         return p
+
+    def summary_spec(self, e: Element) -> dict:
+        """Width, lines, fill, rules, inner margins, and style role of the one-row, one-cell summary box"""
+        theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
+        role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
+        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # a form without the summary style gets the marker as body text
+        return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
+                "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
+
+    def summary(self, e: Element):
+        """Place consecutive summary lines in a one-row, one-cell box"""
+        self.summary_emit(self.summary_spec(e))
+        self.after_block = True
 
     def caption_label(self, kind: str, text: str) -> dict:
         """Caption text. Unnumbered profiles use <title> for tables and [title] for figures. Numbered profiles use <표 1-3> title and [그림 1-3] title
@@ -772,6 +823,9 @@ class ProposalLayout:
             elif e.kind == "band":
                 self.band(e)
                 self.last_para = None
+            elif e.kind == "summary":
+                self.summary(e)
+                self.last_para = None   # break the link so a source line after the box does not attach as a footnote to the paragraph before the box
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
             elif e.kind == "unit":
@@ -905,6 +959,47 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             pos.set("horzAlign", "CENTER")
         return p
 
+    def summary_emit(self, spec: dict):
+        """Put a one-row, one-cell table in the band position paragraph and record one cell paragraph per summary line. Hangul grows the row to fit the content, so only a minimum height is set"""
+        self.gap()
+        r = self._centered_refs(BAND_POS_ROLE)
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
+        t = p.add_table(1, 1, width=spec["width"])
+        t.element.set("numberingType", "NONE")  # summary boxes are left out of the table number count (keeps caption auto-numbering clean)
+        t.set_column_widths([spec["width"]])
+        t.set_cell_text(0, 0, "\n".join(spec["lines"]), split_paragraphs=True)
+        cell = t.cell(0, 0)
+        ref = self.refs(spec["role"])
+        pp = str(ref["para_pr_id_ref"])
+        if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary marker in as body text
+            pp = self._no_bullet_pp(pp)
+        pp = self._fit_pp(pp, self.fit)
+        cp = self._fit_cp(self._run_style(str(ref["char_pr_id_ref"]), bold=True), self.fit)
+        for pe in cell.element.iter(f"{HP}p"):
+            pe.set("paraPrIDRef", pp)
+            pe.set("styleIDRef", str(ref["style"]))
+            for run in pe.iter(f"{HP}run"):
+                run.set("charPrIDRef", cp)
+        cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
+        cell.element.set("hasMargin", "1")  # needed for the cellMargin values to apply
+        cm = cell.element.find(f"{HP}cellMargin")
+        if cm is not None:
+            for side, mv in zip(("left", "right", "top", "bottom"), spec["margin"]):
+                cm.set(side, str(mv))
+        height = lib.ROW_BASE_H * len(spec["lines"])
+        cell.set_size(height=height)
+        sub = cell.element.find(f"{HP}subList")
+        if sub is not None:
+            sub.set("vertAlign", "CENTER")
+        sz = t.element.find(f"{HP}sz")
+        if sz is not None:
+            sz.set("height", str(height))
+        pos = t.element.find(f"{HP}pos")
+        if pos is not None:
+            pos.set("horzAlign", "CENTER")
+        return p
+
     def divider_emit(self, spec: dict, new_page: bool):
         """Divider page: a divider band after an empty 바탕글 line. The header, footer, and page number of this page are hidden (한/글 hide)"""
         body = self.refs("body")
@@ -916,9 +1011,9 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         first.add_page_hiding(header=True, footer=True, page_num=True)
         return self.band_emit(spec)
 
-    def _band_fill(self, fill: str | None, border: str | None) -> str:
-        """Fill and border of band cells. The border color is set separately from table rules."""
-        sides = ["top", "bottom", "left", "right"] if border else []
+    def _band_fill(self, fill: str | None, border: str | None, sides: list[str] | None = None) -> str:
+        """Fill and border of band cells and summary boxes. The border color is set separately from table rules. Without sides, all four sides"""
+        sides = (sides or ["top", "bottom", "left", "right"]) if border else []
         bid = str(self.doc.styles.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width_mm=BAND_BORDER_W_MM,
                                                      active_borders=sides, fill_color=fill))
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
@@ -2144,6 +2239,12 @@ def check_volume(path: str, original: bool | None = None, style: bool | None = N
         elif e.kind == "square":
             cur_sq = {"name": e.text[:30], "title": e.text, "circle": 0, "evidence": 0, "chars": len(e.text), "block_first": False}
             squares.append(cur_sq)
+        elif e.kind == "summary":   # a summary box is left out of the □ composition units and character counts. Only the line count and line length are checked
+            if len(e.data["lines"]) > SUMMARY_LINES_DEFAULT:
+                warns.append(f"summary box of {len(e.data['lines'])} lines (default {SUMMARY_LINES_DEFAULT}). Shorten to {SUMMARY_LINES_DEFAULT} lines unless the user set another line count: {e.text[:24]}")
+            for ln in e.data["lines"]:
+                if len(ln) > LINE_MAX["summary"]:
+                    warns.append(f"summary line {len(ln)} characters (2-line cap {LINE_MAX['summary']} characters). Shorten by deleting modifiers and elaboration: {ln[:24]}")
         elif e.kind == "note" and lib.SOURCE_RE.match(e.text):
             continue   # a `※ 출처:` line carries bibliographic data like a `출처:` line. Left out of the ※ line cap, evidence lines, and character counts
         elif e.kind in ("circle", "dash", "dot", "note"):
@@ -2754,19 +2855,19 @@ _ORIGINAL_RENDER_COPY = lib.render_copy
 
 
 def _cell_bullet_paras(header_xml: str) -> dict[str, str]:
-    """paraPr id of table cell bullet styles (style name containing '표', heading BULLET) → bullet character."""
+    """paraPr id of bullet styles placed inside cells (style name containing '표' or '요약', heading BULLET) → bullet character."""
     bullets = dict(re.findall(r'<hh:bullet id="(\d+)"[^>]*char="([^"]*)"', header_xml))
     out = {}
     for m in re.finditer(r'<hh:paraPr id="(\d+)".*?</hh:paraPr>', header_xml, re.S):
         pp_id, body = m.group(1), m.group(0)
         h = re.search(r'<hh:heading type="BULLET" idRef="(\d+)"', body)
-        if h and re.search(rf'<hh:style [^>]*name="[^"]*표[^"]*"[^>]*paraPrIDRef="{pp_id}"', header_xml):
+        if h and re.search(rf'<hh:style [^>]*name="[^"]*(?:표|요약)[^"]*"[^>]*paraPrIDRef="{pp_id}"', header_xml):
             out[pp_id] = bullets.get(h.group(1), "◦").replace("\u00ad", "-")
     return out
 
 
 def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
-    """In the review copy, replace soft hyphens in bullet definitions (header.xml) with hyphens and write table cell bullets as body text.
+    """In the review copy, replace soft hyphens in bullet definitions (header.xml) with hyphens and write the bullets of table cells and summary boxes as body text.
     Why: approximate renderers do not draw soft hyphen bullets or bullets inside table cells, so levels and cell items look empty. The original hwpx is unchanged."""
     work = _ORIGINAL_RENDER_COPY(src, strip_newnum)
     tmp = work + ".tmp"

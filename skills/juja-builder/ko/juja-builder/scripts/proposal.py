@@ -71,7 +71,8 @@ SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252
 # 계위 기호 (한/글 글머리 기능). 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」 제2조의 특수기호 □, ○, -, · 체계
 # 4계위(·)와 주석(※)도 글머리 기능으로 표시. 기호 뒤 간격(HWPUNIT 고정값)이 좁은 기호에도 같게 적용되고 둘째 줄이 첫 줄 본문 시작선에 맞춰짐
 # (기호를 본문 글자로 넣던 방식은 rhwp 렌더링에서 ※ 뒤 빈칸 소실과 둘째 줄 시작선 어긋남을 보임)
-SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-"}
+SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-",
+                   "summary": "◇"}
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
@@ -101,6 +102,7 @@ SKELETON_STYLES = [
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # 기획보고서 첫 줄 (build --title)
+    ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # 요약 상자 안의 요약 줄 (◇ 글머리, 굵게). 표의 끝에 두어 기존 스타일의 번호를 유지
 ]
 # 기본 스타일: python-hwpx 빈 새 문서에 이미 있는 스타일. 스켈레톤 생성 시 이 값으로 덮어써서 hwpx와 docx가 같은 값을 읽음
 SKELETON_BASE_STYLES = [
@@ -115,7 +117,7 @@ SKELETON_SHORTCUT_KEEP = 1   # 자리를 유지하는 빈 새 문서의 앞쪽 �
 SKELETON_SHORTCUT_ROLES = ("band_cell", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # 그 뒤에 놓는 역할 순서
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 폭, 높이 (HWPUNIT)
 # 나눔바른고딕 글리프 폭(em). docx 글머리의 기호 폭 산정용. 한/글은 글꼴에서 직접 측정하므로 hwpx에는 쓰지 않음
-SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
+SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, "◇": 0.892, " ": 0.224}
 # 빈칸 폭(em). 스켈레톤 글자 모양은 '글꼴에 어울리는 빈칸'을 끈 상태(useFontSpace=0)라 한/글이 빈칸을 글자 크기의 절반으로 고정
 # docx는 빈칸에 자간을 더해 같은 폭을 맞춤
 SKELETON_SPACE_EM = 0.5
@@ -174,11 +176,11 @@ PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items(
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
          "plan": {"profile": "plan"}}
-# 색 테마: 밴드에만 적용. build --theme으로 선택. base는 장 번호 칸 채움, tint는 Module 라벨 칸 채움,
-# dark는 라벨 글자와 Task 라벨 테두리
+# 색 테마: 밴드와 요약 상자에만 적용. build --theme으로 선택. base는 장 번호 칸 채움, tint는 Module 라벨 칸 채움,
+# dark는 라벨 글자, Task 라벨 테두리, 요약 상자의 위아래 선. pale은 요약 상자 채움
 THEMES = {
-    "navy": {"base": "#6B8EC2", "tint": "#E3E9F3", "dark": "#35578F"},
-    "mono": {"base": "#262626", "tint": "#D9D9D9", "dark": "#1A1A1A"},
+    "navy": {"base": "#6B8EC2", "tint": "#E3E9F3", "dark": "#35578F", "pale": "#EDF1F8"},
+    "mono": {"base": "#262626", "tint": "#D9D9D9", "dark": "#1A1A1A", "pale": "#EFEFEF"},
 }
 DEFAULT_THEME = "navy"
 # 표 서식은 테마와 무관하게 조판기 기본값(검정 0.15mm 괘선, 회색 #D9D9D9 머리글)을 유지. Why: 편집자가 한/글에서 표를 고칠 때 관행 서식과 같아야 함
@@ -205,6 +207,14 @@ BAND_BORDER_W_MM = 0.12
 # 행 높이 추정의 1줄 추가분. 표 글자 10pt × 줄 간격 130% = 1300에 셀 글머리 문단 뒤 여백 150을 더한 값
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
+# 요약 상자: 장이나 절의 요약 줄을 담는 1행 1칸 표. 채움은 옅은 테마 색, 선은 위아래에만 둠 (references/extras.md 요약 상자 절)
+# Why 표: 밴드와 같이 표 셀 채움이 문단 음영보다 렌더러 간 표시가 일관되고 한/글에서 상자를 한 개체로 옮길 수 있음
+SUMMARY_MARK = "◇"               # 원고의 요약 줄 표지. 이어진 요약 줄은 상자 하나에 담김
+SUMMARY_ROLE = "summary"         # 요약 줄의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 표지를 본문 글자로 기입
+SUMMARY_FALLBACK_ROLE = "circle"
+SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # 색 값은 테마 키
+SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # 상자 안쪽 여백 좌, 우, 위, 아래 (HWPUNIT. 좌우 3mm, 위아래 1.5mm)
+SUMMARY_LINES_DEFAULT = 3        # 요약 상자 하나의 기본 줄 수. 초과는 check volume 경고
 # 표와 그림 아래 투명 행 부기의 ※는 본문 글자로 입력. 한/글에서 기호를 일반 글자처럼 삭제하거나 수정할 수 있어 부기 편집이 편리함
 NOTE_PREFIX = "※ "       # 표와 그림 아래 부기 중 출처 줄이 아닌 줄의 표지
 # 발주처 스켈레톤의 상세와 주석 스타일에 글머리 정의가 없을 때 조판기가 본문 글자로 넣는 기호. 기본 스켈레톤은 글머리 기능으로 표시
@@ -292,7 +302,8 @@ DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표�
 # 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러의 동작은 업데이트에 따라 달라질 수 있으므로
 # 특정 렌더러 버전의 결과를 근거로 적지 않는다. 검수 렌더의 줄바꿈 위치는 한/글과 다를 수 있다
 SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍ 하이픈 ․ ◇는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
+# ◇ 상한은 ❍ 상한에 줄 폭의 비(상자 안쪽 폭 ÷ ❍ 줄 폭, 약 0.95)를 곱한 81.8자에서 굵은 글자의 폭 증가를 고려하여 낮춘 값
 SCHEDULE_MARK = "■"              # 추진일정표 기간 셀 표기. 조판 시 음영 셀로 전환
 SCHEDULE_FILL = "#D9D9D9"      # 일정표 기간 셀 채움 (표 머리글과 같은 회색)
 
@@ -302,7 +313,7 @@ SENTENCE_WARN = [(r"—", "em dash"), (r"가 아닌 ", "대비 구문 'X가 아�
                  (r"(으며|하며|이며)\s", "연결어미 복문"), (r"(?<=[가-힣])(하고|되고)\s", "연결어미 복문 (-하고)"), (r"(그리고|그러나|그래서|하지만)\s", "접속부사"),
                  (r"(본 제안서|본 절에서|앞서 언급|다음과 같이|살펴보면|정리하면|요약하면)", "메타 서술 표지"),
                  (r"(MECE|피라미드 원칙|제1원칙|맥킨지식)", "사고 프레임워크명 노출")]
-FRAMEWORK_FAIL = [(r"\b(SCQA|SCR|SCQ|PREP)\b", "배경 골격 명칭 노출"),
+FRAMEWORK_FAIL = [(r"\b(SCQA|SCR|SCQ|PREP|WWH)\b", "골격 명칭 노출"),
                   (r"\((S|C|Q|A|R)\s*(상황|전개|질문|답|해결)\)", "골격 단 이름 노출"),
                   (r"(상황|전개|질문|해결)\s*단계로\s*(구성|서술)", "골격 단 이름 노출")]
 TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그쳐|그친)", "발주처 정책 미비 시사"),
@@ -334,8 +345,8 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "구어 부사 (삭제하거나 수치·기준으로 대체)"),
              (r"^```", "코드블록 펜스 (산식은 2열 표)")]
 # 계위 줄의 마침표. 계위 1개에 문장 1개. 마침표로 두 문장을 잇거나 줄 끝에 마침표를 붙이는 형태를 FAIL로 분류
-# 점검 대상은 □, ❍(-), 근거(+), ※ 줄. 표 셀, 각주, 출처 줄, 캡션은 날짜와 서지 표기에 마침표가 쓰이므로 제외
-HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
+# 점검 대상은 □, ❍(-), 근거(+), ※, ◇ 줄. 표 셀, 각주, 출처 줄, 캡션은 날짜와 서지 표기에 마침표가 쓰이므로 제외
+HIER_LINE_RE = re.compile(r"^\s*(□|◇|[-+*]\s|※)")
 PERIOD_EXEMPT_RE = re.compile(r"^\s*(\[\^|※\s*출처|출처\s*[:：]|<표>|!\[)")
 PERIOD_MID_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s+[가-힣(A-Za-z\d]")   # "확정. 이후" 형태. 소수점(3.5)과 URL은 제외됨
 PERIOD_END_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s*$")
@@ -393,7 +404,8 @@ Element = lib.Element
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
     - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
-    - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다"""
+    - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
+    - `◇ 요약` 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
     kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
@@ -434,7 +446,29 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
             e.data["kind"] = "module" if m.group(1).lower() == "module" else "task"
-    return elems, footnotes
+    return merge_summary_lines(elems), footnotes
+
+
+def merge_summary_lines(elems: list[Element]) -> list[Element]:
+    """요약 표지로 시작하는 서술 줄을 summary 요소로 바꾸고 이어진 요약 줄을 앞 요소의 lines에 더한다.
+    Why 파서 뒤 전환: lib 파서는 표지 없는 줄을 ○ 서술로 읽으므로 band와 같이 이 계층에서 요소 종류를 바꿈"""
+    out: list[Element] = []
+    for e in elems:
+        if e.kind == "circle" and e.text.startswith(SUMMARY_MARK):
+            line = e.text[len(SUMMARY_MARK):].strip()
+            if out and out[-1].kind == "summary":
+                out[-1].data["lines"].append(line)
+                continue
+            e.kind, e.text = "summary", line
+            e.data["lines"] = [line]
+        out.append(e)
+    return out
+
+
+def summary_plain(line: str) -> tuple[str, int]:
+    """요약 줄에서 강조와 첨자 표기를 벗긴 글자와 각주 인용 수. 요약 상자는 표기 없는 글자만 담음"""
+    segs = lib.inline_segments(line)
+    return "".join(seg for kind, seg in segs if kind != "footnote"), sum(kind == "footnote" for kind, _ in segs)
 
 
 def parse_for_check(path: str) -> tuple[list[Element], dict[str, str]]:
@@ -533,6 +567,9 @@ def attached_row_lines(table: Element, after: list[Element], source_layout: str)
 def lint(elems: list[Element], long_table: str | None = None, cell_break: bool = False,
          source_layout: str = lib.DEFAULT_SOURCE_LAYOUT) -> list[str]:
     out = lib.lint(elems, long_table) + lib.lint_counts(elems) if hasattr(lib, "lint_counts") else lib.lint(elems, long_table)
+    for e in elems:
+        if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
+            out.append(f"[요약 상자 각주] '{e.text[:24]}' 상자의 각주 인용 {dropped}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재")
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
@@ -550,8 +587,8 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
 # ═══════════════════════════════════════════════════════════════════════
 class ProposalLayout:
     """제안서, 사전진단보고서, 기획보고서의 조판 판단. hwpx와 docx 작성기가 함께 상속하여 같은 결과를 기록
-    판단 대상: 제목 번호와 쪽 나눔, 밴드 구성, 캡션 문구와 번호, 표 폭 지시와 장표 지시, 표 아래 부기, 요소 순회
-    작성기가 구현할 기록 함수: para, heading_para, band_emit(번호 칸 문단을 band_host에 기록), chapter_started, add_footnote,
+    판단 대상: 제목 번호와 쪽 나눔, 밴드 구성, 요약 상자 구성, 캡션 문구와 번호, 표 폭 지시와 장표 지시, 표 아래 부기, 요소 순회
+    작성기가 구현할 기록 함수: para, heading_para, band_emit(번호 칸 문단을 band_host에 기록), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save"""
 
     def _cell_line_role(self, line: str) -> str | None:
@@ -633,6 +670,20 @@ class ProposalLayout:
         self.toc_mark(e.data["kind"], e.text.strip(), self.band_host)
         self.after_block = True
         return p
+
+    def summary_spec(self, e: Element) -> dict:
+        """요약 상자 1행 1칸의 폭, 줄, 채움, 선, 안쪽 여백, 스타일 역할"""
+        theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
+        role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
+        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # 요약 스타일이 없는 양식은 표지를 본문 글자로 기입
+        return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
+                "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
+
+    def summary(self, e: Element):
+        """이어진 요약 줄을 1행 1칸 상자에 배치"""
+        self.summary_emit(self.summary_spec(e))
+        self.after_block = True
 
     def caption_label(self, kind: str, text: str) -> dict:
         """캡션 문구. 번호 없는 프로파일은 표 <제목>, 그림 [제목]. 번호 있는 프로파일은 <표 1-3> 제목, [그림 1-3] 제목
@@ -783,6 +834,9 @@ class ProposalLayout:
             elif e.kind == "band":
                 self.band(e)
                 self.last_para = None
+            elif e.kind == "summary":
+                self.summary(e)
+                self.last_para = None   # 상자 뒤 출처 줄이 상자 앞 문단의 각주로 붙지 않게 연결을 끊음
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
             elif e.kind == "unit":
@@ -916,6 +970,47 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             pos.set("horzAlign", "CENTER")
         return p
 
+    def summary_emit(self, spec: dict):
+        """1행 1칸 표를 밴드 위치 문단에 담고 요약 줄마다 셀 문단 하나를 기록. 행 높이는 한/글이 내용에 맞춰 늘리므로 최소값만 둠"""
+        self.gap()
+        r = self._centered_refs(BAND_POS_ROLE)
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
+        t = p.add_table(1, 1, width=spec["width"])
+        t.element.set("numberingType", "NONE")  # 요약 상자는 표 번호 집계에서 제외 (캡션 자동번호 오염 방지)
+        t.set_column_widths([spec["width"]])
+        t.set_cell_text(0, 0, "\n".join(spec["lines"]), split_paragraphs=True)
+        cell = t.cell(0, 0)
+        ref = self.refs(spec["role"])
+        pp = str(ref["para_pr_id_ref"])
+        if spec["role"] != SUMMARY_ROLE:   # 대신 쓰는 스타일의 글머리는 끔. 요약 표지는 summary_spec이 본문 글자로 넣음
+            pp = self._no_bullet_pp(pp)
+        pp = self._fit_pp(pp, self.fit)
+        cp = self._fit_cp(self._run_style(str(ref["char_pr_id_ref"]), bold=True), self.fit)
+        for pe in cell.element.iter(f"{HP}p"):
+            pe.set("paraPrIDRef", pp)
+            pe.set("styleIDRef", str(ref["style"]))
+            for run in pe.iter(f"{HP}run"):
+                run.set("charPrIDRef", cp)
+        cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
+        cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
+        cm = cell.element.find(f"{HP}cellMargin")
+        if cm is not None:
+            for side, mv in zip(("left", "right", "top", "bottom"), spec["margin"]):
+                cm.set(side, str(mv))
+        height = lib.ROW_BASE_H * len(spec["lines"])
+        cell.set_size(height=height)
+        sub = cell.element.find(f"{HP}subList")
+        if sub is not None:
+            sub.set("vertAlign", "CENTER")
+        sz = t.element.find(f"{HP}sz")
+        if sz is not None:
+            sz.set("height", str(height))
+        pos = t.element.find(f"{HP}pos")
+        if pos is not None:
+            pos.set("horzAlign", "CENTER")
+        return p
+
     def divider_emit(self, spec: dict, new_page: bool):
         """간지 쪽: 빈 바탕글 줄 뒤에 간지 밴드. 이 쪽의 머리말, 꼬리말, 쪽번호는 감춤(한/글 감추기)"""
         body = self.refs("body")
@@ -927,9 +1022,9 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         first.add_page_hiding(header=True, footer=True, page_num=True)
         return self.band_emit(spec)
 
-    def _band_fill(self, fill: str | None, border: str | None) -> str:
-        """밴드 칸의 채움과 테두리. 테두리 색은 표 괘선과 별도로 지정한다."""
-        sides = ["top", "bottom", "left", "right"] if border else []
+    def _band_fill(self, fill: str | None, border: str | None, sides: list[str] | None = None) -> str:
+        """밴드 칸과 요약 상자의 채움과 테두리. 테두리 색은 표 괘선과 별도로 지정한다. sides를 생략하면 네 변"""
+        sides = (sides or ["top", "bottom", "left", "right"]) if border else []
         bid = str(self.doc.styles.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width_mm=BAND_BORDER_W_MM,
                                                      active_borders=sides, fill_color=fill))
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
@@ -2155,6 +2250,12 @@ def check_volume(path: str, original: bool | None = None, style: bool | None = N
         elif e.kind == "square":
             cur_sq = {"name": e.text[:30], "title": e.text, "circle": 0, "evidence": 0, "chars": len(e.text), "block_first": False}
             squares.append(cur_sq)
+        elif e.kind == "summary":   # 요약 상자는 □ 구성 단위와 글자 수 집계에서 제외하고 줄 수와 줄 길이만 점검
+            if len(e.data["lines"]) > SUMMARY_LINES_DEFAULT:
+                warns.append(f"요약 상자 {len(e.data['lines'])}줄 (기본 {SUMMARY_LINES_DEFAULT}줄). 유저가 줄 수를 따로 정하지 않았으면 {SUMMARY_LINES_DEFAULT}줄로 축약: {e.text[:24]}")
+            for ln in e.data["lines"]:
+                if len(ln) > LINE_MAX["summary"]:
+                    warns.append(f"요약 줄 {len(ln)}자 (2줄 상한 {LINE_MAX['summary']}자). 수식어와 부연을 삭제하여 축약: {ln[:24]}")
         elif e.kind == "note" and lib.SOURCE_RE.match(e.text):
             continue   # `※ 출처:` 줄은 `출처:` 줄과 같이 서지 정보를 담은 출처 줄. ※ 부기의 줄 상한, 근거 줄 수, 글자 수에서 제외
         elif e.kind in ("circle", "dash", "dot", "note"):
@@ -2761,19 +2862,19 @@ _ORIGINAL_RENDER_COPY = lib.render_copy
 
 
 def _cell_bullet_paras(header_xml: str) -> dict[str, str]:
-    """표 셀 글머리 스타일(스타일명에 '표' 포함, heading BULLET)의 paraPr id → 글머리 문자."""
+    """셀 안에 놓이는 글머리 스타일(스타일명에 '표' 또는 '요약' 포함, heading BULLET)의 paraPr id → 글머리 문자."""
     bullets = dict(re.findall(r'<hh:bullet id="(\d+)"[^>]*char="([^"]*)"', header_xml))
     out = {}
     for m in re.finditer(r'<hh:paraPr id="(\d+)".*?</hh:paraPr>', header_xml, re.S):
         pp_id, body = m.group(1), m.group(0)
         h = re.search(r'<hh:heading type="BULLET" idRef="(\d+)"', body)
-        if h and re.search(rf'<hh:style [^>]*name="[^"]*표[^"]*"[^>]*paraPrIDRef="{pp_id}"', header_xml):
+        if h and re.search(rf'<hh:style [^>]*name="[^"]*(?:표|요약)[^"]*"[^>]*paraPrIDRef="{pp_id}"', header_xml):
             out[pp_id] = bullets.get(h.group(1), "◦").replace("\u00ad", "-")
     return out
 
 
 def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
-    """검수 사본에서 글머리 정의(header.xml)의 소프트 하이픈을 하이픈으로 바꾸고 표 셀 글머리를 본문 글자로 넣는다.
+    """검수 사본에서 글머리 정의(header.xml)의 소프트 하이픈을 하이픈으로 바꾸고 표 셀과 요약 상자의 글머리를 본문 글자로 넣는다.
     Why: 근사 렌더러는 소프트 하이픈 글머리와 표 셀 안의 글머리를 그리지 않아 계위와 셀 항목이 빈 자리로 보인다. 원본 hwpx는 무변경."""
     work = _ORIGINAL_RENDER_COPY(src, strip_newnum)
     tmp = work + ".tmp"

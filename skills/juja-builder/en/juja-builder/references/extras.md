@@ -1,7 +1,50 @@
 # Extra Features
 
-- Features performed only when the user asks for them. They are not part of the kickoff questions
+- Features performed in addition to the basic procedure
+    + The summary box is performed only in work where the user chose on in the kickoff questions
+    + Table of contents static conversion and memo insertion are performed only when the user asks for them and are not part of the kickoff questions
 - Commands are called as in SKILL.md: `python3 <SKILL>/scripts/proposal.py command arguments`
+
+## Summary Box
+
+- A summary box is an Executive Summary that holds the key content of a chapter or section as summary lines, typeset as a pale shaded box. The reader grasps the conclusion and the gist of the grounds of that chapter or section from the summary box alone
+- (When to apply) Write summary boxes in the manuscript only in work where the user chose on in the kickoff questions. The default is off. If the user asks for summary boxes during the work, ask only the settings below that the request leaves out
+- (Settings) Ask the items below in the kickoff questions together with on or off. Apply the default to an item the user does not answer
+    + (Unit) The range one summary box summarizes. Chapter (default), section, or another level the user names (subsection, Module and so on)
+    + (Placement scope) Where summary boxes are placed. All (default, every chapter or section of the unit), model judgment (the model selects the chapters or sections that need a summary), or user selection (the user names the chapters or sections)
+    + (Position) Top (default, right below the heading or band of the target) or bottom (after the last statement of the target)
+    + (Volume note) With the on choice in the kickoff questions, state that summary boxes count toward the page count of the document. In an engagement whose RFP sets a volume cap, the body text volume decreases by the height of the boxes
+- (Fixing the targets) Fix the list of chapters or sections that get a summary box at the stage that first presents the table of contents (step 2 structure finalization for the proposal and the pre-diagnosis report, step 1 planning design for the planning report)
+    + (All) Every chapter or section of the unit in the table of contents is a target
+    + (Model judgment) Select the chapters or sections that carry an argument or analysis results and run for several pages (proposal background, implementation strategy, environment analysis, current-state diagnosis, detailed work content and so on). Chapters or sections made of tables and set forms, such as track records, staffing, and schedules, have no argument to summarize and are left out of the selection. Present the selected list in the same turn as the table of contents and get the user's approval
+    + (User selection) Ask for the target chapters or sections in the turn that presents the table of contents. If the user already named the targets in the kickoff questions, match them against the chapter or section names of the table of contents and apply them
+- (Record) Record on or off, the unit, the placement scope, the position, and the fixed target list in the design file. For the proposal, the writing rules row of basic project conditions in 00_제안전략서.md. For the pre-diagnosis report, the basic report information table of 00_진단서.md. For the planning report, the basic information table of 00_기획설계.md. This record keeps the placement after a session handover
+- (Manuscript notation) Write summary lines in the form `◇ 요약 문장` (◇ followed by the summary sentence), one sentence per line on consecutive lines. Consecutive summary lines are typeset as one box
+    + (Top) Write them right below the heading line (`# chapter title`, `## section title` and so on) or band line of the target. In a chapter where a section heading comes right below the chapter heading, write them between the two headings
+    + (Bottom) Write them after the last element of the target (a statement, table, figure, source line and so on) and before the next heading or band
+    + (A chapter spanning several files) For top, write them in the first manuscript file, which holds the chapter heading. For bottom, write them at the end of the last manuscript file of that chapter
+- (Typeset result) A summary box is a one-row, one-cell table of the same width as a band. The fill is a pale theme color (pale blue for navy, pale gray for mono), and the rules are on the top and bottom only. The summary lines use the summary style with a ◇ bullet and bold text. Summary boxes are left out of the table of contents
+    + Emphasis and script notation in a summary line are typeset as plain characters, and footnote citations are left out of typesetting. When a summary line has a footnote citation, build reports it with a `[summary box footnote]` LINT line
+    + In a client form without the summary style, the summary lines are typeset in bold with the ❍ claim style, with ◇ typed as body text
+- (Composing the summary lines) One summary box has three lines by default. If the user sets the number of lines, apply that number
+    + Compose the three lines in the stage order of one framework that fits the nature of the target chapter or section. Apply SCR when the conclusion of the target answers what the current state and the challenge are, and WWH when it answers which measures will be carried out and how
+    + (SCR) Apply it to a chapter or section that analyzes or diagnoses the current state, the environment, or a problem (proposal background and necessity, environment analysis, current-state diagnosis, performance analysis and so on). The first line is the current state the reader agrees with (S), the second line is the change or gap that alters that state (C), and the third line is the conclusion or implication that responds to the change or gap (R)
+    + (WWH) Apply it to a chapter or section that proposes and plans a project or activity (implementation strategy, work plan, action plan, management plan and so on). The first line is why the work is needed (WHY), the second line is the measures to carry out and their scope (WHAT), and the third line is the method and steps (HOW)
+    + Keep the stage order of the applied framework even when the number of lines the user set is not three. Write a one-line summary as one sentence of conclusion that corresponds to the R of SCR or the WHAT of WWH
+    + The framework names and stage names (SCR, WWH, S, C, R, WHY, WHAT, HOW) are design language (Terms section of SKILL.md), so write them only in the design files and write only the content in the summary lines
+- (Writing standards) Apply the Sentence Discipline, Reader-Perspective Writing, and Self-Contained Writing sections of SKILL.md to summary lines as to the body text
+    + (Grounded in the body text) Write the facts, figures, and judgments of a summary line from content that is in the target body text. Give figures with the same values and units as the body text. The reader cannot find the grounds in the body text for content that appears only in a summary line
+    + (Synthesis) Write a summary line as a sentence that synthesizes several points of the target body text. Rewrite a line that copies a □ heading or a section heading into a synthesized sentence
+    + (Subject) The subject of a summary line is what the body text deals with (the market, the agency, the project, the work and so on). Turn a sentence whose subject is the document or the section (such as `이 절에서는 도입 수준을 확인하였음`) into a statement of the content that was confirmed
+    + (Form) One summary line is one sentence with a nominal ending. Its length is up to two lines when typeset (up to 76 characters including spaces). Put the source on the evidence paragraph of the target body text and write summary lines without footnotes
+- (When to write) Write the summary lines after the body text of the target chapter or section is complete. A summary written before the body text is likely to disagree with it
+    + For the proposal, write them right after all the manuscript files of the target chapter or section are complete in steps 3 and 4. For the pre-diagnosis report and the planning report, write them the same way in the manuscript writing step
+    + Write every summary box of the target list before the first `check all` run
+    + When the target body text is revised after its summary box is written, compare the summary lines with the body text again and update them
+- (Checks) `check volume` warns about a summary box of more than three lines and a summary line of more than 76 characters. `check tone` also checks summary lines
+    + In the in-depth review (the check step of each type for the pre-diagnosis report and the planning report), compare each summary box with its target body text. Check that every chapter or section of the target list has a box at the set position, that the facts and figures of the summary lines match the body text, that the order of the lines follows the stage order of the applied framework, and that the number of lines matches the setting
+    + In the render review, check the fill of the box, the top and bottom rules, the ◇ bullets, and the start position of the second line of a summary line that wraps to two lines. Check that a top box sits on the same page as the heading or band and that a bottom box sits on the same page as the last statement of the target. In a document with divider pages, the normal position of the top box of a chapter is the start of the page after the divider. Handle a box left alone on another page with the Discretionary Adjustment of Defects Outside the Rules in the Render Review section of SKILL.md
+    + State the number of summary boxes and the chapters or sections that hold them in one line of the final report
 
 ## Table of Contents Static Conversion
 

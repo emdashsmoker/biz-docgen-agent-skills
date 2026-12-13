@@ -23,6 +23,7 @@
 | Line tidying margin | One of base, +1 character, +2 characters, +3 characters, +4 characters, or free input (±N characters, lower limit -1 character) [확인] |
 | Line spacing adjustment | On or off [확인] |
 | Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
+| Summary box | Off or on. For on, add the unit (chapter, section and so on), the placement scope (all, model judgment, user selection), the position (top, bottom), and the fixed target list [확인] |
 | Document composition | Items to insert among table of contents, page numbers, cover, and divider pages [확인] |
 | Web search | Allowed or not allowed [확인] |
 | Document actor | The actor that pursues the program. Manuscript notation (real name or `[기업명]`) [확인] |
