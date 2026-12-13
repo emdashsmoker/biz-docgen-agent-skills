@@ -430,6 +430,47 @@ MESSAGES = {
     "fill_cells": {"ko": "표 셀: 적용 {ok} 실패 {fail}", "en": "Table cells: applied {ok}, failed {fail}"},
     "fill_cell_failed": {"ko": "  실패: {path} ({reason})", "en": "  failed: {path} ({reason})"},
     "fill_ok": {"ko": "OK: 텍스트 치환 {n}건 → {out}", "en": "OK: {n} text replacements -> {out}"},
+    "err_memo_format": {"ko": "ERROR: memo는 HWPX 전용 ({path})", "en": "ERROR: memo is HWPX only ({path})"},
+    "err_memo_spec": {"ko": "ERROR: 메모 JSON 오류: {err}", "en": "ERROR: memo JSON error: {err}"},
+    "memo_where_body": {"ko": "본문", "en": "body"},
+    "memo_where_cell": {"ko": "표 셀 {row}행 {col}열", "en": "table cell row {row} col {col}"},
+    "memo_added": {"ko": "메모 {i}: 추가 [{where}] {para} ← {text}", "en": "memo {i}: added [{where}] {para} <- {text}"},
+    "memo_exists": {
+        "ko": "메모 {i}: 건너뜀 (같은 문단에 같은 내용의 메모가 있음) [{where}] {para}",
+        "en": "memo {i}: skipped (the paragraph already has a memo with the same text) [{where}] {para}"},
+    "err_memo_not_found": {
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 본문 문단이나 표 셀이 없음",
+        "en": "ERROR: memo {i}: no body paragraph or table cell holds the phrase '{at}'"},
+    "err_memo_elsewhere": {
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 메모 대상 밖의 자리({places})에만 있음. 메모 대상은 본문 문단과 표 셀",
+        "en": "ERROR: memo {i}: the phrase '{at}' is only in places outside the memo targets ({places}). "
+              "Memo targets are body paragraphs and table cells"},
+    "err_memo_ambiguous": {
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 문단이 {n}개. at 문구를 한 문단에만 나오는 문구로 바꾸거나 nth에 아래 순번을 지정",
+        "en": "ERROR: memo {i}: {n} paragraphs hold the phrase '{at}'. Change at to a phrase found in one paragraph only, "
+              "or set nth to one of the numbers below"},
+    "err_memo_nth_range": {
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 문단은 {n}개이며 nth {nth}에 해당하는 문단이 없음",
+        "en": "ERROR: memo {i}: nth {nth} is beyond the {n} paragraphs that hold the phrase '{at}'"},
+    "memo_candidate": {"ko": "    {k}. [{where}] {para}", "en": "    {k}. [{where}] {para}"},
+    "err_memo_refused": {
+        "ko": "ERROR: 메모 {i}: python-hwpx가 메모 삽입을 거부 ({detail}). match는 문단 안에서 글자 모양이 같은 한 구간에 든 글자로 지정",
+        "en": "ERROR: memo {i}: python-hwpx refused the memo ({detail}). Set match to characters that lie within one stretch "
+              "of the same character shape in the paragraph"},
+    "err_memo_unsaved": {
+        "ko": "ERROR: 메모를 삽입하지 못한 항목 {n}건. 파일은 바꾸지 않음. 메모 JSON을 고친 뒤 재실행",
+        "en": "ERROR: {n} entries could not be attached. The file is unchanged. Fix the memo JSON and run again"},
+    "err_memo_verify": {
+        "ko": "ERROR: 저장한 파일의 메모 {found}건이 기대한 {expected}건과 다름 ({out})",
+        "en": "ERROR: the saved file holds {found} memos, not the expected {expected} ({out})"},
+    "memo_list_head": {"ko": "문서의 메모 {n}건", "en": "Memos in the document: {n}"},
+    "memo_list_line": {"ko": "  {k}. {para} ← {text}{author}", "en": "  {k}. {para} <- {text}{author}"},
+    "memo_list_author": {"ko": " (작성자 {author})", "en": " (author {author})"},
+    "memo_list_unanchored": {"ko": "(문단에 연결되지 않은 메모)", "en": "(memo not anchored to a paragraph)"},
+    "memo_unchanged": {"ko": "추가한 메모 없음. 파일은 바꾸지 않음", "en": "No memo added. The file is unchanged"},
+    "memo_ok": {
+        "ko": "OK: 메모 추가 {added}건, 건너뜀 {skipped}건 → {out}",
+        "en": "OK: {added} memos added, {skipped} skipped -> {out}"},
     "err_no_rhwp": {
         "ko": "ERROR: rhwp 미확보: references/renderers.md 절차로 확보 후 --rhwp 경로 지정 또는 scripts/rhwp/ 에 배치",
         "en": "ERROR: rhwp not available: obtain it per references/renderers.md, then pass --rhwp or place it in scripts/rhwp/"},

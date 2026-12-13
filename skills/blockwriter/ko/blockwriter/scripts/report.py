@@ -7,6 +7,7 @@
   skeleton  유저 양식.hwpx → 스켈레톤.hwpx + 프로파일 초안
   export    문서.hwpx → 원고.md
   fill      문서.hwpx + 치환.json → 문서
+  memo      문서.hwpx + 메모.json → 메모를 삽입한 문서 (JSON 생략 시 문서의 메모 출력)
   render    문서(.hwpx, .docx) → PDF + 쪽 PNG
   check     문서 구조 검증
   docx2md   DOCX → 원고.md (2단계)
@@ -166,6 +167,86 @@ def cmd_fill(a):
     hwpx_writer.fill(a.input, a.mapping, a.output)
 
 
+def cmd_memo(a):
+    """메모 JSON의 항목마다 문구가 든 문단에 메모를 삽입하고 저장한 파일의 메모를 다시 읽어 출력한다. JSON을 생략하면 문서의 메모만 출력한다.
+    Why 다시 읽기: 검수 렌더러는 메모를 표시하지 않으므로 저장 결과를 이 출력으로 확인함"""
+    if not a.input.lower().endswith(".hwpx"):
+        sys.exit(msg("err_memo_format", path=a.input))
+    import hwpx_memo
+    import hwpx_writer
+    document_class = hwpx_writer.hwpx_document_class()
+    doc = document_class.open(os.path.abspath(a.input))
+    if not a.spec:
+        print_memos(hwpx_memo.memos(doc))
+        return
+    if not os.path.exists(a.spec):
+        sys.exit(msg("err_no_input", path=a.spec))
+    try:
+        entries = hwpx_memo.load_spec(a.spec)
+    except ValueError as ex:   # JSON 문법 오류도 ValueError
+        sys.exit(msg("err_memo_spec", err=ex))
+    before = len(hwpx_memo.memos(doc))
+    outcomes = hwpx_memo.attach(doc, entries)
+    for i, outcome in enumerate(outcomes, 1):
+        print("\n".join(memo_outcome_lines(i, outcome)))
+    failed = sum(outcome.result in hwpx_memo.PROBLEMS for outcome in outcomes)
+    if failed:   # 일부 항목만 든 파일을 남기지 않도록 저장하지 않음
+        sys.exit(msg("err_memo_unsaved", n=failed))
+    added = sum(outcome.result is hwpx_memo.Result.ADDED for outcome in outcomes)
+    if not added:
+        print(msg("memo_unchanged"))
+        return
+    out = a.output or a.input
+    hwpx_writer.save_hwpx(doc, out)
+    saved = hwpx_memo.memos(document_class.open(os.path.abspath(out)))
+    if len(saved) != before + added:
+        sys.exit(msg("err_memo_verify", found=len(saved), expected=before + added, out=out))
+    print_memos(saved)
+    print(msg("memo_ok", added=added, skipped=len(outcomes) - added, out=out))
+
+
+def memo_where(candidate) -> str:
+    """문단의 자리 표기. 표 셀의 행과 열은 1부터 센 값"""
+    if candidate.where == "cell" and candidate.row is not None:
+        return msg("memo_where_cell", row=candidate.row + 1, col=candidate.col + 1)
+    return msg("memo_where_body") if candidate.where == "body" else candidate.where
+
+
+def memo_outcome_lines(i: int, outcome) -> list[str]:
+    """메모 JSON 항목 하나의 처리 결과를 출력 줄로 바꾼다"""
+    import hwpx_memo
+    result, entry = outcome.result, outcome.entry
+    at = entry[hwpx_memo.KEY_AT]
+
+    def place(candidate) -> dict:
+        return {"where": memo_where(candidate), "para": hwpx_memo.excerpt(candidate.text)}
+
+    if result is hwpx_memo.Result.ADDED:
+        return [msg("memo_added", i=i, text=hwpx_memo.excerpt(entry[hwpx_memo.KEY_TEXT]), **place(outcome.target))]
+    if result is hwpx_memo.Result.EXISTS:
+        return [msg("memo_exists", i=i, **place(outcome.target))]
+    if result is hwpx_memo.Result.NOT_FOUND:
+        if outcome.elsewhere:
+            return [msg("err_memo_elsewhere", i=i, at=at, places=", ".join(outcome.elsewhere))]
+        return [msg("err_memo_not_found", i=i, at=at)]
+    if result is hwpx_memo.Result.REFUSED:
+        return [msg("err_memo_refused", i=i, detail=outcome.detail)]
+    n = len(outcome.candidates)
+    head = (msg("err_memo_ambiguous", i=i, at=at, n=n) if result is hwpx_memo.Result.AMBIGUOUS
+            else msg("err_memo_nth_range", i=i, at=at, n=n, nth=entry[hwpx_memo.KEY_NTH]))
+    return [head] + [msg("memo_candidate", k=k, **place(c)) for k, c in enumerate(outcome.candidates, 1)]
+
+
+def print_memos(found: list):
+    """문서의 메모 목록 출력: 메모가 삽입된 문단의 글자, 메모 내용, 작성자"""
+    import hwpx_memo
+    print(msg("memo_list_head", n=len(found)))
+    for k, memo in enumerate(found, 1):
+        para = msg("memo_list_unanchored") if memo.paragraph_text is None else hwpx_memo.excerpt(memo.paragraph_text)
+        author = msg("memo_list_author", author=memo.author) if memo.author else ""
+        print(msg("memo_list_line", k=k, para=para, text=hwpx_memo.excerpt(memo.text), author=author))
+
+
 def cmd_render(a):
     import render
     render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode)
@@ -265,6 +346,14 @@ def main():
     fl.add_argument("mapping")
     fl.add_argument("-o", "--output")
     fl.set_defaults(func=cmd_fill)
+
+    mm = sub.add_parser("memo", help='유저가 요청한 메모 삽입 (HWPX 전용). 메모 JSON [{"at": "문단에 든 문구", "text": "메모 내용"}]. '
+                                     "JSON을 생략하면 문서의 메모만 출력")
+    mm.add_argument("input")
+    mm.add_argument("spec", nargs="?", help="메모 JSON. 항목 키: at(문단을 찾는 문구), text(메모 내용), match(메모 범위로 지정할 글자, 생략 시 문단 전체), "
+                                            "nth(문구가 든 문단이 여럿일 때의 순번, 1부터), author(작성자)")
+    mm.add_argument("-o", "--output", help="산출 경로 (기본: 입력 파일에 저장)")
+    mm.set_defaults(func=cmd_memo)
 
     r = sub.add_parser("render", help="문서 → PDF + 쪽 PNG")
     r.add_argument("input")
