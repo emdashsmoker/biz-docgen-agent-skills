@@ -743,8 +743,8 @@ class DocxBuilder(lib.TocMarks):
         row = t.rows[0]
         self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
         cell = row.cells[0]
-        for i, line in enumerate(spec["lines"]):
-            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=self.fit)
+        for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
+            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # 상자 선은 표 괘선과 다른 색과 굵기 (밴드 테두리와 같은 값)
             if b.get(qn("w:val")) != "nil":

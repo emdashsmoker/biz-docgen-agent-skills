@@ -451,6 +451,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
     """요약 표지로 시작하는 서술 줄을 summary 요소로 바꾸고 이어진 요약 줄을 앞 요소의 lines에 더한다.
+    요약 줄마다 받은 조판 조정은 fits에 줄 순서대로 둔다 (요약 줄 하나가 조판 조정 줄의 요소 하나).
     Why 파서 뒤 전환: lib 파서는 표지 없는 줄을 ○ 서술로 읽으므로 band와 같이 이 계층에서 요소 종류를 바꿈"""
     out: list[Element] = []
     for e in elems:
@@ -458,9 +459,12 @@ def merge_summary_lines(elems: list[Element]) -> list[Element]:
             line = e.text[len(SUMMARY_MARK):].strip()
             if out and out[-1].kind == "summary":
                 out[-1].data["lines"].append(line)
+                out[-1].data["fits"].append(e.data.get("fit"))
+                if e.data.get("fit_issues"):
+                    out[-1].data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
                 continue
             e.kind, e.text = "summary", line
-            e.data["lines"] = [line]
+            e.data["lines"], e.data["fits"] = [line], [e.data.get("fit")]
         out.append(e)
     return out
 
@@ -672,11 +676,12 @@ class ProposalLayout:
         return p
 
     def summary_spec(self, e: Element) -> dict:
-        """요약 상자 1행 1칸의 폭, 줄, 채움, 선, 안쪽 여백, 스타일 역할"""
+        """요약 상자 1행 1칸의 폭, 줄, 줄별 조판 조정, 채움, 선, 안쪽 여백, 스타일 역할"""
         theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
         role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
         mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # 요약 스타일이 없는 양식은 표지를 본문 글자로 기입
         return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fits": e.data["fits"],
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
@@ -985,13 +990,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         pp = str(ref["para_pr_id_ref"])
         if spec["role"] != SUMMARY_ROLE:   # 대신 쓰는 스타일의 글머리는 끔. 요약 표지는 summary_spec이 본문 글자로 넣음
             pp = self._no_bullet_pp(pp)
-        pp = self._fit_pp(pp, self.fit)
-        cp = self._fit_cp(self._run_style(str(ref["char_pr_id_ref"]), bold=True), self.fit)
-        for pe in cell.element.iter(f"{HP}p"):
-            pe.set("paraPrIDRef", pp)
+        cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
+        for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
+            pe.set("paraPrIDRef", self._fit_pp(pp, fit))
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", cp)
+                run.set("charPrIDRef", self._fit_cp(cp, fit))
         cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
         cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
         cm = cell.element.find(f"{HP}cellMargin")

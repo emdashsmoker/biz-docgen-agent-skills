@@ -744,8 +744,8 @@ class DocxBuilder(lib.TocMarks):
         row = t.rows[0]
         self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
         cell = row.cells[0]
-        for i, line in enumerate(spec["lines"]):
-            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=self.fit)
+        for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
+            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # the box rules use a color and weight different from table rules (the same values as band borders)
             if b.get(qn("w:val")) != "nil":

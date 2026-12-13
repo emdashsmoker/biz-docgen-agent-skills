@@ -440,6 +440,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
     """Turn statement lines that start with the summary marker into summary elements and add consecutive summary lines to the lines of the element before them.
+    The typesetting adjustment each summary line received goes into fits in line order (one summary line is one element for an adjustment line).
     Why after the parser: the lib parser reads a line without a marker as a ○ statement, so the element kind is changed at this layer, as with bands"""
     out: list[Element] = []
     for e in elems:
@@ -447,9 +448,12 @@ def merge_summary_lines(elems: list[Element]) -> list[Element]:
             line = e.text[len(SUMMARY_MARK):].strip()
             if out and out[-1].kind == "summary":
                 out[-1].data["lines"].append(line)
+                out[-1].data["fits"].append(e.data.get("fit"))
+                if e.data.get("fit_issues"):
+                    out[-1].data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
                 continue
             e.kind, e.text = "summary", line
-            e.data["lines"] = [line]
+            e.data["lines"], e.data["fits"] = [line], [e.data.get("fit")]
         out.append(e)
     return out
 
@@ -661,11 +665,12 @@ class ProposalLayout:
         return p
 
     def summary_spec(self, e: Element) -> dict:
-        """Width, lines, fill, rules, inner margins, and style role of the one-row, one-cell summary box"""
+        """Width, lines, per-line typesetting adjustments, fill, rules, inner margins, and style role of the one-row, one-cell summary box"""
         theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
         role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
         mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # a form without the summary style gets the marker as body text
         return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fits": e.data["fits"],
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
@@ -974,13 +979,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         pp = str(ref["para_pr_id_ref"])
         if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary marker in as body text
             pp = self._no_bullet_pp(pp)
-        pp = self._fit_pp(pp, self.fit)
-        cp = self._fit_cp(self._run_style(str(ref["char_pr_id_ref"]), bold=True), self.fit)
-        for pe in cell.element.iter(f"{HP}p"):
-            pe.set("paraPrIDRef", pp)
+        cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
+        for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
+            pe.set("paraPrIDRef", self._fit_pp(pp, fit))
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", cp)
+                run.set("charPrIDRef", self._fit_cp(cp, fit))
         cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
         cell.element.set("hasMargin", "1")  # needed for the cellMargin values to apply
         cm = cell.element.find(f"{HP}cellMargin")
