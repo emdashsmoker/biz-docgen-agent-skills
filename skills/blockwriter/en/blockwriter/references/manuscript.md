@@ -200,7 +200,12 @@ A summary box is an Executive Summary that holds the key content of the document
     - (Subject) The subject of a summary line is what the body deals with (a market, an organization, a project, a task and so on). Turn a sentence whose subject is the document or the section (such as `This section checked the level of adoption`) into a statement of what was found
     - (Form) One summary line is one sentence, in the noun-ending style for a Korean document. Keep it within two typeset lines (about 80 characters including spaces for Korean text). Give the source on the grounding paragraph of the target body
 - (Time of writing) Write the summary lines after the target body is finished. A summary written before the body is likely to disagree with it. When the target body changes after the box is written, compare the summary lines with the body again and update them
-- (Text the user provides) The model writes the summary lines from the body. When the user gives the summary wording, use that wording as the summary lines. The criteria above also apply when summary lines are written from the body of text the user provides
+- (Text the user provides) When the text the user provides has content that corresponds to an Executive Summary, judge by the context and move that content into the summary lines. When it has none, the model writes the summary lines from the body by the criteria above
+    - (Corresponding content) Content under a heading such as summary, overview, key points or gist of the conclusion, a summary paragraph at the start of the text, and so on. Judge by the wording of the heading together with whether the content gives the conclusion of the summary target and the gist of its grounds
+    - (How to move it) Keep the user's wording and figures, and edit only as far as the form of a summary line needs (one sentence, within two typeset lines). The number of lines can follow the number of items in the user's text
+    - (Original place) Do not leave the moved content in its original place as well. Take a heading with no content left after the move out of the manuscript and tell the user
+    - (Content that stays in the body) Content too long for a box, such as a summary written over several paragraphs, and content whose range differs from the summary target stay in the body, and the summary lines are written from that content
+    - When the user gives the summary wording, use that wording as the summary lines
 
 ## Adjustment lines
 
