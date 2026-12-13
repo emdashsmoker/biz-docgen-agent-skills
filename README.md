@@ -143,6 +143,7 @@ Thanks to the developers and contributors of these projects.
 
 - [rhwp](https://github.com/edwardkim/rhwp)
 - [python-hwpx](https://github.com/airmang/python-hwpx)
+- [python-hwpx-automation](https://github.com/airmang/python-hwpx-automation)
 - [python-docx](https://github.com/python-openxml/python-docx)
 - [python-pptx](https://github.com/scanny/python-pptx)
 - [PptxGenJS](https://github.com/gitbrent/PptxGenJS)
