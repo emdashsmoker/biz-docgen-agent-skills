@@ -14,7 +14,9 @@ Non-affiliation notice: this tool is an independent tool with no affiliation wit
 from __future__ import annotations
 
 import argparse
+import contextlib
 import glob
+import io
 import json
 import os
 import pathlib
@@ -980,6 +982,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             print(f"WARN: {len(issues)} schema validation issues")
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self.find_note_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -2416,8 +2419,8 @@ def cmd_build(a):
     if a.long_table is None and any("[long table HITL]" in m for m in msgs):
         sys.exit("ERROR: a table needs long-table handling but --long-table is not set. Set the kickoff answer (engine or split) with --long-table, then build")
 
-    def make(fmt: str, out: str) -> ProposalLayout:
-        """One typesetting run. Manuscript elements change during typesetting, so a copy is passed"""
+    def make(fmt: str, out: str, notes: lib.NoteRegistry) -> ProposalLayout:
+        """One typesetting run and the post-processing of the saved file. Manuscript elements change during typesetting, so a copy is passed"""
         if fmt == "hwpx":
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
@@ -2433,7 +2436,7 @@ def cmd_build(a):
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
         b.cell_break = a.cell_break
-        b.notes = lib.NoteRegistry(a.footnote_merge)
+        b.notes = notes
         b.unify_mode = a.unify
         b.report_widths = fmt == formats[0]   # column width WARN and INFO lines do not depend on the format, so only the first format prints them
         b.theme = a.theme
@@ -2441,24 +2444,65 @@ def cmd_build(a):
         b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
         b.n["chapter"] = a.chapter_start - 1   # align chapter numbers of a partial manuscript with the full TOC
         b.build(copy.deepcopy(elems), footnotes, out)
-        return b
-
-    made = {}
-    for fmt in formats:
-        out = f"{out_base}.{fmt}"
-        b = make(fmt, out)
         lib.release_escapes_in_file(out)
         if fmt == "hwpx":
             fixed = lib.repair_manifest(out)
             if fixed:
                 print(f"WARN: {fixed} images not registered in the manifest were corrected automatically")
+        return b
+
+    def plan_page_dedupe(fmt: str, out: str) -> tuple[dict[int, int], int]:
+        """Settles the targets of the same-page footnote cleanup by repeating typesetting and page reading. Returns: (citation index → citation index of the footnote kept on the same page, number of footnotes kept).
+        Why repeat: removing a footnote changes the page layout, so the cleaned document is read again and the targets are fixed when they stop changing.
+        The notices of the page-reading passes are discarded. The caller typesets once more with the fixed targets and prints the notices once"""
+        drop, pinned = {}, set()
+        for round_no in range(lib.PAGE_DEDUPE_MAX_ROUNDS):
+            notes = lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, drop, probe=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                b = make(fmt, out, notes)
+            if fmt == "hwpx":
+                pages, why = lib.hwpx_note_pages(out, b.note_positions), lib.PAGE_DEDUPE_NO_RHWP_PAGES
+            else:
+                pages, why = lib.docx_note_pages(out, len(notes.keys)), lib.PAGE_DEDUPE_NO_DOCX_PAGES
+            if pages is None:
+                print(f"INFO: [same-page footnote cleanup] skipped for {fmt} because the page layout could not be read ({why}). Duplicate footnotes are typeset as they are")
+                return {}, 0
+            plan = lib.page_duplicate_plan(notes, pages, pinned)
+            if plan == drop:
+                return drop, len(pinned)
+            if round_no >= lib.PAGE_DEDUPE_FREE_ROUNDS:   # a citation that left the targets is never added again, which ends the rounds
+                pinned |= drop.keys() - plan.keys()
+            drop = plan
+        print(f"INFO: [same-page footnote cleanup] skipped for {fmt} because the targets did not settle after {lib.PAGE_DEDUPE_MAX_ROUNDS} rounds of typesetting and page reading. "
+              "Duplicate footnotes are typeset as they are")
+        return {}, 0
+
+    if a.footnote_repeat and not a.footnote_merge:
+        sys.exit("ERROR: pass --footnote-repeat together with --footnote-merge")
+    a.footnote_repeat = a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT
+    parity = None
+    if len(formats) == 2 and a.footnote_page_dedupe:
+        # the same-page footnote cleanup reads pages from a different renderer per format, so the footnotes that remain differ by format. The paragraph text comparison uses a typesetting pass before the cleanup
+        with contextlib.redirect_stdout(io.StringIO()):
+            for fmt in formats:
+                make(fmt, f"{out_base}.{fmt}", lib.NoteRegistry(a.footnote_merge, a.footnote_repeat))
+        parity = check_parity(f"{out_base}.hwpx", f"{out_base}.docx")
+    made = {}
+    for fmt in formats:
+        out = f"{out_base}.{fmt}"
+        page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
+        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
         if a.toc:
             print(lib.toc_notice(b.toc_items, fmt))
         made[fmt] = out
-        note_info = f", merged footnote references {b.notes.merged}" if a.footnote_merge else ""
+        note_info = f", merged footnote references {b.notes.count(lib.NoteState.SCOPE_REPEAT)}" if a.footnote_merge else ""
+        if a.footnote_page_dedupe:
+            note_info += f", same-page duplicate footnotes removed {b.notes.count(lib.NoteState.PAGE_DROP)}"
         print(f"OK: {out} (elements {len(elems)}, footnotes {len(footnotes)}{note_info})")
+        if kept:
+            print(f"INFO: [same-page footnote cleanup] {kept} footnotes were kept because each cleanup moved them to a different page from the remaining footnote")
     if len(made) == 2:  # both formats produced together: compare the character order of paragraphs
-        diffs = check_parity(made["hwpx"], made["docx"])
+        diffs = check_parity(made["hwpx"], made["docx"]) if parity is None else parity
         if diffs:
             print(f"WARN: hwpx and docx paragraph text mismatch in {len(diffs)} places (signals a typesetting code defect)")
             for d in diffs[:5]:
@@ -2872,9 +2916,16 @@ def main():
     p.add_argument("--source-layout", default=lib.DEFAULT_SOURCE_LAYOUT, choices=list(lib.SOURCE_LAYOUTS),
                    help="line layout of table and figure source rows (kickoff answer): auto=lines as written (default), break=one line per source, inline=joined into one line")
     p.add_argument("--footnote-merge", default=None, choices=list(lib.NOTE_MERGE_SCOPES),
-                   help="source footnote merging (set only when the user chose merging in the kickoff questions, off by default). "
-                        "Replaces a footnote that repeats the same text inside the scope with a cross-reference to the first footnote number. "
+                   help="source footnote merging (set only when the user chose merging or merging with omission in the kickoff questions, off by default). "
+                        "Merges footnotes that repeat the same text inside the scope into the first footnote. "
                         "Scope: square=□, section=section (##), chapter=chapter (#), document=whole document")
+    p.add_argument("--footnote-repeat", default=None, choices=list(lib.NOTE_REPEATS),
+                   help="how a citation merged by source footnote merging is shown: number=cross-reference to the first footnote number (default), "
+                        "omit=nothing (when the user chose merging with omission in the kickoff questions). Pass it together with --footnote-merge")
+    p.add_argument("--footnote-page-dedupe", action="store_true",
+                   help="same-page footnote cleanup (set only when the user chose on in the kickoff questions, off by default). "
+                        "When two or more footnotes with the same text fall on one page, only the first is kept. "
+                        "Pages are read from the page layout of the review renderer (rhwp for hwpx, LibreOffice and poppler for docx)")
     p.add_argument("--unify", default="manual", choices=["manual", "auto"], help="table width unification: manual=apply only (폭: ...) directives in manuscripts (default), auto=also group tables of the same layout automatically")
     p.add_argument("--theme", default=DEFAULT_THEME, choices=sorted(THEMES), help="band color theme: navy (default), mono (black and gray). Table format does not depend on the theme")
     p.add_argument("--labels", help="label file (JSON). Overrides the document's fixed strings, manuscript notation, language tags, and delivered file names. For a workspace it is recorded in state.json (none clears the record)")

@@ -13,6 +13,7 @@ import unicodedata
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 
 import config as C
@@ -975,13 +976,36 @@ def table_pos_role(has_caption: bool, has_fig_pos: bool) -> str:
 
 
 # ── 출처 각주 통합 ────────────────────────────────────────────────────────────
-class NoteRegistry:
-    """출처 각주 통합의 범위 판단과 첫 각주 기록. HWPX와 DOCX 조판기가 같은 판단을 쓰도록 형식 무관으로 둠.
-    범위 안에서 문구가 같은 각주가 다시 나오면 조판기가 새 각주 대신 첫 각주 번호의 상호참조를 기록"""
+class NoteAction(Enum):
+    """각주 인용 하나의 조판 방식"""
+    NEW = "new"       # 새 각주
+    REF = "ref"       # 앞 각주 번호의 상호참조
+    OMIT = "omit"     # 각주와 번호 표시 생략
 
-    def __init__(self, scope: str | None):
+
+class NoteState(Enum):
+    """각주 인용 하나가 조판에서 처리된 결과"""
+    EMITTED = "emitted"            # 각주로 기록
+    SCOPE_REPEAT = "scope_repeat"  # 출처 각주 통합의 범위 안 반복 인용
+    PAGE_DROP = "page_drop"        # 쪽 중복 각주 정리로 같은 쪽의 앞 각주에 합침
+
+
+class NoteRegistry:
+    """출처 각주 통합과 쪽 중복 각주 정리의 판단과 인용 기록. HWPX와 DOCX 조판기가 같은 판단을 쓰도록 형식 무관으로 둠.
+    범위 안에서 문구가 같은 각주가 다시 나오면 조판기가 새 각주 대신 첫 각주 번호의 상호참조를 기록하거나 표시를 생략.
+    인용 순번은 원고의 각주 인용을 조판 순서대로 0부터 센 값이며 조판을 다시 해도 같은 인용을 가리킴"""
+
+    def __init__(self, scope: str | None, repeat: str = C.DEFAULT_NOTE_REPEAT, page_drop: dict[int, int] | None = None,
+                 probe: bool = False):
         self.scope = scope            # None이면 통합하지 않음
+        self.repeat = repeat          # 범위 안 반복 인용의 표시: number(첫 각주 번호), omit(생략)
+        self.page_drop = page_drop or {}   # 쪽 중복 각주 정리: 인용 순번 → 같은 쪽에 남길 각주의 인용 순번
+        self.probe = probe            # 쪽 판별용 조판. 조판기가 인용 위치를 찾을 표지를 문서에 남김
         self.first: dict[str, object] = {}
+        self.keys: list[str] = []            # 인용 순번 → 통합 판단용 문구
+        self.states: list[NoteState] = []    # 인용 순번 → 처리 결과
+        self.anchors: list[object] = []      # 인용 순번 → 쪽 판별에 쓸 인용 위치 (조판기별 값)
+        self.handles: dict[int, object] = {}   # 각주로 기록한 인용 순번 → 상호참조가 가리킬 각주 정보
 
     @staticmethod
     def _key(text: str) -> str:
@@ -996,13 +1020,50 @@ class NoteRegistry:
         if edge:
             self.first.clear()
 
-    def lookup(self, text: str):
-        """같은 범위에서 먼저 나온 같은 문구 각주의 기록. 없으면 None"""
-        return self.first.get(self._key(text)) if self.scope else None
+    def resolve(self, text: str, anchor=None) -> tuple[NoteAction, object]:
+        """각주 인용 하나의 조판 방식과 상호참조 대상 각주 정보. 새 각주는 조판 뒤 remember로 각주 정보를 등록"""
+        key, index = self._key(text), len(self.keys)
+        self.keys.append(key)
+        self.anchors.append(anchor)
+        kept = self.page_drop.get(index)
+        if kept in self.handles:   # 같은 쪽의 앞 각주가 이 인용을 대신함
+            self.states.append(NoteState.PAGE_DROP)
+            if self.scope and key:   # 범위 안의 이후 반복 인용도 남긴 각주를 가리킴
+                self.first[key] = self.handles[kept]
+            shown = self.scope and self.repeat == "number"   # 번호 재표시를 고른 문서는 쪽 정리에서도 번호를 표시
+            return (NoteAction.REF if shown else NoteAction.OMIT), self.handles[kept]
+        first = self.first.get(key) if self.scope else None
+        if first is not None:
+            self.states.append(NoteState.SCOPE_REPEAT)
+            return (NoteAction.REF if self.repeat == "number" else NoteAction.OMIT), first
+        self.states.append(NoteState.EMITTED)
+        return NoteAction.NEW, None
 
-    def remember(self, text: str, handle):
-        if self.scope and self._key(text):
-            self.first[self._key(text)] = handle
+    def remember(self, handle):
+        """방금 resolve한 인용을 각주로 기록한 뒤 호출. handle은 조판기가 상호참조를 만들 때 쓰는 각주 정보"""
+        index = len(self.keys) - 1
+        self.handles[index] = handle
+        if self.scope and self.keys[index]:
+            self.first[self.keys[index]] = handle
+
+    def count(self, state: NoteState) -> int:
+        return self.states.count(state)
+
+
+def page_duplicate_plan(notes: NoteRegistry, pages: list[int | None], pinned: set[int]) -> dict[int, int]:
+    """쪽 중복 각주 정리의 다음 조판 대상. 반환: 인용 순번 → 같은 쪽에 남길 각주의 인용 순번.
+    notes는 직전 조판의 기록, pages는 그 조판 결과에서 인용 순번마다 판별한 쪽(판별하지 못한 인용은 None), pinned는 대상에서 제외할 인용.
+    쪽마다 문구가 같은 인용 중 첫 인용을 남기고 나머지를 대상으로 정함. 직전 조판에서 정리한 인용도 그 위치의 쪽으로 다시 판별하므로
+    각주를 지운 뒤 쪽 배치가 바뀌어 남긴 각주와 다른 쪽에 놓인 인용은 대상에서 빠짐"""
+    drop: dict[int, int] = {}
+    first_on_page: dict[tuple[int, str], int] = {}
+    for index, key in enumerate(notes.keys):
+        if notes.states[index] is NoteState.SCOPE_REPEAT or pages[index] is None or not key:
+            continue
+        kept = first_on_page.setdefault((pages[index], key), index)
+        if kept != index and index not in pinned:
+            drop[index] = kept
+    return drop
 
 
 # ── 인라인 서식 ───────────────────────────────────────────────────────────────

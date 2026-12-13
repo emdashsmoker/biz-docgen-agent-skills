@@ -102,24 +102,25 @@ def plain_copy(src: str, dest_dir: str) -> str:
     return work
 
 
-def _soffice_pdf(src: str, pdf: str) -> str:
+def _soffice_pdf(src: str, pdf: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
     soffice = find_soffice()
     if not soffice:
         sys.exit(msg("err_no_soffice"))
     profile_dir = tempfile.mkdtemp(prefix="lo_profile_")   # a dedicated user profile per render, deleted afterwards
     try:
-        return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"))
+        return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"), export)
     finally:
         shutil.rmtree(profile_dir, ignore_errors=True)
 
 
-def _soffice_convert(soffice: str, src: str, pdf: str, profile: str) -> str:
-    """Convert to PDF with LibreOffice. LibreOffice recalculates the PAGEREF page references of a DOCX when it exports to PDF"""
+def _soffice_convert(soffice: str, src: str, pdf: str, profile: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
+    """Convert to PDF with LibreOffice. LibreOffice recalculates the PAGEREF page references of a DOCX when it exports to PDF.
+    export is the export filter with its options (the --convert-to argument)"""
     # a unique suffix per conversion folder so concurrent renders in one folder do not collide; made in the PDF folder so the delivery folder is left alone
     outdir = tempfile.mkdtemp(prefix="_lo_out_", dir=os.path.dirname(os.path.abspath(pdf)))
     try:
         env = {**os.environ, "LANG": os.environ.get("LANG") or "C.UTF-8"}
-        cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", "pdf:writer_pdf_Export",
+        cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to", export,
                "--outdir", outdir, src]
         res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=C.LIBREOFFICE_TIMEOUT)
         made = os.path.join(outdir, os.path.splitext(os.path.basename(src))[0] + ".pdf")
@@ -294,6 +295,62 @@ def caption_text(tbl) -> str:
         return ""
     return "".join(el.get("num", "") if el.tag == number else el.text or ""
                    for el in caption.iter() if el.tag in (text, number))
+
+
+# ── Page reading for the same-page footnote cleanup ────────────────────────────────────────────────
+def hwpx_paragraph_pages(path: str, rhwp: str) -> dict[tuple[int, int], list[int]] | None:
+    """(section index, paragraph index) → page indexes the paragraph is placed on (ascending). Based on the rhwp page layout. None when the page layout output cannot be read"""
+    if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    placed: dict[tuple[int, int], set[int]] = {}
+    try:
+        for page in json.loads(res.stdout)["pages"]:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    placed.setdefault((page["section"], item["paraIndex"]), set()).add(page["pageIndex"])
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return {key: sorted(pages) for key, pages in placed.items()}
+
+
+def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[int | None] | None:
+    """Page index of each footnote citation position (section index, paragraph index, at paragraph end). None for a citation whose page could not be read.
+    None instead of the list when the page layout output is not available.
+    Why the XML is compared with the page layout output: page boundaries are a result of the layout engine and are not in the XML the typesetter writes"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    pages = []
+    for section, paragraph, tail in positions:
+        on = placed.get((section, paragraph), [])
+        # in a paragraph that spans two pages, only a citation at the paragraph end is read as the last page. A citation in the middle has no known line position and is not read
+        pages.append(on[0] if len(on) == 1 else on[-1] if on and tail else None)
+    return pages
+
+
+def docx_note_pages(path: str, count: int) -> list[int | None] | None:
+    """Page of the bookmark of each citation index (0 up to count) in a DOCX that holds the page-reading bookmarks. None for a citation whose bookmark was not found.
+    LibreOffice exports the bookmarks as PDF destinations and poppler lists the page of each destination. None instead of the list when the conversion or the listing is not possible"""
+    lister = shutil.which(C.PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="note_pages_")
+    try:
+        pdf = os.path.join(work, "probe.pdf")
+        try:
+            _soffice_pdf(path, pdf, C.SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # a failed conversion is returned as unreadable pages so typesetting goes on without the cleanup
+            return None
+        listing = subprocess.run([lister, *C.PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    name = re.escape(C.DOCX_NOTE_PROBE_BOOKMARK.format(n="0")).replace("0", r"(\d+)")
+    found = {int(m.group(2)): int(m.group(1)) for m in re.finditer(rf'^\s*(\d+)\s.*"{name}"\s*$', listing, re.M)}
+    if count and not found:   # a version without the destination export or the destination listing
+        return None
+    return [found.get(index) for index in range(count)]
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

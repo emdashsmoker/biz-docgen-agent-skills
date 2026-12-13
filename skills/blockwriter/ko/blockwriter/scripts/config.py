@@ -188,6 +188,14 @@ LONG_TABLE_GAP_LINES = 1
 # 출처 각주 통합 범위 (build --footnote-merge): □, 절(##), 장(#), 문서 전체
 NOTE_MERGE_SCOPES = ("square", "section", "chapter", "document")
 NOTE_SCOPE_HEADING_LEVEL = {"section": 2, "chapter": 1}   # 이 수준 이상의 제목에서 범위가 바뀜
+# 출처 각주 통합 범위 안 반복 인용의 표시 (build --footnote-repeat): number는 첫 각주 번호의 상호참조, omit은 표시 생략
+NOTE_REPEATS = ("number", "omit")
+DEFAULT_NOTE_REPEAT = "number"
+# 쪽 중복 각주 정리 (build --footnote-page-dedupe)의 조판과 쪽 판별 반복 횟수.
+# 각주를 지우면 뒤쪽 쪽 배치가 바뀌므로 대상은 문서 앞쪽부터 차례로 정해짐. 자유 반복은 매번 대상을 처음부터 다시 정하는 구간.
+# 자유 반복 안에 정해지지 않으면 대상에서 빠진 인용을 다시 넣지 않는 방식으로 바꾸어 반복을 끝냄. 상한은 그 뒤에도 정해지지 않는 경우의 안전값
+PAGE_DEDUPE_FREE_ROUNDS = 12
+PAGE_DEDUPE_MAX_ROUNDS = 30
 HWPX_CROSSREF_FIELD_ID = "628650598"   # 한/글 상호참조 필드의 종류 id (제어 id "%xrf"의 정수 표기)
 
 # ── HWPX 렌더러 (rhwp) ─────────────────────────────────────────────────────
@@ -195,7 +203,7 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # 아래는 스크립트 작성 시점의 rhwp 명령 이름. 설치된 버전에 같은 이름이 없으면 `rhwp --help`에서 같은 기능의 명령을 찾아 값만 교체
 RHWP_PDF_COMMAND = "export-pdf"          # 문서를 PDF로 출력
 RHWP_VERIFY_COMMAND = "verify"           # 기대 조건 대조
-RHWP_PAGES_COMMAND = "dump-pages"        # 쪽마다 놓인 문단과 표 행의 목록 출력
+RHWP_PAGES_COMMAND = "dump-pages"        # 쪽마다 놓인 문단과 표 행의 목록 출력. 나뉜 표의 행 배치 점검과 쪽 중복 각주 정리에 사용
 RHWP_PAGES_JSON_FLAG = "--json"
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # 글꼴 미설치 환경에서 글자를 윤곽선으로 출력
@@ -265,6 +273,15 @@ DOCX_TOC_BOOKMARK = "toc_{n:03d}_{slug}"
 DOCX_BOOKMARK_MAX = 40
 DOCX_NOTE_BOOKMARK = "_RefNote{n}"      # 출처 각주 통합에서 첫 각주 참조를 감싸는 책갈피 이름 (n은 각주 순번)
 DOCX_NOTE_BOOKMARK_ID_BASE = 1000000    # 각주 책갈피 id 시작값. 목차 책갈피 id(1부터)와 겹치지 않는 범위
+# 쪽 중복 각주 정리의 쪽 판별용 책갈피 (n은 인용 순번). 판별용 조판에만 기록하고 산출 문서에는 남기지 않음
+# 이름은 글자와 숫자로만 구성. PDF 목적지 이름으로 옮겨질 때 밑줄 등의 문자는 다른 표기로 바뀜
+DOCX_NOTE_PROBE_BOOKMARK = "bwnoteprobe{n}"
+DOCX_NOTE_PROBE_ID_BASE = 2000000       # 판별용 책갈피 id 시작값. 목차 책갈피, 각주 책갈피 id와 겹치지 않는 범위
+# 아래는 스크립트 작성 시점의 LibreOffice PDF 내보내기 옵션과 poppler 명령 이름. 책갈피를 PDF 목적지로 기록하고 목적지의 쪽을 조회.
+# 설치된 버전에서 판별 생략 알림이 나오면 같은 기능의 옵션과 명령을 찾아 값만 교체
+SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
+SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 # 글꼴 표(fontTable) 기록값. Word는 문서 글꼴이 없는 환경에서 이 정보로 같은 계열의 대체 글꼴을 고른다
 # 영문 이름에 Myeongjo가 있으면 roman(명조 계열), 그 외 swiss(고딕 계열)로 기록. 문자 집합은 한글(charset 81)
 DOCX_FONT_ALT_NAMES = {"나눔고딕": "NanumGothic", "나눔바른고딕": "NanumBarunGothic"}
@@ -407,9 +424,25 @@ MESSAGES = {
     "static_ok": {
         "ko": "OK: {out} (정적화 {done}건, 건너뜀 {skipped}건, 책갈피와 쪽 참조 유지 {kept}건)",
         "en": "OK: {out} ({done} made static, {skipped} skipped, {kept} bookmarks and page references kept)"},
-    "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn})", "en": "OK: {out} ({n} elements, {fn} footnotes)"},
-    "build_ok_merged": {"ko": "OK: {out} (요소 {n}, 각주 {fn}, 각주 통합 {merged}건)",
-                        "en": "OK: {out} ({n} elements, {fn} footnotes, {merged} merged footnote references)"},
+    "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn}{notes})", "en": "OK: {out} ({n} elements, {fn} footnotes{notes})"},
+    "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
+    "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
+    "err_note_repeat_alone": {
+        "ko": "ERROR: --footnote-repeat는 --footnote-merge와 함께 지정",
+        "en": "ERROR: pass --footnote-repeat together with --footnote-merge"},
+    "info_page_dedupe_kept": {
+        "ko": "INFO: [쪽 중복 각주 정리] 각주 {n}건은 정리할 때마다 남긴 각주와 다른 쪽으로 옮겨져 유지",
+        "en": "INFO: [same-page footnote cleanup] {n} footnotes were kept because each cleanup moved them to a different page from the remaining footnote"},
+    "info_page_dedupe_no_pages": {
+        "ko": "INFO: [쪽 중복 각주 정리] 쪽 배치를 판별하지 못해 정리 생략 ({why}). 중복 각주는 그대로 조판",
+        "en": "INFO: [same-page footnote cleanup] skipped because the page layout could not be read ({why}). Duplicate footnotes are typeset as they are"},
+    "info_page_dedupe_unsettled": {
+        "ko": "INFO: [쪽 중복 각주 정리] 조판과 쪽 판별을 {n}회 반복해도 정리 대상이 정해지지 않아 정리 생략. 중복 각주는 그대로 조판",
+        "en": "INFO: [same-page footnote cleanup] skipped because the targets did not settle after {n} rounds of typesetting and page reading. Duplicate footnotes are typeset as they are"},
+    "why_no_rhwp_pages": {
+        "ko": "rhwp {cmd} 명령의 쪽 배치 출력 없음", "en": "no page layout output from rhwp {cmd}"},
+    "why_no_docx_pages": {
+        "ko": "LibreOffice와 poppler의 책갈피 쪽 조회 불가", "en": "LibreOffice and poppler could not report the bookmark pages"},
     "err_docx_builtin_only": {
         "ko": "ERROR: DOCX는 내장 양식(chapter, flat)만 지원. 유저 HWPX 양식은 HWPX 산출에만 사용",
         "en": "ERROR: DOCX supports the built-in forms (chapter, flat) only. User HWPX forms apply to HWPX output"},

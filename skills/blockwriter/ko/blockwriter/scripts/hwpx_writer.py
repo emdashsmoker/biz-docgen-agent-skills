@@ -113,7 +113,8 @@ class Builder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
-        self.notes = M.NoteRegistry(None)   # 출처 각주 통합 (build --footnote-merge)
+        self.notes = M.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리 (build --footnote-merge, --footnote-page-dedupe)
+        self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). build가 저장 전에 기록
 
     def _manual_symbols(self) -> dict[str, str]:
         """스타일의 heading이 BULLET이면 한/글이 기호를 그리고, 아니면 본문에 기호를 넣는다."""
@@ -194,7 +195,8 @@ class Builder(M.TocMarks):
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
-        for kind, seg in M.inline_segments(text):
+        segments = M.inline_segments(text)
+        for i, (kind, seg) in enumerate(segments):
             if kind == "bold":
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, bold=True))
             elif kind == "italic":
@@ -203,7 +205,9 @@ class Builder(M.TocMarks):
                 p.add_run(seg, char_pr_id_ref=self._run_style(cp, script=kind))
             elif kind == "footnote":
                 if footnotes is not None:
-                    self._add_footnote(p, footnotes.get(seg, ""), cp)
+                    # 뒤에 글자가 없는 인용은 문단의 마지막 줄에 놓임. 두 쪽에 걸친 문단에서 인용의 쪽을 정하는 근거
+                    tail = all(k == "footnote" or not s.strip() for k, s in segments[i + 1:])
+                    self._add_footnote(p, footnotes.get(seg, ""), cp, tail)
             else:
                 p.add_run(seg, char_pr_id_ref=cp)
         return p
@@ -222,19 +226,21 @@ class Builder(M.TocMarks):
         run.insert(0, ctrl)
         return name
 
-    def _add_footnote(self, p, text: str, body_cp: str):
+    def _add_footnote(self, p, text: str, body_cp: str, tail: bool = True):
         """각주 참조를 문단 기본 글자 모양의 run에 두고 각주 본문에도 본문과 같은 인라인 서식을 적용한다.
         라이브러리는 참조를 문단의 마지막 run(첨자, 굵게 등)에 두고 각주 본문을 run 하나의 글자 모양으로만 만든다.
-        출처 각주 통합 범위 안에서 문구가 같은 각주는 첫 각주 번호의 상호참조로 대체한다"""
-        first = self.notes.lookup(text)
-        if first is not None:
+        출처 각주 통합의 반복 인용과 쪽 중복 각주 정리의 대상은 앞 각주 번호의 상호참조로 대체하거나 표시를 생략한다.
+        tail은 인용 뒤에 문단 글자가 없는지 여부"""
+        action, first = self.notes.resolve(text, (p.element, tail))
+        if action is M.NoteAction.REF:
             self._note_crossref(p, str(body_cp), *first)
+        if action is not M.NoteAction.NEW:
             return
         note = p.add_footnote("", run_attributes={"charPrIDRef": str(body_cp)})
         if not note.element.get("instId"):   # 상호참조가 가리킬 id. 구버전 라이브러리는 기록하지 않음
             note.element.set("instId", new_object_id())
-        self.notes.remember(text, (note.element.get("instId"), note.element.get("number"),
-                                   chr(int(note.element.get("suffixChar", str(ord(")")))))))
+        self.notes.remember((note.element.get("instId"), note.element.get("number"),
+                             chr(int(note.element.get("suffixChar", str(ord(")")))))))
         run = note.element.find(f".//{HP}subList/{HP}p/{HP}run")   # 각주 번호가 든 run
         base_cp = run.get("charPrIDRef")
         empty_t = run.find(f"{HP}t")
@@ -264,6 +270,20 @@ class Builder(M.TocMarks):
         pe.insert(at, begin_run)
         pe.insert(at + 1, sup_run)
         pe.set("paraPrIDRef", self._bullet_shape_pp(pe.get("paraPrIDRef"), base_cp))
+
+    def _note_positions(self) -> list[tuple[int, int, bool]]:
+        """각주 인용 위치마다 (구역 순번, 구역 안 문단 순번, 문단 끝 여부). 쪽 중복 각주 정리가 렌더러의 쪽 배치 출력과 대조"""
+        where = {}
+        for si, section in enumerate(self.doc.sections):
+            for pi, pe in enumerate(section.element.findall(f"{HP}p")):
+                where[pe] = (si, pi)
+        positions = []
+        for pe, tail in self.notes.anchors:
+            top = pe
+            while top not in where:   # 표 셀 안의 문단은 표를 담은 문단의 위치로 판별
+                top = top.getparent()
+            positions.append((*where[top], tail and top is pe))
+        return positions
 
     def _bullet_shape_pp(self, base_pp: str, cp: str) -> str:
         """글머리표의 글자 모양을 cp로 지정한 문단 모양. 글머리표 없는 문단 모양은 그대로 돌려준다.
@@ -893,6 +913,7 @@ class Builder(M.TocMarks):
             print(msg("warn_schema", n=len(issues)))
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self._note_positions()   # 표지와 목차가 구역을 나눈 뒤의 최종 위치
         save_hwpx(self.doc, out)
         self.doc.close()
 
@@ -993,16 +1014,16 @@ def repair_manifest(path: str) -> int:
     return len(missing)
 
 
-def build_hwpx(a, elems, footnotes, out: str):
-    """build 명령의 HWPX 경로"""
+def build_hwpx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> Builder:
+    """build 명령의 HWPX 경로. 조판을 마친 Builder(각주 인용 기록 포함)를 돌려준다"""
     workdir = tempfile.mkdtemp(prefix="blockwriter_")   # 내장 양식 스켈레톤 보관. 조판이 끝나면 삭제
     try:
-        _build_hwpx(a, elems, footnotes, out, workdir)
+        return _build_hwpx(a, elems, footnotes, out, workdir, notes)
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
+def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegistry) -> Builder:
     profile = load_profile(a.profile)
     skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir) if a.profile in FORMS else None)
     if not skeleton or not os.path.exists(skeleton):
@@ -1017,7 +1038,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
-    b.notes = M.NoteRegistry(a.footnote_merge)
+    b.notes = notes
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:
@@ -1027,6 +1048,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
         print(msg("toc_hwpx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="hwpx"))
+    return b
 
 
 # ── 유저 양식에서 스켈레톤 추출 ────────────────────────────────────────────────

@@ -29,7 +29,7 @@ Save the manuscript file as UTF-8. The role of each notation follows the manuscr
 
 ## Source footnote inheritance
 
-This is how a footnote that cites the same source again is written. The default is off, and it applies only when the user chose short form or merging in the planning questions of step 1.
+This is how a footnote that cites the same source again is written. The default is off, and it applies only when the user chose short form, merging, or merging with omission in the planning questions of step 1.
 
 - (Scope) The unit the user chose among □, section, chapter, and whole document. When the scope changes, the same source counts as a first citation and the full source is written again
     - The □ scope runs from a □ line to just before the next □ line or heading. The section scope runs from a `##` heading to just before the next `##` or `#` heading. The chapter scope runs from a `#` heading to just before the next `#` heading
@@ -46,6 +46,22 @@ This is how a footnote that cites the same source again is written. The default 
     - Footnotes moved from source lines after body paragraphs are merged too, and they also merge with a `[^n]` footnote that has the same source text
     - Check the number of merged citations on the build completion line (`merged footnote references`)
     - The number is a Hangul cross-reference in HWPX and a Word footnote number reference field in DOCX. The typesetting is in the object placement section of references/layout.md
+- (Merging with omission) The manuscript notation and the footnotes that merge are the same as in merging. With `--footnote-merge scope` and `--footnote-repeat omit` together on build, footnotes with the same text inside the scope become the first footnote, and the later citation positions show neither a footnote nor a number
+    - No number field is written at the later citation positions, so the document looks the same whether or not the editor can show cross-references
+    - Check the number of citations left out on the build completion line (`merged footnote references`)
+
+## Same-page footnote cleanup
+
+This cleanup at typesetting time keeps two or more footnotes with the same text from falling on one page. The default is off, and `--footnote-page-dedupe` is set on build only when the user chose on in the planning questions of step 1. It applies whatever the choice for source footnote inheritance.
+
+- (Manuscript) Write every footnote reference and definition in the manuscript. build does the cleanup from the page layout of the typeset result
+- (Targets) Footnotes with the same text whose citation positions fall on one page. The first footnote of the page is kept, and the later footnotes and their numbers in the body are left out
+    - A footnote with different text stays a separate footnote. Write the same source in the same text
+    - Footnotes moved from source lines after body paragraphs are targets too
+- (Together with merging) A document with merging under source footnote inheritance shows the number of the kept footnote at the position left out. A document with off, short form, or merging with omission shows no number
+- (Reading pages) Pages are read from the page layout of the review renderer: the rhwp page layout output for HWPX, and LibreOffice with poppler for DOCX. The method is in the object placement section of references/layout.md
+- (Check) Check the number of footnotes cleaned on the build completion line (`same-page duplicate footnotes removed`). When pages cannot be read, build gives the reason on an `INFO:` line and typesets every footnote
+- (Where the result holds) The result follows the page layout of the renderer at build time. Where the page boundary in Hangul or Word differs from the renderer, and where the user's edits in the editor change the page layout, a duplicate footnote may remain, or the footnote of a citation left out may fall on the page before
 ## Tables
 
 - A table is written as a `<표> title` caption line followed by a pipe table. build assigns the caption number automatically

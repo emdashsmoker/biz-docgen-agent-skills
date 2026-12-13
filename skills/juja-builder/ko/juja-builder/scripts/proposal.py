@@ -26,7 +26,9 @@ Why 분리: 내용 원천(MD 원고)과 양식 원천(설정부)을 하나로 �
 from __future__ import annotations
 
 import argparse
+import contextlib
 import glob
+import io
 import json
 import os
 import pathlib
@@ -991,6 +993,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             print(f"WARN: 스키마 검증 이슈 {len(issues)}건")
             for it in list(issues)[:5]:
                 print("   ", it)
+        self.note_positions = self.find_note_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -2427,8 +2430,8 @@ def cmd_build(a):
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):
         sys.exit("ERROR: 장표 대상 표가 있으나 --long-table 미지정. 착수 질의 답변(engine 또는 split)을 --long-table로 지정한 뒤 build")
 
-    def make(fmt: str, out: str) -> ProposalLayout:
-        """조판 1회. 원고 요소는 조판 중에 변하므로 사본을 넘김"""
+    def make(fmt: str, out: str, notes: lib.NoteRegistry) -> ProposalLayout:
+        """조판 1회와 저장 파일의 후처리. 원고 요소는 조판 중에 변하므로 사본을 넘김"""
         if fmt == "hwpx":
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
@@ -2444,7 +2447,7 @@ def cmd_build(a):
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
         b.cell_break = a.cell_break
-        b.notes = lib.NoteRegistry(a.footnote_merge)
+        b.notes = notes
         b.unify_mode = a.unify
         b.report_widths = fmt == formats[0]   # 열 폭 WARN과 INFO 줄은 형식과 무관하므로 첫 형식에서만 출력
         b.theme = a.theme
@@ -2452,24 +2455,65 @@ def cmd_build(a):
         b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # 간지 기본값: 보고서 ON, 그 밖 OFF
         b.n["chapter"] = a.chapter_start - 1   # 부분 원고의 장 번호를 전체 목차에 맞춤
         b.build(copy.deepcopy(elems), footnotes, out)
-        return b
-
-    made = {}
-    for fmt in formats:
-        out = f"{out_base}.{fmt}"
-        b = make(fmt, out)
         lib.release_escapes_in_file(out)
         if fmt == "hwpx":
             fixed = lib.repair_manifest(out)
             if fixed:
                 print(f"WARN: 매니페스트 미등록 이미지 {fixed}건 자동 보정")
+        return b
+
+    def plan_page_dedupe(fmt: str, out: str) -> tuple[dict[int, int], int]:
+        """쪽 중복 각주 정리의 대상을 조판과 쪽 판별의 반복으로 정함. 반환: (인용 순번 → 같은 쪽에 남길 각주의 인용 순번, 유지한 각주 수).
+        Why 반복: 각주를 지우면 쪽 배치가 바뀌므로 정리한 문서를 다시 판별하여 대상이 바뀌지 않을 때 확정.
+        판별용 조판의 알림은 버림. 호출부가 확정된 대상으로 한 번 더 조판하여 알림을 한 번만 출력"""
+        drop, pinned = {}, set()
+        for round_no in range(lib.PAGE_DEDUPE_MAX_ROUNDS):
+            notes = lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, drop, probe=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                b = make(fmt, out, notes)
+            if fmt == "hwpx":
+                pages, why = lib.hwpx_note_pages(out, b.note_positions), lib.PAGE_DEDUPE_NO_RHWP_PAGES
+            else:
+                pages, why = lib.docx_note_pages(out, len(notes.keys)), lib.PAGE_DEDUPE_NO_DOCX_PAGES
+            if pages is None:
+                print(f"INFO: [쪽 중복 각주 정리] {fmt}의 쪽 배치를 판별하지 못해 정리 생략 ({why}). 중복 각주는 그대로 조판")
+                return {}, 0
+            plan = lib.page_duplicate_plan(notes, pages, pinned)
+            if plan == drop:
+                return drop, len(pinned)
+            if round_no >= lib.PAGE_DEDUPE_FREE_ROUNDS:   # 대상에서 빠진 인용을 다시 넣지 않아 반복을 끝냄
+                pinned |= drop.keys() - plan.keys()
+            drop = plan
+        print(f"INFO: [쪽 중복 각주 정리] {fmt}의 조판과 쪽 판별을 {lib.PAGE_DEDUPE_MAX_ROUNDS}회 반복해도 정리 대상이 정해지지 않아 정리 생략. "
+              "중복 각주는 그대로 조판")
+        return {}, 0
+
+    if a.footnote_repeat and not a.footnote_merge:
+        sys.exit("ERROR: --footnote-repeat는 --footnote-merge와 함께 지정")
+    a.footnote_repeat = a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT
+    parity = None
+    if len(formats) == 2 and a.footnote_page_dedupe:
+        # 쪽 중복 각주 정리는 형식마다 다른 렌더러의 쪽 배치로 판별하여 남는 각주가 형식마다 다름. 문단 글자 대조는 정리 전 조판으로 수행
+        with contextlib.redirect_stdout(io.StringIO()):
+            for fmt in formats:
+                make(fmt, f"{out_base}.{fmt}", lib.NoteRegistry(a.footnote_merge, a.footnote_repeat))
+        parity = check_parity(f"{out_base}.hwpx", f"{out_base}.docx")
+    made = {}
+    for fmt in formats:
+        out = f"{out_base}.{fmt}"
+        page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
+        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
         if a.toc:
             print(lib.toc_notice(b.toc_items, fmt))
         made[fmt] = out
-        note_info = f", 각주 통합 {b.notes.merged}건" if a.footnote_merge else ""
+        note_info = f", 각주 통합 {b.notes.count(lib.NoteState.SCOPE_REPEAT)}건" if a.footnote_merge else ""
+        if a.footnote_page_dedupe:
+            note_info += f", 쪽 중복 각주 정리 {b.notes.count(lib.NoteState.PAGE_DROP)}건"
         print(f"OK: {out} (요소 {len(elems)}, 각주 {len(footnotes)}{note_info})")
+        if kept:
+            print(f"INFO: [쪽 중복 각주 정리] 각주 {kept}건은 정리할 때마다 남긴 각주와 다른 쪽으로 옮겨져 유지")
     if len(made) == 2:  # 두 형식 동시 산출: 문단 글자 순서 대조
-        diffs = check_parity(made["hwpx"], made["docx"])
+        diffs = check_parity(made["hwpx"], made["docx"]) if parity is None else parity
         if diffs:
             print(f"WARN: hwpx와 docx 문단 글자 불일치 {len(diffs)}건 (조판 코드 결함 신호)")
             for d in diffs[:5]:
@@ -2879,8 +2923,14 @@ def main():
     p.add_argument("--source-layout", default=lib.DEFAULT_SOURCE_LAYOUT, choices=list(lib.SOURCE_LAYOUTS),
                    help="표와 그림의 출처 행 줄 나눔(착수 질의 답변): auto=원고에 쓴 줄 그대로(기본), break=출처마다 줄 나눔, inline=한 줄로 이음")
     p.add_argument("--footnote-merge", default=None, choices=list(lib.NOTE_MERGE_SCOPES),
-                   help="출처 각주 통합(착수 질의에서 통합을 고른 경우에만 지정, 기본 미적용). 범위 안에서 문구가 같은 각주를 첫 각주 번호의 상호참조로 대체. "
+                   help="출처 각주 통합(착수 질의에서 통합이나 통합 생략을 고른 경우에만 지정, 기본 미적용). 범위 안에서 문구가 같은 각주를 첫 각주 하나로 합침. "
                         "범위: square=□, section=절(##), chapter=장(#), document=문서 전체")
+    p.add_argument("--footnote-repeat", default=None, choices=list(lib.NOTE_REPEATS),
+                   help="출처 각주 통합에서 합쳐진 인용 위치의 표시: number=첫 각주 번호의 상호참조(기본), omit=표시 생략(착수 질의에서 통합 생략을 고른 경우). "
+                        "--footnote-merge와 함께 지정")
+    p.add_argument("--footnote-page-dedupe", action="store_true",
+                   help="쪽 중복 각주 정리(착수 질의에서 적용을 고른 경우에만 지정, 기본 미적용). 같은 쪽에 문구가 같은 각주가 둘 이상이면 첫 각주만 남김. "
+                        "쪽은 검수 렌더러의 쪽 배치로 판별 (hwpx는 rhwp, docx는 LibreOffice와 poppler)")
     p.add_argument("--unify", default="manual", choices=["manual", "auto"], help="표 폭 통일: manual=원고의 (폭: ...) 지시만 적용(기본), auto=같은 양식 표 자동 그룹 추가")
     p.add_argument("--theme", default=DEFAULT_THEME, choices=sorted(THEMES), help="밴드 색 테마: navy(기본), mono(검정과 회색). 표 서식은 테마와 무관")
     p.add_argument("--labels", help="라벨 파일(JSON). 문서의 고정 문자열, 원고 표기, 언어 태그, 납품 파일명을 덮어씀. 작업폴더면 state.json에 기록 (none은 기록 해제)")

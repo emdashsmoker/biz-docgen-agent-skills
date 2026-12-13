@@ -50,7 +50,7 @@ rhwp 명령 체계 확인
 
 - 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 스크립트가 rhwp에 전달하는 명령과 옵션 이름은 scripts/config.py의 RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, RHWP_FONT_PATH_FLAG 값
 - 설정값과 같은 이름이 도움말에 없으면 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
-- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings 호출부도 수정
+- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings, hwpx_paragraph_pages 호출부도 수정
 - render의 기본 방식은 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 출력 기능이 없는 실행 파일로도 검수 가능. PNG 모드에는 쪽 PNG 출력 기능이 필요
 - 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
 
@@ -101,6 +101,9 @@ rhwp 확보가 실패했거나 권한 거부 처리가 대체 렌더러를 가�
 - 글자가 보이지 않으면 `fonts`로 글꼴 상태를 확인. 해결하지 못하면 DOCX 렌더 검수를 생략하고 생략 사실과 사유를 기획안 질문 턴에 고지
 - LibreOffice는 PDF로 내보낼 때 목차의 PAGEREF 쪽 참조를 다시 계산하여 표시. 검수 PDF의 목차 쪽번호는 문서에 저장된 값과 다를 수 있음
 - pdftoppm(poppler)이 없으면 render는 PDF까지만 산출
+- (쪽 중복 각주 정리) `build --footnote-page-dedupe`의 DOCX 쪽 판별에는 LibreOffice의 책갈피 PDF 목적지 내보내기 옵션과 poppler의 PDF 목적지 조회 명령이 필요. 스크립트가 전달하는 옵션과 명령 이름은 scripts/config.py의 SOFFICE_PDF_EXPORT_DESTS와 PDF_DESTS_COMMAND 값
+    - 두 값은 스크립트 작성 시점의 이름. build가 정리 생략 `INFO:` 줄을 출력하면 설치된 버전의 도움말과 공식 문서에서 같은 기능의 옵션과 명령을 찾아 값을 교체
+    - HWPX 쪽 판별은 rhwp의 쪽 배치 출력을 사용. build는 render의 자동 탐색 위치에 있는 rhwp를 사용. 쪽 배치 출력이 없는 rhwp나 대체 렌더러만 있는 환경에서는 build가 정리를 생략하고 `INFO:` 줄로 알림
 
 ## render 명령의 동작
 
