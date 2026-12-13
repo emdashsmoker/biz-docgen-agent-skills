@@ -153,8 +153,9 @@ Changelog rules
 - Added the reference file references/extras.md for the features performed only on user request (table of contents static conversion steps moved from SKILL.md, memo insertion steps, one line kept in SKILL.md for each feature) (#224)
 - Added the merging with omission choice to source footnote inheritance (`build --footnote-merge scope --footnote-repeat omit`, a choice in the kickoff questions, the footnote kept at the first citation in the scope, neither a footnote nor a number at later citations of the same text, no cross-reference field written) (#225)
 - Added the same-page footnote cleanup, which keeps only the first of the footnotes with the same text on one page (`build --footnote-page-dedupe`, off by default, a kickoff question, pages read from the rhwp page layout output for hwpx and from LibreOffice with pdfinfo for docx, the number of the kept footnote shown in a document with merging, an `INFO:` line and every footnote typeset without the means of reading pages, the paragraph text comparison of `--format both` done on a pass before the cleanup) (#225)
-- Added the summary box, an Executive Summary that typesets the summary lines of a chapter or section as a pale shaded box (off by default, a kickoff question with the unit, the placement scope and the position, `◇` lines in the manuscript, three lines by default in the SCR or WWH order, left out of table numbering and the table of contents like bands, line tidying and the line spacing adjustment applied per summary line, hwpx and docx, steps in references/extras.md) (#226)
+- Added the summary box, an Executive Summary that typesets the summary lines of a chapter or section as a pale shaded box (off by default, a kickoff question with the unit, the placement scope and the position, `(요약 상자: sentence)` directive lines in the manuscript, three lines by default in the SCR or WWH order, left out of table numbering and the table of contents like bands, line tidying and the line spacing adjustment applied per summary line, hwpx and docx, steps in references/extras.md) (#226, #228)
 - Changed `check tone` to report WWH as an exposed framework name (#226)
+- Action needed: rewrite `◇` summary lines written with the package of #226 as `(요약 상자: sentence)` directive lines (a line that starts with ◇ is typeset as a ❍ statement) (#228)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -189,8 +190,9 @@ Changelog rules
 * 유저 요청 시에만 수행하는 기능의 참조 파일 references/extras.md 추가 (SKILL.md의 목차 정적화 절차 이동, 메모 삽입 절차 수록, SKILL.md에 기능별 안내 1줄 유지) (#224)
 * 출처 각주 상속에 통합 생략 선택지 추가 (`build --footnote-merge 범위 --footnote-repeat omit`, 착수 질의의 선택지, 범위 안 첫 인용 위치의 각주 유지, 문구가 같은 이후 인용 위치의 각주와 번호 표시 생략, 상호참조 필드 미기록) (#225)
 * 같은 쪽에 놓인 문구가 같은 각주 중 첫 각주만 남기는 쪽 중복 각주 정리 추가 (`build --footnote-page-dedupe`, 기본 미적용, 착수 질의 항목, hwpx는 rhwp 쪽 배치 출력과 docx는 LibreOffice와 pdfinfo로 쪽 판별, 통합을 고른 문서는 남긴 각주의 번호 표시, 쪽 판별 수단 부재 시 `INFO:` 줄 출력 후 모든 각주 조판, `--format both`의 문단 글자 대조는 정리 전 조판으로 수행) (#225)
-* 장이나 절의 요약 줄을 옅은 음영 상자로 조판하는 요약 상자(Executive Summary) 추가 (기본 미적용, 착수 질의 항목과 단위, 배치 범위, 위치 설정, 원고의 `◇` 줄, 기본 3줄과 SCR 또는 WWH 순서, 밴드와 같이 표 번호와 목차 집계에서 제외, 요약 줄 단위의 줄 정리와 줄 간격 조정, hwpx와 docx, 절차는 references/extras.md) (#226)
+* 장이나 절의 요약 줄을 옅은 음영 상자로 조판하는 요약 상자(Executive Summary) 추가 (기본 미적용, 착수 질의 항목과 단위, 배치 범위, 위치 설정, 원고의 `(요약 상자: 문장)` 지시 줄, 기본 3줄과 SCR 또는 WWH 순서, 밴드와 같이 표 번호와 목차 집계에서 제외, 요약 줄 단위의 줄 정리와 줄 간격 조정, hwpx와 docx, 절차는 references/extras.md) (#226, #228)
 * `check tone`의 골격 명칭 노출 점검 대상에 WWH 추가 (#226)
+* #226 패키지로 기입한 `◇` 요약 줄을 `(요약 상자: 문장)` 지시 줄로 교체 필요 (◇로 시작하는 줄은 ❍ 서술로 조판) (#228)
 
 ## 2026-12-12
 
