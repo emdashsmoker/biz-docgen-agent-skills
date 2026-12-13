@@ -10,10 +10,10 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 
 | Role | chapter style | flat style |
 |------|------|------|
-| chapter | 제1장 장 제목 (나눔고딕 (NanumGothic) 20pt bold) | 문서 제목 (나눔바른고딕 (NanumBarunGothic) 20pt bold, centered) |
-| section | 1.1 절 제목 (나눔고딕 15pt bold) | 1. 절 제목 (나눔바른고딕 15pt bold) |
-| subsection | 1.1.1 소절 제목 (나눔고딕 14pt bold) | 1.1 소절 제목 (나눔바른고딕 14pt bold) |
-| 가나다 | 가. 가나다 제목 (나눔고딕 13pt bold) | 가. 가나다 제목 (나눔고딕 13pt bold) |
+| chapter | 장 제목 (나눔고딕 (NanumGothic) 20pt bold) | 문서 제목 (나눔바른고딕 (NanumBarunGothic) 20pt bold, centered) |
+| section | 1.1 절 (나눔고딕 15pt bold) | 1. 절 (나눔바른고딕 15pt bold) |
+| subsection | 1.1.1 소절 (나눔고딕 14pt bold) | 1.1 소절 (나눔바른고딕 14pt bold) |
+| 가나다 | 가. 가나다 (나눔고딕 13pt bold) | 가. 가나다 (나눔고딕 13pt bold) |
 | key point | □ 내용 (나눔고딕 13pt bold) | □ 내용 (나눔고딕 12pt bold) |
 | claim | ○ 내용 (나눔고딕 12pt) | ○ 내용 (나눔고딕 12pt) |
 | support | - 내용 (나눔고딕 12pt) | - 내용 (나눔고딕 12pt spacing 3%) |
@@ -36,7 +36,7 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 - (Numbering) chapter uses 제N장, N.N, N.N.N, 가. in that order, and caption numbers restart at 1 in each chapter (표 1-1, 그림 1-1). flat uses document title, N., N.N, 가. in that order, and caption numbers run continuously through the document (표 1, 그림 1)
 - (Bullet output) If a style's bullet setting is BULLET, Hangul and Word draw the symbol. For a style without a bullet, build writes the symbol character into the text
 - (No stranded headings) The chapter, section, subsection, and 가나다 heading styles and the □ style are set to stay on the same page as the next paragraph
-- (Style names) A style name begins with the notation of its level. Heading styles begin with the number notation (1.1 절 제목 and so on) and body level styles with the bullet symbol (□ 내용 and so on). The names in the Hangul style list show the notation of each level. The number notation follows the default number format of the built-in form whatever the label file
+- (Style names) The names of the heading styles from the section level down and of the body level styles begin with the notation of the level. The heading styles from the section level down begin with the number notation (1.1 절, 1.1.1 소절, 가. 가나다 and so on) and the body level styles with the bullet symbol (□ 내용 and so on). The names in the Hangul style list show the notation of each level. The number notation follows the default number format of the built-in form whatever the label file
 - (Style list order) The 1st to 10th styles of the HWPX style list are the styles of 바탕글, chapter (document title in flat), □, ○, -, ㆍ, ※, section, subsection, 가나다, in that order. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn, so the shortcuts of the body levels start at Ctrl+3. The order follows STYLE_SHORTCUT_ROLES in scripts/form.py
 - Other values such as line spacing, paragraph margins, and the gap after bullet symbols follow the definitions in scripts/form.py
 
@@ -251,7 +251,7 @@ The fixed strings that build prints into documents and the language tags it writ
 - (Manuscript tokens) notation.* only adds tokens. The Korean tokens stay recognized, so a manuscript may mix both. Tokens are matched as written (case-sensitive), and a space inside a token matches any spacing
 - (Heading numbers) Numbers written in the manuscript in a label file's number format (for example `# Chapter 2. Status`, `#### (b) Overview`) are removed like `제2장` and `가.`, and the form's numbering assigns them again
 - (HWPX language) language.hwpx_package and language.hwpx_style_lcid apply to the built-in forms. A user form (`--skeleton`) keeps its own values
-- (Not labels) Style names (제1장 장 제목, □ 내용 and so on, names stored in the form), font names, the level symbols □ ○ - ㆍ ※, the page number `- N -`, and the footnote mark `)` stay as they are. Cover and page header text come from `--cover` and `--header`
+- (Not labels) Style names (1.1 절, □ 내용 and so on, names stored in the form), font names, the level symbols □ ○ - ㆍ ※, the page number `- N -`, and the footnote mark `)` stay as they are. Cover and page header text come from `--cover` and `--header`
 
 English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 

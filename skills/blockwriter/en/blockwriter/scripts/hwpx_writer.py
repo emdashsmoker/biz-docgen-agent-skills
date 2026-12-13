@@ -1031,9 +1031,9 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str):
 # ── Skeleton extraction from a user form ────────────────────────────────────────
 # candidate style names per role. Built-in form names come first, then short names common in report forms
 SKELETON_GUESS = {
-    "chapter": ("제1장 장 제목", "장 제목", "문서 제목", "장"), "section": ("1.1 절 제목", "1. 절 제목", "절 제목", "1.1", "절"),
-    "subsection": ("1.1.1 소절 제목", "1.1 소절 제목", "소절 제목", "1.1.1"),
-    "ganada": ("가. 가나다 제목", "가나다 제목", "가.", "가. 제목"), "square": ("□ 내용", "□"),
+    "chapter": ("장 제목", "문서 제목", "장"), "section": ("1.1 절", "1. 절", "절 제목", "1.1", "절"),
+    "subsection": ("1.1.1 소절", "1.1 소절", "소절 제목", "1.1.1"),
+    "ganada": ("가. 가나다", "가나다 제목", "가.", "가. 제목"), "square": ("□ 내용", "□"),
     "circle": ("○ 내용", "○"), "dash": ("- 내용", "-"),
     "dot": ("ㆍ 내용", "ㆍ"), "note": ("※ 내용", "※"),
     "table_pos": ("표 위치", "표위치"), "table_cell": ("표 내용", "표내용"),

@@ -64,9 +64,9 @@ SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "
 SKELETON_STYLES = [
     # name           role key         font    pt    bold   align      left  indent prev  next  ls   bullet         keep widow
     ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 1),
-    ("절 제목",      "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
-    ("항 제목",      "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
-    ("목 제목",      "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
+    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
+    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
+    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
     ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
     ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
     ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
@@ -83,7 +83,7 @@ SKELETON_STYLES = [
     ("단위",         "unit",          "body", 9.0,  False, "RIGHT",   0,    0,     300,  0,    150, None,          0, 0),
     ("출처",         "source",        "body", 9.0,  False, "LEFT",    0,    0,     300,  0,    140, None,          0, 0),
     ("밴드 위치",    "band_pos",      "body", 10.0, False, "CENTER",  0,    0,     1200, 600,  160, None,          1, 0),   # paragraph holding a band (spacing before and after, keep with next)
-    ("밴드 칸",      "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # text style of the band number cell and title cell
+    ("밴드 제목",     "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # text style of the band number cell and title cell
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # first line of a planning report (build --title)
@@ -96,9 +96,9 @@ SKELETON_BASE_STYLES = [
     ("각주",         "footnote",      "body", 9.0,  False, "LEFT",    0,    -1310, 0,    0,    130, None,          0, 0),   # prevents widened character spacing in source URLs and bibliographic notation
 ]
 # Front of the style list. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn
-# Why this order: the first two places of the Hangul default list (바탕글, 본문) are kept. The body levels applied most often while editing start at Ctrl+3, followed by the headings from the section level down
-SKELETON_SHORTCUT_KEEP = 2   # number of leading base styles of the blank new document that keep their places (바탕글, 본문)
-SKELETON_SHORTCUT_ROLES = ("square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # role order placed after them
+# Why this order: the first place of the Hangul default list (바탕글) is kept. The band title style, which holds chapter titles, takes Ctrl+2, the body levels applied most often while editing start at Ctrl+3, and the headings from the section level down follow
+SKELETON_SHORTCUT_KEEP = 1   # number of leading base styles of the blank new document that keep their places (바탕글)
+SKELETON_SHORTCUT_ROLES = ("band_cell", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # role order placed after them
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 width, height (HWPUNIT)
 # NanumBarunGothic glyph widths (em). For computing symbol width of docx bullets. 한/글 measures directly from the font, so hwpx does not use this
 SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
@@ -109,9 +109,9 @@ SKELETON_SPACE_EM = 0.5
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
 
-# Basis of the number notation put before heading style names. The notation is the number format of the profile filled with the sample numbers below (1. 절 제목, 1.1 절 제목)
+# Basis of the number notation put before heading style names. The notation is the number format of the profile filled with the sample numbers below (1. 절, 1.1 절)
 # Why names per profile: the number format differs by output type, so the name in the 한/글 style list shows the number notation of that level
-HEADING_FORMAT_KEYS = {"chapter": "chapter_format", "section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
+HEADING_FORMAT_KEYS = {"section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
 HEADING_SAMPLE_NUMBERS = {"n": 1, "r": ROMAN[0], "c": 1, "s": 1, "ss": 1, "i": 1}
 
 
@@ -2559,6 +2559,8 @@ def check_parity(hwpx_path: str, docx_path: str) -> list[str]:
 
 STATIC_SUFFIX = "_static"   # suffix added to the file name of the static copy. The submitted file is never overwritten
 STATIC_SCOPE_ALL = "all"    # every item whose kind was identified
+# Heading style names before the number notation was added (role → name). Used by TOC staticizing to classify the items of documents made with an earlier version
+LEGACY_HEADING_STYLES = {"section": "절 제목", "subsection": "항 제목", "ganada": "목 제목"}
 STATIC_STYLE_ROLES = {"chapter": "chapter", "section": "section", "subsection": "subsection", "ganada": "ganada",
                       "table_title": "table", "fig_title": "figure", "fig_pos": "figure"}
 # caption styles are docx caption paragraphs; the figure position style is the hwpx paragraph holding a figure that is not placed in a table (lib.FIGURE_IN_TABLE off)
@@ -2569,8 +2571,8 @@ def cmd_toc_static(a):
     """Post-build static conversion: removes bookmarks of the given kinds from the submitted file and turns the page references to them into plain text
     Items whose page numbers were not updated (placeholder) are skipped and reported. Why: only 한/글 and Word calculate the real pages"""
     if a.profile in PROFILES:
-    # Heading style names of the built-in template differ by output type, so classify by the names of every built-in profile and the names before the number notation was added
-        profiles = [{role: name for name, role, *_ in SKELETON_STYLES}, *PROFILES.values()]
+        # Heading style names of the built-in template differ by output type, so classify by the names of every built-in profile and the names of earlier versions
+        profiles = [LEGACY_HEADING_STYLES, *PROFILES.values()]
     else:
         profiles = [json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))]
     style_kinds = {profile[role]: kind for profile in profiles for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}

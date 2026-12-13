@@ -75,9 +75,9 @@ SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "
 SKELETON_STYLES = [
     # 이름           역할 키          font    pt    bold   align      left  indent prev  next  ls   bullet         keep widow
     ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 1),
-    ("절 제목",      "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
-    ("항 제목",      "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
-    ("목 제목",      "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
+    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
+    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
+    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
     ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
     ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
     ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
@@ -94,7 +94,7 @@ SKELETON_STYLES = [
     ("단위",         "unit",          "body", 9.0,  False, "RIGHT",   0,    0,     300,  0,    150, None,          0, 0),
     ("출처",         "source",        "body", 9.0,  False, "LEFT",    0,    0,     300,  0,    140, None,          0, 0),
     ("밴드 위치",    "band_pos",      "body", 10.0, False, "CENTER",  0,    0,     1200, 600,  160, None,          1, 0),   # 밴드를 담는 문단 (앞뒤 여백, 다음 문단과 함께)
-    ("밴드 칸",      "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # 밴드 번호 칸과 제목 칸의 글자 스타일
+    ("밴드 제목",     "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # 밴드 번호 칸과 제목 칸의 글자 스타일
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # 기획보고서 첫 줄 (build --title)
@@ -107,9 +107,9 @@ SKELETON_BASE_STYLES = [
     ("각주",         "footnote",      "body", 9.0,  False, "LEFT",    0,    -1310, 0,    0,    130, None,          0, 0),   # 출처 URL과 서지 표기의 자간 벌어짐 방지
 ]
 # 스타일 목록의 앞자리 배치. 한/글은 스타일 목록의 1-10번째 스타일에 Ctrl+1부터 Ctrl+0까지의 단축키를 차례로 배정
-# Why 이 순서: 한/글 기본 배치의 첫 두 자리(바탕글, 본문)를 유지. 편집 중 적용 빈도가 높은 본문 계위를 Ctrl+3부터, 절 이하 제목을 그 뒤에 배치
-SKELETON_SHORTCUT_KEEP = 2   # 자리를 유지하는 빈 새 문서의 앞쪽 기본 스타일 수 (바탕글, 본문)
-SKELETON_SHORTCUT_ROLES = ("square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # 그 뒤에 놓는 역할 순서
+# Why 이 순서: 한/글 기본 배치의 첫 자리(바탕글)를 유지. 장 제목을 담는 밴드 제목을 Ctrl+2에, 편집 중 적용 빈도가 높은 본문 계위를 Ctrl+3부터, 절 이하 제목을 그 뒤에 배치
+SKELETON_SHORTCUT_KEEP = 1   # 자리를 유지하는 빈 새 문서의 앞쪽 기본 스타일 수 (바탕글)
+SKELETON_SHORTCUT_ROLES = ("band_cell", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # 그 뒤에 놓는 역할 순서
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 폭, 높이 (HWPUNIT)
 # 나눔바른고딕 글리프 폭(em). docx 글머리의 기호 폭 산정용. 한/글은 글꼴에서 직접 측정하므로 hwpx에는 쓰지 않음
 SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
@@ -120,9 +120,9 @@ SKELETON_SPACE_EM = 0.5
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
 
-# 제목 스타일 이름 앞에 붙이는 번호 표기의 기준. 프로파일의 번호 형식에 아래 예시 번호를 대입한 표기를 이름 앞에 둠 (1. 절 제목, 1.1 절 제목)
+# 제목 스타일 이름 앞에 붙이는 번호 표기의 기준. 프로파일의 번호 형식에 아래 예시 번호를 대입한 표기를 이름 앞에 둠 (1. 절, 1.1 절)
 # Why 프로파일별 이름: 산출 유형마다 번호 형식이 다르므로 한/글 스타일 목록의 이름에서 그 계위의 번호 표기를 확인할 수 있게 함
-HEADING_FORMAT_KEYS = {"chapter": "chapter_format", "section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
+HEADING_FORMAT_KEYS = {"section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
 HEADING_SAMPLE_NUMBERS = {"n": 1, "r": ROMAN[0], "c": 1, "s": 1, "ss": 1, "i": 1}
 
 
@@ -2570,6 +2570,8 @@ def check_parity(hwpx_path: str, docx_path: str) -> list[str]:
 
 STATIC_SUFFIX = "_static"   # 정적화 산출 파일명에 붙이는 접미. 제출 파일은 덮어쓰지 않음
 STATIC_SCOPE_ALL = "all"    # 종류를 판별한 항목 전체
+# 번호 표기를 붙이기 전의 제목 스타일 이름 (역할 → 이름). 이전 버전으로 만든 문서의 목차 정적화에서 항목 종류를 판별
+LEGACY_HEADING_STYLES = {"section": "절 제목", "subsection": "항 제목", "ganada": "목 제목"}
 STATIC_STYLE_ROLES = {"chapter": "chapter", "section": "section", "subsection": "subsection", "ganada": "ganada",
                       "table_title": "table", "fig_title": "figure", "fig_pos": "figure"}
 # 캡션 스타일은 docx의 캡션 문단, 그림 위치 스타일은 표에 담지 않은 그림(lib.FIGURE_IN_TABLE 해제)을 담은 hwpx 문단
@@ -2580,8 +2582,8 @@ def cmd_toc_static(a):
     """사후 정적화: 제출 파일에서 지정한 종류의 책갈피를 지우고 그 책갈피를 가리키는 쪽 참조를 일반 글자로 바꿈
     쪽번호를 갱신하지 않은 항목(자리 표시 값)은 건너뛰고 알림. Why: 실제 쪽은 한/글과 Word만 계산함"""
     if a.profile in PROFILES:
-    # 기본 양식은 산출 유형마다 제목 스타일 이름이 다르므로 모든 기본 프로파일의 이름과 번호 표기를 붙이기 전의 이름으로 판별
-        profiles = [{role: name for name, role, *_ in SKELETON_STYLES}, *PROFILES.values()]
+        # 기본 양식은 산출 유형마다 제목 스타일 이름이 다르므로 모든 기본 프로파일의 이름과 이전 버전의 이름으로 판별
+        profiles = [LEGACY_HEADING_STYLES, *PROFILES.values()]
     else:
         profiles = [json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))]
     style_kinds = {profile[role]: kind for profile in profiles for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
