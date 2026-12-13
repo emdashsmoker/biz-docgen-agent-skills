@@ -5,7 +5,7 @@
 pdf 는 markitdown 본문에 pdfplumber 표를 덧붙이고 실패 시 pdftotext 로 대체
 docx 와 pptx 는 markitdown 실패 시 python-docx 와 python-pptx 로 대체
 hwpx 변환 순서: python-hwpx-automation to_markdown → python-hwpx TextExtractor → 본문 XML 직접 추출
---pdf 는 hwpx 를 PDF 로도 변환 (PATH 와 cargo 설치 위치의 rhwp 우선, 없으면 LibreOffice H2Orestart. 확보 순서는 SKILL.md). 표와 그림 배치를 눈으로 확인할 때 사용
+--pdf 는 hwpx 를 PDF 로도 변환 (PATH 와 cargo 설치 위치의 rhwp 우선, 없으면 LibreOffice H2Orestart. 확보 방법은 SKILL.md). 표와 그림 배치를 눈으로 확인할 때 사용
 
 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 """
@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 # rhwp 는 명령 체계가 자주 바뀜. 이 이름이 현 버전에 없으면 `rhwp --help` 에서 PDF 출력 기능의 명령을 찾아 교체
-RHWP_PDF_COMMAND = "export-pdf"  # v0.9.2 확인. rhwp 는 버전 업데이트마다 명령 체계가 달라지므로 변환이 실패하면 rhwp --help 로 다시 확인
+RHWP_PDF_COMMAND = "export-pdf"
 # python-hwpx 와 python-hwpx-automation 의 지원 범위 (하한 이상, 상한 미만).
 # 두 패키지는 공개 이름을 major 경계에서만 삭제하므로 상한은 다음 major. 하한은 이 스크립트의 동작을 확인한 버전
 HWPX_VERSION_RANGE = ("7.3.1", "8")

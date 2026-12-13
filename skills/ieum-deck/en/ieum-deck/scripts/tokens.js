@@ -330,7 +330,7 @@ const COLOR_REMAP = {};
 const FONT = {
   regular: "NanumGothic",
   bold: "NanumGothic",
-  INSTALL: "apt-get install -y fonts-nanum (Debian/Ubuntu) or install NanumGothic from https://hangeul.naver.com",
+  INSTALL: "Install an operating system package (fonts-nanum on Debian-based systems and so on) or NanumGothic from https://hangeul.naver.com",
 };
 
 // Sizes (pt). Custom slide playback (own template) keeps the source font sizes

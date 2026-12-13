@@ -2,10 +2,10 @@
 """setup_deps.py: installs and checks dependencies (assumes network access. No offline bundle)
 Usage: python3 setup_deps.py          install, then check
        python3 setup_deps.py --check  check only (exit code 0 means pass)
-Installs: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 or later, python-hwpx 7.3.1 or later and below 8, python-hwpx-automation 8.3.1 or later and below 9, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
+Installs: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 or later, python-hwpx 7.3.1 or later and below 8, python-hwpx-automation 8.3.1 or later and below 9, pyhwp, markitdown(pip)
+Checks: NanumGothic, node, soffice, pdftoppm (how an operating system level install is done and allowed differs by execution environment, so this script only checks these)
 Viewing hwpx as PDF additionally needs rhwp(https://github.com/edwardkim/rhwp) or the LibreOffice H2Orestart extension
 """
-import os
 import re
 import shutil
 import subprocess
@@ -29,22 +29,15 @@ def run(cmd, check=False):
 
 
 def install():
-    pip_flags = ["--break-system-packages"] if os.environ.get("PIP_BREAK", "1") == "1" else []
     # Install package by package so a build failure in one package (e.g. pyhwp with its old setup.py) does not block the rest
-    failed = [pkg for pkg in PIP_PKGS if run([sys.executable, "-m", "pip", "install", "-q", *pip_flags, pkg]) != 0]
+    failed = [pkg for pkg in PIP_PKGS if run([sys.executable, "-m", "pip", "install", "-q", pkg]) != 0]
     if failed:
         print(f"pip install failed: {', '.join(failed)} (check the error log of each package. The other packages are installed)")
     if not (ROOT / "package.json").exists():
         run(["npm", "init", "-y"], check=False)
     run(["npm", "install", "--silent", "--save-exact", NPM_PKG], check=False)
-    if shutil.which("apt-get") and not font_ok():
-        # A fresh environment with an empty package list updates the list and installs again
-        if run(["apt-get", "install", "-y", "fonts-nanum"]) != 0:
-            run(["apt-get", "update"])
-            run(["apt-get", "install", "-y", "fonts-nanum"])
-        run(["fc-cache", "-f"])
     if not font_ok():
-        print("NanumGothic not found. Install manually: https://hangeul.naver.com (NanumGothic, NanumGothic Bold)")
+        print("NanumGothic not found. Install an operating system package (fonts-nanum on Debian-based systems and so on) or NanumGothic and NanumGothic Bold from https://hangeul.naver.com")
 
 
 def version_tuple(text):

@@ -17,7 +17,7 @@
 구성: hwpx_report.py는 형식 무관 조판 계층(원고 파서, 인라인 표기, 표 배치 산정, 그림 크기, 목차 순서)과 hwpx 작성기,
 docx_report.py는 docx 작성기. 이 파일은 산출 유형별 판단(제목 번호, 밴드, 캡션 번호, 표 폭 지시)과 점검 규칙을 담당한다.
 Why 분리: 내용 원천(MD 원고)과 양식 원천(설정부)을 하나로 두고 판단은 1회만 계산하여 hwpx와 docx가 같은 결과를 기록하게 한다.
-동작 확인 환경: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, rhwp v0.9.2, LibreOffice 24.2(docx 렌더)
+동작 확인 환경: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, LibreOffice 24.2(docx 렌더)
 
 형식 고지: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 상표 고지: 한/글, 한컴오피스, HWPX는 한글과컴퓨터의 상표
@@ -1413,7 +1413,7 @@ def read_document(path: str) -> str:
         return hwpx_to_markdown(path)
     if ext == ".pdf":
         if not shutil.which("pdftotext"):
-            sys.exit("ERROR: pdftotext 부재. `apt-get install -y poppler-utils` 후 재실행")
+            sys.exit("ERROR: pdftotext 부재. poppler(pdftotext) 설치 후 재실행")
         return subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
     if ext == ".docx":
         import docx
@@ -2654,7 +2654,7 @@ def cmd_selftest(a):
         detail["error"] = (rendered.stderr or rendered.stdout)[-400:]
     record(a.work, "render", passed, detail)
     if not passed:
-        sys.exit(f"FAIL[render]: 엔진 {engine or '없음'}, PNG {pages}쪽. 준비 절의 다음 순위 렌더러로 이동\n{detail['error']}")
+        sys.exit(f"FAIL[render]: 엔진 {engine or '없음'}, PNG {pages}쪽. 준비 절의 남은 확보 경로나 대체 렌더러로 이동\n{detail['error']}")
     print(f"PASS[{engine}]: 표본 {pages}쪽 렌더링 → {pages_dir}/ (PNG를 열어 글머리, 밴드, 표 표시 확인)")
     # docx 경로: 같은 표본을 docx로 조판하고 LibreOffice로 렌더링. 결과는 checks.render_docx (docx 납품 시에만 관문)
     sample_docx = os.path.join(out_dir, "표본_docx.docx")   # PNG 폴더가 hwpx 표본과 겹치지 않게 이름을 나눔

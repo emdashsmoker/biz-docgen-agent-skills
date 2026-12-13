@@ -330,7 +330,7 @@ const COLOR_REMAP = {};
 const FONT = {
   regular: "NanumGothic",
   bold: "NanumGothic",
-  INSTALL: "apt-get install -y fonts-nanum (Debian/Ubuntu) 또는 https://hangeul.naver.com 나눔고딕 설치",
+  INSTALL: "운영체제 패키지(Debian 계열의 fonts-nanum 등) 또는 https://hangeul.naver.com 의 나눔고딕 설치",
 };
 
 // 크기(pt). 커스텀 슬라이드 재생(own 템플릿)은 원본 글꼴 크기를 그대로 사용

@@ -116,7 +116,7 @@ class DocxBuilder(lib.TocMarks):
 
     def __init__(self, spec: dict, profile: dict, page_break: str = "chapter"):
         if Document is None:
-            sys.exit("ERROR: python-docx not installed. Run `pip install -U python-docx --break-system-packages` and retry")
+            sys.exit("ERROR: python-docx not installed. Run `pip install -U python-docx` and retry")
         self.doc = Document()
         self.spec, self.p, self.page_break = spec, profile, page_break
         self.n = {"chapter": 0, "section": 0, "subsection": 0, "ganada": 0, "table": 0, "figure": 0, "total_section": 0}
