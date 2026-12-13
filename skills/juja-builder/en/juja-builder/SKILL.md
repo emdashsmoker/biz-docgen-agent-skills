@@ -814,7 +814,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
 ### Volume Units
 
 - Volume is made from the number of units. Lower bounds, how to fill, and the order of additions when below a lower bound are in the references/content-models.md Volume Units section
-- When the user specifies a page count or the RFP sets a volume limit, that page count takes priority over the recommended character counts below (the basis is the specified page count in the Typesetting section)
+- (Exception) Only when the user specifies a page count apart from the volume worked out from the units, or the RFP sets a volume limit, does that page count take priority over the recommended character counts below (handling is under the specified page count in the Typesetting section)
 - One □ has two or more ❍, two or more evidence lines (hyphen, ※), and 350 or more characters. One Task has one or more tables (an adopted source figure also counts) and 900 or more characters. `check volume` judges a shortage of ❍ and a Task without table or figure as FAIL. Shortages of evidence lines and characters are warnings. The source of the numbers is the constants in the settings part of proposal.py
 - Count ranges are 2-4 □ within a section (##) or subsection (###) (group into subsections at 5 or more), 2-4 ❍ under a □, and 1-3 hyphens under a ❍ (convert to a table at 4 or more). The maximum of each range is the cap
 - 3-6 Modules, and 2-6 Tasks per module. Do not announce the counts in the body
@@ -1139,7 +1139,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     + A tab after the source label puts the first source at the hanging indent position. hwpx uses the automatic tab for hanging indents and docx uses the default tab at the hanging indent. The first and second lines start at the same position even when fonts have different glyph widths
     + A note row below a table or figure that starts with the ※ mark is typeset the same way, so its second line aligns with the start of the text after ※. The hanging indent width is the full width of ※ plus the same gap
     + A source row is left-aligned. Justified alignment stretches the spaces of a line that ends with a forced line break
-- The specified page count is the page count the user specifies and the volume limit of the RFP. It takes priority over the recommended character counts of the volume units
+- By default, volume is worked out from the volume units. The specified page count applies only in the exceptional case where the user specifies a page count apart from that volume, or the RFP sets a volume limit. In that case the specified page count takes priority over the recommended character counts of the volume units
     + Adjust the number of units such as □, Task, and sections within the specified page count. Keep the placement of requirement items and the FAIL conditions of `check volume` (the lower bound of ❍ under a □, a table for each Task, and so on)
     + The basis of the page count is the 한/글 screen and its PDF export (Word for docx). If the page count of the review render exceeds the specified page count, state the excess pages in the final report and ask the user to check in 한/글
     + The line layout and page layout of the approximate renderers change from version to version, so this document does not fix the page count difference from 한/글 as a number
