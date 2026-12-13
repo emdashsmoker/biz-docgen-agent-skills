@@ -722,6 +722,8 @@ class DocxBuilder(M.TocMarks):
         """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
         앞뒤 간격은 캡션 없는 표와 같이 그림 위치 스타일의 여백을 빈 문단으로 옮김"""
         if e.data.get("title"):
+            for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # 제목을 둔 상자 앞의 빈 문단 (본문 요소 뒤에 놓인 상자)
+                self._body_append(self._new_p("body"))
             self.para("summary_title", e.data["title"])
         st = self.form.style("summary")
         pos = self.form.style(M.table_pos_role(False, self.form.style("fig_pos") is not None))
@@ -767,7 +769,7 @@ class DocxBuilder(M.TocMarks):
         sub(trpr, "w:trHeight", w__val=tw(height), w__hRule="atLeast")
         self._body_append(tbl)
         self._spacer(pos.para.margin[4])
-        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # 제목을 둔 상자 뒤의 빈 문단 (SUMMARY_TITLED_GAP_LINES)
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_after") else 0):   # 제목을 둔 상자 뒤의 빈 문단 (요소가 이어지는 상자)
             self._body_append(self._new_p("body"))
 
     # ── 그림 ────────────────────────────────────────────────────────────

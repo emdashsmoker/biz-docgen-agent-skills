@@ -841,6 +841,8 @@ class Builder(M.TocMarks):
         """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
         A user form without the summary style turns off the bullet of the style used instead and types the summary marker as body text"""
         if e.data.get("title"):
+            for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # empty paragraphs before a box with a title (a box that follows a body element)
+                self.doc.add_paragraph("", **self.refs("body"))
             self.summary_title(e.data["title"])
         role = "summary" if self.p.get("summary") else C.SUMMARY_FALLBACK_ROLE
         mark = "" if role == "summary" else C.SUMMARY_MARK + " "
@@ -883,7 +885,7 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
-        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # empty paragraphs after a box with a title (SUMMARY_TITLED_GAP_LINES)
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_after") else 0):   # empty paragraphs after a box with a title (a box that an element follows)
             self.doc.add_paragraph("", **self.refs("body"))
 
     # ── Figures ────────────────────────────────────────────────────────────

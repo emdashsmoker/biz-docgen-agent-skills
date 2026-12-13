@@ -258,6 +258,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 def _merge_summary(elems: list[Element]) -> list[Element]:
     """이어진 요약 줄을 요약 상자 하나(summary 요소)로 모은다. 줄은 data['lines'], 줄마다 받은 조판 조정은 data['fits']에 줄 순서대로 둔다.
     요약 상자 제목 줄은 바로 뒤 상자의 data['title']로 옮긴다. 상자가 뒤따르지 않는 제목 줄은 남겨 lint가 알린다.
+    제목을 둔 상자는 앞뒤 요소와의 간격 여부를 data['gap_before'], data['gap_after']에 둔다 (본문 요소 뒤에 놓이면 앞, 요소가 이어지면 뒤).
     Why 조판 조정 적용 뒤: 요약 줄 하나가 조판 조정 줄의 요소 하나이며 줄 사이의 조판 조정 줄이 상자를 나누지 않음"""
     out: list[Element] = []
     title = None
@@ -272,6 +273,7 @@ def _merge_summary(elems: list[Element]) -> list[Element]:
         box = out[-1] if out and out[-1].kind == "summary" and title is None else None
         if box is None:
             box = Element("summary", e.text, data={"lines": [], "fits": [], "title": title.text if title else ""})
+            box.data["gap_before"] = bool(title and out and out[-1].kind not in C.SUMMARY_TITLED_GAP_KINDS_NONE)
             if title is not None and title.data.get("fit_issues"):
                 box.data["fit_issues"] = list(title.data["fit_issues"])
             title = None
@@ -282,6 +284,9 @@ def _merge_summary(elems: list[Element]) -> list[Element]:
             box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
     if title is not None:
         out.append(title)
+    for i, e in enumerate(out):
+        if e.kind == "summary":
+            e.data["gap_after"] = bool(e.data["title"]) and i < len(out) - 1
     return out
 
 

@@ -840,6 +840,8 @@ class Builder(M.TocMarks):
         """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
         요약 스타일이 없는 유저 양식은 대신 쓰는 스타일의 글머리를 끄고 요약 표지를 본문 글자로 기입"""
         if e.data.get("title"):
+            for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # 제목을 둔 상자 앞의 빈 문단 (본문 요소 뒤에 놓인 상자)
+                self.doc.add_paragraph("", **self.refs("body"))
             self.summary_title(e.data["title"])
         role = "summary" if self.p.get("summary") else C.SUMMARY_FALLBACK_ROLE
         mark = "" if role == "summary" else C.SUMMARY_MARK + " "
@@ -882,7 +884,7 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
-        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # 제목을 둔 상자 뒤의 빈 문단 (SUMMARY_TITLED_GAP_LINES)
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_after") else 0):   # 제목을 둔 상자 뒤의 빈 문단 (요소가 이어지는 상자)
             self.doc.add_paragraph("", **self.refs("body"))
 
     # ── 그림 ────────────────────────────────────────────────────────────

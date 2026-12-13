@@ -721,6 +721,8 @@ class DocxBuilder(M.TocMarks):
         """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
         The spacing before and after moves the margins of the figure position style into empty paragraphs, as for a table without a caption"""
         if e.data.get("title"):
+            for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # empty paragraphs before a box with a title (a box that follows a body element)
+                self._body_append(self._new_p("body"))
             self.para("summary_title", e.data["title"])
         st = self.form.style("summary")
         pos = self.form.style(M.table_pos_role(False, self.form.style("fig_pos") is not None))
@@ -766,7 +768,7 @@ class DocxBuilder(M.TocMarks):
         sub(trpr, "w:trHeight", w__val=tw(height), w__hRule="atLeast")
         self._body_append(tbl)
         self._spacer(pos.para.margin[4])
-        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # empty paragraphs after a box with a title (SUMMARY_TITLED_GAP_LINES)
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_after") else 0):   # empty paragraphs after a box with a title (a box that an element follows)
             self._body_append(self._new_p("body"))
 
     # ── Figures ────────────────────────────────────────────────────────────

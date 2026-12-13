@@ -258,6 +258,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 def _merge_summary(elems: list[Element]) -> list[Element]:
     """Gathers consecutive summary lines into one summary box (a summary element). The lines go to data['lines'] and the adjustment each line received to data['fits'], in line order.
     A summary box title line moves to data['title'] of the box right after it. A title line with no box after it stays, and lint reports it.
+    A box with a title keeps whether it needs a gap from the elements around it in data['gap_before'] and data['gap_after'] (before when it follows a body element, after when an element follows).
     Why after the adjustments are applied: one summary line is one element for an adjustment line, and an adjustment line between summary lines does not split the box"""
     out: list[Element] = []
     title = None
@@ -272,6 +273,7 @@ def _merge_summary(elems: list[Element]) -> list[Element]:
         box = out[-1] if out and out[-1].kind == "summary" and title is None else None
         if box is None:
             box = Element("summary", e.text, data={"lines": [], "fits": [], "title": title.text if title else ""})
+            box.data["gap_before"] = bool(title and out and out[-1].kind not in C.SUMMARY_TITLED_GAP_KINDS_NONE)
             if title is not None and title.data.get("fit_issues"):
                 box.data["fit_issues"] = list(title.data["fit_issues"])
             title = None
@@ -282,6 +284,9 @@ def _merge_summary(elems: list[Element]) -> list[Element]:
             box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
     if title is not None:
         out.append(title)
+    for i, e in enumerate(out):
+        if e.kind == "summary":
+            e.data["gap_after"] = bool(e.data["title"]) and i < len(out) - 1
     return out
 
 

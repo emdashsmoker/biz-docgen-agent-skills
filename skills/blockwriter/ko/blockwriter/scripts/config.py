@@ -148,7 +148,8 @@ SUMMARY_BORDER_WIDTH_MM = 0.4   # 상자 위아래 선 굵기. 표 셀 선(BORDE
 SUMMARY_CELL_MARGIN = {"left": 850, "right": 850, "top": 425, "bottom": 425}   # 상자 안쪽 여백 (HWPUNIT. 좌우 3mm, 위아래 1.5mm)
 SUMMARY_FALLBACK_ROLE = "circle"   # 요약 스타일이 없는 유저 양식에서 요약 줄에 쓰는 역할. 기호는 본문 글자로 기입
 SUMMARY_TITLE_FALLBACK_ROLE = "section"   # 요약 제목 스타일이 없는 유저 양식에서 상자 제목에 쓰는 역할. 번호 없이 가운데 정렬로 출력
-SUMMARY_TITLED_GAP_LINES = 1    # 제목을 둔 요약 상자 뒤의 바탕글 빈 문단 수. 제목을 둔 상자는 앞뒤에 제목 줄 없이 놓이므로 뒤따르는 장 제목과 간격을 둠
+SUMMARY_TITLED_GAP_LINES = 1    # 제목을 둔 요약 상자와 앞뒤 요소 사이의 바탕글 빈 문단 수. 앞은 본문 요소 뒤에 놓인 상자, 뒤는 요소가 이어지는 상자에 둠
+SUMMARY_TITLED_GAP_KINDS_NONE = ("heading", "pagebreak")   # 이 요소 바로 뒤의 제목 둔 상자는 앞에 빈 문단을 두지 않음 (제목 줄 아래와 새 쪽 첫머리)
 
 # ── 그림 (mm, 본문 폭 약 170mm 기준). 좌우를 가득 채운 그림은 본문 계위와 어긋나고 세로형은 한 쪽을 넘긴다
 IMG_LANDSCAPE_RATIO = 1.4       # 폭/높이 비율이 이 값 이상이면 가로형

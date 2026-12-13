@@ -148,7 +148,8 @@ SUMMARY_BORDER_WIDTH_MM = 0.4   # width of the top and bottom rules. Thicker tha
 SUMMARY_CELL_MARGIN = {"left": 850, "right": 850, "top": 425, "bottom": 425}   # inner margins of the box (HWPUNIT. 3mm left and right, 1.5mm top and bottom)
 SUMMARY_FALLBACK_ROLE = "circle"   # role used for summary lines in a user form without the summary style. The symbol is typed as body text
 SUMMARY_TITLE_FALLBACK_ROLE = "section"   # role used for the box title in a user form without the summary title style. Printed centered without a number
-SUMMARY_TITLED_GAP_LINES = 1    # number of empty body-style paragraphs after a summary box with a title. Such a box stands with no heading line around it, so this keeps a gap before the chapter heading that follows
+SUMMARY_TITLED_GAP_LINES = 1    # number of empty body-style paragraphs between a summary box with a title and the elements around it. Before the box when it follows a body element, after it when an element follows
+SUMMARY_TITLED_GAP_KINDS_NONE = ("heading", "pagebreak")   # a titled box right after one of these gets no empty paragraph before it (under a heading line, at the start of a new page)
 
 # ── Figures (mm, for a body width of about 170mm). Full-width figures break the level alignment and portrait figures overflow a page
 IMG_LANDSCAPE_RATIO = 1.4       # width/height ratio at or above this is landscape
