@@ -11,9 +11,10 @@ from enum import Enum
 from pathlib import Path
 
 # ── Settings ───────────────────────────────────────────────────────────────
-# Places of paragraphs that can take a memo (python-hwpx ParagraphPlace.where values): body paragraphs, table cells and footnotes
-# Why limited: by convention, review memos are not put on captions and headers, and memos there changed the layout of a review render in some cases
-MEMO_PLACES = ("body", "cell", "footnote")
+# Places of paragraphs that can take a memo (python-hwpx ParagraphPlace.where values): body paragraphs and table cells
+# Why limited: memos in other places such as captions, headers and footnotes changed the layout of a review render in some cases,
+# and their display in Hangul was not checked
+MEMO_PLACES = ("body", "cell")
 KEY_AT, KEY_TEXT, KEY_MATCH, KEY_NTH, KEY_AUTHOR = "at", "text", "match", "nth", "author"
 REQUIRED_KEYS = (KEY_AT, KEY_TEXT)                    # phrase that finds the paragraph, memo text
 OPTIONAL_KEYS = (KEY_MATCH, KEY_NTH, KEY_AUTHOR)      # characters to put the memo on, number of the candidate paragraph (from 1), author
@@ -34,13 +35,12 @@ PROBLEMS = (Result.NOT_FOUND, Result.AMBIGUOUS, Result.NTH_RANGE, Result.REFUSED
 
 @dataclass
 class Candidate:
-    """One paragraph holding the phrase. row and col are the row and column of a table cell (from 0), note_number is the footnote number"""
+    """One paragraph holding the phrase. row and col are the row and column of a table cell (from 0)"""
     paragraph: object
     where: str
     row: int | None
     col: int | None
     text: str
-    note_number: int | None = None
 
 
 @dataclass
@@ -99,10 +99,7 @@ def attach(doc, entries: list[dict]) -> list[Outcome]:
     Why: so that the same JSON is never run again on a file saved with only part of the entries"""
     from hwpx import HwpxError
     # The paragraph list is read once before any memo is attached. Why: the number (nth) counts in the document order before the command ran
-    # Footnote number of each footnote paragraph. Why: footnotes citing the same source have the same text, so only the number tells the candidates apart
-    note_numbers = {paragraph: note.number for note in doc.notes.footnotes for paragraph in note.paragraphs}
-    places = [Candidate(pl.paragraph, pl.where, pl.row, pl.col, pl.paragraph.text, note_numbers.get(pl.paragraph))
-              for pl in doc.text.iter_paragraphs()]
+    places = [Candidate(pl.paragraph, pl.where, pl.row, pl.col, pl.paragraph.text) for pl in doc.text.iter_paragraphs()]
     held = {(memo.paragraph, memo.text) for memo in doc.notes.memos if memo.paragraph is not None}
     outcomes = []
     for entry in entries:

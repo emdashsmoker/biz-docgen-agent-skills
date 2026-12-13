@@ -2652,11 +2652,9 @@ def cmd_memo(a):
 
 
 def memo_place(candidate) -> str:
-    """Label of a paragraph's place and text. Table cell rows and columns count from 1; a footnote shows its number"""
+    """Label of a paragraph's place and text. Table cell rows and columns count from 1"""
     if candidate.where == "cell" and candidate.row is not None:
         where = f"table cell row {candidate.row + 1} col {candidate.col + 1}"
-    elif candidate.where == "footnote" and candidate.note_number is not None:
-        where = f"footnote {candidate.note_number}"
     else:
         where = MEMO_WHERE_BODY if candidate.where == "body" else candidate.where
     return f"[{where}] {hwpx_memo.excerpt(candidate.text)}"
@@ -2673,8 +2671,8 @@ def memo_outcome_lines(i: int, outcome) -> list[str]:
     if result is hwpx_memo.Result.NOT_FOUND:
         if outcome.elsewhere:
             return [f"ERROR: memo {i}: the phrase '{at}' is only in places outside the memo targets ({', '.join(outcome.elsewhere)}). "
-                    "Memo targets are body paragraphs, table cells and footnotes"]
-        return [f"ERROR: memo {i}: no body paragraph, table cell or footnote holds the phrase '{at}'"]
+                    "Memo targets are body paragraphs and table cells"]
+        return [f"ERROR: memo {i}: no body paragraph or table cell holds the phrase '{at}'"]
     if result is hwpx_memo.Result.REFUSED:
         return [f"ERROR: memo {i}: python-hwpx refused the memo ({outcome.detail}). Set match to characters that lie within one stretch "
                 "of the same character shape in the paragraph"]

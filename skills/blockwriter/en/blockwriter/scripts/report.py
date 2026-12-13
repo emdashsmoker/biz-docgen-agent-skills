@@ -206,11 +206,9 @@ def cmd_memo(a):
 
 
 def memo_where(candidate) -> str:
-    """Label of a paragraph's place. Table cell rows and columns count from 1; a footnote shows its number"""
+    """Label of a paragraph's place. Table cell rows and columns count from 1"""
     if candidate.where == "cell" and candidate.row is not None:
         return msg("memo_where_cell", row=candidate.row + 1, col=candidate.col + 1)
-    if candidate.where == "footnote" and candidate.note_number is not None:
-        return msg("memo_where_footnote", n=candidate.note_number)
     return msg("memo_where_body") if candidate.where == "body" else candidate.where
 
 
