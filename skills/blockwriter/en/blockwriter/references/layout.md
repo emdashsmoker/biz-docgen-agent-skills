@@ -170,7 +170,7 @@ Page numbers (when both `--toc` and `--page-number` are given)
 
 - Each listed item gets a bookmark, and the TOC page number is written as a page reference field to that bookmark. A page number exists only after a layout engine places the document, so only the values calculated by Hangul and Word match the real pages
 - (HWPX bookmark) The bookmark control is written as the first control of the first run of the paragraph. Headings use the heading paragraph; tables and figures use the first cell paragraph of the table object (for a figure, the one-column table that holds it)
-    - Placed inside the table object, the bookmark moves with the table. A bookmark inside the caption paragraph is not used because rhwp then draws the caption over the table
+    - Placed inside the table object, the bookmark moves with the table. A bookmark inside the caption paragraph is not used because the caption can then appear over the table in a review render
     - The name is the TOC entry text. The characters `;` `?` `#`, which the page reference path uses, are removed, and a repeated text gets a sequence number starting at `(2)`
 - (HWPX page reference) Hangul's bookmark page-number cross-reference (CROSSREF field, RefType TARGET_BOOKMARK, RefContentType OBJECT_TYPE_PAGE), written in one run as field begin, stored value text, field end
     - The stored value is the placeholder `?`. Hangul recalculates it to the page of the bookmark when it loads the document, prints, or previews

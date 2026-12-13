@@ -286,7 +286,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 사용한 변환 수단과 대조 범위는 완료 보고에 기재
 - hwpx 의 PDF 변환기는 rhwp 를 기본으로 확보하고 rhwp 를 확보하지 못한 경우 LibreOffice H2Orestart 확장을 대체 변환기로 사용
 - rhwp 확보를 실제로 시도하여 실패한 경우에만 대체 변환기로 이동 (실행 환경의 권한 거부는 아래 rhwp 권한 거부 항목)
-- (rhwp 확보 원칙) rhwp 는 버전에 따라 배포 방식, 명령 체계, 변환 동작이 달라지므로 명령, 주소, 파일 이름은 확보 시점의 공식 안내에서 확인
+- (rhwp 확보 원칙) rhwp 는 최신 정식 버전을 사용하므로 명령, 주소, 파일 이름은 특정 버전의 값으로 고정하지 않고 확보 시점의 공식 안내에서 확인
     + (목표) 현재 플랫폼(운영체제, CPU)에서 실행되고 PDF 출력 기능을 갖춘 rhwp 실행 파일(CLI)의 확보와 변환 시험 통과
     + (출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로를 사용. 이름이 같거나 비슷한 다른 패키지(라이브러리나 편집기 용도의 패키지 등)는 CLI 확보 대상에서 제외
     + (배포 상태 확인) 확보할 때마다 공식 저장소의 안내 문서, 릴리스, 패키지 등록 정보 등에서 그 시점의 최신 정식 버전과 배포 방식을 확인하고 확인한 안내를 따름
@@ -303,7 +303,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 변환은 `parse_input.py 변환시험.hwpx <임시 폴더>/출력.md --pdf` 로 실행하고 PDF 의 Producer 값으로 의도한 변환기가 쓰였는지 확인 (rhwp 가 실패하면 parse_input.py 가 LibreOffice 로 넘어가기 때문)
     + PDF 쪽을 pdftoppm 으로 이미지로 바꿔 `안녕하세요!` 가 보이는지 확인. 변환기는 문서 글꼴이 없는 환경에서 글자가 빠진 PDF 를 오류 없이 만들 수 있으므로 PDF 생성만으로는 확인하지 않음
     + 시험이 실패하면 확보가 끝났어도 그 변환기를 실패로 보고 남은 확보 경로나 대체 변환기로 이동
-- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (rhwp 는 버전에 따라 명령 체계가 달라지므로 확보할 때마다 확인)
+- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (RHWP_PDF_COMMAND 값은 스크립트 작성 시점의 명령 이름이므로 확보할 때마다 확인)
     + 명령 이름이 `scripts/parse_input.py` 상단의 RHWP_PDF_COMMAND 값과 다르면 그 값을 교체
     + 인자 형식이 다르면 hwpx_to_pdf 의 호출부를 수정
     + 변환 실패 시 parse_input.py 는 경고 출력 후 LibreOffice 로 전환

@@ -18,7 +18,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-# rhwp changes its command set often. If this name is missing in the current version, find the PDF output command in `rhwp --help` and replace it
+# The rhwp PDF output command name at the time this script was written. If the installed version has no such name, find the PDF output command in `rhwp --help` and replace it
 RHWP_PDF_COMMAND = "export-pdf"
 # Supported range of python-hwpx and python-hwpx-automation (lower bound inclusive, upper bound exclusive).
 # Both packages remove public names only at a major boundary, so the upper bound is the next major. The lower bound is the version this script was verified with

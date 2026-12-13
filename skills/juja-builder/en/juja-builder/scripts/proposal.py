@@ -247,8 +247,8 @@ VOLUME_SQUARE_MIN_CHARS = 350   # lower bound of characters per □ (about 0.5 p
 SQUARE_PER_SECTION_MAX = 4       # □ within a section (##) or subsection (###). Group into subsections at 5 or more
 CIRCLE_PER_SQUARE_MAX = 4        # ❍ under □
 DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or more
-# The two caps below are based on the screen and PDF export of the Hangul program. A review renderer changes its line breaking
-# and its criteria with each version update, so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
+# The two caps below are based on the screen and PDF export of the Hangul program. A review renderer keeps improving,
+# so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
 SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width)
 LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍, hyphen, and ․ are capped at 2 lines, ※ at 1 line (characters including spaces)
 SCHEDULE_MARK = "■"              # period cell notation in the schedule chart. Converted to a shaded cell at typesetting
@@ -2594,7 +2594,7 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
             # rhwp draws cell bullets directly, so character insertion applies only to the soffice path (strip_newnum) to prevent double display.
-            # A renderer changes behavior with each version update, so no checked version is recorded here. If a review render shows cell bullets twice or not at all, check this branch again
+            # A renderer keeps improving, so no checked version is recorded here. If a review render shows cell bullets twice or not at all, check this branch again
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():

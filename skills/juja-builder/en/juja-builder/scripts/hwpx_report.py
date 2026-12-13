@@ -2352,7 +2352,7 @@ def find_rhwp() -> str | None:
 
 
 def rhwp_supports(rhwp: str, command: str, flag: str | None = None) -> bool:
-    """Check that commands and flags exist from the help output. It is an immature project, so the CLI may change between versions."""
+    """Check that commands and flags exist from the help output. The command names in this script date from when it was written, so they are compared with the installed version."""
     res = subprocess.run([rhwp, command, "--help"], capture_output=True, text=True)
     text = res.stdout + res.stderr
     if res.returncode != 0 and "Usage" not in text and "사용법" not in text:

@@ -12,7 +12,7 @@ Two parts come from GitHub: rhwp (owner `edwardkim`, repository name `rhwp`) and
 
 The default renderer for HWPX review is rhwp, and the fallback renderer is LibreOffice with H2Orestart. Move to the fallback renderer only after actually trying to obtain rhwp and failing. A permission denial by the execution environment follows Permission denial handling below.
 
-The distribution method, command set, and rendering behavior of rhwp differ between versions. This section sets the goal and the criteria for obtaining it. Check commands, addresses, and file names in the official guidance at the time of obtaining.
+This skill uses the latest stable version of rhwp. This section sets the goal and the criteria for obtaining it and does not fix commands, addresses, or file names to the values of one version. Check those values in the official guidance at the time of obtaining.
 
 Principles for obtaining rhwp
 
@@ -38,7 +38,7 @@ This is the route when a prebuilt executable and a package manager install are n
 
 rhwp command set check
 
-Whichever route obtained rhwp, check the current command set with `rhwp --help`. Command names can change between versions, so search by function.
+Whichever route obtained rhwp, check the current command set with `rhwp --help`. The configured values are the command names at the time the scripts were written, so compare them with the help of the current version by function.
 
 - The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The command and option names the scripts pass to rhwp are the values of RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, and RHWP_FONT_PATH_FLAG in scripts/config.py
 - If the help has no name equal to a configured value, find the command or option with the same function and check its argument format with that command's `--help`
@@ -98,7 +98,7 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
 
 ## Renderer limits
 
-rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderers change their layout and features from version to version, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
+rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderers keep improving, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
 
 Judgment method
 
@@ -112,9 +112,9 @@ Items not judged (every renderer)
 - Vertical position of the page header, compressed table row heights, long-table split positions and title row repetition, and line break positions caused by font substitution
 - How numbers computed by automatic numbering and fields (caption numbers, page numbers, TOC page numbers) are shown. Check the numbers in the XML's automatic numbers and fields; Hangul and Word compute them. HWPX TOC page numbers show as the placeholder `?`
 
-Elements a renderer does not reflect
+Elements that renderers display differently
 
-The settings a renderer does not apply (the keep-with-next setting and so on) and the elements it does not draw (caption objects of tables and figures, footnote bodies, footer page numbers, and so on) differ by renderer and version. Check an element missing from one renderer's result in the other renderer's render and the XML.
+An approximate renderer can display some settings (the keep-with-next setting and so on) and elements (caption objects of tables and figures, footnote bodies, footer page numbers, and so on) differently from Hangul. What a renderer displays widens as it improves, so check an element that is hard to confirm in one renderer's result in the other renderer's render and the XML.
 
 ## Fonts
 

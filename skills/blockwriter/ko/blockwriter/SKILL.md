@@ -48,7 +48,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python
 - 버전 고정은 수정할 수 없을 때의 마지막 수단. 고정하면 사유를 최종 보고에 기재
 - 검수 렌더링에는 렌더러가 필요. HWPX는 rhwp를 기본 렌더러로 확보하고 rhwp를 확보하지 못한 경우 LibreOffice와 H2Orestart를 대체 렌더러로 사용. DOCX는 LibreOffice를 사용. 확보 원칙, 명령 체계 확인, 렌더 시험은 references/renderers.md
     - (rhwp 출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로
-    - (확보 방식) rhwp는 버전에 따라 배포 방식, 명령 체계, 렌더링 동작이 달라지므로 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인. 이미 설치된 실행 파일, 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등 가능한 경로 중 소요 시간이 짧은 경로부터 시도
+    - (확보 방식) rhwp는 최신 정식 버전을 사용하므로 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인. 이미 설치된 실행 파일, 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등 가능한 경로 중 소요 시간이 짧은 경로부터 시도
     - (배치와 확인) 실행 파일은 render의 자동 탐색 위치(scripts/rhwp/, PATH, ~/.local/bin, cargo 설치 폴더)에 두거나 `--rhwp 경로`로 지정. 확보 직후 도움말로 명령 체계를 확인하고 렌더 시험을 수행
 - 쪽 PNG 생성에는 poppler(pdftoppm)가 필요. 없으면 render는 PDF까지만 산출
 - 내장 양식 글꼴은 나눔고딕이며 flat 제목만 나눔바른고딕. 두 글꼴 모두 한자는 네이버 배포본에만 있음. `fonts`로 설치 상태와 한자 포함 여부를 확인하고 `fonts --setup`으로 내려받기와 대체 글꼴을 설정. 글꼴 정책은 references/renderers.md

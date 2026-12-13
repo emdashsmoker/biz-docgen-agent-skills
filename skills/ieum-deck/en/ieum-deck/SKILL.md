@@ -299,7 +299,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + Record the conversion methods used and the compared range in the completion report
 - For the PDF converter for hwpx, obtain rhwp as the default and use the LibreOffice H2Orestart extension as the fallback converter when rhwp cannot be obtained
 - Move to the fallback converter only after actually trying to obtain rhwp and failing (a permission denial by the execution environment follows the rhwp permission denial item below)
-- (Principles for obtaining rhwp) The distribution method, command set, and conversion behavior of rhwp differ between versions, so check commands, addresses, and file names in the official guidance at the time of obtaining
+- (Principles for obtaining rhwp) The skill uses the latest stable version of rhwp, so commands, addresses, and file names are not fixed to the values of one version. Check them in the official guidance at the time of obtaining
     + (Goal) An rhwp executable (CLI) that runs on the current platform (operating system, CPU) and can export PDF, and a passed conversion test
     + (Origin) Use the official rhwp repository (https://github.com/edwardkim/rhwp) and the distribution routes that repository points to. Other packages with the same or a similar name (packages meant as a library or an editor, and so on) are not a source of the CLI
     + (Distribution check) Each time, check the latest stable version and the distribution method at that time in the guidance documents, releases, package registry entries, and so on of the official repository, and follow what they say
@@ -316,7 +316,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + Convert it with `parse_input.py 변환시험.hwpx <temp folder>/output.md --pdf` and check from the PDF's Producer value that the intended converter was used (parse_input.py falls back to LibreOffice when rhwp fails)
     + Turn the PDF page into an image with pdftoppm and check that `안녕하세요!` is visible. A converter can write a PDF without the text and without an error when the document's fonts are missing, so a produced PDF alone is not a pass
     + If the test fails, count that converter as failed even though it was obtained, and move to a remaining route or the fallback converter
-- After obtaining rhwp, find the PDF output command in `rhwp --help` (the command set of rhwp differs between versions, so check each time it is obtained)
+- After obtaining rhwp, find the PDF output command in `rhwp --help` (the RHWP_PDF_COMMAND value is the command name at the time the script was written, so check each time rhwp is obtained)
     + If the command name differs from the RHWP_PDF_COMMAND value at the top of `scripts/parse_input.py`, replace that value
     + If the argument format differs, fix the call in hwpx_to_pdf
     + On conversion failure, parse_input.py prints a warning and switches to LibreOffice

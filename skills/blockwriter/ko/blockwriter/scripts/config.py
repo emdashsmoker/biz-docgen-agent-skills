@@ -190,7 +190,7 @@ HWPX_CROSSREF_FIELD_ID = "628650598"   # 한/글 상호참조 필드의 종류 i
 
 # ── HWPX 렌더러 (rhwp) ─────────────────────────────────────────────────────
 RHWP_REPO = "https://github.com/edwardkim/rhwp"
-# rhwp는 명령 체계가 자주 바뀐다. 아래 이름이 현 버전에 없으면 `rhwp --help`에서 같은 기능의 명령을 찾아 값만 교체
+# 아래는 스크립트 작성 시점의 rhwp 명령 이름. 설치된 버전에 같은 이름이 없으면 `rhwp --help`에서 같은 기능의 명령을 찾아 값만 교체
 RHWP_PDF_COMMAND = "export-pdf"          # 문서를 PDF로 출력
 RHWP_VERIFY_COMMAND = "verify"           # 기대 조건 대조
 RHWP_PAGES_COMMAND = "dump-pages"        # 쪽마다 놓인 문단과 표 행의 목록 출력

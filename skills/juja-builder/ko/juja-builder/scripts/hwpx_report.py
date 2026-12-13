@@ -2354,7 +2354,7 @@ def find_rhwp() -> str | None:
 
 
 def rhwp_supports(rhwp: str, command: str, flag: str | None = None) -> bool:
-    """명령·플래그 존재를 help 출력으로 확인. 미성숙 프로젝트라 버전마다 CLI가 달라질 수 있다."""
+    """명령·플래그 존재를 help 출력으로 확인. 스크립트의 명령 이름은 작성 시점의 이름이므로 설치된 버전과 대조한다."""
     res = subprocess.run([rhwp, command, "--help"], capture_output=True, text=True)
     text = res.stdout + res.stderr
     if res.returncode != 0 and "Usage" not in text and "사용법" not in text:

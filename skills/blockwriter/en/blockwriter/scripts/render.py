@@ -34,7 +34,7 @@ def find_rhwp() -> str | None:
 
 
 def rhwp_supports(rhwp: str, command: str, flag: str | None = None) -> bool:
-    """Checks that a command and option exist from the help output. The CLI can change between versions."""
+    """Checks that a command and option exist from the help output. The configured names date from when this script was written, so they are compared with the installed version."""
     res = subprocess.run([rhwp, command, "--help"], capture_output=True, text=True)
     text = res.stdout + res.stderr
     # some versions print the full usage even for unknown commands, so usage text alone cannot decide existence
