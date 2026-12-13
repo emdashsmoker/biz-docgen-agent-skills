@@ -29,6 +29,7 @@ import argparse
 import glob
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -277,7 +278,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(형식적|관행적|소극적)[^.\n]{0,15}(운영|협의|추진|대응)", "발주처 관행 비판"),
              (r"(제안요청서|RFP)(에|의|가|는)[^.\n]{0,15}(더하여|보완하여|미비|흠결|불명확)", "RFP 교정"),
              # 역산(?!업): "지역산업연관표", "지역산업진흥원" 같은 합성어의 부분 일치 제외
-             (r"(역산(?!업)|채점|평가위원|통제 ?배점|배점 귀속|완결조건|섹션 ?대장|적대적|채움본|미배치)", "내부 로직 어휘 노출 (역산은 일정 문맥에서도 금지. 체계적 일정 수립, 효율적 일정 편성으로 표현)"),
+             (r"(역산(?!업)|채점|평가위원|통제 ?배점|배점 귀속|완결조건|섹션 ?대장|적대적|채움본|미배치)", "내부 로직 어휘 노출 (심사와 작성 과정의 어휘. 그 자리에 들어갈 실제 내용을 서술. 역산은 일정 문맥에서도 체계적 일정 수립, 효율적 일정 편성으로 표현)"),
              (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트)", "지시 어휘 유출 (스킬 지침의 용어. 그 자리에 들어갈 실제 내용을 서술. references/lexicon.md 대체표)"),
              (r"(작업분해도|WBS|마일스톤|임계경로|워크 ?패키지|이터레이션|페인포인트|딜리버리|인사이트|온보딩)", "관리 외래어"),
              (r"(?<![가-힣])(포인트|세팅|케이스|니즈|픽스|컨펌|어필|메리트)(?=[\s,.)을를은는이가의로와과에별도]|$)", "준구어 어휘 (references/lexicon.md 대체표의 격식어로 교체)"),
@@ -324,6 +325,8 @@ CLIENT_TERM_LABEL = "'발주처' 호칭 잔여. 기관 실명으로 기입 (00_�
 CLIENT_SLOT_LABEL = "기관 호칭 자리 잔여 (00_제안전략서.md 기관 호칭 절의 표기로 바꿔 씀)"
 SUM_LABEL_RE = re.compile(r"^\s*(합\s*계|계|총\s*계|소\s*계|합계)\s*$")
 NUM_CELL_RE = re.compile(r"^[\d,]+(\.\d+)?%?$")
+# 비율 열의 머리글(도입률, 증가율, 구성비 등). Why: 합계 행의 비율은 합계 기준으로 다시 계산한 값이므로 항목 합과 비교하지 않음
+RATIO_HEADER_RE = re.compile(r"(비율|비중|구성비|점유율|[률율]\s*(\(|$)|%)")
 STAGES = ["strategy", "rfp", "ledger", "core", "common", "check", "build"]
 CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill")   # check 개별 점검 이름 (check all --skip 대상)
 # 유형별 check all 대상. 밀도(Task 단위)와 공통 파트 치환은 제안서 전용. 워딩은 제안전략서의 핵심 워딩 사전이 원천
@@ -360,7 +363,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
     - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다"""
-    raw = open(path, encoding="utf-8").read().split("\n")
+    raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
     kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
@@ -381,7 +384,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     src = path
     if specs or longs or splits:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
-        open(src, "w", encoding="utf-8").write("\n".join(kept))
+        pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
         elems, footnotes = lib.parse_markdown(src)
     finally:
@@ -974,13 +977,13 @@ class ProposalDocxBuilder(ProposalLayout, docx_lib.DocxBuilder):
 def load_state(work: str) -> dict:
     path = os.path.join(work, F_STATE)
     if os.path.exists(path):
-        return json.load(open(path, encoding="utf-8"))
+        return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     return {"created": datetime.now().isoformat(timespec="seconds"), "stages": {}, "checks": {}, "files": {}}
 
 
 def save_state(work: str, st: dict):
     st["updated"] = datetime.now().isoformat(timespec="seconds")
-    json.dump(st, open(os.path.join(work, F_STATE), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    pathlib.Path(os.path.join(work, F_STATE)).write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def record(work: str, key: str, passed: bool, detail: dict):
@@ -1047,7 +1050,7 @@ def caption_start(line: str) -> bool:
 
 def module_table_block(work: str) -> str:
     """02_모듈총괄표.md에서 캡션(<표>)부터 표의 마지막 행까지를 꺼낸다. 캡션과 표 사이의 (장표: ), (폭: ) 지시 줄을 포함한다."""
-    lines = open(os.path.join(work, F_MODULE_TABLE), encoding="utf-8").read().split("\n")
+    lines = pathlib.Path(os.path.join(work, F_MODULE_TABLE)).read_text(encoding="utf-8").split("\n")
     rows = [i for i, ln in enumerate(lines) if ln.strip().startswith("|")]
     if not rows:
         sys.exit(f"ERROR: {F_MODULE_TABLE}에 표가 없음")
@@ -1424,7 +1427,7 @@ def read_document(path: str) -> str:
                 out.extend("| " + " | ".join(r) + " |" for r in rows[1:])
         return "\n".join(out)
     if ext in (".md", ".txt"):
-        return open(path, encoding="utf-8").read()
+        return pathlib.Path(path).read_text(encoding="utf-8")
     sys.exit(f"ERROR: 지원하지 않는 입력 형식 {ext} (hwpx, pdf, docx, md)")
 
 
@@ -1450,7 +1453,7 @@ def cmd_rfp(a):
 
     head = ["# RFP 원문", f"- 입력 파일 {os.path.basename(a.input)}", f"- 변환 문자 수 {len(text)}",
             f"- 표의 `{MERGE_UP}`는 위 셀, `{MERGE_LEFT}`는 왼쪽 셀과 병합된 칸", "", "## 원문 전체", "", text]
-    open(os.path.join(work, F_RFP_TEXT), "w", encoding="utf-8").write("\n".join(head))
+    pathlib.Path(os.path.join(work, F_RFP_TEXT)).write_text("\n".join(head), encoding="utf-8")
 
     kind = load_state(work).get("kind") or "proposal"
     place = ("02_섹션대장.md의 섹션 ID" if kind == "proposal" else "02_스토리라인.md 목차 설계 표의 절 번호(예시로 2.1)")
@@ -1460,7 +1463,7 @@ def cmd_rfp(a):
            f"- 배치 섹션 열에 {place}를 기입 (복수는 쉼표). 전 행 기입 후 `check rfp`",
            "- 원문의 표 안 항목도 행으로 이관. 셀 안의 `|`는 `/`로 치환. 원문 표의 `^`는 위 셀, `<`는 왼쪽 셀과 병합된 칸", "",
            *_md_table(REQ_TABLE_HEADER, [["R1", "", "", "", ""]])]
-    open(os.path.join(work, F_REQ), "w", encoding="utf-8").write("\n".join(req) + "\n")
+    pathlib.Path(os.path.join(work, F_REQ)).write_text("\n".join(req) + "\n", encoding="utf-8")
 
     sc = ["# 배점표",
           "- 01_RFP원문.md의 제안서 평가 절(평가항목, 배점, 평가기준)을 읽고 세부평가항목 단위로 전개표를 채움. 배점 열은 숫자만",
@@ -1468,7 +1471,7 @@ def cmd_rfp(a):
           "- 사업 기본조건(사업명, 기간, 예산, 참가자격, 제출기한)과 작성 규정(모호 표현 금지, 계량화, 분량 상한, 참조표, 약어)은 원문에서 확인하여 00_제안전략서.md에 기입", "",
           "## 전개표", "", *_md_table(SCORE_TABLE_HEADER, [["", "", "", "", ""]])]
     if kind == "proposal":  # 배점표와 ledger는 제안서 전용. 보고서의 배치 섹션은 절 번호
-        open(os.path.join(work, F_SCORE), "w", encoding="utf-8").write("\n".join(sc) + "\n")
+        pathlib.Path(os.path.join(work, F_SCORE)).write_text("\n".join(sc) + "\n", encoding="utf-8")
 
     st = load_state(work)
     st["stages"]["rfp"] = datetime.now().isoformat(timespec="seconds")
@@ -1527,7 +1530,7 @@ def parse_table_rows(md: str, header_key: str) -> list[list[str]]:
 
 
 def score_by_section(work: str) -> tuple[dict[str, float], int]:
-    rows = parse_table_rows(open(os.path.join(work, F_SCORE), encoding="utf-8").read(), "결정 섹션")
+    rows = parse_table_rows(pathlib.Path(os.path.join(work, F_SCORE)).read_text(encoding="utf-8"), "결정 섹션")
     totals: dict[str, float] = {}
     n = 0
     for r in rows:
@@ -1562,7 +1565,7 @@ def cmd_ledger(a):
     totals, n = score_by_section(work)
     path = os.path.join(work, F_LEDGER)
     st = load_state(work)
-    existing = parse_table_rows(open(path, encoding="utf-8").read(), "섹션ID") if os.path.exists(path) else []
+    existing = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(path) else []
     by_id = {r[0]: r for r in existing if r and r[0]}
     ids = sorted(dict.fromkeys(list(by_id) + [k for k in totals if k != "정량"]), key=section_sort_key)
     out = ["# 섹션대장", f"- 배점표 전개 행 {n}건 집계. 통제배점은 결정 섹션 열에서 자동 산정, 유형은 오리지널 또는 공통",
@@ -1578,7 +1581,7 @@ def cmd_ledger(a):
                 status.append("밀도 " + ("PASS" if val["pass"] else "FAIL"))
         out.append(f"| {sid} | {r[1]} | {r[2]} | {pts_s} | {r[4]} | {' '.join(status) or r[5]} |")
     unassigned = "정량 " + f"{totals['정량']:g}점" if "정량" in totals else ""
-    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    pathlib.Path(path).write_text("\n".join(out) + "\n", encoding="utf-8")
     st["stages"]["ledger"] = datetime.now().isoformat(timespec="seconds")
     save_state(work, st)
     print(f"OK: {F_LEDGER} 섹션 {len(ids)}개, 배점 합계 {sum(totals.values()):g}점 {unassigned}")
@@ -1609,18 +1612,18 @@ def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
     kind = load_state(work).get("kind") or "proposal"
     if kind == "report":
         path = os.path.join(work, F_STORYLINE)
-        rows = parse_table_rows(open(path, encoding="utf-8").read(), "작성 방식") if os.path.exists(path) else []
+        rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "작성 방식") if os.path.exists(path) else []
         ids = {m.group() for r in rows if len(r) > 1 for m in SECTION_NO_RE.finditer(r[1])}
         return ids, "스토리라인 목차 설계 표", f"{F_STORYLINE} 목차 설계 표의 절 번호 부재."
     path = os.path.join(work, F_LEDGER)
-    ledger = parse_table_rows(open(path, encoding="utf-8").read(), "섹션ID") if os.path.exists(path) else []
+    ledger = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(path) else []
     return {r[0] for r in ledger if r and r[0]}, "섹션대장", f"{F_LEDGER} 부재(2단계 ledger 전)."
 
 
 def check_rfp(work: str) -> tuple[bool, list[str], list[str]]:
     if not os.path.exists(os.path.join(work, F_REQ)):
         return False, [f"{F_REQ} 부재. `rfp` 명령 미실행"], []
-    rows = parse_table_rows(open(os.path.join(work, F_REQ), encoding="utf-8").read(), "요구항목 원문")
+    rows = parse_table_rows(pathlib.Path(os.path.join(work, F_REQ)).read_text(encoding="utf-8"), "요구항목 원문")
     ids, source, missing = rfp_place_ids(work)
     fails, warns = [], []
     if not ids:
@@ -1661,7 +1664,7 @@ def _segments(lines: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def check_density(path: str) -> tuple[bool, list[str], list[str]]:
-    lines = open(path, encoding="utf-8").read().splitlines()
+    lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
     fails, warns = [], []
     elems, _ = parse_for_check(path)
     for msg in lint(elems):
@@ -1693,7 +1696,7 @@ def check_density(path: str) -> tuple[bool, list[str], list[str]]:
 
 
 def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
-    md = open(os.path.join(work, F_STRATEGY), encoding="utf-8").read()
+    md = pathlib.Path(os.path.join(work, F_STRATEGY)).read_text(encoding="utf-8")
     terms = parse_table_rows(md, "RFP 용어")
     forbidden = []
     m = re.search(r"^#+\s*금지 표현.*?$(.*?)(?=^#+\s|\Z)", md, re.S | re.M)
@@ -1706,10 +1709,10 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     terms, forbidden = _strategy_wording(work)
     # 대응 섹션 열의 섹션 ID는 섹션대장의 원고파일로 바꿔 범위를 정함. 파일명 조각을 적은 경우는 그대로 대조
     ledger = os.path.join(work, F_LEDGER)
-    sec_files = {r[0]: os.path.basename(r[4]) for r in parse_table_rows(open(ledger, encoding="utf-8").read(), "섹션ID")
+    sec_files = {r[0]: os.path.basename(r[4]) for r in parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID")
                  if len(r) > 4 and r[0] and r[4]} if os.path.exists(ledger) else {}
     files = manuscript_files(work)
-    texts = {os.path.basename(f): open(f, encoding="utf-8").read() for f in files}
+    texts = {os.path.basename(f): pathlib.Path(f).read_text(encoding="utf-8") for f in files}
     fails, warns = [], []
     if not files:
         return False, ["원고/ 에 파일이 없음"], []
@@ -1757,7 +1760,7 @@ def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
     """사전진단보고서와 기획보고서의 [확인] 잔여 위치. 결과에는 반영하지 않고 5단계 유저 질의 목록으로 씀"""
     warns = []
     for f in manuscript_files(work):
-        for i, ln in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
+        for i, ln in enumerate(pathlib.Path(f).read_text(encoding="utf-8").splitlines(), 1):
             if "[확인" in ln:
                 warns.append(f"[확인] 잔여 {os.path.basename(f)}:{i} {ln.strip()[:60]} (납품 전 유저 질의로 해소)")
     return True, [], warns
@@ -1769,10 +1772,10 @@ MANUAL_HEADING = "## 수동 기록"   # 05_점검기록.md에서 check all 재�
 def write_check_report(work: str, auto_lines: list[str]):
     """자동 점검 결과를 다시 쓰되 수동 기록 절 이하는 보존. 자체 검토, 렌더링 검수, 재량 조정 기록이 재실행으로 지워지지 않게 함"""
     path = os.path.join(work, F_REPORT)
-    old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    old = pathlib.Path(path).read_text(encoding="utf-8") if os.path.exists(path) else ""
     i = old.find(MANUAL_HEADING)
     manual = old[i:] if i >= 0 else f"{MANUAL_HEADING}\n\n- 자체 검토, 렌더링 검수, 재량 조정 기록. check all을 다시 실행해도 이 절 이하는 보존\n"
-    open(path, "w", encoding="utf-8").write("\n".join(auto_lines).rstrip() + "\n\n" + manual)
+    pathlib.Path(path).write_text("\n".join(auto_lines).rstrip() + "\n\n" + manual, encoding="utf-8")
 
 
 def manuscript_hash(work: str) -> str:
@@ -1781,11 +1784,11 @@ def manuscript_hash(work: str) -> str:
     h = hashlib.sha256()
     for f in manuscript_files(work) + [p for p in [module_table_path(work)] if os.path.exists(p)]:
         h.update(os.path.basename(f).encode("utf-8"))
-        h.update(open(f, "rb").read())
+        h.update(pathlib.Path(f).read_bytes())
     labels = load_state(work).get("labels")
     if labels and os.path.exists(labels):  # 라벨 파일은 원고 표기 인식을 바꾸므로 지문에 포함. 기록이 없으면 종전 지문과 같음
         h.update(b"labels")
-        h.update(open(labels, "rb").read())
+        h.update(pathlib.Path(labels).read_bytes())
     return h.hexdigest()
 
 
@@ -1793,12 +1796,12 @@ def check_fill(work: str) -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     for f in [x for pre in PREFIX_FILL for x in manuscript_files(work, pre)]:
         name = os.path.basename(f)
-        for i, ln in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
+        for i, ln in enumerate(pathlib.Path(f).read_text(encoding="utf-8").splitlines(), 1):
             if "[확인" in ln:
                 fails.append(f"치환 잔여 {name}:{i} {ln.strip()[:60]}")
-        rows = parse_table_rows(open(f, encoding="utf-8").read(), "참여율")
+        rows = parse_table_rows(pathlib.Path(f).read_text(encoding="utf-8"), "참여율")
         if rows:
-            hdr_line = next(ln for ln in open(f, encoding="utf-8") if "참여율" in ln and ln.strip().startswith("|"))
+            hdr_line = next(ln for ln in pathlib.Path(f).read_text(encoding="utf-8").split("\n") if "참여율" in ln and ln.strip().startswith("|"))
             cols = [c.strip() for c in hdr_line.strip().strip("|").split("|")]
             ci = next(i for i, c in enumerate(cols) if "참여율" in c)
             total = 0.0
@@ -1812,7 +1815,7 @@ def check_fill(work: str) -> tuple[bool, list[str], list[str]]:
     # 오리지널 파트의 [확인]은 작성 중 임시 표지. 결과는 바꾸지 않고 잔여 위치만 알려 납품 전 유저 질의에 사용
     for f in [x for pre in PREFIX_ORIGINAL for x in manuscript_files(work, pre)]:
         name = os.path.basename(f)
-        for i, ln in enumerate(open(f, encoding="utf-8").read().splitlines(), 1):
+        for i, ln in enumerate(pathlib.Path(f).read_text(encoding="utf-8").splitlines(), 1):
             if "[확인" in ln:
                 warns.append(f"오리지널 파트 [확인] 잔여 {name}:{i} {ln.strip()[:60]} (납품 전 유저 질의로 해소)")
     return not fails, fails, warns
@@ -1829,11 +1832,11 @@ def _whitelist_terms(work: str) -> list[str]:
             terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
     diag = os.path.join(work, F_DIAGNOSIS)
     if os.path.exists(diag):  # 사전진단보고서: 진단서 RFP 용어 표의 원문 용어와 원고 표기 (R&D 평가 과업의 '평가위원' 같은 도메인 용어)
-        for r in parse_table_rows(open(diag, encoding="utf-8").read(), "RFP 용어"):
+        for r in parse_table_rows(pathlib.Path(diag).read_text(encoding="utf-8"), "RFP 용어"):
             terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
     mod = module_table_path(work)
     if os.path.exists(mod):
-        for r in parse_table_rows(open(mod, encoding="utf-8").read(), "Module"):
+        for r in parse_table_rows(pathlib.Path(mod).read_text(encoding="utf-8"), "Module"):
             for c in r[:2]:
                 name = TASK_BAND_RE.sub(lambda m: m.group(3), c.strip())
                 if name:
@@ -1960,7 +1963,7 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
         warns.append(lock_warn)
     for f in manuscript_files(work):
         name = os.path.basename(f)
-        lines = open(f, encoding="utf-8").read().splitlines()
+        lines = pathlib.Path(f).read_text(encoding="utf-8").splitlines()
         for i, (raw, cite_start) in enumerate(zip(lines, citation_starts(lines)), 1):
             ln = _mask_whitelist(mask_citation_entries(raw, cite_start), terms)
             st = ln.strip()
@@ -1973,8 +1976,9 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
                     continue
                 if (TASK_BAND_RE.match(st) or st.startswith("<표>") or WIDTH_SPEC_RE.match(st)) and "교차 참조" in label:
                     continue
-                if re.search(pat, ln):
-                    fails.append(f"{label} {where}")
+                if (hit := re.search(pat, ln)):
+                    # Why 걸린 어휘 표시: 한 점검이 여러 어휘를 묶어 안내 문구만으로는 고칠 낱말을 알 수 없음
+                    fails.append(f"{label} [{hit.group().strip()}] {where}")
             for pat, label in TONE_WARN:
                 if re.search(pat, ln):
                     warns.append(f"{label} {where}")
@@ -2012,7 +2016,7 @@ def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     for f in manuscript_files(work):
         name = os.path.basename(f)
-        lines = open(f, encoding="utf-8").read().splitlines()
+        lines = pathlib.Path(f).read_text(encoding="utf-8").splitlines()
         for start, rows in _table_blocks(lines):
             if len(rows) < 3:
                 continue
@@ -2022,6 +2026,8 @@ def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
                 for c in range(1, min(len(tr), len(rows[0]))):
                     if not NUM_CELL_RE.match(tr[c].replace(" ", "")):
                         continue
+                    if RATIO_HEADER_RE.search(rows[0][c]) or tr[c].rstrip().endswith("%"):
+                        continue   # 비율 열. 구성비 합계는 아래 구성비 경고가 확인
                     vals = []
                     for r in body:
                         if c < len(r) and NUM_CELL_RE.match(r[c].replace(" ", "")):
@@ -2260,7 +2266,7 @@ def module_table_parent(files: list[str]) -> str | None:
     parent = None
     for f in files:
         is_table_file = manuscript_kind(f).endswith(MODULE_TABLE_SUFFIX)
-        for ln in open(f, encoding="utf-8").read().split("\n"):
+        for ln in pathlib.Path(f).read_text(encoding="utf-8").split("\n"):
             st = ln.strip()
             if is_table_file and (st.startswith("|") or caption_start(st)):
                 return parent
@@ -2299,7 +2305,7 @@ def cmd_build(a):
     kind = work_kind(work)
     use_labels(work, a.labels)
     profile_key = a.profile or KINDS[kind]["profile"]
-    profile = PROFILES.get(profile_key) if profile_key in PROFILES else json.load(open(profile_key, encoding="utf-8"))
+    profile = PROFILES.get(profile_key) if profile_key in PROFILES else json.loads(pathlib.Path(profile_key).read_text(encoding="utf-8"))
     profile = lib.apply_format_labels(profile)   # 라벨 formats.*가 있으면 제목 번호 서식을 덮어씀
     formats = ("hwpx", "docx") if a.format == "both" else (a.format,)
     if "docx" in formats and (a.skeleton or profile_key not in PROFILES):
@@ -2324,7 +2330,7 @@ def cmd_build(a):
         inserted = 0
         with open(merged, "w", encoding="utf-8") as fo:
             for i, f in enumerate(files, 1):
-                text, fn_warns = scope_footnotes(open(f, encoding="utf-8").read(), f"f{i}")
+                text, fn_warns = scope_footnotes(pathlib.Path(f).read_text(encoding="utf-8"), f"f{i}")
                 for w in fn_warns:
                     print(f"WARN: {os.path.basename(f)} {w}")
                 if has_design:
@@ -2526,7 +2532,7 @@ REF_STATE_TEXT = {toc_refs.RefState.UPDATED: "갱신됨", toc_refs.RefState.PLAC
 def cmd_toc_static(a):
     """사후 정적화: 제출 파일에서 지정한 종류의 책갈피를 지우고 그 책갈피를 가리키는 쪽 참조를 일반 글자로 바꿈
     쪽번호를 갱신하지 않은 항목(자리 표시 값)은 건너뛰고 알림. Why: 실제 쪽은 한/글과 Word만 계산함"""
-    profile = PROFILES[a.profile] if a.profile in PROFILES else json.load(open(a.profile, encoding="utf-8"))
+    profile = PROFILES[a.profile] if a.profile in PROFILES else json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))
     style_kinds = {profile[role]: kind for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
     items = toc_refs.scan(a.input, style_kinds)
     if not items:
@@ -2630,7 +2636,7 @@ def cmd_selftest(a):
     os.makedirs(out_dir, exist_ok=True)
     sample_md = os.path.join(out_dir, "표본.md")
     sample_hwpx = os.path.join(out_dir, "표본.hwpx")
-    open(sample_md, "w", encoding="utf-8").write(SELFTEST_SAMPLE)
+    pathlib.Path(sample_md).write_text(SELFTEST_SAMPLE, encoding="utf-8")
 
     built = _run_self(["build", sample_md, sample_hwpx, "--skeleton", write_default_skeleton(a.work)])
     if built.returncode != 0 or not os.path.exists(sample_hwpx):
