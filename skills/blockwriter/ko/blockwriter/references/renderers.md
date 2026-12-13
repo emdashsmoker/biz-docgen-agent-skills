@@ -47,7 +47,7 @@ rhwp는 crates.io에 등록되어 있어 cargo가 있는 환경에서는 저장�
 1. `cargo --version`으로 cargo를 확인하고 `cargo info rhwp`의 rust-version 값을 `rustc --version`과 대조. cargo가 없거나 설치된 Rust가 요구 버전보다 낮으면 4순위로 이동
 2. `cargo install rhwp --locked --bin rhwp` 실행. 의존 패키지를 모두 컴파일하므로 릴리스 바이너리 수신보다 훨씬 오래 걸림. SKILL.md 준비 절에 따라 세션과 분리된 백그라운드 프로세스로 실행하고 로그를 주기적으로 확인
 3. 실행 파일은 cargo 설치 폴더(기본 ~/.cargo/bin)에 설치되며 이 폴더는 render의 자동 탐색 위치에 포함. `--version` 확인 후 아래 rhwp 명령 체계 확인을 수행
-4. cargo 기본 빌드는 PDF 출력, 기대 조건 검증, 쪽 배치 출력을 지원. 쪽 PNG 직접 출력 명령은 지원하지 않으며 render는 쪽 PNG를 pdftoppm으로 만들므로 검수에 영향 없음
+4. cargo 설치본이 지원하는 명령은 아래 rhwp 명령 체계 확인에서 확인. render는 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 직접 출력 명령이 없는 설치본으로도 검수 가능
 5. 설치가 실패하면 4순위로 이동하고 실패한 단계를 최종 보고에 기재
 
 4순위 rhwp 소스 빌드

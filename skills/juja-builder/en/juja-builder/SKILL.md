@@ -249,7 +249,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     1. Check cargo with `cargo --version`, and compare the rust-version value from `cargo info rhwp` with `rustc --version`. If cargo is missing or the installed Rust is older than the required version, move to priority 4
     2. Run `cargo install rhwp --locked --bin rhwp`. It compiles every dependency, so it takes much longer than downloading the release binary. Apply the background run guidance of priority 4 as well
     3. The executable is placed in the cargo install folder (`~/.cargo/bin` by default), which is among the locations render searches automatically. Check operation with the method of priority 2 item 5
-    + The default cargo build supports PDF output (export-pdf), expectation checks (verify), and page layout output (dump-pages). It does not support direct PNG output (export-png). render makes page PNGs with pdftoppm, so the review is unaffected
+    + Check the commands the cargo-installed build supports with `rhwp --help`. render makes page PNGs with pdftoppm from the result of the PDF output command, so the review also works with a build that has no direct PNG output command
     + If the install fails, move to priority 4. Record the reason in the final report
 - Priority 4 is building rhwp from source. The git protocol sometimes passes even in environments where release asset downloads and crates.io access are blocked. If priority 3 fails, try priority 4 before priority 5
     + rhwp changes often. Decide how to build from the configuration of the repository obtained with `git clone` at that time

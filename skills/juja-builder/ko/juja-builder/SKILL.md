@@ -240,7 +240,7 @@ pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow
     1. `cargo --version`으로 cargo를 확인하고 `cargo info rhwp`의 rust-version 값을 `rustc --version`과 대조. cargo가 없거나 설치된 Rust가 요구 버전보다 낮으면 4순위로 이동
     2. `cargo install rhwp --locked --bin rhwp` 실행. 의존 패키지를 모두 컴파일하므로 릴리스 바이너리 수신보다 훨씬 오래 걸림. 4순위의 백그라운드 실행 안내를 함께 적용
     3. 실행 파일은 cargo 설치 폴더(기본 `~/.cargo/bin`)에 설치되며 이 폴더는 render의 자동 탐색 위치에 포함. 2순위 5번의 방법으로 동작을 확인
-    + cargo 기본 빌드는 PDF 출력(export-pdf), 기대 조건 검증(verify), 쪽 배치 출력(dump-pages)을 지원. PNG 직접 출력(export-png)은 지원하지 않으며 render는 쪽 PNG를 pdftoppm으로 만들므로 검수에 영향 없음
+    + cargo 설치본이 지원하는 명령은 `rhwp --help`로 확인. render는 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 PNG 직접 출력 명령이 없는 설치본으로도 검수 가능
     + 설치 실패 시 4순위로 이동. 사유는 최종 보고에 기재
 - 4순위는 rhwp 소스 빌드. 릴리스 자산 수신과 crates.io 접근이 막힌 환경에서도 git 프로토콜이 통과하는 경우가 있음. 3순위가 실패하면 5순위 전에 4순위를 시도
     + rhwp는 변경이 잦은 프로젝트. 빌드 방법은 `git clone`으로 받은 저장소의 그 시점 구성으로 판단
