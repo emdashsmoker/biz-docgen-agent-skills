@@ -73,6 +73,9 @@ def cmd_build(a):
     notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
     typeset(a, elems, footnotes, out, notes)
     summary = ""
+    boxes = sum(e.kind == "summary" for e in elems)
+    if boxes:
+        summary += msg("build_summary_boxes", n=boxes)
     if a.footnote_merge:
         summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
     if a.footnote_page_dedupe:

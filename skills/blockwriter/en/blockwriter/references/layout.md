@@ -26,6 +26,8 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 | unit row | 단위 (나눔고딕 9pt) | 단위 (나눔고딕 9pt spacing -7%) |
 | source row | 출처 (나눔고딕 9pt) | 출처 (나눔고딕 9pt spacing -7%) |
 | figure caption | 그림 제목 (나눔고딕 11pt bold spacing -6%) | 그림 제목 (나눔고딕 11pt spacing -6%) |
+| summary line | 요약 (나눔고딕 12pt bold, symbol ◇) | 요약 (나눔고딕 12pt bold, symbol ◇) |
+| summary box title | 요약 제목 (나눔고딕 18pt bold, centered) | 요약 제목 (나눔바른고딕 18pt bold, centered) |
 | footnote | 각주 (나눔고딕 10pt, left-aligned) | 각주 (나눔고딕 9pt, left-aligned) |
 | TOC | 목차 장 (나눔고딕 14pt bold), 목차 절 (나눔고딕 12pt) | none (TOC skipped) |
 | body | 바탕글 (나눔고딕 10pt) | 바탕글 (나눔고딕 10pt) |
@@ -123,6 +125,19 @@ Figure layout
 - Tables and figures are centered in the body. The spacing before and after them comes from the paragraph margins of the table position and figure position styles
     - A table without a caption is placed with the figure position style. The table position style has no top margin because a caption sits above the table, so a table without a caption touches the paragraph above
 
+Summary box
+
+- A one-row, one-cell table that holds the `(요약 상자: sentence)` directive lines of the manuscript. It is as wide as the body, with one cell paragraph per summary line. The notation and the writing criteria are in the Summary box section of references/manuscript.md
+- The fill is a pale gray `#EFEFEF` (SUMMARY_FILL). Rules are drawn only at the top and bottom, 0.4mm black (SUMMARY_BORDER_SIDES, SUMMARY_BORDER_WIDTH_MM). The inner margins are 850 left and right and 425 top and bottom in HWPUNIT (SUMMARY_CELL_MARGIN)
+- Summary lines use the summary style (◇ bullet, bold). A wrapped line starts where the text after ◇ starts
+- The spacing before and after comes from the paragraph margins of the figure position style, as for a table without a caption
+- The box is left out of the table number count and of the TOC. Caption numbers and the list of tables are the same with or without summary boxes
+- The minimum row height is the expected line count of each summary line times the line height, plus the paragraph margins and the inner margins. Hangul and Word grow the row when the content overflows
+- As a one-row table, the whole box is placed on one page by Hangul and Word. A box right under a heading stays on the same page as the heading by the keep-with-next setting of the heading
+- (Typesetting adjustment) The ratio, letter spacing and line spacing adjustments apply line by line
+- (Box title) A box with a `(요약 상자 제목: text)` line in the manuscript gets a paragraph in the summary title style above it. The title paragraph is set to stay on the same page as the next paragraph and is left out of the TOC. The gap from the elements around the box is one empty body-style paragraph (SUMMARY_TITLED_GAP_LINES), placed before a box that follows a body element and after a box that an element follows
+- (User form without the summary style) When the profile has no summary role, summary lines are printed in the ○ style in bold with ◇ typed as body text. When it has no summary_title role, the box title is printed in the section heading style, centered and without a number
+
 Source footnote merging
 
 - Applies only to a build with `--footnote-merge`. The scope and the manuscript notation are in the source footnote inheritance section of references/manuscript.md
@@ -168,6 +183,7 @@ DOCX converts the same form.py definitions into Word units.
 - (Footnotes) Word footnotes with `)` after the footnote number. Repeated citations under source footnote merging are NOTEREF fields, and repeated citations under merging with omission show nothing
 - (Tables) In a table that is not divided, every row is kept with the next row so the table stays on one page. A table divided at page boundaries keeps the unit row and header rows with the first body row and the last body row with the source rows and ※ note rows, and releases the other rows. The unit row and header rows repeat as title rows. A single row splits across two pages only in a table set to the split
 - (Tables without a caption) The top margin of the figure position style moves into an empty paragraph before the table. It is left out for a table right after a page break
+- (Summary box) The spacing before and after moves into empty paragraphs as for a table without a caption. The empty paragraph before the box is set to stay on the same page as the next paragraph, which keeps a heading and the box on one page. DOCX supports only the built-in forms, so the summary style is always used
 - (Page settings) Hangul keeps a separate header area between the top margin and the body. The Word top margin is the Hangul top margin plus the header area, and the header position is the Hangul top margin. The bottom works the same way
 - (Front section) The cover and TOC go in a front section that starts on a new page, and the body section's page numbers start at 1. The page header and page numbers appear only in the body section. The page number is `- N -` at the footer center
 - (Font table) For each form font, the English name (NanumGothic for 나눔고딕, NanumBarunGothic for 나눔바른고딕), the Hangul character set, and the family are recorded. The family is roman (serif) when the English name contains Myeongjo and swiss (sans-serif) otherwise. When a font is missing, Word uses this information to pick a font of the same family
@@ -221,7 +237,7 @@ Profile keys
 - (chapter_format, section_format, subsection_format) Heading formats. chapter_format uses `{n}` (chapter number) and `{t}` (title). section_format and subsection_format use `{c}` (number of the containing chapter, 1 if there is no chapter), `{s}` (section number), `{ss}` (subsection number), and `{t}`. Examples are `"제{n}장 {t}"`, `"{c}.{s} {t}"`, and `"{s}. {t}"`. The formats.* keys of a label file override these values
 - (caption_prefix) Characters before the caption number. `"{c}-"` numbers captions per chapter, and `""` numbers them continuously through the document
 - (Role keys) The values are style names. body, chapter, section, subsection, ganada, square, circle, dash, dot, note, table_pos, table_cell, table_cell_left, table_title, unit, source, fig_pos, fig_title
-- (Optional role keys) toc_chapter, toc_section, table_cell_bullet, table_cell_dash
+- (Optional role keys) toc_chapter, toc_section, table_cell_bullet, table_cell_dash, summary, summary_title. The draft profile from skeleton does not list them, so enter them by hand when the form has the styles
 - A null or missing role is printed in the body style with a WARN. A style name that is not in the skeleton stops build with an error
 
 Skeleton editing rules
@@ -255,6 +271,8 @@ The fixed strings that build prints into documents and the language tags it writ
 | notation.figure | Figure caption line token (`[token] caption`) | `그림` |
 | notation.colwidth | Column width line token (`(token: 15, 20, 25)`) | `열 폭` |
 | notation.pagesplit | Page boundary line token (`(token: cell)`). The values `셀 단위 나눔`, `나눔`, `나누지 않음`, `cell`, `line`, and `none` are recognized whatever the labels | `쪽 경계` |
+| notation.summary | Summary line token (`(token: summary sentence)`) | `요약 상자` |
+| notation.summary_title | Summary box title line token (`(token: text)`) | `요약 상자 제목` |
 | language.latin, language.east_asia | DOCX document default language (w:lang) for Latin and East Asian text | `en-US`, `ko-KR` |
 | language.hwpx_package | HWPX document language (opf:language in content.hpf) | `ko` |
 | language.hwpx_style_lcid | HWPX style language (langID, a Windows LCID integer) | `1042` |
@@ -276,13 +294,14 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
   "toc": {"title": "Contents", "tables": "List of Tables", "figures": "List of Figures"},
   "caption": {"table": {"label": "Table"}, "figure": {"label": "Figure"}},
   "notation": {"source": ["Source", "Note"], "unit": ["Unit"], "table": ["Table"], "figure": ["Figure"],
-               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"]},
+               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"],
+               "summary": ["Summary box"], "summary_title": ["Summary box title"]},
   "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "en", "hwpx_style_lcid": 1033}
 }
 ```
 
 - Prints `Chapter 1. Title`, `1.1 Title`, `(a) Title`, the TOC title `Contents`, the list titles `List of Tables` and `List of Figures`, and captions `<Table 1-1> Title` (SEQ Table) and `[Figure 1-1] Caption`
-- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, and `(Adjust: ratio -3)` together with the Korean tokens
+- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, `(Adjust: ratio -3)`, `(Summary box: sentence)`, and `(Summary box title: text)` together with the Korean tokens
 
 ## Page fill
 
@@ -304,7 +323,7 @@ These are the criteria for line tidying, the line spacing adjustment and cell fi
 
 Line tidying
 
-- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on. The unit row, source rows and ※ note rows attached to tables and figures are also targets
+- (Targets) A paragraph where a line break leaves only 1-2 characters on the next line, a paragraph or table cell where one line of a different length breaks the uniformity of the lines around it, and so on. The unit row, source rows and ※ note rows attached to tables and figures and the summary lines of a summary box are also targets
 - (Levels) Use only the means of the level the user chose in step 1
     - (No tidying) Leave the target lines as they are. The default level
     - (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
@@ -321,6 +340,7 @@ Line tidying
 - (Values of the ratio and letter spacing adjustment) Stay conservative, at a level where the adjusted text does not look different from the paragraphs around it. Try small values first and stop at the smallest value that solves the line break
 - (Table cells) A table cell holds few characters per line, so the same overflow needs a larger adjustment. When the adjustment needed would make the text look different from its surroundings, consider other means of adjustment first
 - (Margin of unit, source and ※ note rows) Apply the paragraph margin to these rows attached to tables and figures. They span the whole width of the table or figure, so a line holds more characters than a table cell
+- (Margin of summary lines) Apply the paragraph margin. A summary line spans the whole width of the box, so a line holds more characters than a table cell
 - (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Use the ratio and letter spacing adjustment only in a job that chose that level
 - (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `서` after `연구보고` carries over, write `연구<br>보고서`. It applies whatever the source line layout
 - (Means for ※ note rows) Use the same means as for paragraphs
@@ -334,7 +354,7 @@ Line spacing adjustment
 
 Cell fitting
 
-- (Targets) A table that meets a page boundary. This includes a table that moved to the next page and left a large empty space at the bottom of the previous page, and a table divided at the page boundary
+- (Targets) A table that meets a page boundary. This includes a table that moved to the next page and left a large empty space at the bottom of the previous page, and a table divided at the page boundary. A summary box is not a target
 - (Goal) A placement where the whole text of each cell sits on one page. The unit row and header rows sit on the same page as the first body row, and the source rows and ※ note rows sit on the same page as the last body row
 - (Levels) Do only the level the user chose in step 1
     - (Off) Set no division for the tables. The default level
@@ -363,6 +383,9 @@ Cell fitting
 - Check whether the table, caption, and source row are separated across a page boundary. A whole table moved to the next page is normal
 - For a table divided at a page boundary, check for a page that holds only header rows with no body row and a page that holds only source rows. For HWPX, also check the `WARN:` lines of render (Typesetting adjustment section)
 - For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Attached lines section of references/manuscript.md)
+- In a document with summary boxes, check the fill, the top and bottom rules, the ◇ bullets, and where the second line of a wrapped summary line starts. For a box with a box title, check that the title is centered and that a gap separates the box from the elements around it. Compare the number and position of the boxes with the unit, placement scope and position set in step 1
+    - Check that a top box is on the same page as its heading and a bottom box on the same page as the last statement of its target. Where only the box is on another page, adjust with the means of the Page fill section, and in a job with the line spacing adjustment also use a line spacing adjustment on the summary lines
+    - Compare in the manuscript whether the facts and figures of the summary lines match the target body and whether the number of lines matches the number set in step 1
 - Check the page fill of two facing pages (Page fill section)
 - For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps the margin the user chose in step 1 (Typesetting adjustment section)
 - In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages (Typesetting adjustment section)
@@ -372,7 +395,7 @@ Cell fitting
 - For a document with source footnote merging, check that the number at each repeated citation position equals the first footnote number and that the bullet of that paragraph has the same size as in other paragraphs
 - For a document with the same-page footnote cleanup, check the footnote area of each page PNG for footnotes with the same text left on one page. Keep a remaining footnote that is outside the page reading (a citation in the middle of a paragraph that spans two pages, or a footnote whose text the renderer carries over to the next page). For any other duplicate, read the reason on the `INFO: [same-page footnote cleanup]` line of the build output
 - If a TOC was inserted, confirm that the numbers of TOC entries and bookmarks in the build output match the scope, and check the entries, dotted leaders, and the alignment of the page-number positions on the TOC page PNG. The TOC page number `?` in an HWPX render is the placeholder and does not count as a defect. The TOC page numbers in a DOCX render are the values LibreOffice calculates
-- For DOCX, confirm in the structure summary of `check document.docx` that the counts of tables, figures, footnotes, and TOC page references match the manuscript. The table count includes the one-column tables that hold figures. The footnote count includes footnotes moved from source lines and leaves out citations merged by source footnote merging and footnotes left out by the same-page footnote cleanup. The figure count is the number of image files in the document (one for the same file). The paragraph count is a reference value that includes cover, TOC, caption, and spacing paragraphs
+- For DOCX, confirm in the structure summary of `check document.docx` that the counts of tables, figures, footnotes, and TOC page references match the manuscript. The table count includes summary boxes and the one-column tables that hold figures. The footnote count includes footnotes moved from source lines and leaves out citations merged by source footnote merging and footnotes left out by the same-page footnote cleanup. The figure count is the number of image files in the document (one for the same file). The paragraph count is a reference value that includes cover, TOC, caption, and spacing paragraphs
 - Decide whether a difference found in the page PNGs is a defect with the judgment method in references/renderers.md
 - After the item checks, set the list aside and do one free review. Fix at your discretion anything that would look odd to a practitioner receiving the document for the first time, even if no rule covers it
     - (Design and alignment) Left alignment lines between levels, the balance of table and figure widths against the body width, the alignment lines of captions, unit lines, and source lines, consistent spacing, and the distribution of visual weight on a page
@@ -385,6 +408,10 @@ Cell fitting
 - (Symbol levels) Article 2(1) of the Enforcement Rule of the Regulation on the Operation and Innovation of Administrative Affairs (행정업무의 운영 및 혁신에 관한 규정 시행규칙) says items in official documents are marked in the order 1., 가., 1), 가) and may be marked with special symbols such as □, ○, -, ㆍ when needed. The forms use these symbol levels as the report body levels
 - (Symbol characters) The level symbols are □ (U+25A1), ○ (U+25CB), - (U+002D), ㆍ (U+318D), and ※ (U+203B). Every weight file of NanumGothic (NAVER and Google releases) and NanumBarunGothic has outlines for them, so the symbols appear whatever the font, weight, or release. □, ○, ㆍ, and ※ share one width within each font (0.94 of the font size in NanumGothic, 0.89 in NanumBarunGothic), so the text start line after the bullet stays the same across levels
 - (Cell bullet symbol) Next to 10pt cell text, ○ (diameter 0.75 of the font size) looks large, so cell bullets use ◦ (U+25E6) with a diameter of 0.53. Its advance width equals that of ○, so the text start line stays the same
+- (Summary box as a table) A table cell fill shows more consistently across renderers than paragraph shading, and the box moves as one object in Hangul and Word. The 0.4mm top and bottom rules and the pale fill set the box apart from body tables, which use 0.15mm lines and the header background `#D9D9D9`
+- (Summary line symbol) ◇ (U+25C7) has a glyph in the regular and bold files of NanumGothic (NAVER and Google releases) and NanumBarunGothic, as wide as □ and ○ within one font. It does not overlap the body level symbols, so it sets summary lines apart from the body levels
+- (Directive lines for the summary box) ◇ is a common item symbol in Korean official documents, so as manuscript notation it would turn the ◇ lines of text the user provides into summary boxes. A directive line in the form `(token: value)` does not appear in text the user provides, and it is the form the unit line, the column width line and the adjustment line use
+- (Box title) The whole-document box at the top of a chapter document sits before the heading of chapter 1, with no heading line that says what the box summarizes. A whole-document box at the bottom sits after the body of the last section and can read as the summary of that section. The title above the box marks it as the summary of the whole document
 - (NanumGothic and NanumBarunGothic) Chosen so that Hanja in reports with many Hanja do not print as blanks or in another font. The NAVER releases of both fonts have outlines for all 4,620 KS X 1001 Hanja and the 268 compatibility Hanja in every weight. NanumMyeongjo has no Hanja, and NanumSquare has the Hanja codes with empty glyphs, so neither is used. The flat headings use a different typeface to set them apart from the chapter headings
 - (Nanum fonts) They are free fonts under the SIL Open Font License 1.1, so they can be installed without license fees in any Hangul or Word environment and documents open with the same appearance. Both NanumGothic and NanumBarunGothic are offered as safe fonts (안심글꼴) on 공유마당 (Gongu Madang) of the Korea Copyright Commission
 - (Table width cap) Using the full available width makes the table's left side stick out past the text start line, so the cap is reduced by the level indent

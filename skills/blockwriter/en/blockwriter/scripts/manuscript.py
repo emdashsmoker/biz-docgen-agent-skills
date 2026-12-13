@@ -22,7 +22,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note unit colwidth pagesplit source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note summary summary_title unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -34,6 +34,7 @@ IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 COL_WIDTH_SEP_RE = re.compile(r"[,，\s]+")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
+FOOTNOTE_REF_RE = re.compile(r"\[\^[^\]]+\]")   # footnote reference notation in body text
 # Emphasis is recognized only when both inner ends are non-space characters and no asterisk follows on the outside
 # Why: tells literal asterisks such as a significance legend ('*p<0.05, **p<0.01') apart from emphasis marks
 EMPHASIS_RE = r"(?<!\*){mark}[^*\s](?:[^*]*[^*\s])?{mark}(?!\*)"
@@ -107,6 +108,7 @@ def compile_notation():
     """Builds the manuscript notation patterns from the active labels (built-in tokens plus those added by a label file).
     build calls it again after reading a label file. Heading numbers written in a label file's number format are removed like 제N장 and 가."""
     global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE, PAGE_SPLIT_RE
+    global SUMMARY_RE, SUMMARY_TITLE_RE
     src = C.label("notation.source")
     paren = [t for t in src if t in C.SOURCE_PAREN_TOKENS or t not in C.LABEL_DEFAULTS["notation"]["source"]]
     CAPTION_RE = re.compile(rf"^[<＜]\s*(?:{_alt(C.label('notation.table'))})\s*[^>＞]*[>＞]\s*(.*)$")
@@ -115,6 +117,8 @@ def compile_notation():
     COL_WIDTH_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.colwidth'))})\s*[:：]\s*(.*)\)$")
     FIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.fit'))})\s*({_alt(C.FIT_RANGE_WORDS)})?\s*(?:[:：]\s*(.*))?\)$")
     PAGE_SPLIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.pagesplit'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_TITLE_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary_title'))})\s*[:：]\s*(.*)\)$")
     SOURCE_RE = re.compile(rf"^(?:[(（]\s*(?:{_alt(paren)})\s*[)）]|(?:{_alt(src)})\s*[:：])")
     SOURCE_PAREN_RE = re.compile(rf"^[(（]\s*({_alt(paren)})\s*[)）]\s*")
     extra = [_format_re(C.label(f"formats.{lv}").split("{t}")[0], dict.fromkeys(("n", "c", "s", "ss"), r"\d+"))
@@ -202,6 +206,13 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if m := PAGE_SPLIT_RE.match(stripped):
             elems.append(Element("pagesplit", m.group(1).strip()))
             continue
+        if m := SUMMARY_TITLE_RE.match(stripped):
+            elems.append(Element("summary_title", m.group(1).strip()))
+            continue
+        if m := SUMMARY_RE.match(stripped):   # summary line. A line without text is dropped
+            if text := m.group(1).strip():
+                elems.append(Element("summary", text))
+            continue
         if stripped.startswith(">"):   # quote lines get their role from their content (source if it is a source notation, otherwise a note)
             body = stripped.lstrip("> ").strip()
             if SOURCE_RE.match(body):
@@ -241,7 +252,48 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
             elems.append(Element("circle", t))
             continue
         elems.append(Element("circle", stripped))   # a plain paragraph without a symbol is a ○ statement
-    return _apply_fit(elems), footnotes
+    return _merge_summary(_apply_fit(elems)), footnotes
+
+
+def _merge_summary(elems: list[Element]) -> list[Element]:
+    """Gathers consecutive summary lines into one summary box (a summary element). The lines go to data['lines'] and the adjustment each line received to data['fits'], in line order.
+    A summary box title line moves to data['title'] of the box right after it. A title line with no box after it stays, and lint reports it.
+    A box with a title keeps whether it needs a gap from the elements around it in data['gap_before'] and data['gap_after'] (before when it follows a body element, after when an element follows).
+    Why after the adjustments are applied: one summary line is one element for an adjustment line, and an adjustment line between summary lines does not split the box"""
+    out: list[Element] = []
+    title = None
+    for e in elems:
+        if e.kind != "summary":
+            if title is not None:
+                out.append(title)
+            title = e if e.kind == "summary_title" else None
+            if title is None:
+                out.append(e)
+            continue
+        box = out[-1] if out and out[-1].kind == "summary" and title is None else None
+        if box is None:
+            box = Element("summary", e.text, data={"lines": [], "fits": [], "title": title.text if title else ""})
+            box.data["gap_before"] = bool(title and out and out[-1].kind not in C.SUMMARY_TITLED_GAP_KINDS_NONE)
+            if title is not None and title.data.get("fit_issues"):
+                box.data["fit_issues"] = list(title.data["fit_issues"])
+            title = None
+            out.append(box)
+        box.data["lines"].append(e.text)
+        box.data["fits"].append(e.data.get("fit"))
+        if e.data.get("fit_issues"):
+            box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
+    if title is not None:
+        out.append(title)
+    for i, e in enumerate(out):
+        if e.kind == "summary":
+            e.data["gap_after"] = bool(e.data["title"]) and i < len(out) - 1
+    return out
+
+
+def summary_line(text: str) -> tuple[str, int]:
+    """The text of a summary line without footnote reference notation, and the number of references removed. A summary box is typeset without footnotes; the source stays on the body the summary draws on"""
+    kept, dropped = FOOTNOTE_REF_RE.subn("", text)
+    return kept.strip(), dropped
 
 
 def _read_source(lines: list[str], i: int, first: str) -> tuple[str, int]:
@@ -261,7 +313,7 @@ def _is_source_tail(line: str) -> bool:
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
     return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
-                                          FOOTNOTE_DEF_RE))
+                                          SUMMARY_RE, SUMMARY_TITLE_RE, FOOTNOTE_DEF_RE))
 
 
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
@@ -444,6 +496,10 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(msg("lint_square_alone", text=e.text[:30]))
+        if e.kind == "summary" and (dropped := sum(summary_line(ln)[1] for ln in e.data["lines"])):
+            issues.append(msg("lint_summary_footnote", text=e.text[:24], n=dropped))
+        if e.kind == "summary_title":
+            issues.append(msg("lint_summary_title_alone", text=e.text[:30]))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # a column width line not absorbed by a table is not used in typesetting
@@ -698,6 +754,18 @@ class LineStyle:
     def text_hu(self, text: str, space_em: float) -> float:
         """Width of text printed in this style plus the line lead (HWPUNIT)"""
         return text_units(text, space_em, self.ratio, self.spacing) * self.unit_w + self.lead_hu
+
+
+def wrapped_lines(text: str, style: LineStyle, inner_w: float, space_em: float) -> int:
+    """Expected number of lines one paragraph takes when it wraps within the inner width inner_w. The line lead (paragraph margins and bullet) counts as width taken on every line"""
+    room = max(inner_w - style.lead_hu, style.unit_w)
+    return max(1, math.ceil(round((style.text_hu(text, space_em) - style.lead_hu) / room, 6)))
+
+
+def summary_box_height(line_heights: list[float], para_gap: float) -> int:
+    """Minimum height of a summary box (HWPUNIT). The sum of the height of each summary line (expected lines x line height) and the paragraph margins above and below, plus the top and bottom inner margins of the box.
+    Why wrapping counts: in a renderer that does not grow a row to its content, a wrapped line must not be cut off at the edge of the box"""
+    return round(sum(line_heights) + para_gap * len(line_heights)) + C.SUMMARY_CELL_MARGIN["top"] + C.SUMMARY_CELL_MARGIN["bottom"]
 
 
 @dataclass(frozen=True)

@@ -33,6 +33,7 @@ FONT_CATALOG = {   # 글꼴명 → (형식, 분류 정보)
 # 나눔고딕(네이버, Google 배포본)과 나눔바른고딕의 모든 굵기에 글자 모양이 있는 문자. □, ○, ㆍ, ※는 글꼴마다 폭이 같아 글머리 뒤 본문 시작선이 맞음
 MARK_SQUARE, MARK_CIRCLE, MARK_DASH, MARK_DOT, MARK_NOTE = "□", "○", "-", "ㆍ", "※"
 MARK_CELL_CIRCLE = "◦"   # 표 셀 글머리. 셀 글자(10pt)에 맞춰 ○보다 작은 원 (글자 크기 대비 지름 0.53, ○는 0.75)
+MARK_SUMMARY = "◇"       # 요약 상자의 요약 줄 글머리. 나눔고딕의 보통과 굵게 파일에 글자 모양이 있고 폭이 □, ○와 같음
 
 # 문단과 글자의 테두리·배경 정의(hh:borderFill). 모두 선 없음이며 배경 붓 설정만 다르다
 BORDER_FILLS = {
@@ -251,6 +252,14 @@ CHAPTER = Form(
         Style("toc_section", "목차 절", "TOC Section",
               Char(GOTHIC, 12),
               Para(line=155, margin=(0, 1500, 0, 500, 0), tab="toc")),
+        # 요약 상자 안의 요약 줄. 목록의 끝에 두어 기존 스타일의 번호를 유지
+        Style("summary", "요약", "Summary",
+              Char(GOTHIC, 12, bold=True),
+              Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False)),
+        # 요약 상자 위의 제목. 앞에 제목 줄이 없는 상자(chapter 문서의 문서 전체 상자 등)에 씀
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(GOTHIC, 18, bold=True),
+              Para(align="CENTER", line=140, grid=False, keep_next=True)),
     )),
 )
 
@@ -341,6 +350,14 @@ FLAT = Form(
         Style("page_number", "쪽 번호", "Page Number",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para(line=130, margin=(-1310, 0, 0, 0, 0)), kind="CHAR", next_self=False),
+        # 요약 상자 안의 요약 줄. chapter 양식과 같은 수치이며 목록의 끝에 두어 기존 스타일의 번호를 유지
+        Style("summary", "요약", "Summary",
+              Char(GOTHIC, 12, bold=True, border="brush"),
+              Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False, border="brush")),
+        # 요약 상자 위의 제목. 앞에 제목 줄이 없는 상자(chapter 문서의 문서 전체 상자 등)에 씀
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(BARUN, 18, bold=True, border="brush"),
+              Para(align="CENTER", line=140, grid=False, border="brush", keep_next=True)),
     )),
 )
 
