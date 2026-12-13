@@ -43,7 +43,7 @@ LABEL_DEFAULTS = {
                 "figure": {"label": "그림", "open": "[", "close": "]", "seq": None}},
     # manuscript tokens the parser recognizes. Tokens in a label file are added to these and never replace them
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"], "colwidth": ["열 폭"],
-                 "fit": ["조판 조정"], "pagesplit": ["쪽 경계"]},
+                 "fit": ["조판 조정"], "pagesplit": ["쪽 경계"], "summary": ["요약 상자"], "summary_title": ["요약 상자 제목"]},
     # DOCX document default language (w:lang). HWPX content.hpf language and style langID (Windows LCID) of the built-in forms
     "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "ko", "hwpx_style_lcid": 1042},
 }
@@ -139,13 +139,16 @@ CELL_HANGUL_EM = 0.94           # Hangul character width / font size. Measured o
 CAPTION_GAP = 850               # gap between caption and table
 
 # ── Summary box: a one-row, one-cell table that holds the summary lines of a document, chapter or section (the Summary box section of references/manuscript.md) ──
+# The manuscript notation is the directive lines '(요약 상자: sentence)' and '(요약 상자 제목: text)'. Why directive lines: a symbol such as ◇ collides with the item symbols of text the user provides
 # Why a table: a table cell fill shows more consistently across renderers than paragraph shading, and the box moves as one object in Hangul
-SUMMARY_MARK = "◇"              # marker of a summary line in the manuscript. Consecutive summary lines go into one box
+SUMMARY_MARK = "◇"              # symbol typed as body text at the start of a summary line in a user form without the summary style. Also the mark export uses to recognize a summary box
 SUMMARY_FILL = "#EFEFEF"        # box fill. A paler gray than the table header background (HEADER_FILL)
 SUMMARY_BORDER_SIDES = ("top", "bottom")   # sides that get a rule. The left and right stay open to set the box apart from body tables
 SUMMARY_BORDER_WIDTH_MM = 0.4   # width of the top and bottom rules. Thicker than the table cell line (BORDER_WIDTH_MM) to mark the edge of the box
 SUMMARY_CELL_MARGIN = {"left": 850, "right": 850, "top": 425, "bottom": 425}   # inner margins of the box (HWPUNIT. 3mm left and right, 1.5mm top and bottom)
-SUMMARY_FALLBACK_ROLE = "circle"   # role used for summary lines in a user form without the summary style. The marker is typed as body text
+SUMMARY_FALLBACK_ROLE = "circle"   # role used for summary lines in a user form without the summary style. The symbol is typed as body text
+SUMMARY_TITLE_FALLBACK_ROLE = "section"   # role used for the box title in a user form without the summary title style. Printed centered without a number
+SUMMARY_TITLED_GAP_LINES = 1    # number of empty body-style paragraphs after a summary box with a title. Such a box stands with no heading line around it, so this keeps a gap before the chapter heading that follows
 
 # ── Figures (mm, for a body width of about 170mm). Full-width figures break the level alignment and portrait figures overflow a page
 IMG_LANDSCAPE_RATIO = 1.4       # width/height ratio at or above this is landscape
@@ -330,6 +333,9 @@ MESSAGES = {
     "lint_pagesplit_value": {
         "ko": "[쪽 경계 값] '{text}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재",
         "en": "[page boundary value] cannot read '{text}'. Write one of 'cell', 'line' and 'none'"},
+    "lint_summary_title_alone": {
+        "ko": "[요약 상자 제목 위치] '{text}' 바로 뒤에 요약 줄이 없어 적용 안 됨. 요약 상자의 첫 요약 줄 바로 앞에 둠",
+        "en": "[summary box title position] '{text}' has no summary line right after it and is ignored. Put it right before the first summary line of a summary box"},
     "lint_summary_footnote": {
         "ko": "[요약 상자 각주] '{text}' 상자의 각주 인용 {n}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재",
         "en": "[summary box footnote] {n} footnote reference(s) in the box '{text}' are left out of the typeset document. Put the source on the body paragraph the summary draws on"},

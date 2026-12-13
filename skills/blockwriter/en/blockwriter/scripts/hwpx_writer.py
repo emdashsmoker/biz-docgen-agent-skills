@@ -30,7 +30,7 @@ INLINE_STYLE = {"bold": {"bold": True}, "italic": {"italic": True}, "sup": {"scr
 MANUAL_SYMBOLS = {"square": "□ ", "circle": "○ ", "dash": "- ", "dot": "ㆍ ", "note": "※ "}
 ROLE_KEYS = ("body", "chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note",
              "table_pos", "table_cell", "table_cell_left", "table_title", "unit", "source", "fig_pos", "fig_title",
-             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash", "summary")
+             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash", "summary", "summary_title")
 FORMAT_FLAGS = ("bold", "italic", "supscript", "subscript")
 
 
@@ -829,9 +829,19 @@ class Builder(M.TocMarks):
             self.doc.add_paragraph("", **self.refs("body"))
 
     # ── Summary box ────────────────────────────────────────────────────────
+    def summary_title(self, text: str):
+        """Title paragraph above a summary box. A user form without the summary title style prints the style used instead centered and without a number"""
+        if self.p.get("summary_title"):
+            return self.para("summary_title", text)
+        p = self.para(C.SUMMARY_TITLE_FALLBACK_ROLE, text, no_heading=True)
+        p.element.set("paraPrIDRef", self._aligned_pp(p.element.get("paraPrIDRef"), "CENTER"))
+        return p
+
     def summary(self, e: M.Element):
         """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
         A user form without the summary style turns off the bullet of the style used instead and types the summary marker as body text"""
+        if e.data.get("title"):
+            self.summary_title(e.data["title"])
         role = "summary" if self.p.get("summary") else C.SUMMARY_FALLBACK_ROLE
         mark = "" if role == "summary" else C.SUMMARY_MARK + " "
         lines = [mark + M.summary_line(ln)[0] for ln in e.data["lines"]]
@@ -873,6 +883,8 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # empty paragraphs after a box with a title (SUMMARY_TITLED_GAP_LINES)
+            self.doc.add_paragraph("", **self.refs("body"))
 
     # ── Figures ────────────────────────────────────────────────────────────
     def image(self, e: M.Element):

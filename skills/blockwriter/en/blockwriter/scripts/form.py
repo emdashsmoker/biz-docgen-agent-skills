@@ -256,6 +256,10 @@ CHAPTER = Form(
         Style("summary", "요약", "Summary",
               Char(GOTHIC, 12, bold=True),
               Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False)),
+        # title above a summary box. Used for a box with no heading line before it (such as the whole-document box of a chapter document)
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(GOTHIC, 18, bold=True),
+              Para(align="CENTER", line=140, grid=False, keep_next=True)),
     )),
 )
 
@@ -350,6 +354,10 @@ FLAT = Form(
         Style("summary", "요약", "Summary",
               Char(GOTHIC, 12, bold=True, border="brush"),
               Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False, border="brush")),
+        # title above a summary box. Used for a box with no heading line before it (such as the whole-document box of a chapter document)
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(BARUN, 18, bold=True, border="brush"),
+              Para(align="CENTER", line=140, grid=False, border="brush", keep_next=True)),
     )),
 )
 

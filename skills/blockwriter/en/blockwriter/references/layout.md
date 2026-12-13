@@ -27,6 +27,7 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 | source row | 출처 (나눔고딕 9pt) | 출처 (나눔고딕 9pt spacing -7%) |
 | figure caption | 그림 제목 (나눔고딕 11pt bold spacing -6%) | 그림 제목 (나눔고딕 11pt spacing -6%) |
 | summary line | 요약 (나눔고딕 12pt bold, symbol ◇) | 요약 (나눔고딕 12pt bold, symbol ◇) |
+| summary box title | 요약 제목 (나눔고딕 18pt bold, centered) | 요약 제목 (나눔바른고딕 18pt bold, centered) |
 | footnote | 각주 (나눔고딕 10pt, left-aligned) | 각주 (나눔고딕 9pt, left-aligned) |
 | TOC | 목차 장 (나눔고딕 14pt bold), 목차 절 (나눔고딕 12pt) | none (TOC skipped) |
 | body | 바탕글 (나눔고딕 10pt) | 바탕글 (나눔고딕 10pt) |
@@ -126,7 +127,7 @@ Figure layout
 
 Summary box
 
-- A one-row, one-cell table that holds the `◇` summary lines of the manuscript. It is as wide as the body, with one cell paragraph per summary line. The notation and the writing criteria are in the Summary box section of references/manuscript.md
+- A one-row, one-cell table that holds the `(요약 상자: sentence)` directive lines of the manuscript. It is as wide as the body, with one cell paragraph per summary line. The notation and the writing criteria are in the Summary box section of references/manuscript.md
 - The fill is a pale gray `#EFEFEF` (SUMMARY_FILL). Rules are drawn only at the top and bottom, 0.4mm black (SUMMARY_BORDER_SIDES, SUMMARY_BORDER_WIDTH_MM). The inner margins are 850 left and right and 425 top and bottom in HWPUNIT (SUMMARY_CELL_MARGIN)
 - Summary lines use the summary style (◇ bullet, bold). A wrapped line starts where the text after ◇ starts
 - The spacing before and after comes from the paragraph margins of the figure position style, as for a table without a caption
@@ -134,7 +135,8 @@ Summary box
 - The minimum row height is the expected line count of each summary line times the line height, plus the paragraph margins and the inner margins. Hangul and Word grow the row when the content overflows
 - As a one-row table, the whole box is placed on one page by Hangul and Word. A box right under a heading stays on the same page as the heading by the keep-with-next setting of the heading
 - (Typesetting adjustment) The ratio, letter spacing and line spacing adjustments apply line by line
-- (User form without the summary style) When the profile has no summary role, summary lines are printed in the ○ style in bold with ◇ typed as body text
+- (Box title) A box with a `(요약 상자 제목: text)` line in the manuscript gets a paragraph in the summary title style above it and one empty body-style paragraph after it (SUMMARY_TITLED_GAP_LINES). The title paragraph is set to stay on the same page as the next paragraph and is left out of the TOC. The empty paragraph is the gap between the box and the chapter heading that follows
+- (User form without the summary style) When the profile has no summary role, summary lines are printed in the ○ style in bold with ◇ typed as body text. When it has no summary_title role, the box title is printed in the section heading style, centered and without a number
 
 Source footnote merging
 
@@ -235,7 +237,7 @@ Profile keys
 - (chapter_format, section_format, subsection_format) Heading formats. chapter_format uses `{n}` (chapter number) and `{t}` (title). section_format and subsection_format use `{c}` (number of the containing chapter, 1 if there is no chapter), `{s}` (section number), `{ss}` (subsection number), and `{t}`. Examples are `"제{n}장 {t}"`, `"{c}.{s} {t}"`, and `"{s}. {t}"`. The formats.* keys of a label file override these values
 - (caption_prefix) Characters before the caption number. `"{c}-"` numbers captions per chapter, and `""` numbers them continuously through the document
 - (Role keys) The values are style names. body, chapter, section, subsection, ganada, square, circle, dash, dot, note, table_pos, table_cell, table_cell_left, table_title, unit, source, fig_pos, fig_title
-- (Optional role keys) toc_chapter, toc_section, table_cell_bullet, table_cell_dash, summary. The draft profile from skeleton does not list them, so enter them by hand when the form has the styles
+- (Optional role keys) toc_chapter, toc_section, table_cell_bullet, table_cell_dash, summary, summary_title. The draft profile from skeleton does not list them, so enter them by hand when the form has the styles
 - A null or missing role is printed in the body style with a WARN. A style name that is not in the skeleton stops build with an error
 
 Skeleton editing rules
@@ -269,6 +271,8 @@ The fixed strings that build prints into documents and the language tags it writ
 | notation.figure | Figure caption line token (`[token] caption`) | `그림` |
 | notation.colwidth | Column width line token (`(token: 15, 20, 25)`) | `열 폭` |
 | notation.pagesplit | Page boundary line token (`(token: cell)`). The values `셀 단위 나눔`, `나눔`, `나누지 않음`, `cell`, `line`, and `none` are recognized whatever the labels | `쪽 경계` |
+| notation.summary | Summary line token (`(token: summary sentence)`) | `요약 상자` |
+| notation.summary_title | Summary box title line token (`(token: text)`) | `요약 상자 제목` |
 | language.latin, language.east_asia | DOCX document default language (w:lang) for Latin and East Asian text | `en-US`, `ko-KR` |
 | language.hwpx_package | HWPX document language (opf:language in content.hpf) | `ko` |
 | language.hwpx_style_lcid | HWPX style language (langID, a Windows LCID integer) | `1042` |
@@ -290,13 +294,14 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
   "toc": {"title": "Contents", "tables": "List of Tables", "figures": "List of Figures"},
   "caption": {"table": {"label": "Table"}, "figure": {"label": "Figure"}},
   "notation": {"source": ["Source", "Note"], "unit": ["Unit"], "table": ["Table"], "figure": ["Figure"],
-               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"]},
+               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"],
+               "summary": ["Summary box"], "summary_title": ["Summary box title"]},
   "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "en", "hwpx_style_lcid": 1033}
 }
 ```
 
 - Prints `Chapter 1. Title`, `1.1 Title`, `(a) Title`, the TOC title `Contents`, the list titles `List of Tables` and `List of Figures`, and captions `<Table 1-1> Title` (SEQ Table) and `[Figure 1-1] Caption`
-- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, and `(Adjust: ratio -3)` together with the Korean tokens
+- Recognizes `<Table> Title`, `[Figure] Caption`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, `(Adjust: ratio -3)`, `(Summary box: sentence)`, and `(Summary box title: text)` together with the Korean tokens
 
 ## Page fill
 
@@ -378,7 +383,7 @@ Cell fitting
 - Check whether the table, caption, and source row are separated across a page boundary. A whole table moved to the next page is normal
 - For a table divided at a page boundary, check for a page that holds only header rows with no body row and a page that holds only source rows. For HWPX, also check the `WARN:` lines of render (Typesetting adjustment section)
 - For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Attached lines section of references/manuscript.md)
-- In a document with summary boxes, check the fill, the top and bottom rules, the ◇ bullets, and where the second line of a wrapped summary line starts. Compare the number and position of the boxes with the unit, placement scope and position set in step 1
+- In a document with summary boxes, check the fill, the top and bottom rules, the ◇ bullets, and where the second line of a wrapped summary line starts. For a box with a box title, check that the title is centered and that a gap separates the box from the chapter heading that follows. Compare the number and position of the boxes with the unit, placement scope and position set in step 1
     - Check that a top box is on the same page as its heading and a bottom box on the same page as the last statement of its target. Where only the box is on another page, adjust with the means of the Page fill section, and in a job with the line spacing adjustment also use a line spacing adjustment on the summary lines
     - Compare in the manuscript whether the facts and figures of the summary lines match the target body and whether the number of lines matches the number set in step 1
 - Check the page fill of two facing pages (Page fill section)
@@ -405,6 +410,8 @@ Cell fitting
 - (Cell bullet symbol) Next to 10pt cell text, ○ (diameter 0.75 of the font size) looks large, so cell bullets use ◦ (U+25E6) with a diameter of 0.53. Its advance width equals that of ○, so the text start line stays the same
 - (Summary box as a table) A table cell fill shows more consistently across renderers than paragraph shading, and the box moves as one object in Hangul and Word. The 0.4mm top and bottom rules and the pale fill set the box apart from body tables, which use 0.15mm lines and the header background `#D9D9D9`
 - (Summary line symbol) ◇ (U+25C7) has a glyph in the regular and bold files of NanumGothic (NAVER and Google releases) and NanumBarunGothic, as wide as □ and ○ within one font. It does not overlap the body level symbols, so it sets summary lines apart from the body levels
+- (Directive lines for the summary box) ◇ is a common item symbol in Korean official documents, so as manuscript notation it would turn the ◇ lines of text the user provides into summary boxes. A directive line in the form `(token: value)` does not appear in text the user provides, and it is the form the unit line, the column width line and the adjustment line use
+- (Box title) The whole-document box at the top of a chapter document sits before the heading of chapter 1, with no heading line that says what the box summarizes. The title above the box marks it as the summary of the whole document
 - (NanumGothic and NanumBarunGothic) Chosen so that Hanja in reports with many Hanja do not print as blanks or in another font. The NAVER releases of both fonts have outlines for all 4,620 KS X 1001 Hanja and the 268 compatibility Hanja in every weight. NanumMyeongjo has no Hanja, and NanumSquare has the Hanja codes with empty glyphs, so neither is used. The flat headings use a different typeface to set them apart from the chapter headings
 - (Nanum fonts) They are free fonts under the SIL Open Font License 1.1, so they can be installed without license fees in any Hangul or Word environment and documents open with the same appearance. Both NanumGothic and NanumBarunGothic are offered as safe fonts (안심글꼴) on 공유마당 (Gongu Madang) of the Korea Copyright Commission
 - (Table width cap) Using the full available width makes the table's left side stick out past the text start line, so the cap is reduced by the level indent

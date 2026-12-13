@@ -22,7 +22,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note summary unit colwidth pagesplit source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note summary summary_title unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -108,6 +108,7 @@ def compile_notation():
     """Builds the manuscript notation patterns from the active labels (built-in tokens plus those added by a label file).
     build calls it again after reading a label file. Heading numbers written in a label file's number format are removed like 제N장 and 가."""
     global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE, PAGE_SPLIT_RE
+    global SUMMARY_RE, SUMMARY_TITLE_RE
     src = C.label("notation.source")
     paren = [t for t in src if t in C.SOURCE_PAREN_TOKENS or t not in C.LABEL_DEFAULTS["notation"]["source"]]
     CAPTION_RE = re.compile(rf"^[<＜]\s*(?:{_alt(C.label('notation.table'))})\s*[^>＞]*[>＞]\s*(.*)$")
@@ -116,6 +117,8 @@ def compile_notation():
     COL_WIDTH_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.colwidth'))})\s*[:：]\s*(.*)\)$")
     FIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.fit'))})\s*({_alt(C.FIT_RANGE_WORDS)})?\s*(?:[:：]\s*(.*))?\)$")
     PAGE_SPLIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.pagesplit'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_TITLE_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary_title'))})\s*[:：]\s*(.*)\)$")
     SOURCE_RE = re.compile(rf"^(?:[(（]\s*(?:{_alt(paren)})\s*[)）]|(?:{_alt(src)})\s*[:：])")
     SOURCE_PAREN_RE = re.compile(rf"^[(（]\s*({_alt(paren)})\s*[)）]\s*")
     extra = [_format_re(C.label(f"formats.{lv}").split("{t}")[0], dict.fromkeys(("n", "c", "s", "ss"), r"\d+"))
@@ -203,6 +206,13 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if m := PAGE_SPLIT_RE.match(stripped):
             elems.append(Element("pagesplit", m.group(1).strip()))
             continue
+        if m := SUMMARY_TITLE_RE.match(stripped):
+            elems.append(Element("summary_title", m.group(1).strip()))
+            continue
+        if m := SUMMARY_RE.match(stripped):   # summary line. A line without text is dropped
+            if text := m.group(1).strip():
+                elems.append(Element("summary", text))
+            continue
         if stripped.startswith(">"):   # quote lines get their role from their content (source if it is a source notation, otherwise a note)
             body = stripped.lstrip("> ").strip()
             if SOURCE_RE.match(body):
@@ -216,10 +226,6 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if SOURCE_RE.match(stripped):
             stripped, i = _read_source(lines, i, stripped)
             elems.append(Element("source", SOURCE_PAREN_RE.sub(r"\1: ", stripped)))
-            continue
-        if stripped.startswith(C.SUMMARY_MARK):   # summary line. A marker written after a bullet ('- ◇ text') stays as characters of the statement. A marker line without text is dropped
-            if text := stripped[len(C.SUMMARY_MARK):].strip():
-                elems.append(Element("summary", text))
             continue
         if (t := _strip_marker(stripped, SQUARE_MARK)) is not None:
             elems.append(Element("square", t))
@@ -251,20 +257,31 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 def _merge_summary(elems: list[Element]) -> list[Element]:
     """Gathers consecutive summary lines into one summary box (a summary element). The lines go to data['lines'] and the adjustment each line received to data['fits'], in line order.
+    A summary box title line moves to data['title'] of the box right after it. A title line with no box after it stays, and lint reports it.
     Why after the adjustments are applied: one summary line is one element for an adjustment line, and an adjustment line between summary lines does not split the box"""
     out: list[Element] = []
+    title = None
     for e in elems:
         if e.kind != "summary":
-            out.append(e)
+            if title is not None:
+                out.append(title)
+            title = e if e.kind == "summary_title" else None
+            if title is None:
+                out.append(e)
             continue
-        box = out[-1] if out and out[-1].kind == "summary" else None
+        box = out[-1] if out and out[-1].kind == "summary" and title is None else None
         if box is None:
-            box = Element("summary", e.text, data={"lines": [], "fits": []})
+            box = Element("summary", e.text, data={"lines": [], "fits": [], "title": title.text if title else ""})
+            if title is not None and title.data.get("fit_issues"):
+                box.data["fit_issues"] = list(title.data["fit_issues"])
+            title = None
             out.append(box)
         box.data["lines"].append(e.text)
         box.data["fits"].append(e.data.get("fit"))
         if e.data.get("fit_issues"):
             box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
+    if title is not None:
+        out.append(title)
     return out
 
 
@@ -288,10 +305,10 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK + (C.SUMMARY_MARK,)) is not None:
+    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
     return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
-                                          FOOTNOTE_DEF_RE))
+                                          SUMMARY_RE, SUMMARY_TITLE_RE, FOOTNOTE_DEF_RE))
 
 
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # spaces and line boundaries after the source separator
@@ -476,6 +493,8 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
                 issues.append(msg("lint_square_alone", text=e.text[:30]))
         if e.kind == "summary" and (dropped := sum(summary_line(ln)[1] for ln in e.data["lines"])):
             issues.append(msg("lint_summary_footnote", text=e.text[:24], n=dropped))
+        if e.kind == "summary_title":
+            issues.append(msg("lint_summary_title_alone", text=e.text[:30]))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # a column width line not absorbed by a table is not used in typesetting

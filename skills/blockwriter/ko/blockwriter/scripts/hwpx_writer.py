@@ -30,7 +30,7 @@ INLINE_STYLE = {"bold": {"bold": True}, "italic": {"italic": True}, "sup": {"scr
 MANUAL_SYMBOLS = {"square": "□ ", "circle": "○ ", "dash": "- ", "dot": "ㆍ ", "note": "※ "}
 ROLE_KEYS = ("body", "chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note",
              "table_pos", "table_cell", "table_cell_left", "table_title", "unit", "source", "fig_pos", "fig_title",
-             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash", "summary")
+             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash", "summary", "summary_title")
 FORMAT_FLAGS = ("bold", "italic", "supscript", "subscript")
 
 
@@ -828,9 +828,19 @@ class Builder(M.TocMarks):
             self.doc.add_paragraph("", **self.refs("body"))
 
     # ── 요약 상자 ───────────────────────────────────────────────────────
+    def summary_title(self, text: str):
+        """요약 상자 위의 제목 문단. 요약 제목 스타일이 없는 유저 양식은 대신 쓰는 스타일을 번호 없이 가운데 정렬로 출력"""
+        if self.p.get("summary_title"):
+            return self.para("summary_title", text)
+        p = self.para(C.SUMMARY_TITLE_FALLBACK_ROLE, text, no_heading=True)
+        p.element.set("paraPrIDRef", self._aligned_pp(p.element.get("paraPrIDRef"), "CENTER"))
+        return p
+
     def summary(self, e: M.Element):
         """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
         요약 스타일이 없는 유저 양식은 대신 쓰는 스타일의 글머리를 끄고 요약 표지를 본문 글자로 기입"""
+        if e.data.get("title"):
+            self.summary_title(e.data["title"])
         role = "summary" if self.p.get("summary") else C.SUMMARY_FALLBACK_ROLE
         mark = "" if role == "summary" else C.SUMMARY_MARK + " "
         lines = [mark + M.summary_line(ln)[0] for ln in e.data["lines"]]
@@ -872,6 +882,8 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
+        for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("title") else 0):   # 제목을 둔 상자 뒤의 빈 문단 (SUMMARY_TITLED_GAP_LINES)
+            self.doc.add_paragraph("", **self.refs("body"))
 
     # ── 그림 ────────────────────────────────────────────────────────────
     def image(self, e: M.Element):

@@ -256,6 +256,10 @@ CHAPTER = Form(
         Style("summary", "요약", "Summary",
               Char(GOTHIC, 12, bold=True),
               Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False)),
+        # 요약 상자 위의 제목. 앞에 제목 줄이 없는 상자(chapter 문서의 문서 전체 상자 등)에 씀
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(GOTHIC, 18, bold=True),
+              Para(align="CENTER", line=140, grid=False, keep_next=True)),
     )),
 )
 
@@ -350,6 +354,10 @@ FLAT = Form(
         Style("summary", "요약", "Summary",
               Char(GOTHIC, 12, bold=True, border="brush"),
               Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False, border="brush")),
+        # 요약 상자 위의 제목. 앞에 제목 줄이 없는 상자(chapter 문서의 문서 전체 상자 등)에 씀
+        Style("summary_title", "요약 제목", "Summary Title",
+              Char(BARUN, 18, bold=True, border="brush"),
+              Para(align="CENTER", line=140, grid=False, border="brush", keep_next=True)),
     )),
 )
 

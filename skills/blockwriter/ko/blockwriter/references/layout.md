@@ -25,6 +25,7 @@
 | 출처 행 | 출처 (나눔고딕 9pt) | 출처 (나눔고딕 9pt 자간 -7%) |
 | 그림 캡션 | 그림 제목 (나눔고딕 11pt 굵게 자간 -6%) | 그림 제목 (나눔고딕 11pt 자간 -6%) |
 | 요약 줄 | 요약 (나눔고딕 12pt 굵게, 기호 ◇) | 요약 (나눔고딕 12pt 굵게, 기호 ◇) |
+| 요약 상자 제목 | 요약 제목 (나눔고딕 18pt 굵게, 가운데) | 요약 제목 (나눔바른고딕 18pt 굵게, 가운데) |
 | 각주 | 각주 (나눔고딕 10pt 왼쪽 정렬) | 각주 (나눔고딕 9pt 왼쪽 정렬) |
 | 목차 | 목차 장 (나눔고딕 14pt 굵게), 목차 절 (나눔고딕 12pt) | 없음 (목차 생략) |
 | 바탕글 | 바탕글 (나눔고딕 10pt) | 바탕글 (나눔고딕 10pt) |
@@ -122,7 +123,7 @@
 
 요약 상자
 
-- 원고의 `◇` 요약 줄을 담는 1행 1칸 표. 폭은 본문 폭. 요약 줄마다 셀 문단 하나. 표기와 작성 기준은 references/manuscript.md의 요약 상자 절
+- 원고의 `(요약 상자: 문장)` 지시 줄을 담는 1행 1칸 표. 폭은 본문 폭. 요약 줄마다 셀 문단 하나. 표기와 작성 기준은 references/manuscript.md의 요약 상자 절
 - 채움은 옅은 회색 `#EFEFEF`(SUMMARY_FILL). 선은 위아래에만 0.4mm 검정(SUMMARY_BORDER_SIDES, SUMMARY_BORDER_WIDTH_MM). 안쪽 여백은 좌우 850, 위아래 425 HWPUNIT(SUMMARY_CELL_MARGIN)
 - 요약 줄은 요약 스타일(◇ 글머리, 굵게)로 출력. 접힌 줄은 ◇ 뒤 문구의 시작 위치에서 시작
 - 앞뒤 간격은 캡션 없는 표와 같이 그림 위치 스타일의 문단 여백이 담당
@@ -130,7 +131,8 @@
 - 행의 최소 높이는 요약 줄마다의 예상 줄 수에 줄 높이를 곱한 값과 문단 여백, 안쪽 여백의 합. 내용이 넘치면 한/글과 Word가 행을 늘림
 - 1행 표이므로 한/글과 Word가 상자 전체를 한 쪽에 배치. 제목 바로 아래의 상자는 제목의 다음 문단과 함께 설정에 따라 제목과 같은 쪽에 놓임
 - (조판 조정) 장평, 자간, 줄 간격의 조판 조정은 요약 줄마다 적용
-- (요약 스타일이 없는 유저 양식) 프로파일에 summary 역할이 없으면 요약 줄을 ○ 스타일의 굵은 글자로 출력하고 ◇를 본문 글자로 기입
+- (상자 제목) 원고에 `(요약 상자 제목: 문구)` 줄이 있는 상자는 상자 위에 요약 제목 스타일의 문단을 두고 상자 뒤에 바탕글 빈 문단 1개(SUMMARY_TITLED_GAP_LINES)를 둠. 제목 문단은 다음 문단과 같은 쪽에 두는 설정을 가지며 목차 수록 대상에서 제외. 빈 문단은 상자와 뒤따르는 장 제목 사이의 간격
+- (요약 스타일이 없는 유저 양식) 프로파일에 summary 역할이 없으면 요약 줄을 ○ 스타일의 굵은 글자로 출력하고 ◇를 본문 글자로 기입. summary_title 역할이 없으면 상자 제목을 절 제목 스타일로 번호 없이 가운데에 출력
 
 출처 각주 통합
 
@@ -231,7 +233,7 @@ DOCX는 form.py의 같은 정의를 Word 단위로 옮긴다.
 - (chapter_format, section_format, subsection_format) 제목 형식. chapter_format은 `{n}`(장 번호)과 `{t}`(제목)를 쓰고 section_format과 subsection_format은 `{c}`(속한 장 번호, 장이 없으면 1), `{s}`(절 번호), `{ss}`(소절 번호), `{t}`를 씀. 예시는 `"제{n}장 {t}"`, `"{c}.{s} {t}"`, `"{s}. {t}"`. 라벨 파일의 formats.* 키가 이 값을 덮어씀
 - (caption_prefix) 캡션 번호 앞 문자. `"{c}-"`이면 장별 번호, `""`이면 문서 전체에 이어지는 번호
 - (역할 키) 값은 스타일 이름. body, chapter, section, subsection, ganada, square, circle, dash, dot, note, table_pos, table_cell, table_cell_left, table_title, unit, source, fig_pos, fig_title
-- (선택 역할 키) toc_chapter, toc_section, table_cell_bullet, table_cell_dash, summary. skeleton의 프로파일 초안에는 없으므로 양식에 해당 스타일이 있으면 직접 기입
+- (선택 역할 키) toc_chapter, toc_section, table_cell_bullet, table_cell_dash, summary, summary_title. skeleton의 프로파일 초안에는 없으므로 양식에 해당 스타일이 있으면 직접 기입
 - null이거나 빠진 역할은 바탕글로 출력하고 WARN. 스켈레톤에 없는 스타일 이름을 적으면 build가 오류로 중단
 
 스켈레톤 편집 규칙
@@ -265,6 +267,8 @@ build가 문서에 찍는 고정 문구와 파일에 기록하는 언어 태그�
 | notation.figure | 그림 캡션 줄 토큰(`[토큰] 캡션`) | `그림` |
 | notation.colwidth | 열 폭 줄 토큰(`(토큰: 15, 20, 25)`) | `열 폭` |
 | notation.pagesplit | 쪽 경계 줄 토큰(`(토큰: 셀 단위 나눔)`). 값 `셀 단위 나눔`, `나눔`, `나누지 않음`, `cell`, `line`, `none`은 라벨과 관계없이 인식 | `쪽 경계` |
+| notation.summary | 요약 줄 토큰(`(토큰: 요약 문장)`) | `요약 상자` |
+| notation.summary_title | 요약 상자 제목 줄 토큰(`(토큰: 문구)`) | `요약 상자 제목` |
 | language.latin, language.east_asia | DOCX 문서 기본 언어(w:lang)의 라틴, 동아시아 값 | `en-US`, `ko-KR` |
 | language.hwpx_package | HWPX 문서 언어(content.hpf의 opf:language) | `ko` |
 | language.hwpx_style_lcid | HWPX 스타일 언어(langID, Windows LCID 정수) | `1042` |
@@ -286,13 +290,14 @@ build가 문서에 찍는 고정 문구와 파일에 기록하는 언어 태그�
   "toc": {"title": "Contents", "tables": "List of Tables", "figures": "List of Figures"},
   "caption": {"table": {"label": "Table"}, "figure": {"label": "Figure"}},
   "notation": {"source": ["Source", "Note"], "unit": ["Unit"], "table": ["Table"], "figure": ["Figure"],
-               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"]},
+               "colwidth": ["Column widths"], "pagesplit": ["Page boundary"], "fit": ["Adjust"],
+               "summary": ["Summary box"], "summary_title": ["Summary box title"]},
   "language": {"latin": "en-US", "east_asia": "ko-KR", "hwpx_package": "en", "hwpx_style_lcid": 1033}
 }
 ```
 
 - `Chapter 1. 제목`, `1.1 제목`, `(a) 제목`, 목차 제목 `Contents`, 표 목차 제목 `List of Tables`, 그림 목차 제목 `List of Figures`, 캡션 `<Table 1-1> 제목`(SEQ Table)과 `[Figure 1-1] 캡션`을 출력
-- `<Table> 제목`, `[Figure] 캡션`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, `(Adjust: ratio -3)`을 한국어 토큰과 함께 인식
+- `<Table> 제목`, `[Figure] 캡션`, `(Unit: %)`, `Source: `, `Note: `, `(Source)`, `(Column widths: 15, 20, 25)`, `(Page boundary: cell)`, `(Adjust: ratio -3)`, `(Summary box: 문장)`, `(Summary box title: 문구)`를 한국어 토큰과 함께 인식
 
 ## 쪽 채움
 
@@ -374,7 +379,7 @@ build가 문서에 찍는 고정 문구와 파일에 기록하는 언어 태그�
 - 표와 캡션과 출처 행이 쪽 경계에서 서로 떨어졌는지 확인. 표 전체가 다음 쪽으로 넘어간 배치는 정상
 - 쪽 경계에서 나뉜 표는 본문 행 없이 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽이 있는지 확인. HWPX는 render의 `WARN:` 줄을 함께 확인(조판 조정 절)
 - 출처 행은 나눈 줄과 접힌 줄이 첫 출처의 시작 위치에 정렬되었는지 확인. 출처 행이 표나 그림에 비해 세로로 길거나 한 줄로 이은 출처 행이 여러 줄로 접혀 가독성이 낮으면 배치를 변경(references/manuscript.md의 부속 줄 절)
-- 요약 상자를 적용한 문서는 상자의 채움, 위아래 선, ◇ 글머리, 두 줄로 접힌 요약 줄의 둘째 줄 시작 위치를 확인. 상자의 수와 위치는 1단계에서 정한 단위, 배치 범위, 위치와 대조
+- 요약 상자를 적용한 문서는 상자의 채움, 위아래 선, ◇ 글머리, 두 줄로 접힌 요약 줄의 둘째 줄 시작 위치를 확인. 상자 제목을 둔 상자는 제목의 가운데 배치와 뒤따르는 장 제목과의 간격을 확인. 상자의 수와 위치는 1단계에서 정한 단위, 배치 범위, 위치와 대조
     - 맨 앞 상자는 제목과 같은 쪽에, 맨 뒤 상자는 대상의 마지막 서술과 같은 쪽에 놓였는지 확인. 상자만 다른 쪽에 놓인 위치는 쪽 채움 절의 수단으로 조정. 줄 간격 조정을 적용하는 작업에서는 요약 줄의 줄 간격 조정도 사용
     - 요약 줄의 사실과 수치가 대상 본문과 일치하는지, 줄 수가 1단계에서 정한 값과 같은지 원고에서 대조
 - 마주 보는 두 쪽의 쪽 채움 확인(쪽 채움 절)
@@ -401,6 +406,8 @@ build가 문서에 찍는 고정 문구와 파일에 기록하는 언어 태그�
 - (셀 글머리 기호) 10pt 셀 글자 옆에서 ○(지름이 글자 크기의 0.75배)는 커 보이므로 셀 글머리는 지름 0.53배인 ◦(U+25E6)를 씀. 글자 폭은 ○와 같아 본문 시작선은 바뀌지 않음
 - (요약 상자의 표 조판) 표 셀의 채움은 문단 음영보다 렌더러 간 표시가 일관되고 한/글과 Word에서 상자를 한 개체로 옮길 수 있음. 0.4mm 위아래 선과 옅은 채움은 0.15mm 선과 머리글 배경 `#D9D9D9`를 쓰는 본문 표와 상자를 구별
 - (요약 줄 기호) ◇(U+25C7)는 나눔고딕(네이버, Google 배포본)과 나눔바른고딕의 보통과 굵게 파일에 글자 모양이 있고 한 글꼴 안에서 폭이 □, ○와 같음. 본문 계위 기호와 겹치지 않아 요약 줄을 본문 계위와 구별
+- (요약 상자의 지시 줄 표기) ◇는 공문서에서 항목 기호로 흔히 쓰이므로 원고 표기로 쓰면 유저가 준 글의 ◇ 줄이 요약 상자로 조판됨. `(토큰: 값)` 형식의 지시 줄은 유저가 준 글에 나타나지 않는 형태이며 단위 줄, 열 폭 줄, 조판 조정 줄과 같은 형식
+- (상자 제목) chapter 문서의 맨 앞에 두는 문서 전체 상자는 제1장 제목 앞에 놓여 무엇을 요약한 상자인지 알리는 제목 줄이 없음. 상자 위의 제목이 문서 전체의 요약임을 표시
 - (나눔고딕과 나눔바른고딕) 한자가 많은 보고서에서 한자가 빈칸이나 다른 글꼴로 찍히지 않게 하기 위해 선택. 두 글꼴의 네이버 배포본은 모든 굵기에 KS X 1001 한자 4,620자와 호환 한자 268자의 글자 모양을 담음. 나눔명조는 한자가 없고 나눔스퀘어는 한자 코드만 있고 글자 모양이 비어 있어 쓰지 않음. flat 제목은 서체를 달리하여 chapter 제목과 구분
 - (나눔글꼴) SIL Open Font License 1.1 무료 글꼴이라 한/글과 Word 어느 환경에서나 라이선스 비용 없이 설치하여 문서를 같은 모양으로 열 수 있음. 나눔고딕과 나눔바른고딕 모두 한국저작권위원회 공유마당이 안심글꼴로 제공
 - (표 폭 상한) 가용 폭 전체를 쓰면 표 좌측이 본문 시작선 밖으로 돌출하므로 계위 들여쓰기만큼 줄임

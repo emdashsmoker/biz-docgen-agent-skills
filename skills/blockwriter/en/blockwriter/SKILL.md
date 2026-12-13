@@ -32,7 +32,7 @@ Run every command as `python3 scripts/report.py <command>`. The command notation
     - (User form) An HWPX report form provided by the user. The skeleton command turns it into a skeleton and a draft profile
 - (Skeleton) An empty HWPX document that keeps only the style definitions and the page settings of the body section from a user form
 - (Profile) A JSON file that lists the form style name and numbering format applied to each role. The built-in forms are specified by the names `chapter` and `flat`
-- (Summary box) A pale shaded box that holds the summary lines of a document, a chapter or a section. It is written as `◇` lines in the manuscript and used only in a job where the user chose it in step 1
+- (Summary box) A pale shaded box that holds the summary lines of a document, a chapter or a section. It is written as `(요약 상자: sentence)` directive lines in the manuscript and used only in a job where the user chose it in step 1
 - (Review renderer) A program that draws a document as a PDF and page PNGs for review (rhwp, LibreOffice). It approximates the layout of Hangul and Word
 
 ## Setup
@@ -194,7 +194,8 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (Unit) The range one box summarizes. Choose the whole document (default, one box in the document), chapter, section, or another level the user names. A flat document has no chapters, so chapter there is the same as the whole document
         - (Placement scope) Ask when the unit is chapter, section or another level. Choose all (default, a box in every chapter or section of the unit), model judgment (the model picks the chapters or sections that need a summary and places the boxes after the user approves), or user selection (boxes only in the chapters or sections the user names)
         - (Position) Choose top (default, the start of the target) or bottom (the end of the target)
-        - (◇ lines in a user manuscript) build typesets a line that starts with `◇` as a summary box. If a manuscript the user provides has lines that start with `◇`, ask whether to typeset them as summary boxes. Move a line that should stay out of a box to the form `- ◇ statement`, which prints it as a ○ statement
+        - (Box title) A title shown in large type above the box. A box with no heading line before it (such as the whole-document box at the top of a chapter document) gets `Executive Summary` (default). The user can change the text or leave the title out. A box right under a heading line is typeset without a box title
+        - (Who writes summary lines) The model writes the summary lines from the body and enters them in the manuscript as directive lines. Do not ask the user to write manuscript notation. Item symbols such as ◇ in text the user provides are typeset by the manuscript level rules and have nothing to do with summary boxes
     - (Alignment markers) If a manuscript the user provides has tables without alignment markers, ask whether to add markers that fit the role of each column. Without markers, unmarked columns get the default alignment (bullet columns left, all other columns center, number and descriptive text columns included). The criteria are in the Tables section of references/manuscript.md
     - (Missing styles in a user form) If build reports with `WARN:` a style missing from the profile, choose among deriving it from a close style, adding a style to the form, or merging into an existing level
     - (Optional elements) Page numbers, TOC, cover, and page header are OFF by default, so ask whether each is needed. Also ask for the cover title, subtitle, date, and organization, and the page header text. Change the page header alignment from right only when the user asks
@@ -302,13 +303,13 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 | `    - statement` | support | - | - |
 | `        - statement` | detail | ㆍ | ㆍ |
 | `※ remark` | note | ※ | ※ |
-| `◇ summary` | summary line | summary box (◇ summary lines in a pale shaded box, bold) | same |
+| `(요약 상자: sentence)` lines | summary line | summary box (◇ summary lines in a pale shaded box, bold) | same |
 | Source lines such as `출처: ` | source | after a table or figure: source row. After body text: footnote of the previous paragraph | same |
 | `(조판 조정: )` lines | adjustment | changes the ratio, letter spacing and line spacing of the next element or range | same |
 
 - Heading number removal and automatic numbering, bullet level ranking, inline formatting, footnotes, source footnote inheritance, table and figure notation, source and unit lines, page boundary lines, and adjustment lines are in references/manuscript.md
 - The rules for statements under □, keyword versus sentence style, and the use of section numbers and 가나다 are also in references/manuscript.md
-- Write `◇` lines only in a job where the user chose the summary box in step 1. The notation, the placement and the writing criteria for summary lines are in the Summary box section of references/manuscript.md
+- Write the summary box directive lines (`(요약 상자: sentence)`, `(요약 상자 제목: text)`) only in a job where the user chose the summary box in step 1. The notation, the placement and the writing criteria for summary lines are in the Summary box section of references/manuscript.md
 
 ## Differences between formats
 
@@ -319,7 +320,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 
 ## Labels
 
-- (Customizable) Heading number formats (chapter, section, subsection), the letters and format of the 가나다 level, the TOC titles (TOC, list of tables, list of figures), caption label words, marks, and Word SEQ field names, extra manuscript tokens (source, unit, table caption, figure caption, column width, adjustment), and the language tags of DOCX and HWPX
+- (Customizable) Heading number formats (chapter, section, subsection), the letters and format of the 가나다 level, the TOC titles (TOC, list of tables, list of figures), caption label words, marks, and Word SEQ field names, extra manuscript tokens (source, unit, table caption, figure caption, column width, adjustment, summary box), and the language tags of DOCX and HWPX
 - (How) `build manuscript.md output.docx --profile chapter --labels labels.json`. A nested JSON object; omitted keys keep the defaults. Unknown keys and invalid values stop build with the list of all problems. Works for HWPX and DOCX and for both built-in forms
 - (Defaults) Without `--labels`, documents get the Korean labels (제N장, 가., 목  차, 표, 그림)
 - (Manuscript tokens) The Korean tokens stay recognized. A label file only adds tokens (for example `Source:`, `<Table>`, `(Unit: )`)
@@ -329,7 +330,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 
 - (DOCX) docx2md step 1 prints counts and samples for each combination of style name, indent, autonumbering, and leading symbol. After agreeing on the level mapping for each combination with the user, step 2 creates the manuscript. Add table captions and figures in the manuscript
 - (XLSX) xlsx2md creates a table caption line and a pipe table for each sheet. If a sheet has more than 6 columns, ask the user whether to transpose or split it. If the user keeps it as is, pass `--allow-wide` to turn the warning off and proceed. Add caption titles, unit lines, and source lines in the manuscript
-- (HWPX) Create a leveled manuscript with `export --profile`, edit it, then build. Paragraphs whose role cannot be found from the style name get a role guessed from the leading symbol and numbering pattern. A summary box is restored as `◇` summary lines
+- (HWPX) Create a leveled manuscript with `export --profile`, edit it, then build. Paragraphs whose role cannot be found from the style name get a role guessed from the leading symbol and numbering pattern. A summary box is restored as `(요약 상자: sentence)` directive lines
 - Tables in a converted manuscript have no alignment markers. When completing the manuscript, look at the whole table and add a marker that fits the role of each column (Tables section of references/manuscript.md)
 
 ## Notice

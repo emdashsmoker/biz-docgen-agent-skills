@@ -22,7 +22,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note summary unit colwidth pagesplit source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note summary summary_title unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -108,6 +108,7 @@ def compile_notation():
     """현재 라벨(기본 토큰과 라벨 파일이 추가한 토큰)로 원고 표기 정규식을 만듦.
     build는 라벨 파일을 읽은 뒤 다시 호출. 라벨 파일의 번호 형식으로 쓴 헤더 번호도 제N장, 가.와 같이 제거"""
     global CAPTION_RE, FIG_CAPTION_RE, UNIT_RE, COL_WIDTH_RE, SOURCE_RE, SOURCE_PAREN_RE, NUM_PREFIX_RE, FIT_RE, PAGE_SPLIT_RE
+    global SUMMARY_RE, SUMMARY_TITLE_RE
     src = C.label("notation.source")
     paren = [t for t in src if t in C.SOURCE_PAREN_TOKENS or t not in C.LABEL_DEFAULTS["notation"]["source"]]
     CAPTION_RE = re.compile(rf"^[<＜]\s*(?:{_alt(C.label('notation.table'))})\s*[^>＞]*[>＞]\s*(.*)$")
@@ -116,6 +117,8 @@ def compile_notation():
     COL_WIDTH_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.colwidth'))})\s*[:：]\s*(.*)\)$")
     FIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.fit'))})\s*({_alt(C.FIT_RANGE_WORDS)})?\s*(?:[:：]\s*(.*))?\)$")
     PAGE_SPLIT_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.pagesplit'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary'))})\s*[:：]\s*(.*)\)$")
+    SUMMARY_TITLE_RE = re.compile(rf"^\(\s*(?:{_alt(C.label('notation.summary_title'))})\s*[:：]\s*(.*)\)$")
     SOURCE_RE = re.compile(rf"^(?:[(（]\s*(?:{_alt(paren)})\s*[)）]|(?:{_alt(src)})\s*[:：])")
     SOURCE_PAREN_RE = re.compile(rf"^[(（]\s*({_alt(paren)})\s*[)）]\s*")
     extra = [_format_re(C.label(f"formats.{lv}").split("{t}")[0], dict.fromkeys(("n", "c", "s", "ss"), r"\d+"))
@@ -203,6 +206,13 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if m := PAGE_SPLIT_RE.match(stripped):
             elems.append(Element("pagesplit", m.group(1).strip()))
             continue
+        if m := SUMMARY_TITLE_RE.match(stripped):
+            elems.append(Element("summary_title", m.group(1).strip()))
+            continue
+        if m := SUMMARY_RE.match(stripped):   # 요약 줄. 문구 없는 줄은 버림
+            if text := m.group(1).strip():
+                elems.append(Element("summary", text))
+            continue
         if stripped.startswith(">"):   # 인용 줄은 내용으로 역할 결정 (출처 표기면 출처, 아니면 주석)
             body = stripped.lstrip("> ").strip()
             if SOURCE_RE.match(body):
@@ -216,10 +226,6 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if SOURCE_RE.match(stripped):
             stripped, i = _read_source(lines, i, stripped)
             elems.append(Element("source", SOURCE_PAREN_RE.sub(r"\1: ", stripped)))
-            continue
-        if stripped.startswith(C.SUMMARY_MARK):   # 요약 줄. 불릿 뒤에 쓴 표지('- ◇ 서술')는 서술의 글자로 둠. 문구 없는 표지 줄은 버림
-            if text := stripped[len(C.SUMMARY_MARK):].strip():
-                elems.append(Element("summary", text))
             continue
         if (t := _strip_marker(stripped, SQUARE_MARK)) is not None:
             elems.append(Element("square", t))
@@ -251,20 +257,31 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 def _merge_summary(elems: list[Element]) -> list[Element]:
     """이어진 요약 줄을 요약 상자 하나(summary 요소)로 모은다. 줄은 data['lines'], 줄마다 받은 조판 조정은 data['fits']에 줄 순서대로 둔다.
+    요약 상자 제목 줄은 바로 뒤 상자의 data['title']로 옮긴다. 상자가 뒤따르지 않는 제목 줄은 남겨 lint가 알린다.
     Why 조판 조정 적용 뒤: 요약 줄 하나가 조판 조정 줄의 요소 하나이며 줄 사이의 조판 조정 줄이 상자를 나누지 않음"""
     out: list[Element] = []
+    title = None
     for e in elems:
         if e.kind != "summary":
-            out.append(e)
+            if title is not None:
+                out.append(title)
+            title = e if e.kind == "summary_title" else None
+            if title is None:
+                out.append(e)
             continue
-        box = out[-1] if out and out[-1].kind == "summary" else None
+        box = out[-1] if out and out[-1].kind == "summary" and title is None else None
         if box is None:
-            box = Element("summary", e.text, data={"lines": [], "fits": []})
+            box = Element("summary", e.text, data={"lines": [], "fits": [], "title": title.text if title else ""})
+            if title is not None and title.data.get("fit_issues"):
+                box.data["fit_issues"] = list(title.data["fit_issues"])
+            title = None
             out.append(box)
         box.data["lines"].append(e.text)
         box.data["fits"].append(e.data.get("fit"))
         if e.data.get("fit_issues"):
             box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
+    if title is not None:
+        out.append(title)
     return out
 
 
@@ -288,10 +305,10 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK + (C.SUMMARY_MARK,)) is not None:
+    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
     return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
-                                          FOOTNOTE_DEF_RE))
+                                          SUMMARY_RE, SUMMARY_TITLE_RE, FOOTNOTE_DEF_RE))
 
 
 SOURCE_SPLIT_RE = re.compile(rf"(?<={re.escape(C.SOURCE_SEP)})\s+")   # 출처 구분 기호 뒤의 빈칸과 줄 경계
@@ -476,6 +493,8 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
                 issues.append(msg("lint_square_alone", text=e.text[:30]))
         if e.kind == "summary" and (dropped := sum(summary_line(ln)[1] for ln in e.data["lines"])):
             issues.append(msg("lint_summary_footnote", text=e.text[:24], n=dropped))
+        if e.kind == "summary_title":
+            issues.append(msg("lint_summary_title_alone", text=e.text[:30]))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # 표에 흡수되지 않은 열 폭 줄은 조판에 쓰이지 않음
