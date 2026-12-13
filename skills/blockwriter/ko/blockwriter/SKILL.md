@@ -33,37 +33,39 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ## 준비
 
 ```bash
-pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-docx lxml pillow openpyxl fonttools --break-system-packages
+pip install -U "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-docx lxml pillow openpyxl fonttools
 ```
 
+- (설치 환경) 패키지와 프로그램은 실행 환경의 성격에 맞는 위치에 설치
+    - (격리 설치) 유저의 컴퓨터처럼 세션 뒤에도 유지되는 환경에서는 작업 전용 격리 환경(가상환경, conda 환경 등)과 사용자 단위 경로에 설치. 세션이 끝나면 폐기되는 일회용 실행 환경에서는 그 환경이 허용하는 방법으로 바로 설치
+    - (시스템 변경) 운영체제 패키지 관리자, 관리자 권한, 시스템 Python의 패키지 보호 해제 옵션 등 실행 환경 전체를 바꾸는 설치는 일회용 실행 환경에서 바로 수행. 세션 뒤에도 유지되는 환경에서는 설치 대상과 명령을 유저에게 제시하고 허락을 받은 뒤 수행
+    - (환경 확인) 일회용 여부, 운영체제, 패키지 관리자, 권한은 실행 환경에서 직접 확인하고 판단이 어려우면 유저에게 질문
 - python-hwpx와 python-hwpx-automation은 위 명령의 범위로 설치. 두 패키지는 공개 이름을 major 경계에서만 삭제하며 스크립트의 동작은 하한 버전(python-hwpx 7.3.1, python-hwpx-automation 8.3.1)에서 확인함. 설치된 버전이 범위 밖이면 스크립트가 설치 명령을 출력하고 중단
 - (HWPX 단계의 실패 대응) HWPX 단계(build, form, skeleton, export, fill, check)가 python-hwpx 오류로 중단되거나 렌더 검수에서 결함이 확인되면 하한 버전을 `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"`로 재설치하여 다시 실행. 재실행도 실패하면 실패한 호출부만 수정하고 수정 내용을 최종 보고에 기재
 - (폐기 예고 경고) 실행 출력에 DeprecationWarning 줄이 보이면 작업을 계속하고 최종 보고에 그 문구를 그대로 기재
 - 나머지 패키지는 최신 버전 설치를 먼저 시도하고 설치된 최신 버전으로 작업
 - 나머지 패키지의 최신 API 변경으로 스크립트가 실패하면 스크립트를 최신 API에 맞게 수정
 - 버전 고정은 수정할 수 없을 때의 마지막 수단. 고정하면 사유를 최종 보고에 기재
-- 검수 렌더링에는 렌더러가 필요. HWPX는 기존 rhwp 실행 파일, rhwp 릴리스 바이너리, rhwp cargo 설치, rhwp 소스 빌드, LibreOffice와 H2Orestart 순으로 확보하고 DOCX는 LibreOffice를 사용. 확보 절차(태그 결정, 자산 선택, 명령 체계 확인)는 references/renderers.md
-    - (rhwp 출처) 2순위와 4순위는 rhwp 저장소(https://github.com/edwardkim/rhwp)의 릴리스와 소스를 사용하고 3순위는 crates.io에 등록된 rhwp를 사용
-    - (1순위 기존 실행 파일) `rhwp --version` 실행 또는 render의 자동 탐색 위치(scripts/rhwp/, PATH, ~/.local/bin, cargo 설치 폴더)에 있는 실행 파일 확인
-    - (2순위 릴리스 바이너리) `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`로 태그를 조회. `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt`를 `curl -fL`로 받아 자산 목록을 확인. `https://github.com/edwardkim/rhwp/releases/download/<태그>/<파일명>`의 자산을 `curl -fL`로 수신. SHA256SUMS.txt가 있으면 `sha256sum -c`로 대조. 압축 해제 후 실행 파일에 실행 권한을 부여하여 scripts/rhwp/에 배치. `rhwp --version`과 `rhwp --help`로 동작을 확인
-    - (3순위 cargo 설치) cargo가 있고 설치된 Rust가 rhwp의 요구 버전 이상이면 `cargo install rhwp --locked --bin rhwp` 실행
-    - (4순위 소스 빌드) rhwp 저장소에서 빌드에 필요한 경로만 받는 부분 클론으로 소스를 받아 빌드
-- 쪽 PNG 생성에는 poppler-utils(pdftoppm)가 필요. 없으면 render는 PDF까지만 산출
+- 검수 렌더링에는 렌더러가 필요. HWPX는 rhwp를 기본 렌더러로 확보하고 rhwp를 확보하지 못한 경우 LibreOffice와 H2Orestart를 대체 렌더러로 사용. DOCX는 LibreOffice를 사용. 확보 원칙, 명령 체계 확인, 렌더 시험은 references/renderers.md
+    - (rhwp 출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로
+    - (확보 방식) rhwp는 최신 정식 버전을 사용하므로 확보할 때마다 공식 안내에서 그 시점의 최신 정식 버전과 배포 방식을 확인. 이미 설치된 실행 파일, 사전 빌드 실행 파일 수신, 패키지 관리자 설치, 소스 빌드 등 가능한 경로 중 소요 시간이 짧은 경로부터 시도
+    - (배치와 확인) 실행 파일은 render의 자동 탐색 위치(scripts/rhwp/, PATH, ~/.local/bin, cargo 설치 폴더)에 두거나 `--rhwp 경로`로 지정. 확보 직후 도움말로 명령 체계를 확인하고 렌더 시험을 수행
+- 쪽 PNG 생성에는 poppler(pdftoppm)가 필요. 없으면 render는 PDF까지만 산출
 - 내장 양식 글꼴은 나눔고딕이며 flat 제목만 나눔바른고딕. 두 글꼴 모두 한자는 네이버 배포본에만 있음. `fonts`로 설치 상태와 한자 포함 여부를 확인하고 `fonts --setup`으로 내려받기와 대체 글꼴을 설정. 글꼴 정책은 references/renderers.md
 - 문서를 산출하는 작업의 착수 순서는 아래로 고정. 렌더러 확보와 렌더 시험은 1단계 기획안 질문보다 먼저 수행. 원고만 만드는 작업(export, docx2md, xlsx2md)은 의존성 설치만 수행
     - 4단계 검수는 원고와 조판 결과로 작업 문맥(컨텍스트)이 가장 찬 구간. 이 시점의 렌더러 확보는 시도 축소와 조기 포기로 실패율이 높음. 착수 시점의 확보와 시험은 실패 원인을 해결할 시간을 남김
     1. 의존성 설치(위 pip 명령)
-    2. LibreOffice, 나눔 글꼴(fonts-nanum), poppler-utils 설치(references/renderers.md의 DOCX 렌더러 절). 나눔 글꼴을 운영체제 패키지로 먼저 설치하면 3번이 한자 없는 배포본을 내려받지 않음
+    2. LibreOffice, 나눔 글꼴, poppler 설치(references/renderers.md의 DOCX 렌더러 절). 한자가 든 나눔 글꼴 배포본(운영체제 패키지, 네이버 배포본 등)을 먼저 설치하면 3번이 한자 없는 배포본을 내려받지 않음
     3. 글꼴 준비(`fonts --setup`)
     4. DOCX 렌더 시험(references/renderers.md의 DOCX 렌더러 절)
-    5. HWPX 렌더러 확보와 순위별 렌더 시험(references/renderers.md의 HWPX 렌더러 확보 순서 절)
+    5. HWPX 렌더러 확보와 렌더 시험(references/renderers.md의 HWPX 렌더러 확보 절)
     6. 1단계 기획안 질문
-- HWPX 렌더러 확보가 3순위(cargo 설치)나 4순위(소스 빌드)로 넘어가면 빌드를 세션과 분리된 백그라운드 프로세스로 실행하고 빌드 중에 1단계 기획안 질문을 진행. 두 순위의 빌드는 릴리스 바이너리 수신보다 훨씬 오래 걸림. HWPX를 산출하는 작업은 3단계 조판 전에 HWPX 렌더 시험 통과를 확인. 빌드가 그때까지 끝나지 않으면 5순위로 렌더 시험 통과를 먼저 확보하고 빌드 완료 후 rhwp로 렌더 시험을 다시 수행
-- (rhwp 권한 거부) 실행 환경의 권한 검사가 rhwp를 받거나 설치하거나 실행하는 명령을 거부하면 rhwp 확보를 그 자리에서 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질문. 답을 받기 전에는 5순위 렌더 시험이나 원고, 조판, 검수 작업을 진행하지 않음. 권한 거부와 네트워크 실패의 분류 기준은 references/renderers.md의 권한 거부 처리
-    - (질문 이유) 권한 거부는 유저의 허용으로만 풀림. 질문 없이 5순위로 넘어가면 유저가 허용할 기회가 사라짐
-    - (중단 범위) 같은 rhwp 코드를 다른 경로(3순위 cargo 설치, 4순위 소스 빌드, 다른 내려받기 도구)로 받는 시도도 중단. rhwp와 무관한 준비 항목은 계속 진행
+- HWPX 렌더러 확보가 컴파일이 필요한 경로(패키지 관리자의 소스 설치, 소스 빌드 등)로 넘어가면 빌드를 세션과 분리된 백그라운드 프로세스로 실행하고 빌드 중에 1단계 기획안 질문을 진행. 컴파일은 실행 파일 수신보다 오래 걸림. HWPX를 산출하는 작업은 3단계 조판 전에 HWPX 렌더 시험 통과를 확인. 빌드가 그때까지 끝나지 않으면 대체 렌더러로 렌더 시험 통과를 먼저 확보하고 빌드 완료 후 rhwp로 렌더 시험을 다시 수행
+- (rhwp 권한 거부) 실행 환경의 권한 검사가 rhwp를 받거나 설치하거나 실행하는 명령을 거부하면 rhwp 확보를 그 자리에서 멈춤. 이어서 유저에게 rhwp 내려받기와 실행의 허용 여부를 질문. 답을 받기 전에는 대체 렌더러의 렌더 시험이나 원고, 조판, 검수 작업을 진행하지 않음. 권한 거부와 네트워크 실패의 분류 기준은 references/renderers.md의 권한 거부 처리
+    - (질문 이유) 권한 거부는 유저의 허용으로만 풀림. 질문 없이 대체 렌더러로 넘어가면 유저가 허용할 기회가 사라짐
+    - (중단 범위) 같은 rhwp 코드를 다른 경로(패키지 관리자 설치, 소스 빌드, 다른 내려받기 도구 등)로 받는 시도도 중단. rhwp와 무관한 준비 항목은 계속 진행
     - (질문 시점) 착수 순서 5번의 거부는 1단계 기획안 질문 목록의 맨 앞 항목으로 질문. 기획안 질문을 생략하는 경우(바로 실행, 요청에 모든 답이 있는 경우)에도 허용 질문은 단독으로 보냄. 이후 단계의 거부는 거부 시점에 질문
-    - (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 남은 rhwp 순위 없이 5순위로 렌더 시험 진행
+    - (답에 따른 진행) 허용하면 rhwp 확보를 처음부터 다시 수행. 허용하지 않거나 답이 없으면 rhwp 확보를 종료하고 대체 렌더러로 렌더 시험 진행
 
 ## 명령
 
@@ -120,7 +122,7 @@ check의 `--expect` 값은 rhwp verify의 기대 조건 인자로 그대로 전�
 - 오류가 나면 메시지를 근거로 원고, 프로파일, 스크립트 중 원인을 찾아 고침. 내장 양식 생성이 실패하면 python-hwpx 버전과 설치 상태를 먼저 확인
 
 1. (기획안) 아래 항목을 한 번에 유저에게 질문하고 답변을 받은 뒤 진행. 유저 요청에 답이 있는 항목은 다시 묻지 않음. 유저가 "바로 실행"을 명시하면 기본값으로 진행. 이때도 rhwp 허용 질문은 생략하지 않음(준비 절의 rhwp 권한 거부)
-    - (rhwp 허용) 준비 단계에서 rhwp 명령이 권한 검사로 거부된 경우 이 질문을 목록의 맨 앞에 배치. 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(릴리스 수신, 필요 시 cargo 설치 또는 클론과 빌드, rhwp 실행)을 함께 제시. 출처와 명령을 밝힌 질문이어야 유저의 허용 범위가 분명해짐. 렌더 시험 결과 줄의 HWPX는 허용 대기로 기재
+    - (rhwp 허용) 준비 단계에서 rhwp 명령이 권한 검사로 거부된 경우 이 질문을 목록의 맨 앞에 배치. 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(실행 파일 수신, 패키지 관리자 설치, 소스 수신과 빌드, rhwp 실행 등 그 시점의 확보 경로에 해당하는 명령)을 함께 제시. 출처와 명령을 밝힌 질문이어야 유저의 허용 범위가 분명해짐. 렌더 시험 결과 줄의 HWPX는 허용 대기로 기재
     - (산출 형식) HWPX(한/글) 또는 DOCX(Word). 유저 양식을 쓰는 작업은 HWPX만 가능. 형식은 하나만 고르도록 권장. 두 형식을 함께 만들면 렌더링 검수와 수정이 형식마다 반복되어 작업 문맥(컨텍스트) 사용량이 커지고 검수 품질이 떨어질 수 있음. 유저가 두 형식을 원하면 이 내용을 1줄로 고지하고 그대로 진행
     - (PDF 동봉) 문서와 함께 PDF를 전달할지 질문. 기본은 미동봉. 질문에 아래 안내를 함께 제시
         - PDF는 검수 렌더러가 그린 근사 렌더링이므로 한/글 또는 Word의 표시와 다를 수 있음

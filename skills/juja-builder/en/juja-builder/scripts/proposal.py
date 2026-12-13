@@ -5,7 +5,7 @@
 Composition: hwpx_report.py is the format-agnostic typesetting layer (manuscript parser, inline notation, table layout calculation, figure size, TOC order) and the hwpx writer,
 docx_report.py is the docx writer. This file handles judgments per output type (heading numbers, bands, caption numbers, table width directives) and the verdict rules.
 Why the split: one content source (MD manuscripts) and one format source (settings), with judgments computed once, so hwpx and docx record the same result.
-Verified environment: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, rhwp v0.9.2, LibreOffice 24.2 (docx rendering)
+Verified environment: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, LibreOffice 24.2 (docx rendering)
 
 Format notice: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 Trademark notice: 한/글 (Hangul), Hancom Office, and HWPX are trademarks of Hancom Inc. (한글과컴퓨터)
@@ -247,8 +247,8 @@ VOLUME_SQUARE_MIN_CHARS = 350   # lower bound of characters per □ (about 0.5 p
 SQUARE_PER_SECTION_MAX = 4       # □ within a section (##) or subsection (###). Group into subsections at 5 or more
 CIRCLE_PER_SQUARE_MAX = 4        # ❍ under □
 DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or more
-# The two caps below are based on the screen and PDF export of the Hangul program. A review renderer changes its line breaking
-# and its criteria with each version update, so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
+# The two caps below are based on the screen and PDF export of the Hangul program. The behavior of a review renderer can differ after an update,
+# so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
 SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width)
 LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍, hyphen, and ․ are capped at 2 lines, ※ at 1 line (characters including spaces)
 SCHEDULE_MARK = "■"              # period cell notation in the schedule chart. Converted to a shaded cell at typesetting
@@ -1402,7 +1402,7 @@ def read_document(path: str) -> str:
         return hwpx_to_markdown(path)
     if ext == ".pdf":
         if not shutil.which("pdftotext"):
-            sys.exit("ERROR: pdftotext missing. Run `apt-get install -y poppler-utils` and retry")
+            sys.exit("ERROR: pdftotext missing. Install poppler (pdftotext) and retry")
         return subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
     if ext == ".docx":
         import docx
@@ -2594,7 +2594,7 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
             # rhwp draws cell bullets directly, so character insertion applies only to the soffice path (strip_newnum) to prevent double display.
-            # A renderer changes behavior with each version update, so no checked version is recorded here. If a review render shows cell bullets twice or not at all, check this branch again
+            # Renderer behavior can differ after an update, so no checked version is recorded here. If a review render shows cell bullets twice or not at all, check this branch again
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():
@@ -2643,7 +2643,7 @@ def cmd_selftest(a):
         detail["error"] = (rendered.stderr or rendered.stdout)[-400:]
     record(a.work, "render", passed, detail)
     if not passed:
-        sys.exit(f"FAIL[render]: engine {engine or 'none'}, PNG {pages} page(s). Move to the next-priority renderer in the Preparation section\n{detail['error']}")
+        sys.exit(f"FAIL[render]: engine {engine or 'none'}, PNG {pages} page(s). Move to a remaining route or the fallback renderer in the Preparation section\n{detail['error']}")
     print(f"PASS[{engine}]: sample rendered {pages} page(s) → {pages_dir}/ (open the PNG and check bullets, bands, and tables)")
     # docx path: typeset the same sample as docx and render with LibreOffice. Result in checks.render_docx (a gate only for docx delivery)
     sample_docx = os.path.join(out_dir, "표본_docx.docx")   # a separate name so the PNG folder does not overlap with the hwpx sample

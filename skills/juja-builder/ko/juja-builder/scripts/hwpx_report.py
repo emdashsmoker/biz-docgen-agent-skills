@@ -10,7 +10,7 @@
   check     문서.hwpx 스키마 검증 + rhwp verify 기대값
 
 동작 확인 환경: python-hwpx 7.3.1, python-hwpx-automation 8.3.1, lxml 6.2.1, pillow 13.0.0, python-docx 1.2.0, openpyxl 3.1.5,
-Python 3.13.18, poppler 24.02, rhwp v0.9.2. 설치는 HWPX_PIP_SPEC의 범위와 나머지 패키지의 최신 버전을 먼저 시도하며 위 기록은 회귀 원인 추적용.
+Python 3.13.18, poppler 24.02. 설치는 HWPX_PIP_SPEC의 범위와 나머지 패키지의 최신 버전을 먼저 시도하며 위 기록은 회귀 원인 추적용.
 
 형식 고지: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 상표 고지: 한/글, 한컴오피스, HWPX는 한글과컴퓨터의 상표
@@ -1282,10 +1282,10 @@ def hwpx_document_class():
     try:
         import hwpx
     except ImportError as ex:
-        sys.exit(f"ERROR: python-hwpx 미설치 ({ex}). `pip install {HWPX_PIP_SPEC} --break-system-packages` 후 재실행")
+        sys.exit(f"ERROR: python-hwpx 미설치 ({ex}). `pip install {HWPX_PIP_SPEC}` 후 재실행")
     if not hwpx_version_supported(hwpx.__version__):
         sys.exit(f"ERROR: 설치된 python-hwpx {hwpx.__version__}은 지원 범위 밖. "
-                 f"`pip install {HWPX_PIP_SPEC} --break-system-packages` 후 재실행")
+                 f"`pip install {HWPX_PIP_SPEC}` 후 재실행")
     return hwpx.HwpxDocument
 
 
@@ -1295,7 +1295,7 @@ def hwpx_automation(module: str):
     try:
         return importlib.import_module(f"hwpx_automation.{module}")
     except ImportError as ex:
-        sys.exit(f"ERROR: python-hwpx-automation 미설치 ({ex}). `pip install {HWPX_PIP_SPEC} --break-system-packages` 후 재실행")
+        sys.exit(f"ERROR: python-hwpx-automation 미설치 ({ex}). `pip install {HWPX_PIP_SPEC}` 후 재실행")
 
 
 class Builder(TocMarks):
@@ -1312,7 +1312,7 @@ class Builder(TocMarks):
         except Exception as ex:
             sys.exit(f"ERROR: 스켈레톤 로드 실패 ({type(ex).__name__}: {ex}). "
                      "스켈레톤 파일은 정상이므로 python-hwpx 버전 문제 가능성. `pip show python-hwpx` 확인 후 "
-                     f"`pip install {HWPX_VERIFIED_PIP_SPEC} --break-system-packages`로 동작 확인 버전 재설치. "
+                     f"`pip install {HWPX_VERIFIED_PIP_SPEC}`로 동작 확인 버전 재설치. "
                      "python-hwpx API를 직접 호출하여 문서를 새로 조립하지 말고 이 스크립트의 실패 호출부를 수정할 것")
         self.p = profile
         self.page_break = page_break  # chapter | section | none
@@ -2354,7 +2354,7 @@ def find_rhwp() -> str | None:
 
 
 def rhwp_supports(rhwp: str, command: str, flag: str | None = None) -> bool:
-    """명령·플래그 존재를 help 출력으로 확인. 미성숙 프로젝트라 버전마다 CLI가 달라질 수 있다."""
+    """명령·플래그 존재를 help 출력으로 확인. 스크립트의 명령 이름은 작성 시점의 이름이므로 설치된 버전과 대조한다."""
     res = subprocess.run([rhwp, command, "--help"], capture_output=True, text=True)
     text = res.stdout + res.stderr
     if res.returncode != 0 and "Usage" not in text and "사용법" not in text:

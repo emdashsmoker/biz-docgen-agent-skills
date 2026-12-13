@@ -3,7 +3,7 @@
 
 
 Verified environment: python-hwpx 7.3.1, python-hwpx-automation 8.3.1, lxml 6.2.1, pillow 13.0.0, python-docx 1.2.0, openpyxl 3.1.5,
-Python 3.13.18, poppler 24.02, rhwp v0.9.2. Installation first tries the range in HWPX_PIP_SPEC and the latest versions of the other packages. The record above is for tracing regression causes.
+Python 3.13.18, poppler 24.02. Installation first tries the range in HWPX_PIP_SPEC and the latest versions of the other packages. The record above is for tracing regression causes.
 
 Format notice: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 Trademark notice: 한/글 (Hangul), Hancom Office, and HWPX are trademarks of Hancom Inc. (한글과컴퓨터)
@@ -1279,10 +1279,10 @@ def hwpx_document_class():
     try:
         import hwpx
     except ImportError as ex:
-        sys.exit(f"ERROR: python-hwpx not installed ({ex}). Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+        sys.exit(f"ERROR: python-hwpx not installed ({ex}). Run `pip install {HWPX_PIP_SPEC}` and retry")
     if not hwpx_version_supported(hwpx.__version__):
         sys.exit(f"ERROR: the installed python-hwpx {hwpx.__version__} is outside the supported range. "
-                 f"Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+                 f"Run `pip install {HWPX_PIP_SPEC}` and retry")
     return hwpx.HwpxDocument
 
 
@@ -1292,7 +1292,7 @@ def hwpx_automation(module: str):
     try:
         return importlib.import_module(f"hwpx_automation.{module}")
     except ImportError as ex:
-        sys.exit(f"ERROR: python-hwpx-automation not installed ({ex}). Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+        sys.exit(f"ERROR: python-hwpx-automation not installed ({ex}). Run `pip install {HWPX_PIP_SPEC}` and retry")
 
 
 class Builder(TocMarks):
@@ -1309,7 +1309,7 @@ class Builder(TocMarks):
         except Exception as ex:
             sys.exit(f"ERROR: failed to load the skeleton ({type(ex).__name__}: {ex}). "
                      "The skeleton file is intact, so a python-hwpx version problem is likely. Check `pip show python-hwpx` and reinstall the verified version with "
-                     f"`pip install {HWPX_VERIFIED_PIP_SPEC} --break-system-packages`. "
+                     f"`pip install {HWPX_VERIFIED_PIP_SPEC}`. "
                      "Do not assemble a new document by calling the python-hwpx API directly. Fix the failing call site in this script")
         self.p = profile
         self.page_break = page_break  # chapter | section | none
@@ -2352,7 +2352,7 @@ def find_rhwp() -> str | None:
 
 
 def rhwp_supports(rhwp: str, command: str, flag: str | None = None) -> bool:
-    """Check that commands and flags exist from the help output. It is an immature project, so the CLI may change between versions."""
+    """Check that commands and flags exist from the help output. The command names in this script date from when it was written, so they are compared with the installed version."""
     res = subprocess.run([rhwp, command, "--help"], capture_output=True, text=True)
     text = res.stdout + res.stderr
     if res.returncode != 0 and "Usage" not in text and "사용법" not in text:

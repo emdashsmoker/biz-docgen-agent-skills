@@ -190,7 +190,7 @@ HWPX_CROSSREF_FIELD_ID = "628650598"   # field kind id of Hangul cross-reference
 
 # ── HWPX renderer (rhwp) ───────────────────────────────────────────────────
 RHWP_REPO = "https://github.com/edwardkim/rhwp"
-# rhwp changes its command set often. If a name below is missing in the current version, find the command with the same function in `rhwp --help` and replace only the value
+# The names below are the rhwp command names at the time this script was written. If the installed version has no such name, find the command with the same function in `rhwp --help` and replace only the value
 RHWP_PDF_COMMAND = "export-pdf"          # export the document to PDF
 RHWP_VERIFY_COMMAND = "verify"           # check expectations
 RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page

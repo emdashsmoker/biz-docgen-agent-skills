@@ -4,99 +4,85 @@
 
 The skill does not bundle renderers or fonts. It locates and uses the renderers and fonts installed in the execution environment.
 
-The timing of obtaining renderers and running render tests follows the start order in the Setup section of SKILL.md (before the planning questions).
+The timing of obtaining renderers and running render tests follows the start order in the Setup section of SKILL.md (before the planning questions). Where to install and how to handle system changes follow the Install environment item in the Setup section of SKILL.md.
 
-Two parts come from GitHub: rhwp (owner `edwardkim`, repository name `rhwp`) and the fallback fonts of `fonts --setup` (owner `google`, repository name `fonts`). If the execution environment has a tool that attaches a GitHub repository to the session, call it with the matching repository before each part's first GitHub access. Pass the owner and the repository name as separate values. Apply any access route the tool's reply names to the later steps. Skip this step when no such tool exists or the call is refused.
+Two parts come from GitHub: rhwp (owner `edwardkim`, repository name `rhwp`) and the fallback fonts of `fonts --setup` (owner `google`, repository name `fonts`). If the execution environment has a tool that attaches a GitHub repository to the session, call it with the matching repository, in the input format the tool expects, before each part's first GitHub access. Apply any access route the tool's reply names to the later steps. Skip this step when no such tool exists or the call is refused.
 
-## Order for obtaining an HWPX renderer
+## Obtaining an HWPX renderer
 
-The order is an existing rhwp executable (option 1), the rhwp release binary (option 2), an rhwp cargo install (option 3), an rhwp source build (option 4), and LibreOffice with H2Orestart (option 5). Move to the next option only after actually running the previous procedure and failing. A permission denial by the execution environment follows Permission denial handling below.
+The default renderer for HWPX review is rhwp, and the fallback renderer is LibreOffice with H2Orestart. Move to the fallback renderer only after actually trying to obtain rhwp and failing. A permission denial by the execution environment follows Permission denial handling below.
 
-Run a render test right after obtaining a renderer at any rank. After font preparation (`fonts --setup`), put a one-line manuscript reading `안녕하세요!` in a temporary folder outside the output folder and typeset it with `build test.md render-test.hwpx --profile flat`. Then render it with `render render-test.hwpx --engine rhwp` (`--engine soffice` for the fifth rank) and open the page PNG (the PDF when poppler is missing) to check that `안녕하세요!` is visible. rhwp writes a PDF without the text when the document's fonts are missing, and render still reports success, so a produced PDF alone is not a pass. If the page is blank, check the fonts with `fonts` first. If the page stays blank with the fonts in place, count that rank as failed even though the renderer was obtained, and move to the next rank. Catching renderer problems before writing keeps the review step from breaking off the work.
+This skill uses the latest stable version of rhwp. This section sets the goal and the criteria for obtaining it and does not fix commands, addresses, or file names to the values of one version. Check those values in the official guidance at the time of obtaining.
 
-Depending on the environment, GitHub's web page paths (`releases/latest`, `releases/expanded_assets`, `api.github.com`) may return 403 while the file delivery path (`releases/download/<tag>/<file name>`) and the git protocol still work. Option 2 counts as failed when step 3 (file download) fails.
+Principles for obtaining rhwp
+
+- (Goal) An rhwp executable (CLI) that runs on the current platform (operating system, CPU) and can export PDF, and a passed render test
+- (Origin) Use the official rhwp repository (https://github.com/edwardkim/rhwp) and the distribution routes that repository points to. Other packages with the same or a similar name (packages meant as a library or an editor, and so on) are not a source of the CLI
+- (Distribution check) Each time, check the latest stable version and the distribution method at that time in the guidance documents, releases, package registry entries, and so on of the official repository, and follow what they say
+- (Example addresses and commands) The security check of an execution environment sometimes refuses access to an address that the document does not name, so the addresses to reach are written out. Examples are the latest release `https://github.com/edwardkim/rhwp/releases/latest`, a release asset `https://github.com/edwardkim/rhwp/releases/download/<tag>/<file name>`, the tag lookup `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`, the repository API `https://api.github.com/repos/edwardkim/rhwp/releases/tags/<tag>`, and so on. The examples are the values at the time of writing. Where the official guidance differs, follow the official guidance
+- (Route choice) Among the routes available, try the one that takes the least time first. Examples of routes are using an executable that is already installed, downloading a prebuilt executable, installing with a package manager (cargo and so on), and building from source. When a route fails, find the cause and actually try the remaining routes
+- (Access methods) The network policy of an execution environment can apply differently to each access method for the same origin (web pages, direct file download, the git protocol, a package registry, and so on). Treat the failure of one method as the failure of that method only and try another. For example, where the release list page and the repository API are refused, look up the version tags over the git protocol and read the asset file names from a file that can be downloaded directly (the checksum file of a release and so on). If the latest tag has no distribution files, try again with the previous stable version
+- (Integrity) If the distributor publishes checksums or signatures (`SHA256SUMS.txt` in a release and so on), compare them with the downloaded file. Do not use a file that does not match, and stop that route
+- (Placement) Put the executable in scripts/rhwp/ or a per-user path. render searches scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, and the cargo install folder (the bin of the CARGO_INSTALL_ROOT and CARGO_HOME environment variables, then ~/.cargo/bin), in that order. Pass any other location with `--rhwp path`
+- (cargo install) If cargo is present and the installed Rust is at least the rust-version value of `cargo info rhwp`, install the CLI executable with `cargo install rhwp --locked --bin rhwp`. The executable goes to the cargo install folder, which is among the locations render searches automatically. The command and options are the values at the time of writing. Where the official guidance differs, follow the official guidance
+- (Build profile) On a route that needs compiling, build with the command of the official guidance and the default profile. If the user asks for a fast build, look up the profile definitions in the package manifest (Cargo.toml and so on). If it defines a profile that builds faster (one that reduces link-time optimization or raises parallel code generation, and so on), choose that profile and state the profile used in the final report. If it defines none, build with the default profile and tell the user. If an executable built with the chosen profile shows a problem, build again with the default profile
+- (Routes that need compiling) A source install by a package manager and a source build take longer than downloading an executable. As the Setup section of SKILL.md says, run them as a background process detached from the session and check the log periodically
+- (Record) State the obtained version and route, and the failed routes with their reasons, in the final report
+
+Source build
+
+This is the route when a prebuilt executable and a package manager install are not available. Judge how to build from the repository as it is at that time.
+
+- (What to read) The build settings, workspace layout, toolchain pin, CI configuration, development documents, and so on of the repository
+- (Build target) The target that holds the CLI and PDF export
+- (Source version) Build the source of the latest stable release first
+- (What to fetch) Before cloning, check the size of the repository and the free disk space, and first consider fetching only the paths the build needs (a clone without history, a partial clone, and so on). If the build fails because a file is missing, fetch the file named in the error and run the same build command again
+- (Cleanup) The clone folder and the build output folder can be deleted after the build
+
+rhwp command set check
+
+Whichever route obtained rhwp, check the current command set with `rhwp --help`. The configured values are the command names at the time the scripts were written, so compare them with the help of the current version by function.
+
+- The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The command and option names the scripts pass to rhwp are the values of RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, and RHWP_FONT_PATH_FLAG in scripts/config.py
+- If the help has no name equal to a configured value, find the command or option with the same function and check its argument format with that command's `--help`
+- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, and table_break_warnings calls in render.py
+- render makes the page PNGs from the result of the PDF export command with pdftoppm, so a version without a direct page PNG command still supports the review
+- Only when the function exists nowhere, skip it and state the reason in the final report
+
+Render test
+
+Run a render test right after obtaining a renderer. After font preparation (`fonts --setup`), put a one-line manuscript reading `안녕하세요!` in a temporary folder outside the output folder and typeset it with `build test.md render-test.hwpx --profile flat`. Then render it with `render render-test.hwpx --engine rhwp` (`--engine soffice` for the fallback renderer) and open the page PNG (the PDF when poppler is missing) to check that `안녕하세요!` is visible. A renderer can write a PDF without the text and without an error when the document's fonts are missing, so a produced PDF alone is not a pass. If the page is blank, check the fonts with `fonts` first. If the page stays blank with the fonts in place, count that renderer as failed even though it was obtained, and move to a remaining route or the fallback renderer. Catching renderer problems before writing keeps the review step from breaking off the work.
 
 Permission denial handling
 
 The permission check of the execution environment (tool approval, automatic approval decisions, and similar) can refuse a command that downloads or runs outside code before the command runs. Such a refusal signals that the execution environment wants the user's confirmation, so the user decides whether to allow it.
 
-- (Judgment) A permission denial is a refusal response from the execution environment without the command running. A 403, a connection error, or a repository access denial after the command ran is a network failure and follows the option order rule above
-- (Commands covered) rhwp tag lookup, download, cargo install, clone, build, and run commands
-- (Stop retrying) Stop trying to get the same rhwp code through another route. Other routes include the option 3 cargo install, the option 4 source build, and other download tools
-- (User question) When a denial occurs, stop obtaining rhwp. Then ask the user whether to allow downloading and running rhwp. Do not move on to option 5 before the answer. When to ask and what to present follow rhwp permission denial in the Setup section of SKILL.md and the rhwp permission item of step 1
-- (After the answer) If the user allows it, obtain rhwp again from option 1. If the user does not allow it or does not answer, run the render test with option 5 without the remaining rhwp options
+- (Judgment) A permission denial is a refusal response from the execution environment without the command running. An access-denied response, a connection error, or a repository access denial after the command ran is a network failure and follows the Route choice and Access methods items of the principles above
+- (Commands covered) rhwp version lookup, download, install, clone, build, and run commands
+- (Stop retrying) Stop trying to get the same rhwp code through another route (a package manager install, a source build, another download tool, and so on)
+- (User question) When a denial occurs, stop obtaining rhwp. Then ask the user whether to allow downloading and running rhwp. Do not move on to the fallback renderer before the answer. When to ask and what to present follow rhwp permission denial in the Setup section of SKILL.md and the rhwp permission item of step 1
+- (After the answer) If the user allows it, start obtaining rhwp again from the beginning. If the user does not allow it or does not answer, end the attempt to obtain rhwp and run the render test with the fallback renderer
 
-Option 1 existing rhwp executable
+Fallback renderer (LibreOffice and H2Orestart)
 
-1. Run `rhwp --version` or check for an executable in the locations that render searches automatically. render searches scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, and the cargo install folders (bin under the environment variables CARGO_INSTALL_ROOT and CARGO_HOME, then ~/.cargo/bin) in that order
-2. If an executable exists, go to the rhwp command set check below. Otherwise move to option 2
+Use this when obtaining rhwp failed or when Permission denial handling points to the fallback renderer. State the fallback reason (the failed route and step, or the refused command) in the final report.
 
-Option 2 rhwp release binary (https://github.com/edwardkim/rhwp)
-
-rhwp changes its command set and distribution often, so check the release state every time it is obtained.
-
-1. Take the tag as the highest version among the version tags printed by `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`. Only if git access is blocked, take it from the end of the final URL of the releases/latest redirect. The release page HTML loads the asset list late, so it is not used to decide the tag or the assets
-2. Get the asset list by downloading `https://github.com/edwardkim/rhwp/releases/download/<tag>/SHA256SUMS.txt` with `curl -fL` and reading the file name column. If that file does not exist, try `releases/expanded_assets/<tag>` and then the GitHub API `/repos/edwardkim/rhwp/releases/tags/<tag>`. Pick the asset for the current platform (OS, CPU) from the actual file names in the asset list
-    - If the highest version tag has no release (SHA256SUMS.txt returns 404), go down to the next version tag and try again
-3. Download the asset from `https://github.com/edwardkim/rhwp/releases/download/<tag>/<file name>` with `curl -fL`. If SHA256SUMS.txt exists, verify the file with `sha256sum -c` and stop if it does not match
-4. Extract it, make the executable runnable, and check `--version`. Put it in scripts/rhwp/ or pass `--rhwp path`
-5. Run the rhwp command set check below
-
-Option 3 rhwp cargo install
-
-rhwp is published on crates.io, so where cargo is available the CLI can be installed without fetching the repository.
-
-1. Check cargo with `cargo --version` and compare the rust-version value of `cargo info rhwp` with `rustc --version`. If cargo is missing or the installed Rust is older than the required version, move to option 4
-2. Run `cargo install rhwp --locked --bin rhwp`. It compiles every dependency, so it takes far longer than downloading a release binary. Following the Setup section of SKILL.md, run it as a background process detached from the session and check its log periodically
-3. The executable is placed in the cargo install folder (~/.cargo/bin by default), which is among the locations render searches automatically. Check `--version`, then run the rhwp command set check below
-4. Check the commands the cargo-installed build supports in the rhwp command set check below. render makes page PNGs with pdftoppm from the result of the PDF export command, so the review also works with a build that has no command for writing page PNGs directly. rhwp changes its command set and behavior with each version update, so this document does not fix the list of supported commands
-5. If the install fails, move to option 4 and state the failed step in the final report
-
-Option 4 rhwp source build
-
-Some environments block release file downloads and crates.io access but still allow the git protocol, so try a source build before option 5.
-
-1. Check free disk space before cloning. The rhwp repository also holds large material unrelated to the build (sample documents, verification material, and similar), so a full clone is large and slow to download
-2. Use a partial clone that fetches only the paths the build needs as the default method. Fetch only the top-level files with `git clone --depth 1 --filter=blob:none --sparse https://github.com/edwardkim/rhwp`, then add the needed paths with `git sparse-checkout set --no-cone`
-    - Find the needed paths in the top-level build manifest (Cargo.toml): package source folders, workspace member paths, path dependencies, target files with explicit paths, and files in the package include list
-    - If the build fails with a missing file, fetch only the files named in the error and run the same build command again
-3. rhwp also changes its build method often, so read the repository's build settings, workspace layout, toolchain specification, CI settings, and developer documents, and follow the method current at that time. If the repository specifies a Rust toolchain version, the build command can download that toolchain in addition
-4. Find which target holds the CLI binary and the PDF export function, and build only that target
-5. If a profile or feature combination shortens the build, choose it. This is a review binary, so completion time comes before optimization level
-6. Following the Setup section of SKILL.md, run the build as a background process detached from the session and check its log periodically
-7. Put the resulting binary at scripts/rhwp/rhwp, check `--version`, run the rhwp command set check below, then confirm it works with render
-8. The clone folder and the build output folder can be deleted after the build
-9. If git access is also blocked or the build fails, move to option 5 and state the failed step in the final report
-
-rhwp command set check
-
-Whichever of options 1 to 4 obtained rhwp, check the current command set with `rhwp --help`. Command names can change between versions, so search by function.
-
-- The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The current values in scripts/config.py are RHWP_PDF_COMMAND (export-pdf), RHWP_VERIFY_COMMAND (verify), RHWP_PAGES_COMMAND (dump-pages), RHWP_PAGES_JSON_FLAG (--json), RHWP_PDF_OUTLINE_FLAG (--text-as-paths), and RHWP_FONT_PATH_FLAG (--font-path)
-- If a name is missing, find the command or option with the same function in the help and check its argument format with that command's `--help`
-- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, and table_break_warnings calls in render.py
-- Only when the function exists nowhere, skip it and state the reason in the final report
-
-Option 5 LibreOffice and H2Orestart
-
-Use this when options 1 to 4 all fail or when Permission denial handling points to option 5. State the fallback reason (the failed step of each option or the refused command) in the final report.
-
-1. On Debian-based systems, run `apt-get update`, then `apt-get install -y --no-install-recommends libreoffice-writer libreoffice-java-common default-jre-headless libreoffice-h2orestart fonts-nanum poppler-utils`
-2. On other operating systems, install the official LibreOffice distribution and register the H2Orestart extension (https://extensions.libreoffice.org/en/extensions/show/27504) with the Extension Manager or `unopkg add`
+1. Install LibreOffice and the H2Orestart extension with the package manager of the execution environment or from the official LibreOffice distribution. H2Orestart needs a Java runtime. Examples of package names on Debian-based systems are libreoffice-writer, libreoffice-java-common, default-jre-headless, libreoffice-h2orestart, fonts-nanum, poppler-utils, and so on
+2. When installed from the official distribution, register the H2Orestart extension (https://extensions.libreoffice.org/en/extensions/show/27504) with the Extension Manager or `unopkg add`
 3. Confirm that H2Orestart is registered in `unopkg list --shared` (or `unopkg list`)
 4. Convert with `render document.hwpx --engine soffice`. render applies a dedicated user profile and an ASCII temporary file name automatically
 
-- If all five options fail, skip render and `check --expect`. State this and the reason in the planning question turn and again in the final report
+- If both rhwp and the fallback renderer fail, skip render and `check --expect`. State this and the reason in the planning question turn and again in the final report
 - A conversion failure can signal a document defect, so cross-check it with the check results
-- H2Orestart is stricter than rhwp and also exposes element order and reference ID defects
+- Renderers differ in how strictly they read the document structure, so check a defect that only one renderer exposes (element order, reference IDs, and so on) against the result of the other renderer and the XML
 
 ## DOCX renderer
 
-- DOCX is always rendered with LibreOffice. Install it as in option 5 steps 1-2 without H2Orestart
+- DOCX is always rendered with LibreOffice. Install it as in item 1 of the fallback renderer without H2Orestart
 - Run a render test after installing LibreOffice and preparing the fonts (`fonts --setup`). Put the same one-line `안녕하세요!` manuscript as the HWPX render test in a temporary folder outside the output folder and typeset it with `build test.md render-test.docx --profile flat`. Then render it with `render render-test.docx --outdir <temporary folder>/docx` and check that `안녕하세요!` is visible in the page PNG (the PDF when poppler is missing). The separate `--outdir` keeps its PDF name from clashing with the HWPX render test
 - If the text is not visible, check the fonts with `fonts`. If the problem cannot be solved, skip the DOCX rendering review and state this and the reason in the planning question turn
 - LibreOffice recalculates the PAGEREF page references of the TOC when it exports to PDF. The TOC page numbers in a review PDF can differ from the values stored in the document
-- Without pdftoppm (poppler-utils), render produces only the PDF
+- Without pdftoppm (poppler), render produces only the PDF
 
 ## How render works
 
@@ -115,7 +101,7 @@ Use this when options 1 to 4 all fail or when Permission denial handling points 
 
 ## Renderer limits
 
-rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderers change their layout and features from version to version, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
+rhwp and H2Orestart approximate Hangul, and LibreOffice approximates Word, as independent implementations. Renderer behavior can differ after an update, so renderer behaviors are not kept as a list; judge with the method below. The final typesetting is confirmed by what the user sees in Hangul or Word, and the final report states this in one line.
 
 Judgment method
 
@@ -129,10 +115,9 @@ Items not judged (every renderer)
 - Vertical position of the page header, compressed table row heights, long-table split positions and title row repetition, and line break positions caused by font substitution
 - How numbers computed by automatic numbering and fields (caption numbers, page numbers, TOC page numbers) are shown. Check the numbers in the XML's automatic numbers and fields; Hangul and Word compute them. HWPX TOC page numbers show as the placeholder `?`
 
-Confirmed examples (as of rhwp v0.9.2 and H2Orestart 0.6.1; behavior may change in later versions)
+Elements that renderers display differently
 
-- rhwp does not apply the keep-with-next setting, so a heading or □ can stay at the bottom of a page
-- H2Orestart does not draw caption objects of tables and figures, footnote bodies, or footer page numbers. Check these elements in the rhwp render and the XML
+An approximate renderer can display some settings (the keep-with-next setting and so on) and elements (caption objects of tables and figures, footnote bodies, footer page numbers, and so on) differently from Hangul. What a renderer displays can differ after an update, so check an element that is hard to confirm in one renderer's result in the other renderer's render and the XML.
 
 ## Fonts
 
@@ -140,8 +125,8 @@ The built-in forms use 나눔고딕 (NanumGothic), which NAVER distributes under
 
 | Form font | Where to get it | Rendering substitute |
 |------|------|------|
-| 나눔고딕 (NanumGothic) | The NAVER release with Hanja from 공유마당 (Gongu Madang) safe fonts or the operating system package (fonts-nanum). `fonts --setup` downloads the Google Fonts release, which has no Hanja | none |
-| 나눔바른고딕 (NanumBarunGothic) | Install the NAVER release from 공유마당 (Gongu Madang) safe fonts or the operating system package (fonts-nanum). It is not in the Google Fonts repository, so it is not downloaded automatically | NanumGothic |
+| 나눔고딕 (NanumGothic) | The NAVER release with Hanja from 공유마당 (Gongu Madang) safe fonts or the operating system package (fonts-nanum on Debian-based systems and so on). `fonts --setup` downloads the Google Fonts release, which has no Hanja | none |
+| 나눔바른고딕 (NanumBarunGothic) | Install the NAVER release from 공유마당 (Gongu Madang) safe fonts or the operating system package (fonts-nanum on Debian-based systems and so on). It is not in the Google Fonts repository, so it is not downloaded automatically | NanumGothic |
 
 - Both fonts are listed as OFL fonts among the safe fonts (안심글꼴) on 공유마당 (Gongu Madang) of the Korea Copyright Commission (https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13288238&menuNo=200023, https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13288242&menuNo=200023)
 - OFL 1.1 allows bundling the fonts with software on the condition that the copyright notice and license go with them, and it does not allow selling the font files by themselves (https://openfontlicense.org/open-font-license-official-text/). `fonts --setup` downloads OFL.txt together with the font files

@@ -17,7 +17,7 @@
 구성: hwpx_report.py는 형식 무관 조판 계층(원고 파서, 인라인 표기, 표 배치 산정, 그림 크기, 목차 순서)과 hwpx 작성기,
 docx_report.py는 docx 작성기. 이 파일은 산출 유형별 판단(제목 번호, 밴드, 캡션 번호, 표 폭 지시)과 점검 규칙을 담당한다.
 Why 분리: 내용 원천(MD 원고)과 양식 원천(설정부)을 하나로 두고 판단은 1회만 계산하여 hwpx와 docx가 같은 결과를 기록하게 한다.
-동작 확인 환경: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, rhwp v0.9.2, LibreOffice 24.2(docx 렌더)
+동작 확인 환경: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, LibreOffice 24.2(docx 렌더)
 
 형식 고지: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 상표 고지: 한/글, 한컴오피스, HWPX는 한글과컴퓨터의 상표
@@ -258,7 +258,7 @@ VOLUME_SQUARE_MIN_CHARS = 350   # □ 1개 글자 수 하한 (약 0.5쪽)
 SQUARE_PER_SECTION_MAX = 4       # 절(##)이나 항(###) 안의 □. 5개 이상이면 항으로 묶음
 CIRCLE_PER_SQUARE_MAX = 4        # □ 아래 ❍
 DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표로 전환
-# 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러는 버전 업데이트마다 줄바꿈 동작과 기준이 달라지므로
+# 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러의 동작은 업데이트에 따라 달라질 수 있으므로
 # 특정 렌더러 버전의 결과를 근거로 적지 않는다. 검수 렌더의 줄바꿈 위치는 한/글과 다를 수 있다
 SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄)
 LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
@@ -1413,7 +1413,7 @@ def read_document(path: str) -> str:
         return hwpx_to_markdown(path)
     if ext == ".pdf":
         if not shutil.which("pdftotext"):
-            sys.exit("ERROR: pdftotext 부재. `apt-get install -y poppler-utils` 후 재실행")
+            sys.exit("ERROR: pdftotext 부재. poppler(pdftotext) 설치 후 재실행")
         return subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
     if ext == ".docx":
         import docx
@@ -2605,7 +2605,7 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
             # rhwp는 셀 글머리를 직접 그리므로 글자 삽입은 soffice 경로(strip_newnum)에만 적용하여 이중 표시를 막는다.
-            # 렌더러는 버전 업데이트마다 동작이 달라지므로 확인한 버전을 적지 않는다. 검수 렌더에서 셀 글머리가 이중으로 보이거나 빠지면 이 분기를 다시 확인한다
+            # 렌더러의 동작은 업데이트에 따라 달라질 수 있으므로 확인한 버전을 적지 않는다. 검수 렌더에서 셀 글머리가 이중으로 보이거나 빠지면 이 분기를 다시 확인한다
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():
@@ -2654,7 +2654,7 @@ def cmd_selftest(a):
         detail["error"] = (rendered.stderr or rendered.stdout)[-400:]
     record(a.work, "render", passed, detail)
     if not passed:
-        sys.exit(f"FAIL[render]: 엔진 {engine or '없음'}, PNG {pages}쪽. 준비 절의 다음 순위 렌더러로 이동\n{detail['error']}")
+        sys.exit(f"FAIL[render]: 엔진 {engine or '없음'}, PNG {pages}쪽. 준비 절의 남은 확보 경로나 대체 렌더러로 이동\n{detail['error']}")
     print(f"PASS[{engine}]: 표본 {pages}쪽 렌더링 → {pages_dir}/ (PNG를 열어 글머리, 밴드, 표 표시 확인)")
     # docx 경로: 같은 표본을 docx로 조판하고 LibreOffice로 렌더링. 결과는 checks.render_docx (docx 납품 시에만 관문)
     sample_docx = os.path.join(out_dir, "표본_docx.docx")   # PNG 폴더가 hwpx 표본과 겹치지 않게 이름을 나눔

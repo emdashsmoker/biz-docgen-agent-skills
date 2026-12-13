@@ -2,10 +2,10 @@
 """setup_deps.py: 의존성 설치와 확인 (네트워크 가능 환경 기준. 오프라인 번들 없음)
 사용: python3 setup_deps.py          설치 후 확인
       python3 setup_deps.py --check  확인만 (종료 코드 0 이면 통과)
-설치 대상: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 이상, python-hwpx 7.3.1 이상 8 미만, python-hwpx-automation 8.3.1 이상 9 미만, pyhwp, markitdown(pip), fonts-nanum(apt), soffice, pdftoppm
+설치 대상: pptxgenjs 3.12.0(npm), python-pptx, pypdf 6.19 이상, python-hwpx 7.3.1 이상 8 미만, python-hwpx-automation 8.3.1 이상 9 미만, pyhwp, markitdown(pip)
+확인 대상: 나눔고딕, node, soffice, pdftoppm (운영체제 단위 설치는 실행 환경마다 방법과 허용 범위가 다르므로 이 스크립트는 확인만 수행)
 hwpx 를 PDF 로 볼 때는 rhwp(https://github.com/edwardkim/rhwp) 또는 LibreOffice H2Orestart 확장이 추가로 필요
 """
-import os
 import re
 import shutil
 import subprocess
@@ -29,22 +29,15 @@ def run(cmd, check=False):
 
 
 def install():
-    pip_flags = ["--break-system-packages"] if os.environ.get("PIP_BREAK", "1") == "1" else []
     # 패키지별로 설치하여 한 패키지의 빌드 실패(예: 구형 setup.py 를 쓰는 pyhwp)가 나머지 설치를 막지 않게 함
-    failed = [pkg for pkg in PIP_PKGS if run([sys.executable, "-m", "pip", "install", "-q", *pip_flags, pkg]) != 0]
+    failed = [pkg for pkg in PIP_PKGS if run([sys.executable, "-m", "pip", "install", "-q", pkg]) != 0]
     if failed:
         print(f"pip 설치 실패: {', '.join(failed)} (각 패키지의 오류 로그 확인. 나머지 패키지는 설치됨)")
     if not (ROOT / "package.json").exists():
         run(["npm", "init", "-y"], check=False)
     run(["npm", "install", "--silent", "--save-exact", NPM_PKG], check=False)
-    if shutil.which("apt-get") and not font_ok():
-        # 패키지 목록이 비어 있는 새 환경은 목록을 갱신한 뒤 다시 설치
-        if run(["apt-get", "install", "-y", "fonts-nanum"]) != 0:
-            run(["apt-get", "update"])
-            run(["apt-get", "install", "-y", "fonts-nanum"])
-        run(["fc-cache", "-f"])
     if not font_ok():
-        print("나눔고딕 미탐지. 수동 설치: https://hangeul.naver.com (NanumGothic, NanumGothic Bold)")
+        print("나눔고딕 미탐지. 운영체제 패키지(Debian 계열의 fonts-nanum 등) 또는 https://hangeul.naver.com 의 NanumGothic, NanumGothic Bold 를 설치")
 
 
 def version_tuple(text):
