@@ -25,6 +25,7 @@ Principles for obtaining rhwp
 - (Integrity) If the distributor publishes checksums or signatures (`SHA256SUMS.txt` in a release and so on), compare them with the downloaded file. Do not use a file that does not match, and stop that route
 - (Placement) Put the executable in scripts/rhwp/ or a per-user path. render searches scripts/rhwp/rhwp, PATH, ~/.local/bin/rhwp, and the cargo install folder (the bin of the CARGO_INSTALL_ROOT and CARGO_HOME environment variables, then ~/.cargo/bin), in that order. Pass any other location with `--rhwp path`
 - (cargo install) If cargo is present and the installed Rust is at least the rust-version value of `cargo info rhwp`, install the CLI executable with `cargo install rhwp --locked --bin rhwp`. The executable goes to the cargo install folder, which is among the locations render searches automatically. The command and options are the values at the time of writing. Where the official guidance differs, follow the official guidance
+- (Completion time first) On a route that needs compiling, completion time comes before optimization level. A build profile sets how the compiler optimizes, and the rendering logic comes from the same source. If the package manifest has a profile that builds faster (`release-test` and so on), choose it with the `--profile` option, and build with the default profile if an error says that profile does not exist
 - (Routes that need compiling) A source install by a package manager and a source build take longer than downloading an executable. As the Setup section of SKILL.md says, run them as a background process detached from the session and check the log periodically
 - (Record) State the obtained version and route, and the failed routes with their reasons, in the final report
 
@@ -33,7 +34,7 @@ Source build
 This is the route when a prebuilt executable and a package manager install are not available. Judge how to build from the repository as it is at that time.
 
 - (What to read) The build settings, workspace layout, toolchain pin, CI configuration, development documents, and so on of the repository
-- (Build target) The target that holds the CLI and PDF export. This executable is for review, so completion time comes before optimization level
+- (Build target) The target that holds the CLI and PDF export
 - (Source version) Build the source of the latest stable release first
 - (What to fetch) Before cloning, check the size of the repository and the free disk space, and first consider fetching only the paths the build needs (a clone without history, a partial clone, and so on). If the build fails because a file is missing, fetch the file named in the error and run the same build command again
 - (Cleanup) The clone folder and the build output folder can be deleted after the build
