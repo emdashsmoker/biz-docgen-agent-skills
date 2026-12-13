@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 # rhwp 는 명령 체계가 자주 바뀜. 이 이름이 현 버전에 없으면 `rhwp --help` 에서 PDF 출력 기능의 명령을 찾아 교체
-RHWP_PDF_COMMAND = "export-pdf"  # v0.9.2 확인
+RHWP_PDF_COMMAND = "export-pdf"  # v0.9.2 확인. rhwp 는 버전 업데이트마다 명령 체계가 달라지므로 변환이 실패하면 rhwp --help 로 다시 확인
 # python-hwpx 와 python-hwpx-automation 의 지원 범위 (하한 이상, 상한 미만).
 # 두 패키지는 공개 이름을 major 경계에서만 삭제하므로 상한은 다음 major. 하한은 이 스크립트의 동작을 확인한 버전
 HWPX_VERSION_RANGE = ("7.3.1", "8")

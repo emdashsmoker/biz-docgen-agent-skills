@@ -257,8 +257,10 @@ VOLUME_SQUARE_MIN_CHARS = 350   # □ 1개 글자 수 하한 (약 0.5쪽)
 SQUARE_PER_SECTION_MAX = 4       # 절(##)이나 항(###) 안의 □. 5개 이상이면 항으로 묶음
 CIRCLE_PER_SQUARE_MAX = 4        # □ 아래 ❍
 DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표로 전환
-SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄. 한/글의 화면과 PDF 내보내기 기준. 검수 렌더러의 줄바꿈 위치는 한/글과 다를 수 있음)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수. 한/글의 화면과 PDF 내보내기 기준)
+# 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러는 버전 업데이트마다 줄바꿈 동작과 기준이 달라지므로
+# 특정 렌더러 버전의 결과를 근거로 적지 않는다. 검수 렌더의 줄바꿈 위치는 한/글과 다를 수 있다
+SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄)
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
 SCHEDULE_MARK = "■"              # 추진일정표 기간 셀 표기. 조판 시 음영 셀로 전환
 SCHEDULE_FILL = "#D9D9D9"      # 일정표 기간 셀 채움 (표 머리글과 같은 회색)
 
@@ -2596,7 +2598,8 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             d = zin.read(it.filename)
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
-            # rhwp(v0.9.2 기준)는 셀 글머리를 직접 그린다. 글자 삽입은 soffice 경로(strip_newnum)에만 적용하여 이중 표시를 막는다
+            # rhwp는 셀 글머리를 직접 그리므로 글자 삽입은 soffice 경로(strip_newnum)에만 적용하여 이중 표시를 막는다.
+            # 렌더러는 버전 업데이트마다 동작이 달라지므로 확인한 버전을 적지 않는다. 검수 렌더에서 셀 글머리가 이중으로 보이거나 빠지면 이 분기를 다시 확인한다
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():

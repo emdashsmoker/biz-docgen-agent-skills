@@ -339,7 +339,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + The clone folder and the build output folder can be deleted after building
     + If git access is blocked or the build fails, move to option 5
     + Record the reason for moving in the final report
-- After obtaining rhwp, find the PDF output command in `rhwp --help` (export-pdf as of v0.9.2)
+- After obtaining rhwp, find the PDF output command in `rhwp --help` (export-pdf as of v0.9.2. rhwp changes its command set and behavior with each version update, so check on every run)
     + If the command name differs, replace RHWP_PDF_COMMAND at the top of `scripts/parse_input.py`
     + If the argument format differs, fix the call in hwpx_to_pdf
     + On conversion failure, parse_input.py prints a warning and switches to LibreOffice

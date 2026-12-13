@@ -49,7 +49,7 @@ rhwp is published on crates.io, so where cargo is available the CLI can be insta
 1. Check cargo with `cargo --version` and compare the rust-version value of `cargo info rhwp` with `rustc --version`. If cargo is missing or the installed Rust is older than the required version, move to option 4
 2. Run `cargo install rhwp --locked --bin rhwp`. It compiles every dependency, so it takes far longer than downloading a release binary. Following the Setup section of SKILL.md, run it as a background process detached from the session and check its log periodically
 3. The executable is placed in the cargo install folder (~/.cargo/bin by default), which is among the locations render searches automatically. Check `--version`, then run the rhwp command set check below
-4. Check the commands the cargo-installed build supports in the rhwp command set check below. render makes page PNGs with pdftoppm from the result of the PDF export command, so the review also works with a build that has no command for writing page PNGs directly
+4. Check the commands the cargo-installed build supports in the rhwp command set check below. render makes page PNGs with pdftoppm from the result of the PDF export command, so the review also works with a build that has no command for writing page PNGs directly. rhwp changes its command set and behavior with each version update, so this document does not fix the list of supported commands
 5. If the install fails, move to option 4 and state the failed step in the final report
 
 Option 4 rhwp source build

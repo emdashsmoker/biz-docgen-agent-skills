@@ -326,7 +326,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 빌드 후 클론 폴더와 빌드 산출 폴더는 삭제 가능
     + git 접근이 막히거나 빌드가 실패하면 5순위로 이동
     + 이동 사유는 최종 보고에 기재
-- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (v0.9.2 기준 명령은 export-pdf)
+- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (v0.9.2 기준 명령은 export-pdf. rhwp 는 버전 업데이트마다 명령 체계와 동작이 달라지므로 실행할 때마다 확인)
     + 명령 이름이 다르면 `scripts/parse_input.py` 상단의 RHWP_PDF_COMMAND 를 교체
     + 인자 형식이 다르면 hwpx_to_pdf 의 호출부를 수정
     + 변환 실패 시 parse_input.py 는 경고 출력 후 LibreOffice 로 전환
