@@ -28,6 +28,7 @@ This program bundles no third-party code, fonts or binaries. The components belo
 | Component | Use | License |
 |---|---|---|
 | [python-hwpx](https://github.com/airmang/python-hwpx) | HWPX reading and writing | Apache-2.0 |
+| [python-hwpx-automation](https://github.com/airmang/python-hwpx-automation) | HWPX to Markdown export and table cell filling | Apache-2.0 |
 | [python-docx](https://github.com/python-openxml/python-docx) | DOCX reading and writing | MIT |
 | [lxml](https://lxml.de/) | XML processing | BSD-3-Clause |
 | [Pillow](https://python-pillow.org/) | Image processing | MIT-CMU |

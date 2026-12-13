@@ -17,7 +17,7 @@
 구성: hwpx_report.py는 형식 무관 조판 계층(원고 파서, 인라인 표기, 표 배치 산정, 그림 크기, 목차 순서)과 hwpx 작성기,
 docx_report.py는 docx 작성기. 이 파일은 산출 유형별 판단(제목 번호, 밴드, 캡션 번호, 표 폭 지시)과 점검 규칙을 담당한다.
 Why 분리: 내용 원천(MD 원고)과 양식 원천(설정부)을 하나로 두고 판단은 1회만 계산하여 hwpx와 docx가 같은 결과를 기록하게 한다.
-동작 확인 환경: Python 3.11-3.12, python-hwpx 6.12.0, python-docx 1.2.0, lxml, pillow, poppler 24.02, rhwp v0.8.6, LibreOffice(docx 렌더)
+동작 확인 환경: Python 3.13.18, python-hwpx 7.3.1, python-hwpx-automation 8.3.1, python-docx 1.2.0, lxml 6.2.1, pillow 13.0.0, poppler 24.02, rhwp v0.9.2, LibreOffice 24.2(docx 렌더)
 
 형식 고지: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 상표 고지: 한/글, 한컴오피스, HWPX는 한글과컴퓨터의 상표
@@ -34,17 +34,13 @@ import shutil
 import subprocess
 import sys
 import copy
-import warnings
 import zipfile
 from datetime import datetime
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-# python-hwpx가 DeprecationWarning으로 알리는 API 삭제를 실행 중에 보도록 이 경고만 보이게 둔다. 7.0의 API 변경은 버전 고정으로 대응
-warnings.filterwarnings("default", category=DeprecationWarning, message=r".*hwpx")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSET_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "assets")
 sys.path.insert(0, SCRIPT_DIR)
-import hwpx_report as lib  # noqa: E402  파서, 표 배치 산정 같은 형식 무관 계층과 hwpx 작성기
+import hwpx_report as lib  # noqa: E402  파서, 표 배치 산정 같은 형식 무관 계층과 hwpx 작성기. 폐기 예고 경고의 표시 필터도 이 모듈이 설정
 import docx_report as docx_lib  # noqa: E402  docx 작성기
 import toc_refs  # noqa: E402  목차 책갈피와 쪽 참조의 조회와 정적화
 from lxml import etree  # noqa: E402  python-hwpx 의존성으로 함께 설치됨
@@ -173,7 +169,7 @@ BAND_STYLE = {
 }
 DIVIDER_TOP_LINES = 18   # 간지 밴드 위 빈 바탕글 줄 수 (본문 높이 약 700pt 중 288pt). 밴드가 쪽 가운데보다 약간 위에 옴
 BAND_GAP_W = 1000        # 번호 칸과 제목 칸 사이의 빈 칸 폭 (약 3.5mm). 셀 여백 대신 빈 칸을 두어 렌더러마다 간격이 같게 보임
-BAND_BORDER_W = "0.12 mm"
+BAND_BORDER_W_MM = 0.12
 # 행 높이 추정의 1줄 추가분. 표 글자 10pt × 줄 간격 130% = 1300에 셀 글머리 문단 뒤 여백 150을 더한 값
 lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
@@ -261,8 +257,10 @@ VOLUME_SQUARE_MIN_CHARS = 350   # □ 1개 글자 수 하한 (약 0.5쪽)
 SQUARE_PER_SECTION_MAX = 4       # 절(##)이나 항(###) 안의 □. 5개 이상이면 항으로 묶음
 CIRCLE_PER_SQUARE_MAX = 4        # □ 아래 ❍
 DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표로 전환
-SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄. rhwp v0.8.6 렌더링 기준)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수. rhwp v0.8.6 렌더링 기준)
+# 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러는 버전 업데이트마다 줄바꿈 동작과 기준이 달라지므로
+# 특정 렌더러 버전의 결과를 근거로 적지 않는다. 검수 렌더의 줄바꿈 위치는 한/글과 다를 수 있다
+SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄)
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50}   # ❍ 하이픈 ․는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
 SCHEDULE_MARK = "■"              # 추진일정표 기간 셀 표기. 조판 시 음영 셀로 전환
 SCHEDULE_FILL = "#D9D9D9"      # 일정표 기간 셀 채움 (표 머리글과 같은 회색)
 
@@ -808,10 +806,11 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             return super().attach_caption(holder, kind, text, side, width)
         role = "table_title" if kind == "TABLE" else "fig_title"
         r = self.refs(role)
+        # set_caption은 python-hwpx의 공개 이름 목록 밖의 메서드. 목록에 캡션을 만드는 다른 이름이 없어 유지
         cap = holder.set_caption("", side=side, width=width, gap=lib.CAPTION_GAP, char_pr_id_ref=r["char_pr_id_ref"])
         cp = cap.paragraphs[0]
         cp.element.set("paraPrIDRef", str(r["para_pr_id_ref"]))
-        cp.element.set("styleIDRef", str(r["style_id_ref"]))
+        cp.element.set("styleIDRef", str(r["style"]))
         for run in [c for c in cp.element if c.tag == f"{HP}run"]:
             cp.element.remove(run)
         cp.add_run(label["text"], char_pr_id_ref=r["char_pr_id_ref"])
@@ -842,18 +841,15 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
 
     def chapter_started(self, p):
         if self.p.get("caption_prefix"):  # 장별 <표 N-1>부터 재시작
-            p.add_new_num(kind="TABLE", number=1)
-            p.add_new_num(kind="PICTURE", number=1)
+            p.add_number_restart(kind="TABLE", number=1)
+            p.add_number_restart(kind="PICTURE", number=1)
 
     def band_emit(self, spec: dict):
         """1행 3칸 표를 밴드 위치 문단에 담음. Why 표: 문단 음영보다 표 셀 채움이 렌더러 간 표시가 일관됨"""
         self.gap()
         r = self._centered_refs(BAND_POS_ROLE)
-        attrs = {}
-        if self.pending_break:
-            attrs["pageBreak"] = "1"
-            self.pending_break = False
-        p = self.doc.add_paragraph("", **r, **attrs)
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
         t = p.add_table(1, len(spec["cells"]), width=self.table_max_w)
         t.element.set("numberingType", "NONE")  # 밴드는 표 번호 집계에서 제외 (캡션 자동번호 오염 방지)
         t.set_column_widths(spec["widths"])
@@ -868,7 +864,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             cp = self._band_char(pt, color)
             for pe in cell.element.iter(f"{HP}p"):
                 pe.set("paraPrIDRef", self._aligned_pp(str(ref["para_pr_id_ref"]), align))
-                pe.set("styleIDRef", str(ref["style_id_ref"]))
+                pe.set("styleIDRef", str(ref["style"]))
                 for run in pe.iter(f"{HP}run"):
                     run.set("charPrIDRef", cp)
             cell.element.set("borderFillIDRef", fills[ci])
@@ -884,7 +880,6 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
             pos.set("horzAlign", "CENTER")
-        t.mark_dirty()
         return p
 
     def divider_emit(self, spec: dict, new_page: bool):
@@ -892,7 +887,8 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         body = self.refs("body")
         first = None
         for i in range(DIVIDER_TOP_LINES):
-            q = self.doc.add_paragraph("", **body, **({"pageBreak": "1"} if i == 0 and new_page else {}))
+            q = self.doc.add_paragraph("", **body)
+            q.page_break = i == 0 and new_page
             first = first or q
         first.add_page_hiding(header=True, footer=True, page_num=True)
         return self.band_emit(spec)
@@ -900,8 +896,8 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
     def _band_fill(self, fill: str | None, border: str | None) -> str:
         """밴드 칸의 채움과 테두리. 테두리 색은 표 괘선과 별도로 지정한다."""
         sides = ["top", "bottom", "left", "right"] if border else []
-        bid = str(self.header.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width=BAND_BORDER_W,
-                                                 active_borders=sides, fill_color=fill))
+        bid = str(self.doc.styles.ensure_border_fill(border_color=border or lib.BORDER_COLOR, border_width_mm=BAND_BORDER_W_MM,
+                                                     active_borders=sides, fill_color=fill))
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
         if el is not None:
             for side in ("left", "right", "top", "bottom"):
@@ -963,7 +959,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             print(f"WARN: 스키마 검증 이슈 {len(issues)}건")
             for it in list(issues)[:5]:
                 print("   ", it)
-        self.doc.save_to_path(os.path.abspath(out))
+        self.doc.save(os.path.abspath(out))
         self.doc.close()
 
 
@@ -1265,7 +1261,7 @@ def write_default_skeleton(base_dir: str) -> str:
     Why 매번 재생성: 스킬을 갱신해도 작업폴더의 양식이 설정부와 어긋나지 않게 함. 양식 변경은 설정부 수정이나 build --skeleton"""
     base = _skeleton_base_path()
     if not os.path.exists(base):
-        sys.exit(f"ERROR: python-hwpx 빈 새 문서 없음 {base}. python-hwpx 설치 상태와 버전 확인 (`pip install {lib.HWPX_PIP_SPEC}`로 고정 버전 재설치)")
+        sys.exit(f"ERROR: python-hwpx 빈 새 문서 없음 {base}. python-hwpx 설치 상태와 버전 확인 (`pip install {lib.HWPX_VERIFIED_PIP_SPEC}`로 동작 확인 버전 재설치)")
     out = default_skeleton_path(base_dir)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".tmp"
@@ -1287,7 +1283,7 @@ def write_default_skeleton(base_dir: str) -> str:
     except (SkeletonBaseError, AttributeError, KeyError, ValueError, etree.XMLSyntaxError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)
-        sys.exit(f"ERROR: 기본 스켈레톤 생성 실패 ({e}). python-hwpx 빈 새 문서의 구조 변경 추정 (`pip install {lib.HWPX_PIP_SPEC}`로 고정 버전 재설치)")
+        sys.exit(f"ERROR: 기본 스켈레톤 생성 실패 ({e}). python-hwpx 빈 새 문서의 구조 변경 추정 (`pip install {lib.HWPX_VERIFIED_PIP_SPEC}`로 동작 확인 버전 재설치)")
     os.replace(tmp, out)
     return out
 
@@ -1372,7 +1368,7 @@ def _hwpx_cell_text(tc) -> str:
 
 
 def _hwpx_table_lines(tbl) -> list[str]:
-    """셀 주소와 병합 범위로 격자를 채움. python-hwpx export_markdown은 세로 병합 뒤의 셀을 앞으로 당겨 배점이 어긋남"""
+    """셀 주소와 병합 범위로 격자를 채우고 병합된 칸을 ^와 <로 표시. python-hwpx-automation의 Markdown 변환은 병합된 칸을 빈칸으로 내어 배점의 병합 범위를 알 수 없음"""
     rows, cols = int(tbl.get("rowCnt", "0")), int(tbl.get("colCnt", "0"))
     if not rows or not cols:
         return []
@@ -2248,7 +2244,7 @@ def docx_spec() -> dict:
     """docx 작성기에 넘기는 양식 정의. hwpx 스켈레톤과 같은 설정부 값(SKELETON_*)만 사용"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
             "styles": SKELETON_BASE_STYLES + SKELETON_STYLES, "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
-            "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border": BAND_BORDER_W,
+            "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
 
@@ -2602,7 +2598,8 @@ def _render_copy_with_bullets(src: str, strip_newnum: bool = False) -> str:
             d = zin.read(it.filename)
             if it.filename == "Contents/header.xml":
                 d = d.decode("utf-8").replace('char="\u00ad"', 'char="-"').encode("utf-8")
-            # rhwp(v0.8.6 기준)는 셀 글머리를 직접 그린다. 글자 삽입은 soffice 경로(strip_newnum)에만 적용하여 이중 표시를 막는다
+            # rhwp는 셀 글머리를 직접 그리므로 글자 삽입은 soffice 경로(strip_newnum)에만 적용하여 이중 표시를 막는다.
+            # 렌더러는 버전 업데이트마다 동작이 달라지므로 확인한 버전을 적지 않는다. 검수 렌더에서 셀 글머리가 이중으로 보이거나 빠지면 이 분기를 다시 확인한다
             if it.filename.startswith("Contents/section") and it.filename.endswith(".xml") and cell_bullets and strip_newnum:
                 t = d.decode("utf-8")
                 for pp_id, ch in cell_bullets.items():

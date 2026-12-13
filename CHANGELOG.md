@@ -27,6 +27,57 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-13
+
+### blockwriter
+- Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (scripts moved to the python-hwpx 7.x call names, Markdown export and table cell filling taken from python-hwpx-automation, a version outside the range stopped with the install command) (#218)
+- Changed the order for getting the HWPX renderer to five options by adding `cargo install rhwp --locked --bin rhwp` after the release binary and making a partial clone the default for the source build (existing rhwp executable, release binary, cargo install, source build, LibreOffice with H2Orestart, with rhwp also searched in the cargo install folder) (#218)
+- Changed the DeprecationWarning filter to show the warnings attributed to the skill scripts and the hwpx packages (no filter added when `-W` is given, and a step that quotes the warning text in the final report) (#218)
+- Added steps for an HWPX step that stops with a python-hwpx error or shows a defect in the render review (reinstall of the lower-bound versions before a rerun, then a fix limited to the failing call) (#218)
+- Changed header setting to also remove the `hp:headerApply` element left in a form made with python-hwpx 6.x (#218)
+- Changed the Markdown that `export` writes without `--profile` to the to_markdown format of python-hwpx-automation (characters overlapping with Markdown syntax written as escapes) (#218)
+- Added a note on what `replace` in fill changes (text within one character shape in body paragraphs, with table cells, headers and footnotes left as they are) (#218)
+- Action needed: install `"python-hwpx>=7.3.1,<8"` and `"python-hwpx-automation>=8.3.1,<9"` before building or reading HWPX (#218)
+
+* python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
+* HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
+* DeprecationWarning 필터를 경고의 귀속 모듈 기준으로 변경 (스킬 스크립트와 hwpx 패키지의 경고 표시, `-W` 옵션 지정 시 필터 미추가, 경고 문구의 최종 보고 기재 단계 추가) (#218)
+* python-hwpx 오류나 렌더 검수 결함에 따른 HWPX 단계 실패의 대응 단계 추가 (하한 버전 재설치 후 재실행, 실패한 호출부 한정 수정) (#218)
+* 머리말 설정의 제거 대상을 python-hwpx 6.x 양식에 남은 `hp:headerApply` 요소까지로 변경 (#218)
+* `--profile` 없는 `export`의 Markdown을 python-hwpx-automation의 to_markdown 형식으로 변경 (Markdown 문법 중복 글자의 이스케이프 표기) (#218)
+* fill의 `replace` 적용 범위 안내 추가 (본문 문단의 글자 모양이 같은 구간에 적용, 표 셀과 머리말과 각주는 적용 대상 외) (#218)
+* HWPX 조판 및 읽기 전 `"python-hwpx>=7.3.1,<8"` 및 `"python-hwpx-automation>=8.3.1,<9"` 설치 필요 (#218)
+
+### ieum-deck
+- Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (HWPX input converted with to_markdown of python-hwpx-automation first, the later paths kept, a `WARN:` line printed when a later path is used, both ranges checked by `setup_deps.py --check`) (#218)
+- Changed the HWPX conversion output to the escaped form that to_markdown writes for characters overlapping with Markdown syntax (`R&amp;D`, `3\~5` and the like, with a step that reads them as the original characters and tidies a leading `\- ` to `- ` before the text is used as a hierarchy manuscript) (#218)
+- Changed the order for getting the PDF converter for HWPX to five options by adding `cargo install rhwp --locked --bin rhwp` after the release binary and making a partial clone the default for the source build (existing rhwp executable, release binary, cargo install, source build, LibreOffice with H2Orestart, with rhwp also searched in the cargo install folder) (#218)
+- Added steps for an HWPX conversion that fails with a python-hwpx error and for DeprecationWarning lines in the run output (reinstall of the lower-bound versions before a rerun, a fix limited to the failing call, the warning text quoted in the completion report) (#218)
+- Action needed: install `"python-hwpx>=7.3.1,<8"` and `"python-hwpx-automation>=8.3.1,<9"` before converting HWPX input (#218)
+
+* python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (python-hwpx-automation의 to_markdown을 hwpx 입력 변환 1순위로 적용, 기존 후순위 변환 방법 유지, 후순위 변환 시 `WARN:` 줄 출력, `setup_deps.py --check`의 두 범위 점검) (#218)
+* HWPX 변환 결과의 Markdown 문법 중복 글자를 to_markdown의 이스케이프 표기로 변경 (`R&amp;D`, `3\~5` 등, 원문 글자로 읽는 단계와 계층 표기 원고 사용 전 줄머리 `\- `의 `- ` 정리 단계 추가) (#218)
+* hwpx의 PDF 변환기 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
+* python-hwpx 오류에 따른 HWPX 변환 실패와 실행 출력의 DeprecationWarning 줄에 대한 대응 단계 추가 (하한 버전 재설치 후 재실행, 실패한 호출부 한정 수정, 경고 문구의 완료 보고 기재) (#218)
+* hwpx 입력 변환 전 `"python-hwpx>=7.3.1,<8"` 및 `"python-hwpx-automation>=8.3.1,<9"` 설치 필요 (#218)
+
+### juja-builder
+- Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (scripts moved to the python-hwpx 7.x call names, Markdown export and table cell filling taken from python-hwpx-automation, a version outside the range stopped with the install command) (#218)
+- Changed the order for getting the HWPX renderer to five options by adding `cargo install rhwp --locked --bin rhwp` after the release binary and making a partial clone the default for the source build (existing rhwp executable, release binary, cargo install, source build, LibreOffice with H2Orestart, with rhwp also searched in the cargo install folder) (#218)
+- Changed the DeprecationWarning filter to show the warnings attributed to the skill scripts and the hwpx packages (no filter added when `-W` is given, and a step that quotes the warning text in the final report) (#218)
+- Added steps for an HWPX step that stops with a python-hwpx error or shows a defect in the render review (reinstall of the lower-bound versions before a rerun, then a fix limited to the failing call) (#218)
+- Changed header setting to also remove the `hp:headerApply` element left in a form made with python-hwpx 6.x (#218)
+- Changed the Markdown that `export` writes without `--profile` to the to_markdown format of python-hwpx-automation (characters overlapping with Markdown syntax written as escapes) (#218)
+- Action needed: install `"python-hwpx>=7.3.1,<8"` and `"python-hwpx-automation>=8.3.1,<9"` before building or reading HWPX (#218)
+
+* python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
+* HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
+* DeprecationWarning 필터를 경고의 귀속 모듈 기준으로 변경 (스킬 스크립트와 hwpx 패키지의 경고 표시, `-W` 옵션 지정 시 필터 미추가, 경고 문구의 최종 보고 기재 단계 추가) (#218)
+* python-hwpx 오류나 렌더 검수 결함에 따른 HWPX 단계 실패의 대응 단계 추가 (하한 버전 재설치 후 재실행, 실패한 호출부 한정 수정) (#218)
+* 머리말 설정의 제거 대상을 python-hwpx 6.x 양식에 남은 `hp:headerApply` 요소까지로 변경 (#218)
+* `--profile` 없는 `export`의 Markdown을 python-hwpx-automation의 to_markdown 형식으로 변경 (Markdown 문법 중복 글자의 이스케이프 표기) (#218)
+* HWPX 조판 및 읽기 전 `"python-hwpx>=7.3.1,<8"` 및 `"python-hwpx-automation>=8.3.1,<9"` 설치 필요 (#218)
+
 ## 2026-12-12
 
 ### blockwriter

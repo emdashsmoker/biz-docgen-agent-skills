@@ -213,7 +213,7 @@ Skeleton editing rules
 - Renderers refer to bullet definitions by their position in the list, so add new bullet definitions at the end of the list in id order
 - H2Orestart conversion needs the engName, langID, and lockForm attributes, so set them when adding a style
 - Fix the margins and paper size before adding a page header or footer. python-hwpx computes the header and footer area width only once, from the margins at creation time, so a later margin change leaves that width out of step with the body width
-- For the page header, the ctrl copy outside secPr is the effective one. Remove the copy inside secPr that the python-hwpx header setting creates, and set the paragraph alignment on the ctrl copy (`--header` does this automatically)
+- The page header is written inside the ctrl of the first paragraph. Remove the header copy and headerApply left inside secPr in user forms made with python-hwpx 6.x, and set the alignment of the ctrl paragraph (`--header` does this automatically)
 
 ## Labels
 

@@ -263,10 +263,16 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 모든 입력 형식은 `scripts/parse_input.py` 로 Markdown 으로 변환
     + (pdf) markitdown 본문에 pdfplumber 표를 덧붙임. 실패하면 pdftotext 로 대체
     + (docx, pptx) markitdown 이 실패하면 python-docx, python-pptx 로 대체
-    + (hwpx) python-hwpx 의 export_markdown, HwpxDocument.text.markdown, 본문 XML 직접 추출 순서로 시도
+    + (hwpx) python-hwpx-automation 의 to_markdown, python-hwpx 의 TextExtractor, 본문 XML 직접 추출 순서로 시도
     + (hwp) pyhwp 의 hwp5txt 로 변환. 실패하면 hwpx 저장 후 재시도를 안내
-- hwpx 변환의 앞 2개 경로는 표 구조를 회수
-- hwpx 본문 XML 직접 추출은 표 셀을 포함한 문단 텍스트만 회수
+- hwpx 변환의 1순위 경로(to_markdown)는 표 구조를 Markdown 표로 회수
+- hwpx 변환의 나머지 두 경로는 표 셀을 포함한 문단 텍스트만 회수. 이 경로로 변환되면 parse_input.py 가 `WARN:` 줄로 사용된 경로와 1순위의 오류 문구를 출력
+    + 오류 문구가 설치 상태를 가리키면 문구의 설치 명령으로 python-hwpx 와 python-hwpx-automation 을 설치한 뒤 다시 변환
+- to_markdown 변환본은 Markdown 문법과 겹치는 본문 글자를 이스케이프로 표기 (`R&amp;D`, `3\~5`, `\- 항목`, `&lt;표 1&gt;` 등). 이스케이프 표기는 원문 글자로 읽고 스토리보드와 슬라이드 문구에는 원문 글자로 표기
+    + 줄머리 `\- ` 은 md2storyboard.py 가 불릿으로 읽지 않으므로 변환본을 계층 표기 원고로 쓸 때 `- ` 로 정리
+- python-hwpx 와 python-hwpx-automation 의 설치 범위는 setup_deps.py 의 HWPX_RANGES. 두 패키지는 공개 이름을 major 경계에서만 삭제하며 parse_input.py 의 동작은 하한 버전에서 확인함
+    + 범위 안의 버전에서 `WARN:` 줄의 오류 문구가 변환 오류를 가리키면 하한 버전을 `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"` 로 재설치하여 다시 실행. 재실행도 실패하면 실패한 호출부만 수정하고 수정 내용을 완료 보고에 기재
+    + 실행 출력에 DeprecationWarning 줄이 보이면 작업을 계속하고 완료 보고에 그 문구를 그대로 기재
 - 한글이 회수되지 않는 문서는 스캔본이나 서브셋 글꼴 문서로 판단
 - 스캔본과 서브셋 글꼴 문서는 사용자에게 OCR 필요를 안내
 - 표와 그림 배치를 눈으로 확인할 때는 `--pdf` 로 PDF 를 함께 생성. 쪽이 비어 있으면 `LANG=C.UTF-8 soffice --headless --convert-to pdf --outdir <작업 폴더> <hwpx>` 로 LibreOffice 변환
@@ -274,21 +280,22 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (깨짐 신호) 한글 일부 깨짐, 병합 셀 표의 열 손실, 표 구조 손실, 문단 순서 뒤섞임
     + (대체 수단) 다른 텍스트 추출 도구, 원문 쪽을 이미지로 렌더하여 눈으로 판독
     + 사용한 변환 수단과 대조 범위는 완료 보고에 기재
-- hwpx 의 PDF 변환기 확보 순서는 rhwp 릴리스 바이너리, rhwp 소스 빌드, LibreOffice H2Orestart 확장
+- hwpx 의 PDF 변환기 확보 순서는 기존 rhwp 실행 파일, rhwp 릴리스 바이너리, rhwp cargo 설치, rhwp 소스 빌드, LibreOffice H2Orestart 확장
 - 앞 순위의 확보를 실제로 시도하여 실패한 경우에만 다음 순위로 이동 (실행 환경의 권한 거부는 아래 rhwp 권한 거부 항목)
 - (확보 직후 변환 시험) 각 순위에서 변환기를 확보한 직후 python-hwpx 로 `안녕하세요!` 한 줄짜리 hwpx 를 작업 폴더 밖의 임시 폴더에 만들어 변환을 시험
-    + 생성은 `python3 -c "from hwpx import HwpxDocument; d = HwpxDocument.new(); h = d.parts.headers[0]; [f.set('face', '나눔고딕') for f in h.element.iter('{http://www.hancom.co.kr/hwpml/2011/head}font')]; h.mark_dirty(); d.add_paragraph('안녕하세요!'); d.save_to_path('변환시험.hwpx')"` (헤더의 글꼴 이름은 나눔고딕으로 지정. 나눔고딕은 설치 의존성 fonts-nanum 에 포함)
+    + 생성은 `python3 -c "from hwpx import HwpxDocument; d = HwpxDocument.new(); h = d.parts.headers[0]; [f.set('face', '나눔고딕') for f in h.element.iter('{http://www.hancom.co.kr/hwpml/2011/head}font')]; d.add_paragraph('안녕하세요!'); d.save('변환시험.hwpx')"` (헤더의 글꼴 이름은 나눔고딕으로 지정. 나눔고딕은 설치 의존성 fonts-nanum 에 포함)
     + 변환은 `parse_input.py 변환시험.hwpx <임시 폴더>/출력.md --pdf` 로 실행하고 PDF 의 Producer 값으로 그 순위의 변환기가 쓰였는지 확인 (rhwp 가 실패하면 parse_input.py 가 LibreOffice 로 넘어가기 때문)
     + PDF 쪽을 pdftoppm 으로 이미지로 바꿔 `안녕하세요!` 가 보이는지 확인. rhwp 는 문서 글꼴이 없으면 빈 쪽 PDF 를 만들므로 PDF 생성만으로는 확인하지 않음
     + 시험이 실패하면 확보가 끝났어도 그 순위를 실패로 보고 다음 순위로 이동
-- (GitHub 저장소 연결) 세션에 GitHub 저장소를 연결하는 도구가 실행 환경에 있으면 1, 2순위의 첫 GitHub 접근 전에 호출
+- (GitHub 저장소 연결) 세션에 GitHub 저장소를 연결하는 도구가 실행 환경에 있으면 2순위와 4순위의 첫 GitHub 접근 전에 호출
     + 인자는 소유자 `edwardkim`, 저장소 이름 `rhwp` 를 각각 따로 전달
     + 도구 응답이 안내하는 접근 경로는 아래 절차에 반영
     + 도구가 없거나 호출이 거부되면 이 단계를 건너뜀
-- (1순위 rhwp 릴리스) 저장소 https://github.com/edwardkim/rhwp 의 릴리스에서 현 플랫폼(OS, CPU) 자산을 받아 PATH 에 배치
+- (1순위 기존 rhwp 실행 파일) `rhwp --version` 실행 또는 cargo 설치 폴더(기본 `~/.cargo/bin`)의 실행 파일 확인. 실행 파일이 있으면 아래 PDF 출력 명령 확인으로 이동
+- (2순위 rhwp 릴리스) 저장소 https://github.com/edwardkim/rhwp 의 릴리스에서 현 플랫폼(OS, CPU) 자산을 받아 PATH 에 배치
     + GitHub 주소는 웹 화면 경로와 파일 전달 경로로 나뉨
     + 웹 화면 경로(`releases/latest`, `releases/expanded_assets`, `api.github.com`)가 403 이어도 파일 전달 경로(`releases/download/<태그>/<파일명>`)와 git 프로토콜이 통과하는 실행 환경이 있음
-    + 1순위 실패는 파일 전달 경로의 수신 실패로 확인
+    + 2순위 실패는 파일 전달 경로의 수신 실패로 확인
     + 태그는 `git ls-remote --tags --refs https://github.com/edwardkim/rhwp` 출력의 최고 버전 태그로 확인
     + git 접근이 막힌 경우에만 releases/latest 리다이렉트 최종 주소의 끝에서 태그를 확인
     + 자산 목록은 `https://github.com/edwardkim/rhwp/releases/download/<태그>/SHA256SUMS.txt` 를 `curl -fL` 로 받아 파일명 열에서 확인
@@ -299,28 +306,38 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 대조 결과가 불일치하면 확보를 중단
     + 해제한 실행 파일에 실행 권한을 부여
     + 설치 결과는 `rhwp --version` 으로 확인
-- (2순위 rhwp 소스 빌드) 릴리스 자산 수신이 막혀도 git 프로토콜은 통과하는 실행 환경에서 확보 가능
-    + `git clone` 으로 받은 저장소를 직접 탐색하여 빌드 방법을 판단
+- (3순위 rhwp cargo 설치) rhwp 는 crates.io 에 등록되어 있어 cargo 가 있는 실행 환경에서는 저장소 클론 없이 CLI 설치 가능
+    + `cargo --version` 으로 cargo 를 확인하고 `cargo info rhwp` 의 rust-version 값을 `rustc --version` 과 대조
+    + cargo 가 없거나 설치된 Rust 가 요구 버전보다 낮으면 4순위로 이동
+    + 설치는 `cargo install rhwp --locked --bin rhwp` 로 실행. 실행 파일은 cargo 설치 폴더(기본 `~/.cargo/bin`)에 설치되며 parse_input.py 가 PATH 다음으로 이 폴더를 탐색
+    + 의존 패키지를 모두 컴파일하므로 릴리스 바이너리 수신보다 훨씬 오래 걸림. 4순위의 백그라운드 실행 안내를 함께 적용
+    + 설치가 실패하면 4순위로 이동하고 사유를 최종 보고에 기재
+- (4순위 rhwp 소스 빌드) 릴리스 자산 수신과 crates.io 접근이 막혀도 git 프로토콜은 통과하는 실행 환경에서 확보 가능
+    + 저장소에는 빌드와 무관한 대용량 자료(견본 문서, 검증 자료 등)가 포함되어 있으므로 클론 전에 여유 디스크를 확인하고 빌드에 필요한 경로만 받는 부분 클론(이력 없는 클론, blob 지연 수신, sparse checkout)을 기본 방식으로 사용
+    + 부분 클론에 포함할 경로는 저장소 최상위 빌드 매니페스트의 워크스페이스 멤버 경로, 경로 의존 패키지, 경로를 명시한 타깃 파일, 패키지 포함 목록(include)의 파일로 판단
+    + 빌드가 '파일 없음' 으로 실패하면 오류에 표시된 파일만 추가로 받음
+    + 받은 저장소를 직접 탐색하여 빌드 방법을 판단
     + 빌드 절차는 착수 시점 저장소의 빌드 설정, 워크스페이스 구성, 툴체인 지정, CI 설정, 개발 문서로 확인 (rhwp 는 변경이 잦음)
     + PDF 내보내기 기능이 있는 CLI 바이너리 타깃만 빌드
     + 검수용 바이너리이므로 빌드 시간이 짧은 프로파일이나 피처 조합을 선택
     + 산출 바이너리는 PATH 상의 `rhwp` 로 배치
     + 동작은 `parse_input.py <hwpx> --pdf` 로 확인
-    + 클론 용량이 수 GB 에 이를 수 있으므로 착수 전 여유 디스크를 확인 (빌드 후 클론 폴더는 삭제 가능)
-    + git 접근이 막히거나 빌드가 실패하면 3순위로 이동
+    + 빌드는 오래 걸릴 수 있으므로 세션과 분리된 백그라운드 프로세스로 실행하고 로그를 주기적으로 확인. 빌드 중에는 rhwp 와 무관한 입력 변환(Markdown 변환, 이미지 추출)을 진행
+    + 빌드 후 클론 폴더와 빌드 산출 폴더는 삭제 가능
+    + git 접근이 막히거나 빌드가 실패하면 5순위로 이동
     + 이동 사유는 최종 보고에 기재
-- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (v0.8.6 기준 명령은 export-pdf)
+- rhwp 확보 후 `rhwp --help` 에서 PDF 출력 명령을 확인 (v0.9.2 기준 명령은 export-pdf. rhwp 는 버전 업데이트마다 명령 체계와 동작이 달라지므로 실행할 때마다 확인)
     + 명령 이름이 다르면 `scripts/parse_input.py` 상단의 RHWP_PDF_COMMAND 를 교체
     + 인자 형식이 다르면 hwpx_to_pdf 의 호출부를 수정
     + 변환 실패 시 parse_input.py 는 경고 출력 후 LibreOffice 로 전환
     + 실제로 사용된 변환기는 PDF 의 Producer 값으로 확인
-- (3순위 LibreOffice H2Orestart) 1순위와 2순위가 모두 실패했거나 rhwp 권한 거부 항목이 3순위를 가리키는 경우에 사용
-- (rhwp 권한 거부) 실행 환경의 권한 검사가 rhwp 를 받거나 실행하는 명령(태그 조회, 내려받기, 클론, 빌드, 실행)을 거부한 경우의 처리. 거부가 나오면 rhwp 확보를 그 자리에서 멈춤. 이어서 사용자에게 rhwp 내려받기와 실행의 허용 여부를 질의. 답을 받기 전에는 3순위 확보와 2단계 이후 작업을 진행하지 않음
+- (5순위 LibreOffice H2Orestart) 1순위부터 4순위까지 모두 실패했거나 rhwp 권한 거부 항목이 5순위를 가리키는 경우에 사용
+- (rhwp 권한 거부) 실행 환경의 권한 검사가 rhwp 를 받거나 실행하는 명령(태그 조회, 내려받기, cargo 설치, 클론, 빌드, 실행)을 거부한 경우의 처리. 거부가 나오면 rhwp 확보를 그 자리에서 멈춤. 이어서 사용자에게 rhwp 내려받기와 실행의 허용 여부를 질의. 답을 받기 전에는 5순위 확보와 2단계 이후 작업을 진행하지 않음
     + (분류 기준) 명령이 실행되지 않고 실행 환경의 거부 응답만 돌아오면 권한 거부. 명령 실행 뒤의 403, 연결 오류, 저장소 접근 거부는 네트워크 실패로 보고 위 순위 이동 규칙을 적용
-    + (질의 이유) 권한 거부는 사용자의 허용으로만 풀림. 질의 없이 3순위로 넘어가면 사용자가 허용할 기회가 사라짐
-    + (중단 범위) 같은 rhwp 코드를 다른 경로(2순위 소스 빌드, 다른 내려받기 도구)로 받는 시도도 중단. rhwp 와 무관한 입력 변환(Markdown 변환, 이미지 추출)은 계속 진행
-    + (질의 내용) 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(릴리스 수신, 필요 시 클론과 빌드, rhwp 실행)을 함께 제시. 출처와 명령을 밝힌 질의여야 사용자의 허용 범위가 분명해짐
-    + (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 2순위 없이 3순위로 변환 시험 진행
+    + (질의 이유) 권한 거부는 사용자의 허용으로만 풀림. 질의 없이 5순위로 넘어가면 사용자가 허용할 기회가 사라짐
+    + (중단 범위) 같은 rhwp 코드를 다른 경로(3순위 cargo 설치, 4순위 소스 빌드, 다른 내려받기 도구)로 받는 시도도 중단. rhwp 와 무관한 입력 변환(Markdown 변환, 이미지 추출)은 계속 진행
+    + (질의 내용) 거부된 명령, rhwp 저장소(https://github.com/edwardkim/rhwp), 허용 시 실행할 명령(릴리스 수신, 필요 시 cargo 설치 또는 클론과 빌드, rhwp 실행)을 함께 제시. 출처와 명령을 밝힌 질의여야 사용자의 허용 범위가 분명해짐
+    + (답에 따른 진행) 허용하면 1순위부터 다시 확보. 허용하지 않거나 답이 없으면 남은 rhwp 순위 없이 5순위로 변환 시험 진행
 - 모든 순위가 실패하면 사용자에게 알린 뒤 Markdown 만 사용
 
 ## 원본 이미지 재사용

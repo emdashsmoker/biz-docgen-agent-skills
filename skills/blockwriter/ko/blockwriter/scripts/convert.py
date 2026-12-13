@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import config as C
@@ -37,13 +38,16 @@ def guess_role(text: str) -> str | None:
 def hwpx_to_md(src: str, out: str | None, profile_spec: str | None, image_dir: str | None):
     """기존 HWPX 열람(서식 포함 Markdown 내보내기) 또는 계위 복원(--profile) 원고 생성.
     계위 복원은 스타일 이름을 역할로 역대응하고 실패분은 기호와 번호 패턴으로 추정한다. 그림, 각주, 첨자는 복원하지 않는다."""
-    from hwpx import HwpxDocument
-    from hwpx_writer import load_profile
-    doc = HwpxDocument.open(os.path.abspath(src))
+    from hwpx_writer import hwpx_document_class, load_profile
+    doc = hwpx_document_class().open(os.path.abspath(src))
     out = out or os.path.splitext(src)[0] + ".md"
     if not profile_spec:
+        try:
+            from hwpx_automation.markdown import to_markdown
+        except ImportError as ex:
+            sys.exit(msg("err_no_hwpx", err=ex))
         kw = {"image_dir": image_dir, "image_ref_prefix": os.path.basename(image_dir) + "/"} if image_dir else {}
-        md = doc.text.markdown(rich=True, detect_headings=True, **kw)
+        md = to_markdown(doc, rich=True, detect_headings=True, **kw)
         Path(out).write_text(md, encoding="utf-8")
         print(msg("export_ok", out=out, n=len(md), extra=""))
         return
@@ -70,13 +74,14 @@ def hwpx_to_md(src: str, out: str | None, profile_spec: str | None, image_dir: s
             if p.tables:
                 for t in p.tables:
                     grid, seen = [], set()
-                    for row in t.get_cell_map():   # 병합 셀은 첫 위치에만 내용, 나머지는 빈 칸
+                    for row in t.cell_map:   # 병합 셀은 첫 위치에만 내용, 나머지는 빈 칸
                         line = []
                         for pos in row:
                             key = id(pos.cell.element)
                             line.append("" if key in seen else pos.cell.text.replace("\n", "<br>"))
                             seen.add(key)
                         grid.append(line)
+                    # 표의 caption은 python-hwpx의 공개 이름 목록 밖의 속성. 목록에 표 객체에서 캡션을 읽는 다른 이름이 없어 유지
                     cap = t.caption.text.strip() if getattr(t, "caption", None) else ""
                     if cap:
                         lines.append("<표> " + LEADING_MARK_RE.sub("", cap))

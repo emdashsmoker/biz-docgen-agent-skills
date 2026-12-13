@@ -4,12 +4,13 @@ Usage: python3 parse_input.py <input file> [output.md] [--pdf]
 Supported formats: hwpx, hwp, pdf, docx, pptx, xlsx, html, csv, json, xml, epub, md, txt
 pdf appends pdfplumber tables to the markitdown body and falls back to pdftotext on failure
 docx and pptx fall back to python-docx and python-pptx when markitdown fails
-hwpx conversion order: python-hwpx export_markdown → HwpxDocument.text.markdown → direct extraction from body XML
---pdf also converts hwpx to PDF (rhwp on PATH first, otherwise LibreOffice H2Orestart. How to obtain them is in SKILL.md). Use it to check table and figure placement by eye
+hwpx conversion order: python-hwpx-automation to_markdown → python-hwpx TextExtractor → direct extraction from body XML
+--pdf also converts hwpx to PDF (rhwp on PATH or in the cargo install location first, otherwise LibreOffice H2Orestart. How to obtain them is in SKILL.md). Use it to check table and figure placement by eye
 
 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 (English) This product was developed with reference to the public documentation of the Hancom Hangul document file format (.hwp)
 """
+import os
 import re
 import shutil
 import subprocess
@@ -18,23 +19,59 @@ import zipfile
 from pathlib import Path
 
 # rhwp changes its command set often. If this name is missing in the current version, find the PDF output command in `rhwp --help` and replace it
-RHWP_PDF_COMMAND = "export-pdf"  # checked on v0.8.6
+RHWP_PDF_COMMAND = "export-pdf"  # checked on v0.9.2. rhwp changes its command set with each version update, so check rhwp --help again when the conversion fails
+# Supported range of python-hwpx and python-hwpx-automation (lower bound inclusive, upper bound exclusive).
+# Both packages remove public names only at a major boundary, so the upper bound is the next major. The lower bound is the version this script was verified with
+HWPX_VERSION_RANGE = ("7.3.1", "8")
+HWPX_AUTOMATION_VERSION_RANGE = ("8.3.1", "9")
+HWPX_PIP_SPEC = '"python-hwpx>={},<{}" "python-hwpx-automation>={},<{}"'.format(*HWPX_VERSION_RANGE, *HWPX_AUTOMATION_VERSION_RANGE)
+HWPX_FALLBACK_NOTE = "tables may not come out as Markdown tables"
+
+
+def version_numbers(version: str) -> tuple:
+    return tuple(int(n) for n in version.split("+")[0].split(".") if n.isdigit())
+
+
+def hwpx_version_supported(version: str) -> bool:
+    """True if the python-hwpx version is inside HWPX_VERSION_RANGE. A version string without readable numbers passes unchecked"""
+    found = version_numbers(version)
+    low, high = (version_numbers(v) for v in HWPX_VERSION_RANGE)
+    return len(found) < 2 or low <= found < high
+
+
+def hwpx_to_markdown(path: Path) -> str:
+    """First-choice path that writes tables as Markdown tables"""
+    try:
+        import hwpx
+        if not hwpx_version_supported(hwpx.__version__):
+            raise ImportError(f"python-hwpx {hwpx.__version__} is outside the supported range")
+        from hwpx_automation.markdown import to_markdown
+    except ImportError as e:
+        # A failure caused by the installed packages carries the install command and moves on to the next path
+        raise RuntimeError(f"{e}. Install with: pip install {HWPX_PIP_SPEC}") from e
+    return to_markdown(str(path), include_tables=True)
 
 
 def hwpx_to_md(path: Path) -> str:
-    """python-hwpx first. On failure, extracts paragraphs and tables directly from the body XML"""
+    """to_markdown first. On failure, TextExtractor, then direct extraction of paragraph text from the body XML"""
     try:
-        from hwpx.tools.exporter import export_markdown
-        return export_markdown(path.read_bytes(), include_tables=True)
-    except Exception:
-        pass
+        return hwpx_to_markdown(path)
+    except Exception as e:
+        first_error = e
     try:
-        from hwpx import HwpxDocument
-        m = HwpxDocument.open(str(path)).text.markdown
-        return m() if callable(m) else m
+        from hwpx.tools.text_extractor import TextExtractor
+        with TextExtractor(str(path)) as extractor:
+            text = extractor.extract_text(paragraph_separator="\n\n", skip_empty=True, include_nested=True,
+                                          object_behavior="skip", preserve_breaks=True)
+        engine = "python-hwpx TextExtractor"
     except Exception:
-        pass
-    # Last resort: recover only the text from the OWPML body (tables are joined with cell separators)
+        text, engine = hwpx_xml_text(path), "direct extraction from body XML"
+    print(f"WARN: converted with {engine} (first choice to_markdown failed: {first_error}). {HWPX_FALLBACK_NOTE}", file=sys.stderr)
+    return text
+
+
+def hwpx_xml_text(path: Path) -> str:
+    """Last resort: recover only the text from the OWPML body (tables are joined with cell separators)"""
     out = []
     with zipfile.ZipFile(path) as zf:
         for name in sorted(n for n in zf.namelist() if re.match(r"Contents/section\d+\.xml", n)):
@@ -47,12 +84,26 @@ def hwpx_to_md(path: Path) -> str:
     return "\n\n".join(out)
 
 
+def find_rhwp() -> str | None:
+    """rhwp on PATH, otherwise rhwp in the folder where cargo install places executables.
+    Why: to find an rhwp installed with cargo even in environments whose PATH lacks the cargo install folder"""
+    found = shutil.which("rhwp")
+    if found:
+        return found
+    roots = (os.environ.get("CARGO_INSTALL_ROOT"), os.environ.get("CARGO_HOME"), os.path.expanduser("~/.cargo"))
+    for cand in (Path(root) / "bin" / name for root in roots if root for name in ("rhwp", "rhwp.exe")):
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
 def hwpx_to_pdf(path: Path, out_dir: Path) -> Path:
-    """Creates a PDF with rhwp on PATH first, otherwise LibreOffice (H2Orestart)"""
+    """Creates a PDF with rhwp first, otherwise LibreOffice (H2Orestart)"""
     out_dir.mkdir(parents=True, exist_ok=True)
     pdf = out_dir / (path.stem + ".pdf")
-    if shutil.which("rhwp"):
-        r = subprocess.run(["rhwp", RHWP_PDF_COMMAND, str(path), "-o", str(pdf)], check=False, capture_output=True, text=True)
+    rhwp = find_rhwp()
+    if rhwp:
+        r = subprocess.run([rhwp, RHWP_PDF_COMMAND, str(path), "-o", str(pdf)], check=False, capture_output=True, text=True)
         if pdf.exists():
             return pdf
         print(f"WARN: rhwp {RHWP_PDF_COMMAND} failed. Find the PDF output command in `rhwp --help` and replace RHWP_PDF_COMMAND: "

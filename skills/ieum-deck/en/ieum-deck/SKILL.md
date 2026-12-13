@@ -276,10 +276,16 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Convert every input format to Markdown with `scripts/parse_input.py`
     + (pdf) Appends pdfplumber tables to the markitdown body. Falls back to pdftotext on failure
     + (docx, pptx) Falls back to python-docx or python-pptx if markitdown fails
-    + (hwpx) Tries python-hwpx export_markdown, HwpxDocument.text.markdown, then direct extraction from the body XML
+    + (hwpx) Tries python-hwpx-automation to_markdown, python-hwpx TextExtractor, then direct extraction from the body XML
     + (hwp) Converts with pyhwp hwp5txt. On failure, advise saving as hwpx and retrying
-- The first two hwpx paths recover table structure
-- Direct extraction from the hwpx body XML recovers only paragraph text, including table cells
+- The first-choice hwpx path (to_markdown) recovers table structure as Markdown tables
+- The other two hwpx paths recover only paragraph text, including table cells. When one of them converts the file, parse_input.py prints a `WARN:` line with the path used and the error text of the first choice
+    + If the error text points to the installed packages, install python-hwpx and python-hwpx-automation with the install command in the text, then convert again
+- The to_markdown output escapes body characters that overlap with Markdown syntax (`R&amp;D`, `3\~5`, `\- item`, `&lt;Table 1&gt;` and so on). Read each escape as the original character and write the original character in the storyboard and the slide text
+    + md2storyboard.py does not read a line-leading `\- ` as a bullet, so change it to `- ` when the output serves as a hierarchical manuscript
+- The install ranges of python-hwpx and python-hwpx-automation are HWPX_RANGES in setup_deps.py. Both packages remove public names only at a major boundary, and parse_input.py was verified with the lower bounds
+    + If the installed versions are inside the range and the error text of the `WARN:` line points to a conversion error, reinstall the lower bounds with `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"` and run again. If the second run also fails, fix only the failing call and record the fix in the completion report
+    + If the output shows DeprecationWarning lines, continue the work and quote that text unchanged in the completion report
 - A document from which no Hangul is recovered is judged a scan or a subset-font document
 - For scans and subset-font documents, tell the user that OCR is needed
 - To check table and figure layout by eye, also create a PDF with `--pdf`. If the pages are blank, convert with LibreOffice: `LANG=C.UTF-8 soffice --headless --convert-to pdf --outdir <work folder> <hwpx>`
@@ -287,21 +293,22 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Signs of breakage) Partly broken Hangul, lost columns in tables with merged cells, lost table structure, scrambled paragraph order
     + (Alternatives) Other text extraction tools, rendering source pages as images and reading them by eye
     + Record the conversion methods used and the compared range in the completion report
-- The order for obtaining a PDF converter for hwpx is the rhwp release binary, an rhwp source build, then the LibreOffice H2Orestart extension
+- The order for obtaining a PDF converter for hwpx is an existing rhwp executable, the rhwp release binary, an rhwp cargo install, an rhwp source build, then the LibreOffice H2Orestart extension
 - Move to the next option only after actually trying to obtain the previous one and failing (a permission denial by the execution environment follows the rhwp permission denial item below)
 - (Conversion test right after obtaining) Right after obtaining a converter at any rank, make a one-line hwpx reading `안녕하세요!` with python-hwpx in a temporary folder outside the work folder and test the conversion
-    + Create it with `python3 -c "from hwpx import HwpxDocument; d = HwpxDocument.new(); h = d.parts.headers[0]; [f.set('face', '나눔고딕') for f in h.element.iter('{http://www.hancom.co.kr/hwpml/2011/head}font')]; h.mark_dirty(); d.add_paragraph('안녕하세요!'); d.save_to_path('변환시험.hwpx')"` (the font names in the header are set to NanumGothic; NanumGothic comes with the fonts-nanum dependency)
+    + Create it with `python3 -c "from hwpx import HwpxDocument; d = HwpxDocument.new(); h = d.parts.headers[0]; [f.set('face', '나눔고딕') for f in h.element.iter('{http://www.hancom.co.kr/hwpml/2011/head}font')]; d.add_paragraph('안녕하세요!'); d.save('변환시험.hwpx')"` (the font names in the header are set to NanumGothic; NanumGothic comes with the fonts-nanum dependency)
     + Convert it with `parse_input.py 변환시험.hwpx <temp folder>/output.md --pdf` and check from the PDF's Producer value that the converter of that rank was used (parse_input.py falls back to LibreOffice when rhwp fails)
     + Turn the PDF page into an image with pdftoppm and check that `안녕하세요!` is visible. rhwp writes a blank-page PDF when the document's fonts are missing, so a produced PDF alone is not a pass
     + If the test fails, count that rank as failed even though the converter was obtained, and move to the next rank
-- (GitHub repository attach) If the execution environment has a tool that attaches a GitHub repository to the session, call it before the first GitHub access of options 1 and 2
+- (GitHub repository attach) If the execution environment has a tool that attaches a GitHub repository to the session, call it before the first GitHub access of options 2 and 4
     + Pass the owner `edwardkim` and the repository name `rhwp` as separate values
     + Apply any access route the tool's reply names to the steps below
     + Skip this step when no such tool exists or the call is refused
-- (Option 1, rhwp release) Get the asset for the current platform (OS, CPU) from the releases of https://github.com/edwardkim/rhwp and place it on PATH
+- (Option 1, existing rhwp executable) Run `rhwp --version` or check for the executable in the cargo install folder (default `~/.cargo/bin`). If the executable exists, go to the PDF output command check below
+- (Option 2, rhwp release) Get the asset for the current platform (OS, CPU) from the releases of https://github.com/edwardkim/rhwp and place it on PATH
     + GitHub addresses split into web page paths and file download paths
     + Some runtime environments pass the file download path (`releases/download/<tag>/<file name>`) and the git protocol even when the web page paths (`releases/latest`, `releases/expanded_assets`, `api.github.com`) return 403
-    + Judge option 1 as failed when downloading from the file download path fails
+    + Judge option 2 as failed when downloading from the file download path fails
     + Find the tag as the highest version tag in the output of `git ls-remote --tags --refs https://github.com/edwardkim/rhwp`
     + Only when git access is blocked, read the tag from the end of the final redirect address of releases/latest
     + Get the asset list by downloading `https://github.com/edwardkim/rhwp/releases/download/<tag>/SHA256SUMS.txt` with `curl -fL` and reading the file name column
@@ -312,28 +319,38 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + If verification fails, stop obtaining it
     + Give the extracted executable the execute permission
     + Check the installation with `rhwp --version`
-- (Option 2, rhwp source build) Possible in runtime environments where release assets are blocked but the git protocol passes
-    + Explore the repository obtained with `git clone` directly and decide how to build it
+- (Option 3, rhwp cargo install) rhwp is published on crates.io, so in runtime environments with cargo the CLI can be installed without cloning the repository
+    + Check cargo with `cargo --version` and compare the rust-version value of `cargo info rhwp` with `rustc --version`
+    + If cargo is missing or the installed Rust is older than the required version, move to option 4
+    + Install with `cargo install rhwp --locked --bin rhwp`. The executable goes to the cargo install folder (default `~/.cargo/bin`), and parse_input.py searches this folder after PATH
+    + This compiles every dependency, so it takes much longer than downloading the release binary. Apply the background execution guidance of option 4 as well
+    + If the installation fails, move to option 4 and record the reason in the final report
+- (Option 4, rhwp source build) Possible in runtime environments where release assets and crates.io are blocked but the git protocol passes
+    + The repository mixes in large material unrelated to the build (sample documents, test data and so on), so check free disk space before cloning and use a partial clone that fetches only the paths the build needs (a clone without history, deferred blob fetching, sparse checkout) as the default method
+    + Decide the paths to include in the partial clone from the workspace member paths, path dependencies, target files with explicit paths, and files in the package include list of the build manifest at the repository root
+    + If the build fails with a 'file not found' error, fetch only the files named in the error
+    + Explore the obtained repository directly and decide how to build it
     + Check the build procedure in the repository's build settings, workspace layout, toolchain settings, CI settings and development documents at kickoff time (rhwp changes often)
     + Build only the CLI binary target that has the PDF export function
     + The binary is for checking only, so choose a profile or feature set with a short build time
     + Place the built binary on PATH as `rhwp`
     + Check operation with `parse_input.py <hwpx> --pdf`
-    + The clone can reach several GB, so check free disk space before starting (the clone folder can be deleted after building)
-    + If git access is blocked or the build fails, move to option 3
+    + The build can take a long time, so run it as a background process detached from the session and check its log periodically. During the build, continue input conversion unrelated to rhwp (Markdown conversion, image extraction)
+    + The clone folder and the build output folder can be deleted after building
+    + If git access is blocked or the build fails, move to option 5
     + Record the reason for moving in the final report
-- After obtaining rhwp, find the PDF output command in `rhwp --help` (export-pdf as of v0.8.6)
+- After obtaining rhwp, find the PDF output command in `rhwp --help` (export-pdf as of v0.9.2. rhwp changes its command set and behavior with each version update, so check on every run)
     + If the command name differs, replace RHWP_PDF_COMMAND at the top of `scripts/parse_input.py`
     + If the argument format differs, fix the call in hwpx_to_pdf
     + On conversion failure, parse_input.py prints a warning and switches to LibreOffice
     + Check which converter was actually used from the Producer value of the PDF
-- (Option 3, LibreOffice H2Orestart) Use when options 1 and 2 both fail or when the rhwp permission denial item points to option 3
-- (rhwp permission denial) Handling when the permission check of the execution environment refuses a command that downloads or runs rhwp (tag lookup, download, clone, build, run). When a denial occurs, stop obtaining rhwp at that point. Then ask the user whether to allow downloading and running rhwp. Before the answer, do not obtain option 3 or start work from step 2 onward
+- (Option 5, LibreOffice H2Orestart) Use when options 1 through 4 all fail or when the rhwp permission denial item points to option 5
+- (rhwp permission denial) Handling when the permission check of the execution environment refuses a command that downloads or runs rhwp (tag lookup, download, cargo install, clone, build, run). When a denial occurs, stop obtaining rhwp at that point. Then ask the user whether to allow downloading and running rhwp. Before the answer, do not obtain option 5 or start work from step 2 onward
     + (Judgment) A permission denial is a refusal response from the execution environment without the command running. A 403, a connection error, or a repository access denial after the command ran is a network failure and follows the option order rule above
-    + (Why ask) Only the user's permission lifts a permission denial. Moving to option 3 without asking takes away the user's chance to allow it
-    + (What stops) Also stop trying to get the same rhwp code through another route (option 2 source build, another download tool). Input conversion unrelated to rhwp (Markdown conversion, image extraction) continues
-    + (What to present) Present the refused command, the rhwp repository (https://github.com/edwardkim/rhwp), and the commands that run once allowed (release download, clone and build if needed, running rhwp). A question that names the source and the commands makes the scope of the user's permission clear
-    + (After the answer) If the user allows it, obtain rhwp again from option 1. If the user does not allow it or does not answer, run the conversion test with option 3 without option 2
+    + (Why ask) Only the user's permission lifts a permission denial. Moving to option 5 without asking takes away the user's chance to allow it
+    + (What stops) Also stop trying to get the same rhwp code through another route (option 3 cargo install, option 4 source build, another download tool). Input conversion unrelated to rhwp (Markdown conversion, image extraction) continues
+    + (What to present) Present the refused command, the rhwp repository (https://github.com/edwardkim/rhwp), and the commands that run once allowed (release download, cargo install or clone and build if needed, running rhwp). A question that names the source and the commands makes the scope of the user's permission clear
+    + (After the answer) If the user allows it, obtain rhwp again from option 1. If the user does not allow it or does not answer, run the conversion test with option 5 without the remaining rhwp options
 - If every option fails, tell the user and use Markdown only
 
 ## Reusing source images

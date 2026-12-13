@@ -4,11 +4,12 @@
 지원 형식: hwpx, hwp, pdf, docx, pptx, xlsx, html, csv, json, xml, epub, md, txt
 pdf 는 markitdown 본문에 pdfplumber 표를 덧붙이고 실패 시 pdftotext 로 대체
 docx 와 pptx 는 markitdown 실패 시 python-docx 와 python-pptx 로 대체
-hwpx 변환 순서: python-hwpx export_markdown → HwpxDocument.text.markdown → 본문 XML 직접 추출
---pdf 는 hwpx 를 PDF 로도 변환 (PATH 의 rhwp 우선, 없으면 LibreOffice H2Orestart. 확보 순서는 SKILL.md). 표와 그림 배치를 눈으로 확인할 때 사용
+hwpx 변환 순서: python-hwpx-automation to_markdown → python-hwpx TextExtractor → 본문 XML 직접 추출
+--pdf 는 hwpx 를 PDF 로도 변환 (PATH 와 cargo 설치 위치의 rhwp 우선, 없으면 LibreOffice H2Orestart. 확보 순서는 SKILL.md). 표와 그림 배치를 눈으로 확인할 때 사용
 
 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -17,23 +18,59 @@ import zipfile
 from pathlib import Path
 
 # rhwp 는 명령 체계가 자주 바뀜. 이 이름이 현 버전에 없으면 `rhwp --help` 에서 PDF 출력 기능의 명령을 찾아 교체
-RHWP_PDF_COMMAND = "export-pdf"  # v0.8.6 확인
+RHWP_PDF_COMMAND = "export-pdf"  # v0.9.2 확인. rhwp 는 버전 업데이트마다 명령 체계가 달라지므로 변환이 실패하면 rhwp --help 로 다시 확인
+# python-hwpx 와 python-hwpx-automation 의 지원 범위 (하한 이상, 상한 미만).
+# 두 패키지는 공개 이름을 major 경계에서만 삭제하므로 상한은 다음 major. 하한은 이 스크립트의 동작을 확인한 버전
+HWPX_VERSION_RANGE = ("7.3.1", "8")
+HWPX_AUTOMATION_VERSION_RANGE = ("8.3.1", "9")
+HWPX_PIP_SPEC = '"python-hwpx>={},<{}" "python-hwpx-automation>={},<{}"'.format(*HWPX_VERSION_RANGE, *HWPX_AUTOMATION_VERSION_RANGE)
+HWPX_FALLBACK_NOTE = "표가 Markdown 표로 나오지 않을 수 있음"
+
+
+def version_numbers(version: str) -> tuple:
+    return tuple(int(n) for n in version.split("+")[0].split(".") if n.isdigit())
+
+
+def hwpx_version_supported(version: str) -> bool:
+    """python-hwpx 버전이 HWPX_VERSION_RANGE 안인지 확인. 번호를 읽을 수 없는 버전 문자열은 판별하지 않고 통과"""
+    found = version_numbers(version)
+    low, high = (version_numbers(v) for v in HWPX_VERSION_RANGE)
+    return len(found) < 2 or low <= found < high
+
+
+def hwpx_to_markdown(path: Path) -> str:
+    """표를 Markdown 표로 내는 1순위 경로"""
+    try:
+        import hwpx
+        if not hwpx_version_supported(hwpx.__version__):
+            raise ImportError(f"python-hwpx {hwpx.__version__} 은 지원 범위 밖")
+        from hwpx_automation.markdown import to_markdown
+    except ImportError as e:
+        # 설치 상태가 원인인 실패는 설치 명령을 붙여 알리고 다음 경로로 넘김
+        raise RuntimeError(f"{e}. 설치 명령: pip install {HWPX_PIP_SPEC}") from e
+    return to_markdown(str(path), include_tables=True)
 
 
 def hwpx_to_md(path: Path) -> str:
-    """python-hwpx 우선, 실패 시 본문 XML 에서 문단과 표를 직접 추출"""
+    """to_markdown 우선, 실패 시 TextExtractor, 그다음 본문 XML 에서 문단 글자를 직접 추출"""
     try:
-        from hwpx.tools.exporter import export_markdown
-        return export_markdown(path.read_bytes(), include_tables=True)
-    except Exception:
-        pass
+        return hwpx_to_markdown(path)
+    except Exception as e:
+        first_error = e
     try:
-        from hwpx import HwpxDocument
-        m = HwpxDocument.open(str(path)).text.markdown
-        return m() if callable(m) else m
+        from hwpx.tools.text_extractor import TextExtractor
+        with TextExtractor(str(path)) as extractor:
+            text = extractor.extract_text(paragraph_separator="\n\n", skip_empty=True, include_nested=True,
+                                          object_behavior="skip", preserve_breaks=True)
+        engine = "python-hwpx TextExtractor"
     except Exception:
-        pass
-    # 최후 수단: OWPML 본문에서 텍스트만 회수 (표는 셀 구분자로 이어 붙임)
+        text, engine = hwpx_xml_text(path), "본문 XML 직접 추출"
+    print(f"WARN: {engine} 경로로 변환 (1순위 to_markdown 실패: {first_error}). {HWPX_FALLBACK_NOTE}", file=sys.stderr)
+    return text
+
+
+def hwpx_xml_text(path: Path) -> str:
+    """최후 수단: OWPML 본문에서 텍스트만 회수 (표는 셀 구분자로 이어 붙임)"""
     out = []
     with zipfile.ZipFile(path) as zf:
         for name in sorted(n for n in zf.namelist() if re.match(r"Contents/section\d+\.xml", n)):
@@ -46,12 +83,26 @@ def hwpx_to_md(path: Path) -> str:
     return "\n\n".join(out)
 
 
+def find_rhwp() -> str | None:
+    """PATH 의 rhwp, 없으면 cargo install 이 실행 파일을 두는 폴더의 rhwp.
+    Why: PATH 에 cargo 설치 폴더가 없는 실행 환경에서도 cargo 로 설치한 rhwp 를 찾기 위함"""
+    found = shutil.which("rhwp")
+    if found:
+        return found
+    roots = (os.environ.get("CARGO_INSTALL_ROOT"), os.environ.get("CARGO_HOME"), os.path.expanduser("~/.cargo"))
+    for cand in (Path(root) / "bin" / name for root in roots if root for name in ("rhwp", "rhwp.exe")):
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return None
+
+
 def hwpx_to_pdf(path: Path, out_dir: Path) -> Path:
-    """PATH 의 rhwp 우선, 없으면 LibreOffice(H2Orestart)로 PDF 생성"""
+    """rhwp 우선, 없으면 LibreOffice(H2Orestart)로 PDF 생성"""
     out_dir.mkdir(parents=True, exist_ok=True)
     pdf = out_dir / (path.stem + ".pdf")
-    if shutil.which("rhwp"):
-        r = subprocess.run(["rhwp", RHWP_PDF_COMMAND, str(path), "-o", str(pdf)], check=False, capture_output=True, text=True)
+    rhwp = find_rhwp()
+    if rhwp:
+        r = subprocess.run([rhwp, RHWP_PDF_COMMAND, str(path), "-o", str(pdf)], check=False, capture_output=True, text=True)
         if pdf.exists():
             return pdf
         print(f"WARN: rhwp {RHWP_PDF_COMMAND} 실패. `rhwp --help` 에서 PDF 출력 기능의 명령을 찾아 RHWP_PDF_COMMAND 를 교체: "

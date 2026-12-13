@@ -2,8 +2,8 @@
 """hwpx_report.py: a single CLI that typesets Markdown manuscripts on a skeleton extracted from a reference template.
 
 
-Verified environment: python-hwpx 6.3.0, lxml 6.0.2, pillow 12.1.1, python-docx 1.2.0, openpyxl 3.1.5,
-Python 3.12.3, poppler 24.02, rhwp v0.8.6. Pin python-hwpx to 6.12.0 and install the latest versions of the others first. The record above is for tracing regression causes.
+Verified environment: python-hwpx 7.3.1, python-hwpx-automation 8.3.1, lxml 6.2.1, pillow 13.0.0, python-docx 1.2.0, openpyxl 3.1.5,
+Python 3.13.18, poppler 24.02, rhwp v0.9.2. Installation first tries the range in HWPX_PIP_SPEC and the latest versions of the other packages. The record above is for tracing regression causes.
 
 Format notice: 본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
 Trademark notice: 한/글 (Hangul), Hancom Office, and HWPX are trademarks of Hancom Inc. (한글과컴퓨터)
@@ -33,9 +33,15 @@ from dataclasses import dataclass, field
 
 import toc_refs
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-# Keep python-hwpx DeprecationWarnings visible so API removals show during runs. The version pin covers the 7.0 API changes
-warnings.filterwarnings("default", category=DeprecationWarning, message=r".*hwpx")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+# python-hwpx announces the removal of a name with a DeprecationWarning in the versions before the removal. Python hides this warning by default
+# when it is raised outside __main__, so warnings attributed to the skill scripts and the hwpx packages are shown. Some announcements do not contain
+# the word 'hwpx', so the filter selects warnings by the name of the module they are attributed to instead of by the message. When the -W option is given,
+# no filter is added so that the option applies. proposal.py and docx_report.py import this module, so the filter is set only once here
+if not sys.warnoptions:
+    _own_modules = "|".join(re.escape(name[:-3]) for name in os.listdir(SCRIPT_DIR) if name.endswith(".py"))
+    warnings.filterwarnings("default", category=DeprecationWarning,
+                            module=rf"(__main__|hwpx(_automation)?(\..*)?|{_own_modules})$")
 
 # ═══════════════════════════════════════════════════════════════════════
 # Settings: typesetting values and the role-to-style mapping are adjusted only here
@@ -48,9 +54,13 @@ HANCOM_TRADEMARK_NOTICE = "한/글, 한컴오피스, HWPX는 한글과컴퓨터�
 HANCOM_AFFILIATION_NOTICE = "이 도구는 한글과컴퓨터와 제휴 관계가 없는 독립 도구"
 # For output at the bottom of CLI --help. One line per notice (line breaks kept with RawDescriptionHelpFormatter)
 CLI_NOTICE = "\n".join((HANCOM_FORMAT_NOTICE, HANCOM_TRADEMARK_NOTICE, HANCOM_AFFILIATION_NOTICE))
-# Why pinned: python-hwpx 7.0 removed APIs this script uses (such as the style_id_ref argument of add_paragraph)
-HWPX_PIP_SPEC = '"python-hwpx==6.12.0"'
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+# Supported ranges of python-hwpx and python-hwpx-automation (at least the lower bound, below the upper bound).
+# Why a range: both packages remove public names only at major boundaries, so the upper bound is the next major. The lower bound is the version this script was verified with
+HWPX_VERSION_RANGE = ("7.3.1", "8")
+HWPX_AUTOMATION_VERSION_RANGE = ("8.3.1", "9")
+HWPX_PIP_SPEC = '"python-hwpx>={},<{}" "python-hwpx-automation>={},<{}"'.format(*HWPX_VERSION_RANGE, *HWPX_AUTOMATION_VERSION_RANGE)
+# Verified versions to reinstall when a newer version inside the range fails
+HWPX_VERIFIED_PIP_SPEC = f'"python-hwpx=={HWPX_VERSION_RANGE[0]}" "python-hwpx-automation=={HWPX_AUTOMATION_VERSION_RANGE[0]}"'
 ASSET_DIR = os.path.join(os.path.dirname(SCRIPT_DIR), "assets")
 
 # role → skeleton style name. numbering: manual=numbers written in the body, auto=outline numbers attached
@@ -109,7 +119,7 @@ HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
 # Division that long tables (engine) have been given. It keeps the output of a long table that has no page boundary directive line and no --cell-break unchanged
 LONG_TABLE_PAGE_SPLIT = PAGE_SPLIT_LINE
 HEADER_FILL = "#D9D9D9"         # table header background (conventional value in policy reports)
-BORDER_WIDTH = "0.15 mm"        # cell rule width (conventional value in policy reports)
+BORDER_WIDTH_MM = 0.15          # cell rule width (conventional value in policy reports)
 BORDER_COLOR = "#000000"
 # Why: leaving the outer left and right table rules empty is the policy report convention. The leftmost cell has no left rule and the rightmost cell no right rule
 EDGE_OPEN_SIDES = True
@@ -1252,12 +1262,42 @@ def cell_line_role(line: str, profile: dict) -> str | None:
     return None
 
 
+def _version_numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in version.split("+")[0].split(".") if n.isdigit())
+
+
+def hwpx_version_supported(version: str) -> bool:
+    """Check that the python-hwpx version is inside HWPX_VERSION_RANGE. A version string whose numbers cannot be read passes without a verdict"""
+    found = _version_numbers(version)
+    low, high = (_version_numbers(v) for v in HWPX_VERSION_RANGE)
+    return len(found) < 2 or low <= found < high
+
+
+def hwpx_document_class():
+    """The python-hwpx document class. If the installed version is outside the supported range, print the install command and stop.
+    Why: a version outside the range has different method and argument names and ends in an error during typesetting, so the cause is reported where the package is imported"""
+    try:
+        import hwpx
+    except ImportError as ex:
+        sys.exit(f"ERROR: python-hwpx not installed ({ex}). Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+    if not hwpx_version_supported(hwpx.__version__):
+        sys.exit(f"ERROR: the installed python-hwpx {hwpx.__version__} is outside the supported range. "
+                 f"Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+    return hwpx.HwpxDocument
+
+
+def hwpx_automation(module: str):
+    """A submodule of python-hwpx-automation (markdown, forms). If the package is not installed, print the install command and stop"""
+    import importlib
+    try:
+        return importlib.import_module(f"hwpx_automation.{module}")
+    except ImportError as ex:
+        sys.exit(f"ERROR: python-hwpx-automation not installed ({ex}). Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+
+
 class Builder(TocMarks):
     def __init__(self, skeleton: str, profile: dict, page_break: str = "chapter"):
-        try:
-            from hwpx import HwpxDocument
-        except ImportError:
-            sys.exit(f"ERROR: python-hwpx not installed. Run `pip install {HWPX_PIP_SPEC} --break-system-packages` and retry")
+        HwpxDocument = hwpx_document_class()
         try:
             with zipfile.ZipFile(skeleton) as z:
                 bad = z.testzip()
@@ -1268,8 +1308,8 @@ class Builder(TocMarks):
             raise
         except Exception as ex:
             sys.exit(f"ERROR: failed to load the skeleton ({type(ex).__name__}: {ex}). "
-                     "The skeleton file is intact, so a python-hwpx version problem is likely. Check `pip show python-hwpx` and reinstall the pinned version with "
-                     f"`pip install {HWPX_PIP_SPEC} --break-system-packages`. "
+                     "The skeleton file is intact, so a python-hwpx version problem is likely. Check `pip show python-hwpx` and reinstall the verified version with "
+                     f"`pip install {HWPX_VERIFIED_PIP_SPEC} --break-system-packages`. "
                      "Do not assemble a new document by calling the python-hwpx API directly. Fix the failing call site in this script")
         self.p = profile
         self.page_break = page_break  # chapter | section | none
@@ -1329,7 +1369,8 @@ class Builder(TocMarks):
             self._warned.add(role)
             print(f"WARN: no '{role}' style in the profile → output as 바탕글. The user must choose among deriving it, adding it to the skeleton, or absorbing it into an existing level")
         sid, s = self.styles[self.p[role] or self.p["body"]]
-        return {"style_id_ref": sid, "para_pr_id_ref": s.para_pr_id_ref, "char_pr_id_ref": s.char_pr_id_ref}
+        # keys match the argument names of add_paragraph, add_table, and add_picture. style is the style number (a numeric string) and is not confused with style names
+        return {"style": sid, "para_pr_id_ref": s.para_pr_id_ref, "char_pr_id_ref": s.char_pr_id_ref}
 
     INLINE_RE = INLINE_RE
 
@@ -1362,12 +1403,15 @@ class Builder(TocMarks):
                 e.insert(idx, ET.Element(f"{HH}{t}"))
                 idx += 1
 
+        # ensure_char_property of the header part is a method outside the python-hwpx public name list. doc.styles.ensure_run in the list
+        # accepts only fixed formatting arguments and cannot replace the predicate and modifier that compare and edit the character shape element directly, so it is kept
         el = self.header.ensure_char_property(predicate=same, modifier=add, base_char_pr_id=base_cp)
         self._bold_cp[key] = el.get("id")
         return self._bold_cp[key]
 
-    def para(self, role: str, text: str, footnotes: dict | None = None, no_heading: bool = False, **attrs):
-        """Formatting applies only when the three style references are set together.
+    def para(self, role: str, text: str, footnotes: dict | None = None, no_heading: bool = False):
+        """Set the three references (style, paragraph shape, and character shape) together.
+        Why: with style alone, the default shapes of the style apply, and the paragraph and character shapes derived by typesetting adjustment and numbering are not reflected.
         Inline: **bold** *italic* ^superscript^ <sup></sup> <sub></sub> `verbatim` [^n] footnote (at that position)."""
         r = self.refs(role)
         if role == "square" and self.numbered_square and re.match(r"^\d+\.\s", text):
@@ -1379,10 +1423,8 @@ class Builder(TocMarks):
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
 
-        if self.pending_break:
-            attrs["pageBreak"] = "1"
-            self.pending_break = False
-        p = self.doc.add_paragraph("", **r, **attrs)
+        p = self.doc.add_paragraph("", **r)
+        p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
         for kind, seg in inline_segments(text):
             if kind == "bold":
@@ -1397,6 +1439,11 @@ class Builder(TocMarks):
             else:  # text, code
                 p.add_run(seg, char_pr_id_ref=cp)
         return p
+
+    def _take_break(self) -> bool:
+        """Take the pending page break. The caller applies it to page_break of the next paragraph"""
+        pending, self.pending_break = self.pending_break, False
+        return pending
 
     def add_bookmark(self, p, text: str) -> str:
         """Records a bookmark as the first control of the first run of the paragraph and returns its name. In a paragraph that holds a table it comes before the table
@@ -1453,7 +1500,6 @@ class Builder(TocMarks):
         pe.insert(at, begin_run)
         pe.insert(at + 1, sup_run)
         pe.set("paraPrIDRef", self._bullet_shape_pp(pe.get("paraPrIDRef"), base_cp))
-        p.section.mark_dirty()
 
     def _bullet_shape_pp(self, base_pp: str, cp: str) -> str:
         """Paragraph shape whose bullet uses the character shape cp. A paragraph shape without a bullet is returned as is.
@@ -1476,8 +1522,8 @@ class Builder(TocMarks):
         fixed.find(f"{HH}paraHead").set("charPrIDRef", str(cp))
         bullets.append(fixed)
         bullets.set("itemCnt", str(len(bullets)))
-        self._align_pp[key] = self.header.ensure_paragraph_format(
-            base_para_pr_id=base_pp, heading={"type": "BULLET", "idRef": fixed.get("id"), "level": hd.get("level", "0")})
+        self._align_pp[key] = self.doc.styles.ensure_paragraph_format(
+            base_para_pr_id_ref=base_pp, heading={"type": "BULLET", "idRef": fixed.get("id"), "level": hd.get("level", "0")})
         return self._align_pp[key]
 
     def _flush_pp(self, base_pp: str) -> str:
@@ -1485,8 +1531,8 @@ class Builder(TocMarks):
         When the figure position style of a client template has margins, the line narrows by that amount and the figure is cut"""
         key = (str(base_pp), "FLUSH")
         if key not in self._align_pp:
-            self._align_pp[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=base_pp, margins={"left": 0, "right": 0, "intent": 0})
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0})
         return self._align_pp[key]
 
     def _centered_refs(self, role: str) -> dict:
@@ -1502,7 +1548,7 @@ class Builder(TocMarks):
     def _aligned_pp(self, base_pp: str, align: str) -> str:
         key = (str(base_pp), align)
         if key not in self._align_pp:
-            self._align_pp[key] = self.header.ensure_paragraph_format(base_para_pr_id=base_pp, alignment=align)
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=base_pp, alignment=align)
         return self._align_pp[key]
 
     def _hanging_pp(self, base_pp: str, hang: int) -> str:
@@ -1510,9 +1556,9 @@ class Builder(TocMarks):
         Justified alignment stretches the spaces of a line that ends with a forced line break, so the shape is left-aligned"""
         key = (str(base_pp), "HANG", hang)
         if key not in self._align_pp:
-            tab = self.header.ensure_tab_definition(auto_tab_left=True)
-            pp = self.header.ensure_paragraph_format(base_para_pr_id=base_pp, alignment="LEFT",
-                                                     margins={"intent": -hang}, tab_pr_id_ref=str(tab))
+            tab = self.doc.styles.ensure_tab_definition(auto_tab_left=True)
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=base_pp, alignment="LEFT",
+                                                         margins={"intent": -hang}, tab_pr_id_ref=str(tab))
             node = self.header.element.find(f".//{HH}paraPr[@id='{pp}']")
             for intent in node.iterfind(f".//{HP}default//*"):   # the value stored for older Hangul versions (hp:default) is twice the new value
                 if intent.tag.endswith("}intent"):
@@ -1545,8 +1591,8 @@ class Builder(TocMarks):
             return str(pp)
         key = (str(pp), "FIT", fit["line"])
         if key not in self._align_pp:
-            self._align_pp[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=pp, line_spacing_percent=round(fit_value("line", base, fit)))
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=pp, line_spacing=round(fit_value("line", base, fit)))
         return self._align_pp[key]
 
     def _fit_cp(self, cp, fit: dict | None) -> str:
@@ -1568,8 +1614,8 @@ class Builder(TocMarks):
     def _no_bullet_pp(self, base_pp: str) -> str:
         key = (base_pp, "NOBULLET")
         if key not in self._align_pp:
-            self._align_pp[key] = self.header.ensure_paragraph_format(
-                base_para_pr_id=base_pp, heading={"type": "NONE", "idRef": "0", "level": "0"})
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(
+                base_para_pr_id_ref=base_pp, heading={"type": "NONE", "idRef": "0", "level": "0"})
         return self._align_pp[key]
 
 
@@ -1614,8 +1660,9 @@ class Builder(TocMarks):
         body_ref = self.refs("body")
         center = self._aligned_pp(str(body_ref["para_pr_id_ref"]), "CENTER")
 
-        def front(text="", cp=None, pp=center, **attrs):
-            p = self.doc.add_paragraph("", **body_ref, **attrs)
+        def front(text="", cp=None, pp=center, page_break=False):
+            p = self.doc.add_paragraph("", **body_ref)
+            p.page_break = page_break
             p.element.set("paraPrIDRef", pp)
             if text:
                 p.add_run(text, char_pr_id_ref=cp or str(body_ref["char_pr_id_ref"]))
@@ -1631,7 +1678,7 @@ class Builder(TocMarks):
             elif kind == "toc_title":
                 ch = self.refs("chapter")
                 front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
-                      pageBreak="1" if it["page_break"] else "0")
+                      page_break=bool(it["page_break"]))
             else:  # toc_entry, list_entry
                 item = it.get("item")
                 text = it["text"]
@@ -1640,10 +1687,10 @@ class Builder(TocMarks):
                 left = TOC_LIST_INDENT if kind == "list_entry" else TOC_INDENT[item]
                 if kind == "list_entry" or item not in ("chapter", "section"):   # chapters and sections keep the margin of the style
                     if left not in indent_pp:
-                        indent_pp[left] = self.header.ensure_paragraph_format(base_para_pr_id=pp, margins={"left": left})
+                        indent_pp[left] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"left": left})
                     pp = indent_pp[left]
                 p = front(text, cp, pp)
-                p.element.set("styleIDRef", str(r["style_id_ref"]))
+                p.element.set("styleIDRef", str(r["style"]))
                 if it["name"]:   # entry text, right dotted tab, page reference, in this order
                     tnode = [t for t in p.element.iter(f"{HP}t") if t.text][-1]
                     unit = TOC_UNIT_W[0] if item == "chapter" else TOC_UNIT_W[1]
@@ -1653,12 +1700,11 @@ class Builder(TocMarks):
                     ref_run = ET.Element(f"{HP}run", charPrIDRef=cp)
                     runs[-1].addnext(ref_run)
                     toc_page_ref(ref_run, it["name"], toc_refs.PLACEHOLDER)
-        for sec in (s0, s1):
-            sec.mark_dirty() if hasattr(sec, "mark_dirty") else None
 
     def set_header(self, spec: str | None):
         """Header (OFF by default). "text;align=LEFT|CENTER|RIGHT". Applied only to body sections.
-        python-hwpx writes the header in two places, inside secPr and in ctrl, so the copy inside secPr is removed and the paragraph alignment of the ctrl copy is set."""
+        python-hwpx writes the header in one place, the ctrl of the first paragraph. Templates made with 6.x also held a header copy and headerApply inside secPr,
+        and neither structure is in the OWPML schema, so any left in the template are removed before the paragraph alignment on the ctrl side is set."""
         if not spec:
             return
         text, align = parse_header_spec(spec)
@@ -1670,7 +1716,7 @@ class Builder(TocMarks):
         first = sec.paragraphs[0].element
         sec_pr = first.find(f".//{HP}secPr")
         if sec_pr is not None:
-            for h in list(sec_pr.iter(HPH)):
+            for h in [el for tag in ("header", "headerApply") for el in sec_pr.iter(f"{HP}{tag}")]:
                 h.getparent().remove(h)
         for h in first.iter(HPH):
             for pe in h.iter(f"{HP}p"):
@@ -1705,8 +1751,8 @@ class Builder(TocMarks):
         """Create the border definition and check and force the state of the four sides directly on the element.
         Why: depending on the library version, active_borders is interpreted differently, and there were cases where rules remained on transparent rows."""
         HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
-        bid = self.header.ensure_border_fill(border_color=BORDER_COLOR, border_width=BORDER_WIDTH,
-                                             active_borders=sides, fill_color=fill)
+        bid = self.doc.styles.ensure_border_fill(border_color=BORDER_COLOR, border_width_mm=BORDER_WIDTH_MM,
+                                                 active_borders=sides, fill_color=fill)
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
         if el is not None:
             for side in ("left", "right", "top", "bottom"):
@@ -1728,7 +1774,7 @@ class Builder(TocMarks):
         t.set_cell_text(ri, 0, text)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
-            pe.set("styleIDRef", str(u["style_id_ref"]))
+            pe.set("styleIDRef", str(u["style"]))
             for run in pe.iter(f"{HP}run"):
                 run.set("charPrIDRef", cp)
         for ci in range(ncol):
@@ -1741,10 +1787,11 @@ class Builder(TocMarks):
         """Object-attached caption (the 한/글 caption feature). The number is an autoNum field and restarts at the start of a chapter. Returns the caption paragraph"""
         role = "table_title" if kind == "TABLE" else "fig_title"
         r = self.refs(role)
+        # set_caption is a method outside the python-hwpx public name list. Kept because the list has no other name that creates captions
         cap = holder.set_caption("", side=side, width=width, gap=CAPTION_GAP, char_pr_id_ref=r["char_pr_id_ref"])
         cp = cap.paragraphs[0]
         cp.element.set("paraPrIDRef", str(r["para_pr_id_ref"]))
-        cp.element.set("styleIDRef", str(r["style_id_ref"]))
+        cp.element.set("styleIDRef", str(r["style"]))
         for run in [c for c in cp.element if c.tag == f"{HP}run"]:
             cp.element.remove(run)
         cap = label("caption.table" if kind == "TABLE" else "caption.figure")
@@ -1786,8 +1833,8 @@ class Builder(TocMarks):
         p = self.para(role, label, no_heading=manual and level in (2, 3))
         self.toc_mark(role, label, p)
         if level == 1 and self.p.get("caption_prefix"):  # restart from <표 N-1> per chapter
-            p.add_new_num(kind="TABLE", number=1)
-            p.add_new_num(kind="PICTURE", number=1)
+            p.add_number_restart(kind="TABLE", number=1)
+            p.add_number_restart(kind="PICTURE", number=1)
 
     # ── Tables ──────────────────────────────────────────────────────────────
     def table(self, e: Element):
@@ -1848,7 +1895,7 @@ class Builder(TocMarks):
                     br = bullet_roles[li] if li < len(bullet_roles) and not is_head else None
                     bref = self.refs(br) if br else None
                     pe.set("paraPrIDRef", self._fit_pp(str(bref["para_pr_id_ref"]) if bref else pp, fit))
-                    pe.set("styleIDRef", str(bref["style_id_ref"] if bref else ref["style_id_ref"]))
+                    pe.set("styleIDRef", str(bref["style"] if bref else ref["style"]))
                     for run in pe.iter(f"{HP}run"):
                         run.set("charPrIDRef", self._fit_cp(str(bref["char_pr_id_ref"]) if bref else cp, fit))
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
@@ -1897,7 +1944,6 @@ class Builder(TocMarks):
             if pos is not None:
                 pos.set("treatAsChar", "0")
                 pos.set("flowWithText", "1")
-        t.mark_dirty()
         if page_split:
             self._long_table_gap()
         self.after_block = True
@@ -1928,16 +1974,15 @@ class Builder(TocMarks):
         # put the figure in a transparent one-column table and set the table to the figure numbering type. The inner figure is excluded from the number count
         t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
         item = self.doc.media.add_image(data, fmt)
-        item_id = getattr(item, "item_id", item)  # an object or a string depending on the library version
         cell = t.cell(0, 0)
-        pic = cell.paragraphs[0].add_picture(str(item_id), width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
+        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
         img = next((el for el in pic.element.iter() if el.tag.endswith("}img")), None)
         if img is None or not img.get("binaryItemIDRef"):
             sys.exit(f"ERROR: missing figure binary reference ({e.data['path']}). Check the return value of python-hwpx media.add_image")
         pic.element.set("numberingType", "NONE")
         for pe in cell.element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", self._flush_pp(str(r["para_pr_id_ref"])))
-            pe.set("styleIDRef", str(r["style_id_ref"]))
+            pe.set("styleIDRef", str(r["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
         # write the left and right margins used for the table width into the cell. The figure width equals the inner cell width even if the library's default table margins change
         cell.element.set("hasMargin", "1")
@@ -1957,7 +2002,6 @@ class Builder(TocMarks):
             sz.set("height", str(h_hu + 2 * ROW_LINE_H + sum(map(self._source_row_h, sources))))
         if e.text:
             self.attach_caption(t, "PICTURE", e.text, FIG_CAPTION_SIDE, table_w)
-        t.mark_dirty()
         self.after_block = True
 
     @staticmethod
@@ -2018,7 +2062,7 @@ class Builder(TocMarks):
             print(f"WARN: {len(issues)} schema validation issues")
             for it in list(issues)[:5]:
                 print("   ", it)
-        self.doc.save_to_path(os.path.abspath(out))
+        self.doc.save(os.path.abspath(out))
         self.doc.close()
 
 
@@ -2141,8 +2185,7 @@ def cmd_skeleton(a):
                 z.writestr(zipfile.ZipInfo("mimetype"), data, compress_type=zipfile.ZIP_STORED)
             else:
                 z.writestr(it, data)
-    from hwpx import HwpxDocument
-    doc = HwpxDocument.open(os.path.abspath(a.output))
+    doc = hwpx_document_class().open(os.path.abspath(a.output))
     names = [s.name for s in doc.styles.values()]
     bullets = {bid: b.char for bid, b in doc.styles.bullets.items()} if hasattr(doc.styles, "bullets") else {}
     doc.close()
@@ -2235,7 +2278,7 @@ def export_hierarchy(doc, profile: dict, image_dir: str | None) -> str:
             if p.tables:
                 for t in p.tables:
                     grid, seen = [], set()
-                    for row in t.get_cell_map():  # merged cells hold content only at the first position, the rest are empty
+                    for row in t.cell_map:  # merged cells hold content only at the first position, the rest are empty
                         line = []
                         for pos in row:
                             key = id(pos.cell.element)
@@ -2262,8 +2305,7 @@ def export_hierarchy(doc, profile: dict, image_dir: str | None) -> str:
 
 
 def cmd_export(a):
-    from hwpx import HwpxDocument
-    doc = HwpxDocument.open(os.path.abspath(a.input))
+    doc = hwpx_document_class().open(os.path.abspath(a.input))
     if a.profile:
         profile = PROFILES.get(a.profile) if a.profile in PROFILES else json.load(open(a.profile, encoding="utf-8"))
         md = export_hierarchy(doc, profile, a.image_dir)
@@ -2272,29 +2314,32 @@ def cmd_export(a):
         print(f"OK: {out} ({len(md)} characters, levels restored)")
         return
     kw = {"image_dir": a.image_dir, "image_ref_prefix": os.path.basename(a.image_dir) + "/"} if a.image_dir else {}
-    md = doc.text.markdown(rich=True, detect_headings=True, **kw)
+    md = hwpx_automation("markdown").to_markdown(doc, rich=True, detect_headings=True, **kw)
     out = a.output or os.path.splitext(a.input)[0] + ".md"
     open(out, "w", encoding="utf-8").write(md)
     print(f"OK: {out} ({len(md)} characters)")
 
 
 def cmd_fill(a):
-    from hwpx import HwpxDocument
     spec = json.load(open(a.mapping, encoding="utf-8"))
-    doc = HwpxDocument.open(os.path.abspath(a.input))
+    doc = hwpx_document_class().open(os.path.abspath(a.input))
     total = 0
     for old, new in spec.get("replace", {}).items():
         total += doc.text.replace(old, new) or 0
     if spec.get("cells"):  # fill table cells by "label > right" paths
-        res = doc.tables.fill_by_path(spec["cells"])
+        res = hwpx_automation("forms").fill_by_path(doc, spec["cells"])
         print(f"Table cells: applied {res['applied_count']} failed {res['failed_count']}")
-    doc.save_to_path(os.path.abspath(a.output or a.input))
+    doc.save(os.path.abspath(a.output or a.input))
     print(f"OK: text substitutions {total} → {a.output or a.input}")
 
 
 def find_rhwp() -> str | None:
+    # folders where cargo install puts executables. Finds an rhwp installed with cargo even in execution environments whose PATH lacks these folders
+    cargo_bins = [os.path.join(root, "bin") for root in (os.environ.get("CARGO_INSTALL_ROOT"), os.environ.get("CARGO_HOME"),
+                                                          os.path.expanduser("~/.cargo")) if root]
     for cand in (os.path.join(SCRIPT_DIR, "rhwp", "rhwp"), os.path.join(SCRIPT_DIR, "rhwp", "rhwp.exe"),
-                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp")):
+                 shutil.which("rhwp"), os.path.expanduser("~/.local/bin/rhwp"),
+                 *(os.path.join(folder, name) for folder in cargo_bins for name in ("rhwp", "rhwp.exe"))):
         if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None
@@ -2488,8 +2533,7 @@ def cmd_render(a):
 
 
 def cmd_check(a):
-    from hwpx import HwpxDocument
-    doc = HwpxDocument.open(os.path.abspath(a.input))
+    doc = hwpx_document_class().open(os.path.abspath(a.input))
     report = doc.validate()
     issues = list(getattr(report, "issues", []))
     with zipfile.ZipFile(a.input) as z:

@@ -25,10 +25,15 @@ import sys
 import warnings
 import zipfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-# python-hwpx가 DeprecationWarning으로 알리는 API 삭제를 실행 중에 보도록 이 경고만 보이게 둔다. 7.0의 API 변경은 버전 고정으로 대응
-warnings.filterwarnings("default", category=DeprecationWarning, message=r".*hwpx")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
+# python-hwpx는 이름을 삭제하기 전의 버전에서 DeprecationWarning으로 예고한다. 파이썬은 __main__ 밖에서 발생한 이 경고를
+# 기본으로 숨기므로 스킬 스크립트와 hwpx 패키지에 귀속된 경고를 표시한다. 예고 문구에 'hwpx' 낱말이 없는 경고가 있어
+# 문구 대신 경고가 귀속된 모듈 이름으로 고른다. 실행 옵션 -W가 지정되면 그 지정을 따르도록 필터를 추가하지 않는다
+if not sys.warnoptions:
+    _own_modules = "|".join(re.escape(name[:-3]) for name in os.listdir(SCRIPT_DIR) if name.endswith(".py"))
+    warnings.filterwarnings("default", category=DeprecationWarning,
+                            module=rf"(__main__|hwpx(_automation)?(\..*)?|{_own_modules})$")
 
 import config as C  # noqa: E402
 import manuscript as M  # noqa: E402

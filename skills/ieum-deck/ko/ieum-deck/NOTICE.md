@@ -30,6 +30,7 @@ This program bundles no third-party code, fonts or binaries. The components belo
 | [PptxGenJS](https://github.com/gitbrent/PptxGenJS) and its npm dependencies | PPTX writing | MIT, ISC, (MIT OR GPL-3.0-or-later) for JSZip, (MIT AND Zlib) for pako |
 | [python-pptx](https://github.com/scanny/python-pptx) | PPTX reading and layout checks | MIT |
 | [python-hwpx](https://github.com/airmang/python-hwpx) | HWPX input reading | Apache-2.0 |
+| [python-hwpx-automation](https://github.com/airmang/python-hwpx-automation) | HWPX to Markdown conversion | Apache-2.0 |
 | [pyhwp](https://github.com/mete0r/pyhwp) | HWP 5.0 input reading | AGPL-3.0-or-later |
 | [python-docx](https://github.com/python-openxml/python-docx) | DOCX input reading | MIT |
 | [MarkItDown](https://github.com/microsoft/markitdown) | Input conversion to Markdown | MIT |

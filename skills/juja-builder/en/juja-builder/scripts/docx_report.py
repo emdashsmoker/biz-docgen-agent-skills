@@ -530,7 +530,7 @@ class DocxBuilder(lib.TocMarks):
         borders = _w("tcBorders")
         for side in ("top", "left", "bottom", "right"):
             if side in sides:
-                borders.append(_w(side, val="single", sz=max(2, round(float(lib.BORDER_WIDTH.split()[0]) * EIGHTHS_PER_MM)),
+                borders.append(_w(side, val="single", sz=max(2, round(lib.BORDER_WIDTH_MM * EIGHTHS_PER_MM)),
                                   space=0, color=lib.BORDER_COLOR.lstrip("#")))
             else:
                 borders.append(_w(side, val="nil"))
@@ -726,7 +726,7 @@ class DocxBuilder(lib.TocMarks):
             if border:  # the band border has a different color and width from table rules
                 for b in cell._tc.tcPr.find(qn("w:tcBorders")):
                     b.set(qn("w:color"), border.lstrip("#"))
-                    b.set(qn("w:sz"), str(max(2, round(float(self.spec["band_border"].split()[0]) * EIGHTHS_PER_MM))))
+                    b.set(qn("w:sz"), str(max(2, round(self.spec["band_border_mm"] * EIGHTHS_PER_MM))))
         self._spacer("band_pos", "after")
         return first
 

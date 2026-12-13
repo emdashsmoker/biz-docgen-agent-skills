@@ -26,10 +26,15 @@ import sys
 import warnings
 import zipfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-# Keep python-hwpx DeprecationWarnings visible so API removals show during runs. The version pin covers the 7.0 API changes
-warnings.filterwarnings("default", category=DeprecationWarning, message=r".*hwpx")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
+# python-hwpx announces a name removal with a DeprecationWarning in the versions before the removal. Python hides this warning by default
+# when it arises outside __main__, so warnings attributed to the skill scripts and the hwpx packages are shown. Some notices lack the word 'hwpx',
+# so the filter matches the module a warning is attributed to. When the -W option is given, no filter is added so that option applies
+if not sys.warnoptions:
+    _own_modules = "|".join(re.escape(name[:-3]) for name in os.listdir(SCRIPT_DIR) if name.endswith(".py"))
+    warnings.filterwarnings("default", category=DeprecationWarning,
+                            module=rf"(__main__|hwpx(_automation)?(\..*)?|{_own_modules})$")
 
 import config as C  # noqa: E402
 import manuscript as M  # noqa: E402
