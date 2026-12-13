@@ -131,13 +131,66 @@ def _soffice_convert(soffice: str, src: str, pdf: str, profile: str) -> str:
     return "soffice"
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
-    """문서를 PDF로. 사용한 엔진명 반환."""
+def _natural_key(name: str) -> list:
+    """파일 이름의 숫자를 수로 비교하는 정렬 키. 쪽 번호의 자릿수가 달라도 쪽 순서를 유지"""
+    return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
+
+
+def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
+    """rhwp의 쪽 PNG 출력 명령을 실행하고 쪽 순서의 PNG 경로 목록을 반환."""
+    cmd = [rhwp, C.RHWP_PNG_COMMAND, src, "-o", outdir]
+    if rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_PNG_DPI_FLAG):
+        cmd += [C.RHWP_PNG_DPI_FLAG, str(C.PNG_MODE_DPI)]
+    if os.path.isdir(C.USER_FONT_DIR) and rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_FONT_PATH_FLAG):
+        cmd += [C.RHWP_FONT_PATH_FLAG, C.USER_FONT_DIR]
+    if rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_PNG_JSON_FLAG):
+        cmd.append(C.RHWP_PNG_JSON_FLAG)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    pages = sorted((os.path.join(outdir, f) for f in os.listdir(outdir) if f.lower().endswith(".png")),
+                   key=lambda path: _natural_key(os.path.basename(path)))
+    if res.returncode != 0 or not pages:
+        sys.exit(msg("err_rhwp_png_failed", detail=(res.stderr or res.stdout)[-400:]))
+    try:   # 출력 목록(JSON)에 쪽 번호가 있으면 그 순서를 사용. 목록 형식이 다른 버전은 파일 이름의 번호 순서를 사용
+        listed = [os.path.join(outdir, os.path.basename(page["path"]))
+                  for page in sorted(json.loads(res.stdout)["pages"], key=lambda page: page["page"])]
+        if listed and all(os.path.exists(path) for path in listed):
+            pages = listed
+    except (ValueError, KeyError, TypeError):
+        pass
+    return pages
+
+
+def png_pages_to_pdf(pages: list[str], pdf: str) -> None:
+    """쪽 PNG를 쪽 순서대로 한 쪽에 1장씩 담은 PDF를 저장. 쪽 크기는 PNG에 기록된 해상도로 정해짐."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit(msg("err_no_pillow"))
+    dpi = float(C.PNG_MODE_DPI)
+    for index, path in enumerate(pages):
+        with Image.open(path) as im:
+            dpi = float(im.info.get("dpi", (dpi,))[0] or dpi)
+            rgba = im.convert("RGBA")
+        sheet = Image.new("RGB", rgba.size, "white")   # 투명한 바탕을 흰 종이로 채움. PDF의 JPEG 저장은 투명도를 담지 못함
+        sheet.paste(rgba, mask=rgba.getchannel("A"))
+        # Why: 쪽마다 파일에 이어 붙여 긴 문서의 메모리 사용을 한 쪽 분량으로 유지
+        sheet.save(pdf, "PDF", append=index > 0, resolution=dpi, quality=C.PNG_MODE_JPEG_QUALITY)
+
+
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+    """문서를 PDF로. 사용한 엔진명 반환. png_mode는 rhwp 경로에서 쪽 PNG 출력을 쪽 순서대로 담은 PDF를 산출."""
     engine = resolve_engine(engine, rhwp_opt, src)
     if engine == "rhwp":
         rhwp = rhwp_opt or find_rhwp()
         if not rhwp:
             sys.exit(msg("err_no_rhwp"))
+        if png_mode:
+            png_dir = tempfile.mkdtemp(prefix="rhwp-png-")
+            try:
+                png_pages_to_pdf(rhwp_png_pages(rhwp, src, png_dir), pdf)
+            finally:
+                shutil.rmtree(png_dir, ignore_errors=True)
+            return C.ENGINE_RHWP_PNG
         if not rhwp_supports(rhwp, C.RHWP_PDF_COMMAND):
             sys.exit(msg("err_rhwp_command", cmd=C.RHWP_PDF_COMMAND))
         cmd = [rhwp, C.RHWP_PDF_COMMAND, src, "-o", pdf]
@@ -148,7 +201,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0 or not os.path.exists(pdf):
             sys.exit(msg("err_rhwp_failed", detail=(res.stderr or res.stdout)[-400:]))
-        return "rhwp"
+        return C.ENGINE_RHWP
     if engine == "soffice":
         _soffice_pdf(src, pdf)
         return "soffice" if src.lower().endswith(".docx") else "soffice(H2Orestart)"
@@ -160,7 +213,8 @@ def page_pngs(folder: str) -> list[str]:
     return [f for f in os.listdir(folder) if re.fullmatch(r"p-\d+\.png", f)]
 
 
-def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | None, keep_soft_hyphen: bool):
+def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | None, keep_soft_hyphen: bool,
+           png_mode: bool = False):
     engine = resolve_engine(engine, rhwp_opt, src)
     is_hwpx = src.lower().endswith(".hwpx")
     base = os.path.splitext(os.path.basename(src))[0]
@@ -176,8 +230,10 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         work = plain_copy(src, copy_dir) if copy_dir else src
     breaks = []
     try:
-        used = to_pdf(work, pdf, engine, rhwp_opt)
-        if is_hwpx and used == "rhwp":
+        if png_mode and not (is_hwpx and engine == C.ENGINE_RHWP):
+            print(msg("warn_png_mode_engine", engine=engine or "-"))
+        used = to_pdf(work, pdf, engine, rhwp_opt, png_mode=png_mode and is_hwpx)
+        if is_hwpx and used in (C.ENGINE_RHWP, C.ENGINE_RHWP_PNG):
             breaks = table_break_warnings(work, rhwp_opt or find_rhwp())
     finally:   # 렌더링이 실패해도 검수 사본을 남기지 않음
         if work != src and os.path.exists(work):

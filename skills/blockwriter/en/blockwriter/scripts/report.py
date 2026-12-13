@@ -164,7 +164,7 @@ def cmd_fill(a):
 
 def cmd_render(a):
     import render
-    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen)
+    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode)
 
 
 def cmd_check(a):
@@ -271,6 +271,7 @@ def main():
     r.add_argument("--keep-soft-hyphen", action="store_true", help="render the HWPX as is, without the review-copy substitutions")
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="HWPX: auto=rhwp first, otherwise LibreOffice+H2Orestart. DOCX always uses LibreOffice")
+    r.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of HWPX)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="structure validation (HWPX: schema, image manifest, rhwp verify / DOCX: structure summary)")

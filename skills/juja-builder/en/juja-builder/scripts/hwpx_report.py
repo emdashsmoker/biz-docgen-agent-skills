@@ -2397,14 +2397,22 @@ def resolve_engine(engine: str, rhwp_opt: str | None) -> str:
     return engine
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
-    """hwpx → PDF. engine: rhwp | soffice (auto is settled beforehand by resolve_engine). Returns the name of the engine used."""
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+    """hwpx → PDF. engine: rhwp | soffice (auto is settled beforehand by resolve_engine). Returns the name of the engine used.
+    png_mode: on the rhwp route, write a PDF that holds the page PNG output in page order."""
     rhwp = rhwp_opt or find_rhwp()
     soffice = find_soffice()
     engine = resolve_engine(engine, rhwp_opt)
     if engine == "rhwp":
         if not rhwp:
             sys.exit("ERROR: rhwp not available: obtain it with the procedure in the SKILL.md Preparation section, then pass --rhwp path or place it in scripts/rhwp/")
+        if png_mode:
+            png_dir = tempfile.mkdtemp(prefix="rhwp-png-")
+            try:
+                png_pages_to_pdf(rhwp_png_pages(rhwp, src, png_dir), pdf)
+            finally:
+                shutil.rmtree(png_dir, ignore_errors=True)
+            return ENGINE_RHWP_PNG
         if not rhwp_supports(rhwp, "export-pdf"):
             sys.exit("ERROR: this rhwp version has no export-pdf command: find the PDF output command in `rhwp --help` and run it manually")
         cmd = [rhwp, "export-pdf", src, "-o", pdf]
@@ -2413,7 +2421,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0 or not os.path.exists(pdf):
             sys.exit(f"ERROR: rhwp conversion failed (may signal a document defect): {(res.stderr or res.stdout)[-400:]}")
-        return "rhwp"
+        return ENGINE_RHWP
     if engine == "soffice":
         if not soffice:
             sys.exit("ERROR: LibreOffice not available: see the fallback installation procedure in the SKILL.md Preparation section")
@@ -2440,6 +2448,61 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
 
 
 PAGE_PNG_RE = re.compile(r"p-\d+\.png")   # pdftoppm page PNG name (prefix p). What render deletes and counts
+
+# ── PNG mode (build the PDF from the page PNG output of rhwp) ────────────────
+# The command and options below are the names at the time of writing. If they differ from `rhwp --help` of the installed version, replace only the values
+RHWP_PNG_COMMAND = "export-png"     # write one PNG per page
+RHWP_PNG_DPI_FLAG = "--dpi"
+RHWP_PNG_JSON_FLAG = "--json"       # print the list of page PNG paths to stdout as JSON
+PNG_MODE_DPI = 200                  # resolution of the page images in the PDF. The level needed to read printed text
+PNG_MODE_JPEG_QUALITY = 95          # Pillow stores RGB page images in a PDF as JPEG. A value that reduces compression marks at glyph edges
+ENGINE_RHWP = "rhwp"
+ENGINE_RHWP_PNG = "rhwp-png"        # engine label of a result rendered in PNG mode
+
+
+def _natural_key(name: str) -> list:
+    """Sort key that compares the digits in a file name as numbers. Keeps the page order when page numbers differ in width"""
+    return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
+
+
+def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
+    """Run the page PNG output command of rhwp and return the PNG paths in page order."""
+    cmd = [rhwp, RHWP_PNG_COMMAND, src, "-o", outdir]
+    if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_DPI_FLAG):
+        cmd += [RHWP_PNG_DPI_FLAG, str(PNG_MODE_DPI)]
+    if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_JSON_FLAG):
+        cmd.append(RHWP_PNG_JSON_FLAG)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    pages = sorted((os.path.join(outdir, f) for f in os.listdir(outdir) if f.lower().endswith(".png")),
+                   key=lambda path: _natural_key(os.path.basename(path)))
+    if res.returncode != 0 or not pages:
+        sys.exit("ERROR: rhwp page PNG output failed: the executable may be built without the page PNG output feature. "
+                 f"Obtain an executable that has the feature per the PNG mode item of the SKILL.md Preparation section: {(res.stderr or res.stdout)[-400:]}")
+    try:   # Use the order of the output list (JSON) when it carries page numbers. For a version with another list format, use the number order of the file names
+        listed = [os.path.join(outdir, os.path.basename(page["path"]))
+                  for page in sorted(json.loads(res.stdout)["pages"], key=lambda page: page["page"])]
+        if listed and all(os.path.exists(path) for path in listed):
+            pages = listed
+    except (ValueError, KeyError, TypeError):
+        pass
+    return pages
+
+
+def png_pages_to_pdf(pages: list[str], pdf: str) -> None:
+    """Save a PDF that holds the page PNGs in page order, one per page. The page size follows the resolution recorded in the PNG."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit("ERROR: pillow is not installed: PNG mode needs it to build the PDF. Install the dependencies in the SKILL.md Preparation section and retry")
+    dpi = float(PNG_MODE_DPI)
+    for index, path in enumerate(pages):
+        with Image.open(path) as im:
+            dpi = float(im.info.get("dpi", (dpi,))[0] or dpi)
+            rgba = im.convert("RGBA")
+        sheet = Image.new("RGB", rgba.size, "white")   # fill the transparent background with white paper. JPEG storage in a PDF cannot hold transparency
+        sheet.paste(rgba, mask=rgba.getchannel("A"))
+        # Why: append page by page to the file so that a long document uses the memory of one page
+        sheet.save(pdf, "PDF", append=index > 0, resolution=dpi, quality=PNG_MODE_JPEG_QUALITY)
 
 
 # ── Row placement check of split tables ────────────────────────────────────
@@ -2524,8 +2587,10 @@ def cmd_render(a):
             os.remove(os.path.join(outdir, f))
     # Why: with --outdir, the PDF also goes to that folder, so an engine cross-check render does not overwrite the existing PDF
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
-    used = to_pdf(work, pdf, engine, a.rhwp)
-    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used == "rhwp" else []
+    if a.png_mode and (is_docx or engine != ENGINE_RHWP):
+        print(f"WARN: PNG mode applies only to the rhwp route. The {engine or 'missing renderer'} route renders with the PDF output command")
+    used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
+    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used in (ENGINE_RHWP, ENGINE_RHWP_PNG) else []
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):
@@ -2710,6 +2775,7 @@ def main():
     r.add_argument("--keep-soft-hyphen", action="store_true", help="render the original as is without the review copy substitutions")
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="auto=rhwp first, LibreOffice+H2Orestart fallback if missing")
+    r.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of hwpx)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="schema validation + rhwp verify")

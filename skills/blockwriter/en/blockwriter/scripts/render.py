@@ -131,13 +131,66 @@ def _soffice_convert(soffice: str, src: str, pdf: str, profile: str) -> str:
     return "soffice"
 
 
-def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
-    """Document to PDF. Returns the engine name used."""
+def _natural_key(name: str) -> list:
+    """Sort key that compares the digits in a file name as numbers. Keeps the page order when page numbers differ in width"""
+    return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
+
+
+def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
+    """Run the page PNG output command of rhwp and return the PNG paths in page order."""
+    cmd = [rhwp, C.RHWP_PNG_COMMAND, src, "-o", outdir]
+    if rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_PNG_DPI_FLAG):
+        cmd += [C.RHWP_PNG_DPI_FLAG, str(C.PNG_MODE_DPI)]
+    if os.path.isdir(C.USER_FONT_DIR) and rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_FONT_PATH_FLAG):
+        cmd += [C.RHWP_FONT_PATH_FLAG, C.USER_FONT_DIR]
+    if rhwp_supports(rhwp, C.RHWP_PNG_COMMAND, C.RHWP_PNG_JSON_FLAG):
+        cmd.append(C.RHWP_PNG_JSON_FLAG)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    pages = sorted((os.path.join(outdir, f) for f in os.listdir(outdir) if f.lower().endswith(".png")),
+                   key=lambda path: _natural_key(os.path.basename(path)))
+    if res.returncode != 0 or not pages:
+        sys.exit(msg("err_rhwp_png_failed", detail=(res.stderr or res.stdout)[-400:]))
+    try:   # Use the order of the output list (JSON) when it carries page numbers. For a version with another list format, use the number order of the file names
+        listed = [os.path.join(outdir, os.path.basename(page["path"]))
+                  for page in sorted(json.loads(res.stdout)["pages"], key=lambda page: page["page"])]
+        if listed and all(os.path.exists(path) for path in listed):
+            pages = listed
+    except (ValueError, KeyError, TypeError):
+        pass
+    return pages
+
+
+def png_pages_to_pdf(pages: list[str], pdf: str) -> None:
+    """Save a PDF that holds the page PNGs in page order, one per page. The page size follows the resolution recorded in the PNG."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit(msg("err_no_pillow"))
+    dpi = float(C.PNG_MODE_DPI)
+    for index, path in enumerate(pages):
+        with Image.open(path) as im:
+            dpi = float(im.info.get("dpi", (dpi,))[0] or dpi)
+            rgba = im.convert("RGBA")
+        sheet = Image.new("RGB", rgba.size, "white")   # fill the transparent background with white paper. JPEG storage in a PDF cannot hold transparency
+        sheet.paste(rgba, mask=rgba.getchannel("A"))
+        # Why: append page by page to the file so that a long document uses the memory of one page
+        sheet.save(pdf, "PDF", append=index > 0, resolution=dpi, quality=C.PNG_MODE_JPEG_QUALITY)
+
+
+def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool = False) -> str:
+    """Document to PDF. Returns the engine name used. png_mode writes, on the rhwp route, a PDF that holds the page PNG output in page order."""
     engine = resolve_engine(engine, rhwp_opt, src)
     if engine == "rhwp":
         rhwp = rhwp_opt or find_rhwp()
         if not rhwp:
             sys.exit(msg("err_no_rhwp"))
+        if png_mode:
+            png_dir = tempfile.mkdtemp(prefix="rhwp-png-")
+            try:
+                png_pages_to_pdf(rhwp_png_pages(rhwp, src, png_dir), pdf)
+            finally:
+                shutil.rmtree(png_dir, ignore_errors=True)
+            return C.ENGINE_RHWP_PNG
         if not rhwp_supports(rhwp, C.RHWP_PDF_COMMAND):
             sys.exit(msg("err_rhwp_command", cmd=C.RHWP_PDF_COMMAND))
         cmd = [rhwp, C.RHWP_PDF_COMMAND, src, "-o", pdf]
@@ -148,7 +201,7 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None) -> str:
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0 or not os.path.exists(pdf):
             sys.exit(msg("err_rhwp_failed", detail=(res.stderr or res.stdout)[-400:]))
-        return "rhwp"
+        return C.ENGINE_RHWP
     if engine == "soffice":
         _soffice_pdf(src, pdf)
         return "soffice" if src.lower().endswith(".docx") else "soffice(H2Orestart)"
@@ -160,7 +213,8 @@ def page_pngs(folder: str) -> list[str]:
     return [f for f in os.listdir(folder) if re.fullmatch(r"p-\d+\.png", f)]
 
 
-def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | None, keep_soft_hyphen: bool):
+def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | None, keep_soft_hyphen: bool,
+           png_mode: bool = False):
     engine = resolve_engine(engine, rhwp_opt, src)
     is_hwpx = src.lower().endswith(".hwpx")
     base = os.path.splitext(os.path.basename(src))[0]
@@ -176,8 +230,10 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         work = plain_copy(src, copy_dir) if copy_dir else src
     breaks = []
     try:
-        used = to_pdf(work, pdf, engine, rhwp_opt)
-        if is_hwpx and used == "rhwp":
+        if png_mode and not (is_hwpx and engine == C.ENGINE_RHWP):
+            print(msg("warn_png_mode_engine", engine=engine or "-"))
+        used = to_pdf(work, pdf, engine, rhwp_opt, png_mode=png_mode and is_hwpx)
+        if is_hwpx and used in (C.ENGINE_RHWP, C.ENGINE_RHWP_PNG):
             breaks = table_break_warnings(work, rhwp_opt or find_rhwp())
     finally:   # remove the review copy even when rendering fails
         if work != src and os.path.exists(work):

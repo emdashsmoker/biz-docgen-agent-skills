@@ -2643,7 +2643,8 @@ def cmd_selftest(a):
         record(a.work, "render", False, {"stage": "build", "error": (built.stderr or built.stdout)[-400:]})
         sys.exit(f"FAIL[build]: 표본 조판 실패. 의존성 설치 상태 확인 (준비 절)\n{(built.stderr or built.stdout)[-400:]}")
 
-    render_args = ["render", sample_hwpx, "--engine", a.engine] + (["--rhwp", a.rhwp] if a.rhwp else [])
+    render_args = (["render", sample_hwpx, "--engine", a.engine] + (["--rhwp", a.rhwp] if a.rhwp else [])
+                   + (["--png-mode"] if a.png_mode else []))
     rendered = _run_self(render_args)
     pages_dir = os.path.splitext(sample_hwpx)[0] + "_pages"
     pages = len(glob.glob(os.path.join(pages_dir, "*.png")))
@@ -2764,12 +2765,14 @@ def main():
     p.add_argument("--rhwp")
     p.add_argument("--keep-soft-hyphen", action="store_true")
     p.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"])
+    p.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (hwpx의 rhwp 경로에만 적용)")
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("selftest", help="표본 원고 조판과 렌더링으로 렌더 경로 점검 (착수 관문, state.json checks.render 기록)")
     p.add_argument("work")
     p.add_argument("--rhwp")
     p.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"])
+    p.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (hwpx의 rhwp 경로에만 적용)")
     p.set_defaults(func=cmd_selftest)
 
     p = sub.add_parser("skeleton", help="발주처 양식.hwpx → 스켈레톤 + 프로파일 초안 (hwpx_report.py skeleton 위임)")

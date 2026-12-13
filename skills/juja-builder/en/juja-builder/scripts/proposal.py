@@ -2632,7 +2632,8 @@ def cmd_selftest(a):
         record(a.work, "render", False, {"stage": "build", "error": (built.stderr or built.stdout)[-400:]})
         sys.exit(f"FAIL[build]: sample typesetting failed. Check dependency installation (Preparation section)\n{(built.stderr or built.stdout)[-400:]}")
 
-    render_args = ["render", sample_hwpx, "--engine", a.engine] + (["--rhwp", a.rhwp] if a.rhwp else [])
+    render_args = (["render", sample_hwpx, "--engine", a.engine] + (["--rhwp", a.rhwp] if a.rhwp else [])
+                   + (["--png-mode"] if a.png_mode else []))
     rendered = _run_self(render_args)
     pages_dir = os.path.splitext(sample_hwpx)[0] + "_pages"
     pages = len(glob.glob(os.path.join(pages_dir, "*.png")))
@@ -2754,12 +2755,14 @@ def main():
     p.add_argument("--rhwp")
     p.add_argument("--keep-soft-hyphen", action="store_true")
     p.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"])
+    p.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of hwpx)")
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("selftest", help="judge the render path by typesetting and rendering a sample manuscript (start gate, recorded in state.json checks.render)")
     p.add_argument("work")
     p.add_argument("--rhwp")
     p.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"])
+    p.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of hwpx)")
     p.set_defaults(func=cmd_selftest)
 
     p = sub.add_parser("skeleton", help="client template.hwpx → skeleton + draft profile (delegated to hwpx_report.py skeleton)")

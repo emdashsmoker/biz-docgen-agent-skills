@@ -198,6 +198,14 @@ RHWP_PAGES_JSON_FLAG = "--json"
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # 글꼴 미설치 환경에서 글자를 윤곽선으로 출력
 RHWP_FONT_PATH_FLAG = "--font-path"
+# PNG 모드: rhwp의 쪽 PNG 출력으로 PDF를 구성. 명령과 옵션 이름의 교체 기준은 위와 같음
+RHWP_PNG_COMMAND = "export-png"          # 쪽마다 PNG 1장 출력
+RHWP_PNG_DPI_FLAG = "--dpi"
+RHWP_PNG_JSON_FLAG = "--json"            # 쪽 PNG 경로 목록을 stdout에 JSON으로 출력
+PNG_MODE_DPI = 200                       # PDF에 담는 쪽 이미지의 해상도. 인쇄한 글자의 판독에 필요한 수준
+PNG_MODE_JPEG_QUALITY = 95               # Pillow는 RGB 쪽 이미지를 PDF에 JPEG로 저장. 글자 가장자리의 압축 흔적을 줄이는 값
+ENGINE_RHWP = "rhwp"
+ENGINE_RHWP_PNG = "rhwp-png"             # PNG 모드로 렌더한 결과의 엔진 표기
 RENDER_DPI = 80
 # 검수 사본에서 소프트 하이픈(U+00AD) 글머리를 대체할 글리프. 근사 렌더러가 U+00AD를 그리지 않아 - 계위 기호가 빈칸으로 보인다
 SOFT_HYPHEN_GLYPH = "-"
@@ -431,6 +439,17 @@ MESSAGES = {
     "err_rhwp_failed": {
         "ko": "ERROR: rhwp 변환 실패 (문서 결함 신호일 수 있음): {detail}",
         "en": "ERROR: rhwp conversion failed (may signal a document defect): {detail}"},
+    "err_rhwp_png_failed": {
+        "ko": "ERROR: rhwp 쪽 PNG 출력 실패: 쪽 PNG 출력 기능 없이 빌드된 실행 파일일 수 있음. "
+              "references/renderers.md의 PNG 모드 절에 따라 해당 기능을 갖춘 실행 파일을 확보: {detail}",
+        "en": "ERROR: rhwp page PNG output failed: the executable may be built without the page PNG output feature. "
+              "Obtain an executable that has the feature per the PNG mode section of references/renderers.md: {detail}"},
+    "err_no_pillow": {
+        "ko": "ERROR: pillow 미설치: PNG 모드의 PDF 구성에 필요. SKILL.md 준비 절의 의존성 설치 후 재실행",
+        "en": "ERROR: pillow is not installed: PNG mode needs it to build the PDF. Install the dependencies in the SKILL.md Preparation section and retry"},
+    "warn_png_mode_engine": {
+        "ko": "WARN: PNG 모드는 HWPX의 rhwp 경로에만 적용. {engine} 경로는 PDF 출력 명령으로 렌더",
+        "en": "WARN: PNG mode applies only to the rhwp route of HWPX. The {engine} route renders with the PDF output command"},
     "err_no_soffice": {
         "ko": "ERROR: LibreOffice 미확보: references/renderers.md의 설치 절차 참조",
         "en": "ERROR: LibreOffice not available: see the install steps in references/renderers.md"},

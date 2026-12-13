@@ -198,6 +198,14 @@ RHWP_PAGES_JSON_FLAG = "--json"
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # draw glyphs as outlines when fonts are not installed
 RHWP_FONT_PATH_FLAG = "--font-path"
+# PNG mode: build the PDF from the page PNG output of rhwp. The rule for replacing command and option names is the same as above
+RHWP_PNG_COMMAND = "export-png"          # write one PNG per page
+RHWP_PNG_DPI_FLAG = "--dpi"
+RHWP_PNG_JSON_FLAG = "--json"            # print the list of page PNG paths to stdout as JSON
+PNG_MODE_DPI = 200                       # resolution of the page images in the PDF. The level needed to read printed text
+PNG_MODE_JPEG_QUALITY = 95               # Pillow stores RGB page images in a PDF as JPEG. A value that reduces compression marks at glyph edges
+ENGINE_RHWP = "rhwp"
+ENGINE_RHWP_PNG = "rhwp-png"             # engine label of a result rendered in PNG mode
 RENDER_DPI = 80
 # glyph that replaces soft hyphen (U+00AD) bullets in the review copy. Approximate renderers do not draw U+00AD, so the - level symbol looks blank
 SOFT_HYPHEN_GLYPH = "-"
@@ -431,6 +439,17 @@ MESSAGES = {
     "err_rhwp_failed": {
         "ko": "ERROR: rhwp 변환 실패 (문서 결함 신호일 수 있음): {detail}",
         "en": "ERROR: rhwp conversion failed (may signal a document defect): {detail}"},
+    "err_rhwp_png_failed": {
+        "ko": "ERROR: rhwp 쪽 PNG 출력 실패: 쪽 PNG 출력 기능 없이 빌드된 실행 파일일 수 있음. "
+              "references/renderers.md의 PNG 모드 절에 따라 해당 기능을 갖춘 실행 파일을 확보: {detail}",
+        "en": "ERROR: rhwp page PNG output failed: the executable may be built without the page PNG output feature. "
+              "Obtain an executable that has the feature per the PNG mode section of references/renderers.md: {detail}"},
+    "err_no_pillow": {
+        "ko": "ERROR: pillow 미설치: PNG 모드의 PDF 구성에 필요. SKILL.md 준비 절의 의존성 설치 후 재실행",
+        "en": "ERROR: pillow is not installed: PNG mode needs it to build the PDF. Install the dependencies in the SKILL.md Preparation section and retry"},
+    "warn_png_mode_engine": {
+        "ko": "WARN: PNG 모드는 HWPX의 rhwp 경로에만 적용. {engine} 경로는 PDF 출력 명령으로 렌더",
+        "en": "WARN: PNG mode applies only to the rhwp route of HWPX. The {engine} route renders with the PDF output command"},
     "err_no_soffice": {
         "ko": "ERROR: LibreOffice 미확보: references/renderers.md의 설치 절차 참조",
         "en": "ERROR: LibreOffice not available: see the install steps in references/renderers.md"},
