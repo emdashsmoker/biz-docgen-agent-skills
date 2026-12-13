@@ -36,6 +36,7 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 - (Numbering) chapter uses 제N장, N.N, N.N.N, 가. in that order, and caption numbers restart at 1 in each chapter (표 1-1, 그림 1-1). flat uses document title, N., N.N, 가. in that order, and caption numbers run continuously through the document (표 1, 그림 1)
 - (Bullet output) If a style's bullet setting is BULLET, Hangul and Word draw the symbol. For a style without a bullet, build writes the symbol character into the text
 - (No stranded headings) The chapter, section, subsection, and 가나다 heading styles and the □ style are set to stay on the same page as the next paragraph
+- (Style list order) The 1st to 10th styles of the HWPX style list are 바탕글, 장 제목 (문서 제목 in flat), □ 내용, ○ 내용, - 내용, ㆍ 내용, ※ 내용, 절 제목, 소절 제목, 가나다 제목, in that order. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn, so the shortcuts of the body levels start at Ctrl+3. The order follows STYLE_SHORTCUT_ROLES in scripts/form.py
 - Other values such as line spacing, paragraph margins, and the gap after bullet symbols follow the definitions in scripts/form.py
 
 ## Object placement

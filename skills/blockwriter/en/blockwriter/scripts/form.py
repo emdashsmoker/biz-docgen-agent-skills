@@ -116,6 +116,17 @@ class Style:
     next_self: bool = True   # whether the next paragraph style is this style itself (False: body style)
 
 
+# Role order for the front of the style list. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn
+# Why this order: the body style keeps the first place of the Hangul default list. The body levels applied most often while editing (□, ○, -, ㆍ, ※) start at Ctrl+3
+STYLE_SHORTCUT_ROLES = ("body", "chapter", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")
+
+
+def shortcut_order(styles: tuple) -> tuple:
+    """Put the styles of the shortcut roles first in the STYLE_SHORTCUT_ROLES order and keep the definition order of the other styles"""
+    front = [s for role in STYLE_SHORTCUT_ROLES for s in styles if s.role == role]
+    return tuple(front + [s for s in styles if s.role not in STYLE_SHORTCUT_ROLES])
+
+
 @dataclass(frozen=True)
 class NoteSpec:
     """Footnote/endnote shape (hp:footNotePr, hp:endNotePr)"""
@@ -165,7 +176,7 @@ CHAPTER = Form(
     default_char=Char(GOTHIC, 11, border="plain"),
     first_para=("body", Para(align="CENTER", line=130, grid=False, break_word=True), Char(GOTHIC, 10)),
     first_line=(0, 1000, 1000, 850, 600, 48188, 393216),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10),
               Para(grid=False)),
@@ -240,7 +251,7 @@ CHAPTER = Form(
         Style("toc_section", "목차 절", "TOC Section",
               Char(GOTHIC, 12),
               Para(line=155, margin=(0, 1500, 0, 500, 0), tab="toc")),
-    ),
+    )),
 )
 
 # ── Form without chapters: document title / N. / N.N / 가. / □ / ○ / - / ㆍ / ※ ────────────────
@@ -255,7 +266,7 @@ FLAT = Form(
     default_char=Char(GOTHIC, 12, border="brush"),
     first_para=("section", Para(line=130, margin=(-1310, 0, 0, 0, 0)), Char(BARUN, 15, border="brush")),
     first_line=(1500, 1500, 1500, 1275, 900, 48188, 2490368),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para()),
@@ -330,7 +341,7 @@ FLAT = Form(
         Style("page_number", "쪽 번호", "Page Number",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para(line=130, margin=(-1310, 0, 0, 0, 0)), kind="CHAR", next_self=False),
-    ),
+    )),
 )
 
 FORMS = {"chapter": CHAPTER, "flat": FLAT}

@@ -106,6 +106,10 @@ SKELETON_BASE_STYLES = [
     ("머리말",       "header_text",   "body", 9.0,  False, "JUSTIFY", 0,    0,     0,    0,    150, None,          0, 0),
     ("각주",         "footnote",      "body", 9.0,  False, "LEFT",    0,    -1310, 0,    0,    130, None,          0, 0),   # 출처 URL과 서지 표기의 자간 벌어짐 방지
 ]
+# 스타일 목록의 앞자리 배치. 한/글은 스타일 목록의 1-10번째 스타일에 Ctrl+1부터 Ctrl+0까지의 단축키를 차례로 배정
+# Why 이 순서: 한/글 기본 배치의 첫 두 자리(바탕글, 본문)를 유지. 편집 중 적용 빈도가 높은 본문 계위를 Ctrl+3부터, 절 이하 제목을 그 뒤에 배치
+SKELETON_SHORTCUT_KEEP = 2   # 자리를 유지하는 빈 새 문서의 앞쪽 기본 스타일 수 (바탕글, 본문)
+SKELETON_SHORTCUT_ROLES = ("square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # 그 뒤에 놓는 역할 순서
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 폭, 높이 (HWPUNIT)
 # 나눔바른고딕 글리프 폭(em). docx 글머리의 기호 폭 산정용. 한/글은 글꼴에서 직접 측정하므로 hwpx에는 쓰지 않음
 SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
@@ -1204,7 +1208,23 @@ def _sk_build_header(xml: bytes) -> bytes:
                           toc_tab if role.startswith("toc_") else None)
         _sk_add_style(head, name, pp, cp)
     _sk_apply_base_styles(head)
+    _sk_order_styles(head)
     return etree.tostring(head, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def _sk_order_styles(head):
+    """단축키 역할의 스타일을 스타일 목록의 앞자리로 옮기고 스타일 번호를 목록 순서로 다시 부여
+    Why 번호 재부여: 한/글은 스타일을 번호가 아닌 목록 안의 자리로 찾으므로 번호와 자리를 일치시킴"""
+    styles = _sk_container(head, "styles")
+    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in SKELETON_STYLES if r == role]
+    front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
+    rest = [st for st in styles if st not in front]
+    ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]
+    new_id = {st.get("id"): str(place) for place, st in enumerate(ordered)}
+    for st in ordered:
+        styles.append(st)   # lxml의 append는 이미 있는 자식을 끝으로 옮기므로 순서대로 호출하면 목록이 재배열됨
+        st.set("id", new_id[st.get("id")])
+        st.set("nextStyleIDRef", new_id[st.get("nextStyleIDRef")])
 
 
 def _sk_apply_base_styles(head):
@@ -1245,6 +1265,9 @@ def _sk_build_section(xml: bytes) -> bytes:
     pm = re.search(r'<hp:pagePr [^>]*>', s)
     if pm is None:
         raise SkeletonBaseError("section0.xml에 쪽 크기 요소 없음")
+    # 빈 새 문서의 문단이 자리를 유지하는 앞쪽 기본 스타일만 참조해야 스타일 순서 변경 뒤에도 같은 스타일을 가리킴
+    if any(int(ref) >= SKELETON_SHORTCUT_KEEP for ref in re.findall(r'styleIDRef="(\d+)"', s)):
+        raise SkeletonBaseError("section0.xml 문단이 자리를 유지하는 기본 스타일 밖의 스타일을 참조")
     sized = re.sub(r'width="\d+"', f'width="{SKELETON_PAGE_SIZE[0]}"', pm.group(0))
     sized = re.sub(r'height="\d+"', f'height="{SKELETON_PAGE_SIZE[1]}"', sized)
     s = s.replace(pm.group(0), sized, 1)

@@ -95,6 +95,10 @@ SKELETON_BASE_STYLES = [
     ("머리말",       "header_text",   "body", 9.0,  False, "JUSTIFY", 0,    0,     0,    0,    150, None,          0, 0),
     ("각주",         "footnote",      "body", 9.0,  False, "LEFT",    0,    -1310, 0,    0,    130, None,          0, 0),   # prevents widened character spacing in source URLs and bibliographic notation
 ]
+# Front of the style list. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn
+# Why this order: the first two places of the Hangul default list (바탕글, 본문) are kept. The body levels applied most often while editing start at Ctrl+3, followed by the headings from the section level down
+SKELETON_SHORTCUT_KEEP = 2   # number of leading base styles of the blank new document that keep their places (바탕글, 본문)
+SKELETON_SHORTCUT_ROLES = ("square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # role order placed after them
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 width, height (HWPUNIT)
 # NanumBarunGothic glyph widths (em). For computing symbol width of docx bullets. 한/글 measures directly from the font, so hwpx does not use this
 SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, " ": 0.224}
@@ -1193,7 +1197,23 @@ def _sk_build_header(xml: bytes) -> bytes:
                           toc_tab if role.startswith("toc_") else None)
         _sk_add_style(head, name, pp, cp)
     _sk_apply_base_styles(head)
+    _sk_order_styles(head)
     return etree.tostring(head, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def _sk_order_styles(head):
+    """Move the styles of the shortcut roles to the front of the style list and renumber the style ids in list order
+    Why renumber: Hangul finds a style by its place in the list, not by its id, so the id is kept equal to the place"""
+    styles = _sk_container(head, "styles")
+    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in SKELETON_STYLES if r == role]
+    front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
+    rest = [st for st in styles if st not in front]
+    ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]
+    new_id = {st.get("id"): str(place) for place, st in enumerate(ordered)}
+    for st in ordered:
+        styles.append(st)   # lxml append moves an existing child to the end, so calling it in order rearranges the list
+        st.set("id", new_id[st.get("id")])
+        st.set("nextStyleIDRef", new_id[st.get("nextStyleIDRef")])
 
 
 def _sk_apply_base_styles(head):
@@ -1234,6 +1254,9 @@ def _sk_build_section(xml: bytes) -> bytes:
     pm = re.search(r'<hp:pagePr [^>]*>', s)
     if pm is None:
         raise SkeletonBaseError("section0.xml has no page size element")
+    # The paragraphs of the blank new document must refer only to the leading base styles that keep their places, so that they point to the same styles after the reorder
+    if any(int(ref) >= SKELETON_SHORTCUT_KEEP for ref in re.findall(r'styleIDRef="(\d+)"', s)):
+        raise SkeletonBaseError("a section0.xml paragraph refers to a style outside the base styles that keep their places")
     sized = re.sub(r'width="\d+"', f'width="{SKELETON_PAGE_SIZE[0]}"', pm.group(0))
     sized = re.sub(r'height="\d+"', f'height="{SKELETON_PAGE_SIZE[1]}"', sized)
     s = s.replace(pm.group(0), sized, 1)

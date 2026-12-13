@@ -116,6 +116,17 @@ class Style:
     next_self: bool = True   # 다음 문단 스타일을 자기 자신으로 둘지 (False면 바탕글)
 
 
+# 스타일 목록의 앞자리에 놓는 역할 순서. 한/글은 스타일 목록의 1-10번째 스타일에 Ctrl+1부터 Ctrl+0까지의 단축키를 차례로 배정
+# Why 이 순서: 바탕글은 한/글 기본 배치의 첫 자리를 유지. 편집 중 적용 빈도가 높은 본문 계위(□, ○, -, ㆍ, ※)를 Ctrl+3부터 배치
+STYLE_SHORTCUT_ROLES = ("body", "chapter", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")
+
+
+def shortcut_order(styles: tuple) -> tuple:
+    """단축키 역할의 스타일을 STYLE_SHORTCUT_ROLES 순서로 앞자리에 놓고 나머지 스타일은 정의 순서를 유지"""
+    front = [s for role in STYLE_SHORTCUT_ROLES for s in styles if s.role == role]
+    return tuple(front + [s for s in styles if s.role not in STYLE_SHORTCUT_ROLES])
+
+
 @dataclass(frozen=True)
 class NoteSpec:
     """각주·미주 모양(hp:footNotePr, hp:endNotePr)"""
@@ -165,7 +176,7 @@ CHAPTER = Form(
     default_char=Char(GOTHIC, 11, border="plain"),
     first_para=("body", Para(align="CENTER", line=130, grid=False, break_word=True), Char(GOTHIC, 10)),
     first_line=(0, 1000, 1000, 850, 600, 48188, 393216),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10),
               Para(grid=False)),
@@ -240,7 +251,7 @@ CHAPTER = Form(
         Style("toc_section", "목차 절", "TOC Section",
               Char(GOTHIC, 12),
               Para(line=155, margin=(0, 1500, 0, 500, 0), tab="toc")),
-    ),
+    )),
 )
 
 # ── 장 없는 양식: 문서 제목 / N. / N.N / 가. / □ / ○ / - / ㆍ / ※ ────────────────
@@ -255,7 +266,7 @@ FLAT = Form(
     default_char=Char(GOTHIC, 12, border="brush"),
     first_para=("section", Para(line=130, margin=(-1310, 0, 0, 0, 0)), Char(BARUN, 15, border="brush")),
     first_line=(1500, 1500, 1500, 1275, 900, 48188, 2490368),
-    styles=(
+    styles=shortcut_order((
         Style("body", "바탕글", "Normal",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para()),
@@ -330,7 +341,7 @@ FLAT = Form(
         Style("page_number", "쪽 번호", "Page Number",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para(line=130, margin=(-1310, 0, 0, 0, 0)), kind="CHAR", next_self=False),
-    ),
+    )),
 )
 
 FORMS = {"chapter": CHAPTER, "flat": FLAT}
