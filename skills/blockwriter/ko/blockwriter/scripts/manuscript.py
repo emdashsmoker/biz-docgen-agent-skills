@@ -22,7 +22,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note unit colwidth pagesplit source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note summary unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -34,6 +34,7 @@ IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 COL_WIDTH_SEP_RE = re.compile(r"[,，\s]+")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
+FOOTNOTE_REF_RE = re.compile(r"\[\^[^\]]+\]")   # 본문 안의 각주 인용 표기
 # 강조 표기는 별표 안쪽 양끝이 빈칸이 아닌 글자이고 바깥쪽에 별표가 이어지지 않는 경우에만 인식
 # Why: 유의수준 범례('*p<0.05, **p<0.01') 등 글자 그대로 쓴 별표를 강조 표기와 구분
 EMPHASIS_RE = r"(?<!\*){mark}[^*\s](?:[^*]*[^*\s])?{mark}(?!\*)"
@@ -216,6 +217,10 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
             stripped, i = _read_source(lines, i, stripped)
             elems.append(Element("source", SOURCE_PAREN_RE.sub(r"\1: ", stripped)))
             continue
+        if stripped.startswith(C.SUMMARY_MARK):   # 요약 줄. 불릿 뒤에 쓴 표지('- ◇ 서술')는 서술의 글자로 둠. 문구 없는 표지 줄은 버림
+            if text := stripped[len(C.SUMMARY_MARK):].strip():
+                elems.append(Element("summary", text))
+            continue
         if (t := _strip_marker(stripped, SQUARE_MARK)) is not None:
             elems.append(Element("square", t))
             continue
@@ -241,7 +246,32 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
             elems.append(Element("circle", t))
             continue
         elems.append(Element("circle", stripped))   # 기호 없는 일반 문단은 ○ 서술
-    return _apply_fit(elems), footnotes
+    return _merge_summary(_apply_fit(elems)), footnotes
+
+
+def _merge_summary(elems: list[Element]) -> list[Element]:
+    """이어진 요약 줄을 요약 상자 하나(summary 요소)로 모은다. 줄은 data['lines'], 줄마다 받은 조판 조정은 data['fits']에 줄 순서대로 둔다.
+    Why 조판 조정 적용 뒤: 요약 줄 하나가 조판 조정 줄의 요소 하나이며 줄 사이의 조판 조정 줄이 상자를 나누지 않음"""
+    out: list[Element] = []
+    for e in elems:
+        if e.kind != "summary":
+            out.append(e)
+            continue
+        box = out[-1] if out and out[-1].kind == "summary" else None
+        if box is None:
+            box = Element("summary", e.text, data={"lines": [], "fits": []})
+            out.append(box)
+        box.data["lines"].append(e.text)
+        box.data["fits"].append(e.data.get("fit"))
+        if e.data.get("fit_issues"):
+            box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
+    return out
+
+
+def summary_line(text: str) -> tuple[str, int]:
+    """요약 줄에서 각주 인용 표기를 뺀 문구와 뺀 인용 수. 요약 상자는 각주 없이 조판하며 출처는 요약 대상 본문에 둠"""
+    kept, dropped = FOOTNOTE_REF_RE.subn("", text)
+    return kept.strip(), dropped
 
 
 def _read_source(lines: list[str], i: int, first: str) -> tuple[str, int]:
@@ -258,7 +288,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
+    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK + (C.SUMMARY_MARK,)) is not None:
         return False
     return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
                                           FOOTNOTE_DEF_RE))
@@ -444,6 +474,8 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(msg("lint_square_alone", text=e.text[:30]))
+        if e.kind == "summary" and (dropped := sum(summary_line(ln)[1] for ln in e.data["lines"])):
+            issues.append(msg("lint_summary_footnote", text=e.text[:24], n=dropped))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # 표에 흡수되지 않은 열 폭 줄은 조판에 쓰이지 않음
@@ -698,6 +730,18 @@ class LineStyle:
     def text_hu(self, text: str, space_em: float) -> float:
         """이 스타일로 출력한 글자와 줄 앞 폭의 합 (HWPUNIT)"""
         return text_units(text, space_em, self.ratio, self.spacing) * self.unit_w + self.lead_hu
+
+
+def wrapped_lines(text: str, style: LineStyle, inner_w: float, space_em: float) -> int:
+    """문단 하나가 안쪽 폭 inner_w에서 접히는 예상 줄 수. 줄 앞 폭(문단 여백과 글머리)은 줄마다 차지하는 폭으로 셈"""
+    room = max(inner_w - style.lead_hu, style.unit_w)
+    return max(1, math.ceil(round((style.text_hu(text, space_em) - style.lead_hu) / room, 6)))
+
+
+def summary_box_height(line_heights: list[float], para_gap: float) -> int:
+    """요약 상자의 최소 높이 (HWPUNIT). 요약 줄마다의 높이(예상 줄 수 x 줄 높이)와 문단 위아래 여백의 합에 상자 위아래 안쪽 여백을 더한 값.
+    Why 접힘 반영: 내용에 맞춰 행을 늘리지 않는 렌더러에서 접힌 줄이 상자 밖으로 잘리지 않게 함"""
+    return round(sum(line_heights) + para_gap * len(line_heights)) + C.SUMMARY_CELL_MARGIN["top"] + C.SUMMARY_CELL_MARGIN["bottom"]
 
 
 @dataclass(frozen=True)

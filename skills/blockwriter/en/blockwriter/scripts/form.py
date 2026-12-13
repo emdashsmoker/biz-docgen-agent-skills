@@ -33,6 +33,7 @@ FONT_CATALOG = {   # font name → (format, classification info)
 # Characters with outlines in every weight of NanumGothic (NAVER and Google releases) and NanumBarunGothic. □, ○, ㆍ, and ※ share one width within each font, so the text start line after the bullet stays aligned
 MARK_SQUARE, MARK_CIRCLE, MARK_DASH, MARK_DOT, MARK_NOTE = "□", "○", "-", "ㆍ", "※"
 MARK_CELL_CIRCLE = "◦"   # table cell bullet. A circle smaller than ○ to suit 10pt cell text (diameter 0.53 of the font size; ○ is 0.75)
+MARK_SUMMARY = "◇"       # bullet of a summary line in a summary box. The regular and bold NanumGothic files have its glyph, as wide as □ and ○
 
 # border/background definitions for paragraphs and characters (hh:borderFill). All have no lines and differ only in background brush
 BORDER_FILLS = {
@@ -251,6 +252,10 @@ CHAPTER = Form(
         Style("toc_section", "목차 절", "TOC Section",
               Char(GOTHIC, 12),
               Para(line=155, margin=(0, 1500, 0, 500, 0), tab="toc")),
+        # summary line inside a summary box. Kept at the end of the list so the existing styles keep their numbers
+        Style("summary", "요약", "Summary",
+              Char(GOTHIC, 12, bold=True),
+              Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False)),
     )),
 )
 
@@ -341,6 +346,10 @@ FLAT = Form(
         Style("page_number", "쪽 번호", "Page Number",
               Char(GOTHIC, 10, shadow="#C0C0C0"),
               Para(line=130, margin=(-1310, 0, 0, 0, 0)), kind="CHAR", next_self=False),
+        # summary line inside a summary box. Same values as the chapter form, kept at the end of the list so the existing styles keep their numbers
+        Style("summary", "요약", "Summary",
+              Char(GOTHIC, 12, bold=True, border="brush"),
+              Para(line=150, margin=(0, 0, 0, 200, 200), head=bullet(MARK_SUMMARY), grid=False, border="brush")),
     )),
 )
 

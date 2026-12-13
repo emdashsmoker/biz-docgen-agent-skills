@@ -30,7 +30,7 @@ INLINE_STYLE = {"bold": {"bold": True}, "italic": {"italic": True}, "sup": {"scr
 MANUAL_SYMBOLS = {"square": "□ ", "circle": "○ ", "dash": "- ", "dot": "ㆍ ", "note": "※ "}
 ROLE_KEYS = ("body", "chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note",
              "table_pos", "table_cell", "table_cell_left", "table_title", "unit", "source", "fig_pos", "fig_title",
-             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash")
+             "toc_chapter", "toc_section", "table_cell_bullet", "table_cell_dash", "summary")
 FORMAT_FLAGS = ("bold", "italic", "supscript", "subscript")
 
 
@@ -576,10 +576,10 @@ class Builder(M.TocMarks):
             return "table_cell_dash"
         return None
 
-    def _border_fill(self, sides: list[str], fill: str | None = None) -> str:
+    def _border_fill(self, sides: list[str], fill: str | None = None, width_mm: float = C.BORDER_WIDTH_MM) -> str:
         """Creates a border definition and checks/forces the state of all 4 sides directly on the element.
         Depending on the library version, active_borders was interpreted differently and lines remained on transparent rows."""
-        bid = self.doc.styles.ensure_border_fill(border_color=C.BORDER_COLOR, border_width_mm=C.BORDER_WIDTH_MM,
+        bid = self.doc.styles.ensure_border_fill(border_color=C.BORDER_COLOR, border_width_mm=width_mm,
                                                  active_borders=sides, fill_color=fill)
         el = self.header.element.find(f".//{HH}borderFill[@id='{bid}']")
         if el is not None:
@@ -632,6 +632,13 @@ class Builder(M.TocMarks):
         return M.LineStyle(size, int(ratio.get("hangul")) if ratio is not None else 100,
                            int(spacing.get("hangul")) if spacing is not None else 0,
                            self._cell_lead(str(r["para_pr_id_ref"]), size))
+
+    def _para_gap(self, pp_id: str) -> float:
+        """Sum of the margins above and below a paragraph (HWPUNIT). Margins use the new Hangul value (hp:case), or half the legacy value (hp:default) when it is missing"""
+        pp = self.header.element.find(f".//{HH}paraPr[@id='{pp_id}']")
+        case = pp.find(f".//{HP}case/{HH}margin")
+        margin, scale = (case, 1) if case is not None else (pp.find(f".//{HP}default/{HH}margin"), 0.5)
+        return sum(int(margin.find(f"{HC}{k}").get("value")) * scale for k in ("prev", "next")) if margin is not None else 0
 
     def _cell_lead(self, pp_id: str, size: int) -> float:
         """Left and right margins and bullet width of a paragraph inside a cell (HWPUNIT). Margins use the new Hangul value (hp:case), or half the legacy value (hp:default) when it is missing"""
@@ -821,6 +828,52 @@ class Builder(M.TocMarks):
         for _ in range(C.LONG_TABLE_GAP_LINES):
             self.doc.add_paragraph("", **self.refs("body"))
 
+    # ── Summary box ────────────────────────────────────────────────────────
+    def summary(self, e: M.Element):
+        """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
+        A user form without the summary style turns off the bullet of the style used instead and types the summary marker as body text"""
+        role = "summary" if self.p.get("summary") else C.SUMMARY_FALLBACK_ROLE
+        mark = "" if role == "summary" else C.SUMMARY_MARK + " "
+        lines = [mark + M.summary_line(ln)[0] for ln in e.data["lines"]]
+        ref = self.refs(role)
+        pp = str(ref["para_pr_id_ref"]) if role == "summary" else self._no_bullet_pp(str(ref["para_pr_id_ref"]))
+        cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
+        self.gap()
+        r = self._centered_refs(M.table_pos_role(False, bool(self.p.get("fig_pos"))))
+        break_before = self._take_break()
+        t = self.doc.add_table(1, 1, width=self.body_w, **r)
+        self._object_paragraph().page_break = break_before
+        t.element.set("numberingType", "NONE")   # left out of the table number count (so caption auto numbers do not shift)
+        t.set_column_widths([self.body_w])
+        t.set_cell_text(0, 0, "\n".join(lines), split_paragraphs=True)
+        cell = t.cell(0, 0)
+        style, heights = self._line_style(role), []
+        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        for pe, text, fit in zip(cell.element.iter(f"{HP}p"), lines, e.data["fits"]):
+            line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
+            pe.set("paraPrIDRef", line_pp)
+            pe.set("styleIDRef", str(ref["style"]))
+            for run in pe.iter(f"{HP}run"):
+                run.set("charPrIDRef", line_cp)
+            self._inline_runs(pe, line_cp)
+            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_HWPX)
+                           * style.size_hu * (self._line_percent(line_pp) or C.LINE_PERCENT_FALLBACK) / 100)
+        cell.element.set("borderFillIDRef", self._border_fill(list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_FILL,
+                                                              C.SUMMARY_BORDER_WIDTH_MM))
+        cell.element.set("hasMargin", "1")   # needed for the cellMargin values to apply
+        cm = cell.element.find(f"{HP}cellMargin")
+        if cm is not None:
+            for side, value in C.SUMMARY_CELL_MARGIN.items():
+                cm.set(side, str(value))
+        height = M.summary_box_height(heights, self._para_gap(pp))   # minimum height. Hangul grows the row when the content overflows
+        cell.set_size(height=height)
+        sz = t.element.find(f"{HP}sz")
+        if sz is not None:
+            sz.set("height", str(height))
+        pos = t.element.find(f"{HP}pos")
+        if pos is not None:
+            pos.set("horzAlign", "CENTER")
+
     # ── Figures ────────────────────────────────────────────────────────────
     def image(self, e: M.Element):
         loaded = M.load_image(e)
@@ -889,6 +942,9 @@ class Builder(M.TocMarks):
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
                 self.last_cp = str(self.refs(e.kind)["char_pr_id_ref"])
+            elif e.kind == "summary":
+                self.summary(e)
+                self.last_para = None   # cut the link so a source line after the box does not become a footnote of the paragraph before the box
             elif e.kind == "unit":
                 self.para("unit", e.text)
             elif e.kind == "source":   # a source line not attached to a table or figure becomes a footnote of the previous paragraph

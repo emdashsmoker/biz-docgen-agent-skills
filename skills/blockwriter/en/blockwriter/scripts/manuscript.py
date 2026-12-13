@@ -22,7 +22,7 @@ from config import msg
 
 @dataclass
 class Element:
-    kind: str                # heading square circle dash dot note unit colwidth pagesplit source table table_caption image pagebreak fit
+    kind: str                # heading square circle dash dot note summary unit colwidth pagesplit source table table_caption image pagebreak fit
     text: str = ""
     level: int = 0           # heading: 1-4
     data: dict = field(default_factory=dict)
@@ -34,6 +34,7 @@ IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 COL_WIDTH_SEP_RE = re.compile(r"[,，\s]+")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
+FOOTNOTE_REF_RE = re.compile(r"\[\^[^\]]+\]")   # footnote reference notation in body text
 # Emphasis is recognized only when both inner ends are non-space characters and no asterisk follows on the outside
 # Why: tells literal asterisks such as a significance legend ('*p<0.05, **p<0.01') apart from emphasis marks
 EMPHASIS_RE = r"(?<!\*){mark}[^*\s](?:[^*]*[^*\s])?{mark}(?!\*)"
@@ -216,6 +217,10 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
             stripped, i = _read_source(lines, i, stripped)
             elems.append(Element("source", SOURCE_PAREN_RE.sub(r"\1: ", stripped)))
             continue
+        if stripped.startswith(C.SUMMARY_MARK):   # summary line. A marker written after a bullet ('- ◇ text') stays as characters of the statement. A marker line without text is dropped
+            if text := stripped[len(C.SUMMARY_MARK):].strip():
+                elems.append(Element("summary", text))
+            continue
         if (t := _strip_marker(stripped, SQUARE_MARK)) is not None:
             elems.append(Element("square", t))
             continue
@@ -241,7 +246,32 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
             elems.append(Element("circle", t))
             continue
         elems.append(Element("circle", stripped))   # a plain paragraph without a symbol is a ○ statement
-    return _apply_fit(elems), footnotes
+    return _merge_summary(_apply_fit(elems)), footnotes
+
+
+def _merge_summary(elems: list[Element]) -> list[Element]:
+    """Gathers consecutive summary lines into one summary box (a summary element). The lines go to data['lines'] and the adjustment each line received to data['fits'], in line order.
+    Why after the adjustments are applied: one summary line is one element for an adjustment line, and an adjustment line between summary lines does not split the box"""
+    out: list[Element] = []
+    for e in elems:
+        if e.kind != "summary":
+            out.append(e)
+            continue
+        box = out[-1] if out and out[-1].kind == "summary" else None
+        if box is None:
+            box = Element("summary", e.text, data={"lines": [], "fits": []})
+            out.append(box)
+        box.data["lines"].append(e.text)
+        box.data["fits"].append(e.data.get("fit"))
+        if e.data.get("fit_issues"):
+            box.data.setdefault("fit_issues", []).extend(e.data["fit_issues"])
+    return out
+
+
+def summary_line(text: str) -> tuple[str, int]:
+    """The text of a summary line without footnote reference notation, and the number of references removed. A summary box is typeset without footnotes; the source stays on the body the summary draws on"""
+    kept, dropped = FOOTNOTE_REF_RE.subn("", text)
+    return kept.strip(), dropped
 
 
 def _read_source(lines: list[str], i: int, first: str) -> tuple[str, int]:
@@ -258,7 +288,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
+    if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK + (C.SUMMARY_MARK,)) is not None:
         return False
     return not any(rx.match(s) for rx in (SOURCE_RE, UNIT_RE, CAPTION_RE, FIG_CAPTION_RE, COL_WIDTH_RE, PAGE_SPLIT_RE, FIT_RE,
                                           FOOTNOTE_DEF_RE))
@@ -444,6 +474,8 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(msg("lint_square_alone", text=e.text[:30]))
+        if e.kind == "summary" and (dropped := sum(summary_line(ln)[1] for ln in e.data["lines"])):
+            issues.append(msg("lint_summary_footnote", text=e.text[:24], n=dropped))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
         if e.kind == "colwidth":   # a column width line not absorbed by a table is not used in typesetting
@@ -698,6 +730,18 @@ class LineStyle:
     def text_hu(self, text: str, space_em: float) -> float:
         """Width of text printed in this style plus the line lead (HWPUNIT)"""
         return text_units(text, space_em, self.ratio, self.spacing) * self.unit_w + self.lead_hu
+
+
+def wrapped_lines(text: str, style: LineStyle, inner_w: float, space_em: float) -> int:
+    """Expected number of lines one paragraph takes when it wraps within the inner width inner_w. The line lead (paragraph margins and bullet) counts as width taken on every line"""
+    room = max(inner_w - style.lead_hu, style.unit_w)
+    return max(1, math.ceil(round((style.text_hu(text, space_em) - style.lead_hu) / room, 6)))
+
+
+def summary_box_height(line_heights: list[float], para_gap: float) -> int:
+    """Minimum height of a summary box (HWPUNIT). The sum of the height of each summary line (expected lines x line height) and the paragraph margins above and below, plus the top and bottom inner margins of the box.
+    Why wrapping counts: in a renderer that does not grow a row to its content, a wrapped line must not be cut off at the edge of the box"""
+    return round(sum(line_heights) + para_gap * len(line_heights)) + C.SUMMARY_CELL_MARGIN["top"] + C.SUMMARY_CELL_MARGIN["bottom"]
 
 
 @dataclass(frozen=True)

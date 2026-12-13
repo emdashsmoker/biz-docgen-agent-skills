@@ -603,9 +603,9 @@ class DocxBuilder(M.TocMarks):
         return tbl
 
     @staticmethod
-    def _cell_borders(tcpr, sides: list[str]):
+    def _cell_borders(tcpr, sides: list[str], width_mm: float = C.BORDER_WIDTH_MM):
         b = sub(tcpr, "w:tcBorders")
-        size = round(C.BORDER_WIDTH_MM / 25.4 * 72 * 8)   # in 1/8 pt units
+        size = round(width_mm / 25.4 * 72 * 8)   # in 1/8 pt units
         for side in ("top", "left", "bottom", "right"):
             if side in sides:
                 sub(b, f"w:{side}", w__val="single", w__sz=size, w__space=0, w__color=C.BORDER_COLOR.lstrip("#"))
@@ -703,15 +703,67 @@ class DocxBuilder(M.TocMarks):
         self._body_append(p)
         self.pending_break = False
 
-    def _spacer(self, after_hwpunit: int):
-        """Spacing below a table. In Hangul the bottom margin of the paragraph holding the table provides this spacing; here it becomes an empty paragraph."""
+    def _spacer(self, after_hwpunit: int, keep_next: bool = False):
+        """Spacing below a table. In Hangul the bottom margin of the paragraph holding the table provides this spacing; here it becomes an empty paragraph.
+        keep_next keeps the empty paragraph on the same page as the table after it (so the keep-with-next setting of a heading carries through the empty paragraph to the table)"""
         p = el("w:p")
         ppr = sub(p, "w:pPr")
+        if keep_next:
+            sub(ppr, "w:keepNext")
         sub(ppr, "w:snapToGrid", w__val=0)
         sub(ppr, "w:spacing", w__before=0, w__after=tw(after_hwpunit), w__line=C.DOCX_SPACER_PT * 20, w__lineRule="exact")
         rpr = sub(ppr, "w:rPr")
         sub(rpr, "w:sz", w__val=C.DOCX_SPACER_PT * 2)
         self._body_append(p)
+
+    # ── Summary box ────────────────────────────────────────────────────────
+    def summary(self, e: M.Element):
+        """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
+        The spacing before and after moves the margins of the figure position style into empty paragraphs, as for a table without a caption"""
+        st = self.form.style("summary")
+        pos = self.form.style(M.table_pos_role(False, self.form.style("fig_pos") is not None))
+        if self.pending_break:
+            self._page_break_para()
+        else:
+            self._spacer(pos.para.margin[3], keep_next=True)
+        tbl = self._tbl([self.body_w])
+        tr = sub(tbl, "w:tr")
+        trpr = sub(tr, "w:trPr")
+        sub(trpr, "w:cantSplit")
+        tc = sub(tr, "w:tc")
+        tcpr = sub(tc, "w:tcPr")
+        sub(tcpr, "w:tcW", w__w=tw(self.body_w), w__type="dxa")
+        self._cell_borders(tcpr, list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_BORDER_WIDTH_MM)
+        sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.SUMMARY_FILL.lstrip("#"))
+        mar = sub(tcpr, "w:tcMar")
+        for side in ("top", "left", "bottom", "right"):
+            sub(mar, f"w:{side}", w__w=tw(C.SUMMARY_CELL_MARGIN[side]), w__type="dxa")
+        sub(tcpr, "w:vAlign", w__val="center")
+        head = st.para.head if isinstance(st.para.head, tuple) and st.para.head[0] == "BULLET" else None
+        lead = st.para.margin[1] + st.para.margin[2] + (bullet_hanging_pt(head, st.char.size) * 100 if head else 0)
+        style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0], lead)
+        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        box_fit, heights = self.fit, []
+        for line, fit in zip(e.data["lines"], e.data["fits"]):
+            self.fit = fit   # set the adjustment that _fit_ppr and _fit_rpr read to the value of this summary line
+            text = M.summary_line(line)[0]
+            p = el("w:p")
+            ppr = sub(p, "w:pPr")
+            sub(ppr, "w:pStyle", w__val=self.style_ids["summary"])
+            for child in list(self._fit_ppr(st, el("w:pPr"))):
+                ppr.append(child)
+            for kind, seg in M.inline_segments(text):
+                rpr = self._fit_rpr(self._fmt_rpr(kind), st.char)
+                p.append(self._run(seg, rpr if len(rpr) else None))
+            tc.append(p)
+            # the font size (pt) times the line spacing (%) is the line height in HWPUNIT
+            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_DOCX)
+                           * st.char.size * M.fit_value("line", st.para.line, fit))
+        self.fit = box_fit
+        height = M.summary_box_height(heights, st.para.margin[3] + st.para.margin[4])   # minimum height. Word grows the row when the content overflows
+        sub(trpr, "w:trHeight", w__val=tw(height), w__hRule="atLeast")
+        self._body_append(tbl)
+        self._spacer(pos.para.margin[4])
 
     # ── Figures ────────────────────────────────────────────────────────────
     def image(self, e: M.Element):
@@ -937,6 +989,9 @@ class DocxBuilder(M.TocMarks):
                 self.last_para = None   # cut the link so a source line after a heading does not become a footnote of the previous section's paragraph
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
+            elif e.kind == "summary":
+                self.summary(e)
+                self.last_para = None   # cut the link so a source line after the box does not become a footnote of the paragraph before the box
             elif e.kind == "unit":
                 self.para("unit", e.text)
             elif e.kind == "source":   # a source line not attached to a table or figure becomes a footnote of the previous paragraph

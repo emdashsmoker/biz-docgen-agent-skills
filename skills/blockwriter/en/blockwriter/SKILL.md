@@ -1,6 +1,6 @@
 ---
 name: blockwriter
-description: "Typesets Korean-style reports (policy, research, planning) from one Markdown manuscript into HWPX (Hancom Hangul) or DOCX (Word) and reviews them by rendering. Two code-generated forms (chapter: 제N장 numbering; flat: N. numbering) place heading, □, ○, -, ㆍ, ※ levels, tables (numbered captions, unit and source rows, header shading, merging, long tables), figures, footnotes, cover, TOC, header, and page numbers. Also extracts user HWPX forms, fills blanks, inserts HWPX memos where the user asks, and converts DOCX, XLSX, and HWPX into manuscripts. Use when the user mentions hwpx, Hangul or Hancom documents, Korean or Word reports, md to hwpx or docx, docx to hwpx, hwpx forms, rendering or memos, or asks to produce, edit, or extract .hwpx or report-style .docx files. references/manuscript.md: manuscript notation and writing rules. references/layout.md: form values, typesetting rules, DOCX mapping, TOC, user forms, review items. references/renderers.md: renderer setup and limits, fonts."
+description: "Typesets Korean-style reports (policy, research, planning) from one Markdown manuscript into HWPX (Hancom Hangul) or DOCX (Word) and reviews them by rendering. Two code-generated forms (chapter: 제N장 numbering; flat: N. numbering) place heading, □, ○, -, ㆍ, ※ levels, tables (numbered captions, unit and source rows, header shading, merging, long tables), figures, summary boxes, footnotes, cover, TOC, header, and page numbers. Also extracts user HWPX forms, fills blanks, inserts HWPX memos where the user asks, and converts DOCX, XLSX, and HWPX into manuscripts. Use when the user mentions hwpx, Hangul or Hancom documents, Korean or Word reports, md to hwpx or docx, docx to hwpx, hwpx forms, rendering or memos, or asks to produce, edit, or extract .hwpx or report-style .docx files. references/manuscript.md: manuscript notation and writing rules. references/layout.md: form values, typesetting rules, DOCX mapping, TOC, user forms, review items. references/renderers.md: renderer setup and limits, fonts."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -32,6 +32,7 @@ Run every command as `python3 scripts/report.py <command>`. The command notation
     - (User form) An HWPX report form provided by the user. The skeleton command turns it into a skeleton and a draft profile
 - (Skeleton) An empty HWPX document that keeps only the style definitions and the page settings of the body section from a user form
 - (Profile) A JSON file that lists the form style name and numbering format applied to each role. The built-in forms are specified by the names `chapter` and `flat`
+- (Summary box) A pale shaded box that holds the summary lines of a document, a chapter or a section. It is written as `◇` lines in the manuscript and used only in a job where the user chose it in step 1
 - (Review renderer) A program that draws a document as a PDF and page PNGs for review (rhwp, LibreOffice). It approximates the layout of Hangul and Word
 
 ## Setup
@@ -127,7 +128,7 @@ build options
 
 The fill replacement JSON has the form `{"replace": {"old text": "new text"}, "cells": {"label > right": "value"}}`. A `cells` key finds the table cell that contains the label text and then points to the cell reached by moving in the given directions (left, right, up, down). Directions can be chained with `>` (for example `"합계 > down > right"`). Label text is matched with spaces ignored. If the label text appears in more than one table cell of the document, the target cell cannot be determined and fill reports it as failed, so use text that appears only once as the label. `replace` changes text within a span of body paragraph text that shares one character shape. Text in table cells, headers, and footnotes is outside the scope of `replace`, and if the search text appears only in such places, python-hwpx prints a warning line.
 
-The `--expect` value of check is passed as is to rhwp verify as its expectation arguments. Wrap condition values that contain spaces in single quotes (for example `--expect "--expect-contains '가상 기획 수치'"`). Table count conditions also count the one-column tables that hold figures. The text-contains condition (`--expect-contains`) searches body paragraphs and table cell text. Footnote and caption text are outside its search scope. Expectations are checked only when rhwp is available and `--expect` is given. HWPX check returns exit code 1 if there is any schema issue, image manifest mismatch, or failed expectation.
+The `--expect` value of check is passed as is to rhwp verify as its expectation arguments. Wrap condition values that contain spaces in single quotes (for example `--expect "--expect-contains '가상 기획 수치'"`). Table count conditions also count summary boxes and the one-column tables that hold figures. The text-contains condition (`--expect-contains`) searches body paragraphs and table cell text. Footnote and caption text are outside its search scope. Expectations are checked only when rhwp is available and `--expect` is given. HWPX check returns exit code 1 if there is any schema issue, image manifest mismatch, or failed expectation.
 
 ## Procedure
 
@@ -187,6 +188,13 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (off) Keeps each whole table on one page and handles long tables as chosen in the long table item
         - (semi-automatic) Reviews the rendered PNGs for each table that meets a page boundary and chooses a split and a table line spacing that keep the cells whole
         - (fully automatic) Splits every table by cell at page boundaries. The per-table adjustment is done only for a table with a page that holds only header rows with no body row, or only source rows
+    - (Summary box) Whether to add an Executive Summary, a pale shaded box that holds the key content of the document, a chapter or a section as summary lines. Choose off (default) or on. With on, also ask for the unit, the placement scope and the position. The choices are the same in both built-in forms and both output formats. The notation and the writing criteria are in the Summary box section of references/manuscript.md
+        - (off) Typesets the body only, without summary boxes
+        - (on) Places a box of three summary lines by the unit, placement scope and position chosen
+        - (Unit) The range one box summarizes. Choose the whole document (default, one box in the document), chapter, section, or another level the user names. A flat document has no chapters, so chapter there is the same as the whole document
+        - (Placement scope) Ask when the unit is chapter, section or another level. Choose all (default, a box in every chapter or section of the unit), model judgment (the model picks the chapters or sections that need a summary and places the boxes after the user approves), or user selection (boxes only in the chapters or sections the user names)
+        - (Position) Choose top (default, the start of the target) or bottom (the end of the target)
+        - (◇ lines in a user manuscript) build typesets a line that starts with `◇` as a summary box. If a manuscript the user provides has lines that start with `◇`, ask whether to typeset them as summary boxes. Move a line that should stay out of a box to the form `- ◇ statement`, which prints it as a ○ statement
     - (Alignment markers) If a manuscript the user provides has tables without alignment markers, ask whether to add markers that fit the role of each column. Without markers, unmarked columns get the default alignment (bullet columns left, all other columns center, number and descriptive text columns included). The criteria are in the Tables section of references/manuscript.md
     - (Missing styles in a user form) If build reports with `WARN:` a style missing from the profile, choose among deriving it from a close style, adding a style to the form, or merging into an existing level
     - (Optional elements) Page numbers, TOC, cover, and page header are OFF by default, so ask whether each is needed. Also ask for the cover title, subtitle, date, and organization, and the page header text. Change the page header alignment from right only when the user asks
@@ -210,6 +218,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
     - (`HITL:`) A typesetting choice for the user (page breaks, long tables). build prints it only when `--page-break` or `--long-table` is not given, so pass the items decided in step 1 as options
     - (`WARN:`) A typesetting warning such as a missing style or a missing image
     - (`INFO:`) The current width and the no-wrap width (as % of the ○ level width) of tables whose cells wrap and tables with a column width line. Automatic sizing expects cells to wrap, so this line alone is no reason to edit the manuscript. Use its values for column width lines when fixing a column width defect in step 4
+    - (Summary box) When the user chose on in step 1, compare the `summary boxes` count on the build completion line with the number of summary targets
     - (Same-page footnote cleanup) When the user chose on in step 1, set `--footnote-page-dedupe` on every build. Check the number of footnotes cleaned on the build completion line (`same-page duplicate footnotes removed`). If an `INFO: [same-page footnote cleanup]` line says the cleanup was skipped for lack of a means of reading pages, obtain the means as described in references/renderers.md and build again. If the means cannot be obtained, or the cleanup was skipped for another reason, put the skip and its reason in the step 5 report
 4. (Review) Check the structure with check, open the page PNGs made by render, check the review items in references/layout.md, and do a free review. Save the review PDF and PNGs outside the delivery folder with `--outdir`
     - (Renderer) Use the renderers obtained at the start. If render fails because a renderer is missing after the execution environment changed, repeat items 2-5 of the start order in Setup and run render again
@@ -222,6 +231,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
     - Output path, what was fixed, which renderer was used, and the fallback reason
     - (Renderer limits) One line saying that the review renderers are approximate, so the result may look different in Hangul or Word
     - (PDF copy) If a PDF was delivered, repeat the approximate rendering notice from step 1 in one line. Advise saving a PDF for submission from Hangul or Word
+    - (Summary box) If it was applied, give the number of boxes and where they are placed (the start of the document, the names of the chapters or sections and so on) in one line
     - (Same-page footnote cleanup) If it was applied, give the number of footnotes cleaned and repeat the renderer dependence notice from step 1 in one line
     - (TOC page numbers) If a TOC with page numbers was inserted, repeat the bookmark notice of step 1 and add the initial values of each format
         - The TOC page numbers of an HWPX are written as the placeholder `?`. They change to the real pages when Hangul loads the document
@@ -292,11 +302,13 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 | `    - statement` | support | - | - |
 | `        - statement` | detail | ㆍ | ㆍ |
 | `※ remark` | note | ※ | ※ |
+| `◇ summary` | summary line | summary box (◇ summary lines in a pale shaded box, bold) | same |
 | Source lines such as `출처: ` | source | after a table or figure: source row. After body text: footnote of the previous paragraph | same |
 | `(조판 조정: )` lines | adjustment | changes the ratio, letter spacing and line spacing of the next element or range | same |
 
 - Heading number removal and automatic numbering, bullet level ranking, inline formatting, footnotes, source footnote inheritance, table and figure notation, source and unit lines, page boundary lines, and adjustment lines are in references/manuscript.md
 - The rules for statements under □, keyword versus sentence style, and the use of section numbers and 가나다 are also in references/manuscript.md
+- Write `◇` lines only in a job where the user chose the summary box in step 1. The notation, the placement and the writing criteria for summary lines are in the Summary box section of references/manuscript.md
 
 ## Differences between formats
 
@@ -317,7 +329,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 
 - (DOCX) docx2md step 1 prints counts and samples for each combination of style name, indent, autonumbering, and leading symbol. After agreeing on the level mapping for each combination with the user, step 2 creates the manuscript. Add table captions and figures in the manuscript
 - (XLSX) xlsx2md creates a table caption line and a pipe table for each sheet. If a sheet has more than 6 columns, ask the user whether to transpose or split it. If the user keeps it as is, pass `--allow-wide` to turn the warning off and proceed. Add caption titles, unit lines, and source lines in the manuscript
-- (HWPX) Create a leveled manuscript with `export --profile`, edit it, then build. Paragraphs whose role cannot be found from the style name get a role guessed from the leading symbol and numbering pattern
+- (HWPX) Create a leveled manuscript with `export --profile`, edit it, then build. Paragraphs whose role cannot be found from the style name get a role guessed from the leading symbol and numbering pattern. A summary box is restored as `◇` summary lines
 - Tables in a converted manuscript have no alignment markers. When completing the manuscript, look at the whole table and add a marker that fits the role of each column (Tables section of references/manuscript.md)
 
 ## Notice

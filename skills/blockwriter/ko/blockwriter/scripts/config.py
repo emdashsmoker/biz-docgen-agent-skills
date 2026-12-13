@@ -138,6 +138,15 @@ CELL_MARGIN_TB = 141            # 셀 안 위아래 여백
 CELL_HANGUL_EM = 0.94           # 한글 1자 폭 / 글자 크기. 나눔고딕 실측값이며 가중 길이 단위와 행 높이의 줄 수 추정에 사용
 CAPTION_GAP = 850               # 캡션과 표 사이 간격
 
+# ── 요약 상자: 문서, 장, 절의 요약 줄을 담는 1행 1칸 표 (references/manuscript.md의 요약 상자 절) ─────────────
+# Why 표: 표 셀의 채움은 문단 음영보다 렌더러 간 표시가 일관되고 한/글에서 상자를 한 개체로 옮길 수 있음
+SUMMARY_MARK = "◇"              # 원고의 요약 줄 표지. 이어진 요약 줄은 상자 하나에 담김
+SUMMARY_FILL = "#EFEFEF"        # 상자 채움. 표 머리글 배경(HEADER_FILL)보다 옅은 회색
+SUMMARY_BORDER_SIDES = ("top", "bottom")   # 선을 긋는 변. 좌우를 비워 본문 표와 구별
+SUMMARY_BORDER_WIDTH_MM = 0.4   # 상자 위아래 선 굵기. 표 셀 선(BORDER_WIDTH_MM)보다 굵게 두어 상자의 경계를 표시
+SUMMARY_CELL_MARGIN = {"left": 850, "right": 850, "top": 425, "bottom": 425}   # 상자 안쪽 여백 (HWPUNIT. 좌우 3mm, 위아래 1.5mm)
+SUMMARY_FALLBACK_ROLE = "circle"   # 요약 스타일이 없는 유저 양식에서 요약 줄에 쓰는 역할. 표지는 본문 글자로 기입
+
 # ── 그림 (mm, 본문 폭 약 170mm 기준). 좌우를 가득 채운 그림은 본문 계위와 어긋나고 세로형은 한 쪽을 넘긴다
 IMG_LANDSCAPE_RATIO = 1.4       # 폭/높이 비율이 이 값 이상이면 가로형
 IMG_PORTRAIT_RATIO = 0.8        # 이 값 이하면 세로형, 사이는 정사각형 근방
@@ -321,6 +330,9 @@ MESSAGES = {
     "lint_pagesplit_value": {
         "ko": "[쪽 경계 값] '{text}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재",
         "en": "[page boundary value] cannot read '{text}'. Write one of 'cell', 'line' and 'none'"},
+    "lint_summary_footnote": {
+        "ko": "[요약 상자 각주] '{text}' 상자의 각주 인용 {n}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재",
+        "en": "[summary box footnote] {n} footnote reference(s) in the box '{text}' are left out of the typeset document. Put the source on the body paragraph the summary draws on"},
     "lint_fit_value": {
         "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재",
         "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'"},
@@ -426,6 +438,7 @@ MESSAGES = {
         "en": "OK: {out} ({done} made static, {skipped} skipped, {kept} bookmarks and page references kept)"},
     "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn}{notes})", "en": "OK: {out} ({n} elements, {fn} footnotes{notes})"},
     "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
+    "build_summary_boxes": {"ko": ", 요약 상자 {n}개", "en": ", {n} summary boxes"},
     "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
     "err_note_repeat_alone": {
         "ko": "ERROR: --footnote-repeat는 --footnote-merge와 함께 지정",

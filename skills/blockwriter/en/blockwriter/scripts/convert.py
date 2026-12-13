@@ -24,6 +24,19 @@ def _pipe_table(rows: list[list[str]]) -> list[str]:
     return ["| " + " | ".join(rows[0]) + " |", "|" + "---|" * width] + ["| " + " | ".join(r) + " |" for r in rows[1:]] + [""]
 
 
+def summary_box_lines(table, names: dict, summary_style: str | None) -> list[str] | None:
+    """Manuscript summary lines of a summary box (a one-row, one-cell table whose paragraphs all use the summary style or start with the summary marker). None when the table is not a summary box"""
+    cells = list(table.element.iter(f"{HP}tc"))
+    if len(cells) != 1:
+        return None
+    paras = [(names.get(pe.get("styleIDRef"), ""), "".join(t.text or "" for t in pe.iter(f"{HP}t")).strip())
+             for pe in cells[0].iter(f"{HP}p")]
+    paras = [(style, text) for style, text in paras if text]
+    if not paras or not all((summary_style and style == summary_style) or text.startswith(C.SUMMARY_MARK) for style, text in paras):
+        return None
+    return [f"{C.SUMMARY_MARK} {text.removeprefix(C.SUMMARY_MARK).strip()}" for _, text in paras] + [""]
+
+
 def guess_role(text: str) -> str | None:
     """Guesses the role of a paragraph whose role cannot be found from the style name (documents with symbols typed by hand)"""
     for pat, role in ((r"^제\s*\d+\s*장\b", "chapter"), (r"^\d+\.\d+\.\d+\s", "subsection"), (r"^\d+\.\d+\s", "section"),
@@ -73,6 +86,10 @@ def hwpx_to_md(src: str, out: str | None, profile_spec: str | None, image_dir: s
                     lines.append(f"![]({os.path.basename(image_dir)}/{fn})")
             if p.tables:
                 for t in p.tables:
+                    box = summary_box_lines(t, names, profile.get("summary"))
+                    if box is not None:   # a summary box is restored as summary lines, not as a pipe table
+                        lines.extend(box)
+                        continue
                     grid, seen = [], set()
                     for row in t.cell_map:   # merged cells: content only at the first position, the rest empty
                         line = []

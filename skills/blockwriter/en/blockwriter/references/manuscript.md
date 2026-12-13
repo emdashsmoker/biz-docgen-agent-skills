@@ -11,6 +11,7 @@ Save the manuscript file as UTF-8. The role of each notation follows the manuscr
 - Bullet markers `-` and `+` are treated the same
 - Bullet levels are ranked by indent width. Across the whole manuscript, the shallowest width is a claim (○), the next width is support (-), and any deeper width is detail (ㆍ)
 - Lines that start with the symbol itself (`○ statement`, `□ title`, `※ remark`) get the role that matches the symbol. For a bullet followed by a symbol (`- ○ statement`), the symbol decides the role
+- A line that starts with `◇` is a summary line of a summary box (Summary box section). A `◇` written after a bullet (`- ◇ statement`) is printed as characters of the ○ statement
 - A plain paragraph without a symbol is treated as a claim (○) statement
 - A line containing only `---` is a page break
 
@@ -165,17 +166,50 @@ Attached lines are the source lines and ※ note lines that belong to a table, a
     - (Omission scope) Every source notation in a target section, such as source lines and footnotes. The model judges the omission section by section while writing the manuscript
     - (Common rules) The external material rule and the form element rule above apply whether the option is on or off
 
+## Summary box
+
+A summary box is an Executive Summary that holds the key content of the document, a chapter or a section as summary lines and is typeset as a pale shaded box. A reader takes in the conclusion of the target and the gist of its grounds from the box alone. The default is off, and summary lines are written only in the manuscript of a job where the user chose on in the step 1 plan. When the user asks for it in the middle of a job, ask only for those of the unit, the placement scope and the position that the request leaves out. The typeset result follows the Object placement section of references/layout.md.
+
+- (Notation) Write summary lines one after another in the form `◇ summary sentence`, one sentence per line. Consecutive summary lines are typeset as one box
+    - A blank line or an adjustment line between summary lines does not split the box. A heading, a body paragraph, a table or another element between them starts a separate box
+    - A summary line is typeset with the ◇ bullet in bold. Superscript, subscript and italic notation apply as in body text
+    - A footnote reference in a summary line is left out of the typeset document, and build reports it with the `[summary box footnote]` lint
+- (Unit and targets) The range one box summarizes is the unit the user chose in step 1
+    - (Whole document) One box summarizes the conclusion and the grounds of the whole document
+    - (Chapter, section, another level) When the placement scope is all, every heading of the unit is a target. A flat manuscript has `#` as its one document title, so the chapter unit is the same as the whole document
+    - (Model judgment) Pick the chapters or sections that carry an argument or analysis results and run to several pages. Chapters or sections made of tables and set formats, such as schedules, budgets and reference material, have no argument to summarize and are left out. Show the list to the user once the table of contents is settled, and write the summary lines after the user approves it
+    - (User selection) Match the chapters or sections the user named against the headings of the manuscript. If the step 1 answer names no target, ask for the targets
+- (Position) Write the lines at the position the user chose in step 1
+    - (Top) Right under the heading line of the target. When a lower heading comes right under the heading, between the two headings
+    - (Bottom) After the last element of the target (statement, table, figure, source line and so on) and before the next heading
+    - (Top of the whole document) In a flat manuscript whose `#` is the one document title, right under the document title line. In a chapter manuscript and a manuscript without a document title, at the start of the manuscript (before the first heading)
+    - (Bottom of the whole document) After the last element of the manuscript
+- (Summary line composition) One box has three lines by default. If the user sets the number of lines, use that number
+    - The three lines follow the stage order of one framework that fits the target. Use SCR when the conclusion of the target answers what the present state and the task are, and WWH when it answers what to do and how
+    - (SCR) For a target that analyzes or diagnoses a state, an environment or a problem. The first line gives the present state the reader agrees with, the second the change or gap that alters it, and the third the conclusion or implication that answers the change or gap
+    - (WWH) For a target that proposes and plans a project or an activity. The first line gives the reason the work is needed, the second the actions and their scope, and the third the way and the steps of carrying them out
+    - Keep the stage order of the framework when the user sets a number of lines other than three. A one-line summary is the single conclusion sentence that matches the third line of SCR or the second line of WWH
+    - Leave the framework names and stage names (SCR, WWH, situation, complication, resolution, Why, What, How and so on) out of the summary lines and write only the content
+- (Writing criteria) The sentence criteria of the Content-writing rules section apply to summary lines as they apply to ○ level sentences
+    - (Grounded in the body) Write the facts, figures and judgments of a summary line from what the target body says. Give a figure with the same value and unit as the body. A reader cannot find grounds in the body for content that appears only in a summary line
+    - (Synthesis) Write a summary line as a sentence that brings together several points of the target body. Rewrite a line that only copies a heading or a □ line into such a sentence
+    - (Subject) The subject of a summary line is what the body deals with (a market, an organization, a project, a task and so on). Turn a sentence whose subject is the document or the section (such as `This section checked the level of adoption`) into a statement of what was found
+    - (Form) One summary line is one sentence, in the noun-ending style for a Korean document. Keep it within two typeset lines (about 80 characters including spaces for Korean text). Give the source on the grounding paragraph of the target body
+- (Time of writing) Write the summary lines after the target body is finished. A summary written before the body is likely to disagree with it. When the target body changes after the box is written, compare the summary lines with the body again and update them
+- (User manuscript) Keep the summary lines of a manuscript the user provides as they are. When new summary lines are written from the body of a user manuscript, the criteria above apply
+
 ## Adjustment lines
 
 An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
 
-- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph, a table or a figure
+- (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph, a summary line, a table or a figure
 - (Range) Applies to every element from a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line
 - (Items) Write only the items needed among 장평 (ratio), 자간 (letter spacing) and 줄 간격 (line spacing), separated by commas. The English names `ratio`, `spacing` and `line` and the range words `begin` and `end` are also recognized
 - (Values) A change in %p against the form style value. With a style ratio of 100%, `장평 -3` gives 97%. With a style line spacing of 160%, `줄 간격 -10` gives 150%
     - (Why changes) The ratio, letter spacing and line spacing differ between styles, and a user form has other values. Written as a change, the same notation gives the same degree of adjustment in any form
 - (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows. The ratio and letter spacing also apply to the unit row, source rows and ※ note rows attached to the table, as in the table cells. It does not apply to the caption
 - (Figures) An adjustment line before a figure applies its ratio and letter spacing to the source rows and ※ note rows attached to the figure. It does not apply to the caption
+- (Summary lines) One summary line is one element. A single line applies to the one summary line right after it, and a range applies to every summary line inside it
 - (Single line inside a range) A single line inside a range applies to the next element together with the range adjustment. For the same item, the single line value is used
 - (Lint) An unreadable item is reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
 

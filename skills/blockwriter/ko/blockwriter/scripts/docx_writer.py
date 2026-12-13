@@ -604,9 +604,9 @@ class DocxBuilder(M.TocMarks):
         return tbl
 
     @staticmethod
-    def _cell_borders(tcpr, sides: list[str]):
+    def _cell_borders(tcpr, sides: list[str], width_mm: float = C.BORDER_WIDTH_MM):
         b = sub(tcpr, "w:tcBorders")
-        size = round(C.BORDER_WIDTH_MM / 25.4 * 72 * 8)   # 1/8pt 단위
+        size = round(width_mm / 25.4 * 72 * 8)   # 1/8pt 단위
         for side in ("top", "left", "bottom", "right"):
             if side in sides:
                 sub(b, f"w:{side}", w__val="single", w__sz=size, w__space=0, w__color=C.BORDER_COLOR.lstrip("#"))
@@ -704,15 +704,67 @@ class DocxBuilder(M.TocMarks):
         self._body_append(p)
         self.pending_break = False
 
-    def _spacer(self, after_hwpunit: int):
-        """표 아래 간격. 한/글에서는 표를 담은 문단의 아래 여백이 맡는 간격을 빈 문단으로 옮긴다."""
+    def _spacer(self, after_hwpunit: int, keep_next: bool = False):
+        """표 아래 간격. 한/글에서는 표를 담은 문단의 아래 여백이 맡는 간격을 빈 문단으로 옮긴다.
+        keep_next는 빈 문단을 다음 표와 같은 쪽에 둠 (제목의 다음 문단과 함께 설정이 빈 문단을 지나 표까지 이어지게 함)"""
         p = el("w:p")
         ppr = sub(p, "w:pPr")
+        if keep_next:
+            sub(ppr, "w:keepNext")
         sub(ppr, "w:snapToGrid", w__val=0)
         sub(ppr, "w:spacing", w__before=0, w__after=tw(after_hwpunit), w__line=C.DOCX_SPACER_PT * 20, w__lineRule="exact")
         rpr = sub(ppr, "w:rPr")
         sub(rpr, "w:sz", w__val=C.DOCX_SPACER_PT * 2)
         self._body_append(p)
+
+    # ── 요약 상자 ───────────────────────────────────────────────────────
+    def summary(self, e: M.Element):
+        """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
+        앞뒤 간격은 캡션 없는 표와 같이 그림 위치 스타일의 여백을 빈 문단으로 옮김"""
+        st = self.form.style("summary")
+        pos = self.form.style(M.table_pos_role(False, self.form.style("fig_pos") is not None))
+        if self.pending_break:
+            self._page_break_para()
+        else:
+            self._spacer(pos.para.margin[3], keep_next=True)
+        tbl = self._tbl([self.body_w])
+        tr = sub(tbl, "w:tr")
+        trpr = sub(tr, "w:trPr")
+        sub(trpr, "w:cantSplit")
+        tc = sub(tr, "w:tc")
+        tcpr = sub(tc, "w:tcPr")
+        sub(tcpr, "w:tcW", w__w=tw(self.body_w), w__type="dxa")
+        self._cell_borders(tcpr, list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_BORDER_WIDTH_MM)
+        sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.SUMMARY_FILL.lstrip("#"))
+        mar = sub(tcpr, "w:tcMar")
+        for side in ("top", "left", "bottom", "right"):
+            sub(mar, f"w:{side}", w__w=tw(C.SUMMARY_CELL_MARGIN[side]), w__type="dxa")
+        sub(tcpr, "w:vAlign", w__val="center")
+        head = st.para.head if isinstance(st.para.head, tuple) and st.para.head[0] == "BULLET" else None
+        lead = st.para.margin[1] + st.para.margin[2] + (bullet_hanging_pt(head, st.char.size) * 100 if head else 0)
+        style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0], lead)
+        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        box_fit, heights = self.fit, []
+        for line, fit in zip(e.data["lines"], e.data["fits"]):
+            self.fit = fit   # _fit_ppr와 _fit_rpr가 읽는 조판 조정을 요약 줄의 값으로 둠
+            text = M.summary_line(line)[0]
+            p = el("w:p")
+            ppr = sub(p, "w:pPr")
+            sub(ppr, "w:pStyle", w__val=self.style_ids["summary"])
+            for child in list(self._fit_ppr(st, el("w:pPr"))):
+                ppr.append(child)
+            for kind, seg in M.inline_segments(text):
+                rpr = self._fit_rpr(self._fmt_rpr(kind), st.char)
+                p.append(self._run(seg, rpr if len(rpr) else None))
+            tc.append(p)
+            # 글자 크기(pt)와 줄 간격(%)의 곱이 HWPUNIT 줄 높이
+            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_DOCX)
+                           * st.char.size * M.fit_value("line", st.para.line, fit))
+        self.fit = box_fit
+        height = M.summary_box_height(heights, st.para.margin[3] + st.para.margin[4])   # 최소 높이. 내용이 넘치면 Word가 행을 늘림
+        sub(trpr, "w:trHeight", w__val=tw(height), w__hRule="atLeast")
+        self._body_append(tbl)
+        self._spacer(pos.para.margin[4])
 
     # ── 그림 ────────────────────────────────────────────────────────────
     def image(self, e: M.Element):
@@ -938,6 +990,9 @@ class DocxBuilder(M.TocMarks):
                 self.last_para = None   # 제목 뒤 출처 줄이 앞 절 문단의 각주로 붙지 않게 연결을 끊음
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
+            elif e.kind == "summary":
+                self.summary(e)
+                self.last_para = None   # 상자 뒤 출처 줄이 상자 앞 문단의 각주로 붙지 않게 연결을 끊음
             elif e.kind == "unit":
                 self.para("unit", e.text)
             elif e.kind == "source":   # 표·그림에 붙지 않은 출처 줄은 직전 문단의 각주로 이동
