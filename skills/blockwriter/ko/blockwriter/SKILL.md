@@ -48,6 +48,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-do
 - 나머지 패키지는 실행 환경에 이미 있는 버전을 사용하고 없는 패키지는 최신 버전으로 설치
 - 나머지 패키지의 API 차이로 스크립트가 실패하면 실패한 호출부를 사용 중인 버전의 API에 맞게 수정
 - 버전 고정은 수정할 수 없을 때의 마지막 수단. 고정하면 사유를 최종 보고에 기재
+- 스킬 폴더가 읽기 전용인 환경에서 스크립트 수정이 필요하면 스킬 폴더 전체를 쓰기 가능한 경로에 복사. 이후 명령은 사본 폴더의 scripts/report.py로 실행
 - 검수 렌더링에는 렌더러가 필요. HWPX는 rhwp를 기본 렌더러로 확보하고 rhwp를 확보하지 못한 경우 LibreOffice와 H2Orestart를 대체 렌더러로 사용. DOCX는 LibreOffice를 사용. 확보 원칙, 명령 체계 확인, 렌더 시험은 references/renderers.md
     - (rhwp 출처) rhwp 공식 저장소(https://github.com/edwardkim/rhwp)와 그 저장소가 안내하는 배포 경로
     - (기존 실행 파일 우선) 실행 환경에 이미 있는 rhwp가 렌더 시험을 통과하면 버전과 관계없이 그대로 사용하고 확보를 생략
