@@ -736,6 +736,24 @@ class DocxBuilder(lib.TocMarks):
         self._spacer("band_pos", "after")
         return first
 
+    def summary_emit(self, spec: dict):
+        """Record one cell paragraph per summary line in a one-row, one-cell table. Spacing before and after is an empty paragraph of the band position style value"""
+        self.gap()
+        first = self._spacer("band_pos", "before")
+        t = self._new_table(1, [spec["width"]])
+        row = t.rows[0]
+        self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
+        cell = row.cells[0]
+        for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
+            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+        self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
+        for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # the box rules use a color and weight different from table rules (the same values as band borders)
+            if b.get(qn("w:val")) != "nil":
+                b.set(qn("w:color"), spec["border"].lstrip("#"))
+                b.set(qn("w:sz"), str(max(2, round(self.spec["band_border_mm"] * EIGHTHS_PER_MM))))
+        self._spacer("band_pos", "after")
+        return first
+
     def heading_para(self, role: str, label: str, pt: int | None):
         p = self._new_para(role)
         numpr = p._p.get_or_add_pPr().get_or_add_numPr()
