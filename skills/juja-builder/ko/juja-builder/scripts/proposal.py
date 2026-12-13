@@ -2662,9 +2662,11 @@ def cmd_memo(a):
 
 
 def memo_place(candidate) -> str:
-    """문단의 자리와 글자 표기. 표 셀의 행과 열은 1부터 센 값"""
+    """문단의 자리와 글자 표기. 표 셀의 행과 열은 1부터 센 값, 각주는 각주 번호"""
     if candidate.where == "cell" and candidate.row is not None:
         where = f"표 셀 {candidate.row + 1}행 {candidate.col + 1}열"
+    elif candidate.where == "footnote" and candidate.note_number is not None:
+        where = f"각주 {candidate.note_number}"
     else:
         where = MEMO_WHERE_BODY if candidate.where == "body" else candidate.where
     return f"[{where}] {hwpx_memo.excerpt(candidate.text)}"
@@ -2680,8 +2682,8 @@ def memo_outcome_lines(i: int, outcome) -> list[str]:
         return [f"메모 {i}: 건너뜀 (같은 문단에 같은 내용의 메모가 있음) {memo_place(outcome.target)}"]
     if result is hwpx_memo.Result.NOT_FOUND:
         if outcome.elsewhere:
-            return [f"ERROR: 메모 {i}: '{at}' 문구가 메모 대상 밖의 자리({', '.join(outcome.elsewhere)})에만 있음. 메모 대상은 본문 문단과 표 셀"]
-        return [f"ERROR: 메모 {i}: '{at}' 문구가 든 본문 문단이나 표 셀이 없음"]
+            return [f"ERROR: 메모 {i}: '{at}' 문구가 메모 대상 밖의 자리({', '.join(outcome.elsewhere)})에만 있음. 메모 대상은 본문 문단, 표 셀, 각주"]
+        return [f"ERROR: 메모 {i}: '{at}' 문구가 든 본문 문단, 표 셀, 각주가 없음"]
     if result is hwpx_memo.Result.REFUSED:
         return [f"ERROR: 메모 {i}: python-hwpx가 메모 삽입을 거부 ({outcome.detail}). match는 문단 안에서 글자 모양이 같은 한 구간에 든 글자로 지정"]
     n = len(outcome.candidates)

@@ -11,9 +11,9 @@ from enum import Enum
 from pathlib import Path
 
 # ── 설정부 ─────────────────────────────────────────────────────────────────
-# 메모를 삽입할 수 있는 문단의 자리 (python-hwpx ParagraphPlace.where 값): 본문 문단과 표 셀
-# Why 한정: 캡션, 머리말, 각주 등 그 밖의 자리에 삽입한 메모는 검수 렌더러의 배치를 바꾼 사례가 있고 한/글의 표시를 확인하지 못함
-MEMO_PLACES = ("body", "cell")
+# 메모를 삽입할 수 있는 문단의 자리 (python-hwpx ParagraphPlace.where 값): 본문 문단, 표 셀, 각주
+# Why 한정: 캡션과 머리말은 문서 검토 관행에서 메모를 삽입하지 않는 자리이며 이 자리의 메모가 검수 렌더러의 배치를 바꾼 사례가 있음
+MEMO_PLACES = ("body", "cell", "footnote")
 KEY_AT, KEY_TEXT, KEY_MATCH, KEY_NTH, KEY_AUTHOR = "at", "text", "match", "nth", "author"
 REQUIRED_KEYS = (KEY_AT, KEY_TEXT)                    # 문단을 찾는 문구, 메모 내용
 OPTIONAL_KEYS = (KEY_MATCH, KEY_NTH, KEY_AUTHOR)      # 메모 범위로 지정할 글자, 후보 문단의 순번(1부터), 작성자
@@ -34,12 +34,13 @@ PROBLEMS = (Result.NOT_FOUND, Result.AMBIGUOUS, Result.NTH_RANGE, Result.REFUSED
 
 @dataclass
 class Candidate:
-    """문구가 든 문단 하나. row와 col은 표 셀의 행과 열(0부터)"""
+    """문구가 든 문단 하나. row와 col은 표 셀의 행과 열(0부터), note_number는 각주 번호"""
     paragraph: object
     where: str
     row: int | None
     col: int | None
     text: str
+    note_number: int | None = None
 
 
 @dataclass
@@ -98,7 +99,10 @@ def attach(doc, entries: list[dict]) -> list[Outcome]:
     Why: 일부만 저장된 파일에 같은 JSON을 다시 실행하는 상황을 만들지 않기 위함"""
     from hwpx import HwpxError
     # 문단 목록은 메모를 삽입하기 전에 한 번 읽는다. Why: 순번(nth)의 기준을 명령 실행 전의 문서 순서로 고정
-    places = [Candidate(pl.paragraph, pl.where, pl.row, pl.col, pl.paragraph.text) for pl in doc.text.iter_paragraphs()]
+    # 각주 문단의 각주 번호. Why: 같은 출처를 적은 각주는 글자가 같아 후보 목록에서 번호로만 구분됨
+    note_numbers = {paragraph: note.number for note in doc.notes.footnotes for paragraph in note.paragraphs}
+    places = [Candidate(pl.paragraph, pl.where, pl.row, pl.col, pl.paragraph.text, note_numbers.get(pl.paragraph))
+              for pl in doc.text.iter_paragraphs()]
     held = {(memo.paragraph, memo.text) for memo in doc.notes.memos if memo.paragraph is not None}
     outcomes = []
     for entry in entries:

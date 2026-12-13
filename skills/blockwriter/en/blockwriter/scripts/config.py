@@ -434,17 +434,18 @@ MESSAGES = {
     "err_memo_spec": {"ko": "ERROR: 메모 JSON 오류: {err}", "en": "ERROR: memo JSON error: {err}"},
     "memo_where_body": {"ko": "본문", "en": "body"},
     "memo_where_cell": {"ko": "표 셀 {row}행 {col}열", "en": "table cell row {row} col {col}"},
+    "memo_where_footnote": {"ko": "각주 {n}", "en": "footnote {n}"},
     "memo_added": {"ko": "메모 {i}: 추가 [{where}] {para} ← {text}", "en": "memo {i}: added [{where}] {para} <- {text}"},
     "memo_exists": {
         "ko": "메모 {i}: 건너뜀 (같은 문단에 같은 내용의 메모가 있음) [{where}] {para}",
         "en": "memo {i}: skipped (the paragraph already has a memo with the same text) [{where}] {para}"},
     "err_memo_not_found": {
-        "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 본문 문단이나 표 셀이 없음",
-        "en": "ERROR: memo {i}: no body paragraph or table cell holds the phrase '{at}'"},
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 본문 문단, 표 셀, 각주가 없음",
+        "en": "ERROR: memo {i}: no body paragraph, table cell or footnote holds the phrase '{at}'"},
     "err_memo_elsewhere": {
-        "ko": "ERROR: 메모 {i}: '{at}' 문구가 메모 대상 밖의 자리({places})에만 있음. 메모 대상은 본문 문단과 표 셀",
+        "ko": "ERROR: 메모 {i}: '{at}' 문구가 메모 대상 밖의 자리({places})에만 있음. 메모 대상은 본문 문단, 표 셀, 각주",
         "en": "ERROR: memo {i}: the phrase '{at}' is only in places outside the memo targets ({places}). "
-              "Memo targets are body paragraphs and table cells"},
+              "Memo targets are body paragraphs, table cells and footnotes"},
     "err_memo_ambiguous": {
         "ko": "ERROR: 메모 {i}: '{at}' 문구가 든 문단이 {n}개. at 문구를 한 문단에만 나오는 문구로 바꾸거나 nth에 아래 순번을 지정",
         "en": "ERROR: memo {i}: {n} paragraphs hold the phrase '{at}'. Change at to a phrase found in one paragraph only, "

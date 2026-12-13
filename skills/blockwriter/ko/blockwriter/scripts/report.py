@@ -206,9 +206,11 @@ def cmd_memo(a):
 
 
 def memo_where(candidate) -> str:
-    """문단의 자리 표기. 표 셀의 행과 열은 1부터 센 값"""
+    """문단의 자리 표기. 표 셀의 행과 열은 1부터 센 값, 각주는 각주 번호"""
     if candidate.where == "cell" and candidate.row is not None:
         return msg("memo_where_cell", row=candidate.row + 1, col=candidate.col + 1)
+    if candidate.where == "footnote" and candidate.note_number is not None:
+        return msg("memo_where_footnote", n=candidate.note_number)
     return msg("memo_where_body") if candidate.where == "body" else candidate.where
 
 
