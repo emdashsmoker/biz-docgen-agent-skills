@@ -52,6 +52,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-do
 - For the other packages, use the versions the execution environment already has and install the latest versions of the missing ones
 - If an API difference in the other packages breaks a script, update the failing call site to the API of the version in use
 - Pinning a version is the last resort when the script cannot be updated. If pinned, state the reason in the final report
+- In an environment where the skill folder is read-only and the scripts need changes, copy the whole skill folder to a writable path. From then on, run the commands with scripts/report.py of the copy
 - Review rendering needs a renderer. For HWPX, obtain rhwp as the default renderer and use LibreOffice with H2Orestart as the fallback renderer when rhwp cannot be obtained. DOCX uses LibreOffice. The principles for obtaining rhwp, the command set check, and the render test are in references/renderers.md
     - (rhwp origin) The official rhwp repository (https://github.com/edwardkim/rhwp) and the distribution routes that repository points to
     - (Existing executable first) When an rhwp that the execution environment already has passes the render test, use it as it is whatever its version and skip obtaining
