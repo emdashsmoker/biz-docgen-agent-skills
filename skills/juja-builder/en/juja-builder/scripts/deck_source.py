@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pathlib
 import re
 import shutil
 import statistics
@@ -385,7 +386,7 @@ def write_text(out_dir: str, src: str, pages: list[dict]) -> None:
         out += ["", p["body"], ""]
         for md in p["table_md"]:
             out += [md, ""]
-    open(os.path.join(out_dir, F_TEXT), "w", encoding="utf-8").write("\n".join(out))
+    pathlib.Path(os.path.join(out_dir, F_TEXT)).write_text("\n".join(out), encoding="utf-8")
 
 
 def text_layer_unreliable(pages: list[dict]) -> bool:
@@ -395,7 +396,7 @@ def text_layer_unreliable(pages: list[dict]) -> bool:
 
 def write_manifest(out_dir: str, pages: list[dict]) -> None:
     slim = [{"page": n, **{k: v for k, v in p.items() if k not in ("body", "table_md")}} for n, p in enumerate(pages, 1)]
-    json.dump(slim, open(os.path.join(out_dir, F_PAGES_JSON), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    pathlib.Path(os.path.join(out_dir, F_PAGES_JSON)).write_text(json.dumps(slim, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def extract_embedded_images(pdf: str, out_dir: str) -> None:

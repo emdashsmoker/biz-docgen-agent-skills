@@ -296,7 +296,7 @@ def load_labels(path: str) -> list[str]:
     notation.*는 기본 표기에 추가만 함(기본 표기는 계속 인식). 반환: 덮어쓴 키 목록"""
     global _labels
     try:
-        data = json.load(open(path, encoding="utf-8"))
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as ex:
         sys.exit(f"ERROR: 라벨 파일을 읽지 못함 {path} ({ex})")
     merged = json.loads(json.dumps(LABEL_DEFAULTS))
@@ -376,7 +376,7 @@ def _note_text(text: str) -> str | None:
 
 
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
-    lines = hold_escapes(open(path, encoding="utf-8").read()).splitlines()
+    lines = hold_escapes(pathlib.Path(path).read_text(encoding="utf-8")).splitlines()
     footnotes: dict[str, str] = {}
     indents = sorted({len(m.group(1).expandtabs(4)) for ln in lines
                       if (m := BULLET_RE.match(ln))})
@@ -1136,7 +1136,7 @@ def prepare_image(e: Element) -> tuple[bytes, str, float, float] | None:
         if not os.path.exists(path):
             print(f"WARN: 이미지 없음 {path}")
             return None
-        data = open(path, "rb").read()
+        data = pathlib.Path(path).read_bytes()
         fmt = os.path.splitext(path)[1].lstrip(".").lower() or "png"
     if fmt == "jpeg":
         fmt = "jpg"
@@ -2105,7 +2105,7 @@ def repair_manifest(path: str) -> int:
 
 
 def cmd_build(a):
-    profile = PROFILES.get(a.profile) if a.profile in PROFILES else json.load(open(a.profile, encoding="utf-8"))
+    profile = PROFILES.get(a.profile) if a.profile in PROFILES else json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))
     skeleton = a.skeleton or os.path.join(ASSET_DIR, f"{a.profile}.hwpx")
     if not os.path.exists(skeleton):
         sys.exit(f"ERROR: 스켈레톤 없음 {skeleton}")
@@ -2159,7 +2159,13 @@ def cmd_skeleton(a):
     secs = sorted(n for n in src.namelist() if re.match(r"Contents/section\d+\.xml", n))
     sec_name = f"Contents/section{a.section}.xml" if a.section is not None else secs[-1]
     s = src.read(sec_name).decode("utf-8")
-    first = s[: s.find("</hp:p>") + 7]
+    # Why 깊이 계산: 첫 문단이 머리말, 꼬리말, 글상자를 담으면 그 안의 문단 끝 태그가 먼저 나오므로 여는 태그와 짝이 맞는 끝 태그를 찾음
+    depth = 0
+    for tag in re.finditer(r"<hp:p\b[^>]*>|</hp:p>", s):
+        depth += -1 if tag.group().startswith("</") else (0 if tag.group().endswith("/>") else 1)
+        if depth == 0:
+            break
+    first = s[: tag.end()]
     first = re.sub(r"<hp:t\b[^>]*>.*?</hp:t>", "<hp:t/>", first, flags=re.S)
     first = re.sub(r"<hp:t\b[^>]*/>", "<hp:t/>", first)
     first = re.sub(r'(<hp:p\b[^>]*?)paraPrIDRef="\d+"', r'\1paraPrIDRef="0"', first, count=1)
@@ -2201,7 +2207,7 @@ def cmd_skeleton(a):
     for role, cands in guess.items():
         profile[role] = next((c for c in cands if c in names), None)
     prof_path = os.path.splitext(a.output)[0] + ".profile.json"
-    json.dump(profile, open(prof_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    pathlib.Path(prof_path).write_text(json.dumps(profile, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"OK: {a.output} ({os.path.getsize(a.output)} bytes, 구역 {sec_name})")
     print("스타일:", names)
     print("글머리:", bullets)
@@ -2275,7 +2281,7 @@ def export_hierarchy(doc, profile: dict, image_dir: str | None) -> str:
                         continue
                     img_n += 1
                     fn = f"img{img_n:03d}.{item.format}"
-                    open(os.path.join(image_dir, fn), "wb").write(doc.package.read(item.href))
+                    pathlib.Path(os.path.join(image_dir, fn)).write_bytes(doc.package.read(item.href))
                     out.append(f"![]({os.path.basename(image_dir)}/{fn})")
             if p.tables:
                 for t in p.tables:
@@ -2309,21 +2315,21 @@ def export_hierarchy(doc, profile: dict, image_dir: str | None) -> str:
 def cmd_export(a):
     doc = hwpx_document_class().open(os.path.abspath(a.input))
     if a.profile:
-        profile = PROFILES.get(a.profile) if a.profile in PROFILES else json.load(open(a.profile, encoding="utf-8"))
+        profile = PROFILES.get(a.profile) if a.profile in PROFILES else json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))
         md = export_hierarchy(doc, profile, a.image_dir)
         out = a.output or os.path.splitext(a.input)[0] + ".md"
-        open(out, "w", encoding="utf-8").write(md)
+        pathlib.Path(out).write_text(md, encoding="utf-8")
         print(f"OK: {out} ({len(md)}자, 계위 복원)")
         return
     kw = {"image_dir": a.image_dir, "image_ref_prefix": os.path.basename(a.image_dir) + "/"} if a.image_dir else {}
     md = hwpx_automation("markdown").to_markdown(doc, rich=True, detect_headings=True, **kw)
     out = a.output or os.path.splitext(a.input)[0] + ".md"
-    open(out, "w", encoding="utf-8").write(md)
+    pathlib.Path(out).write_text(md, encoding="utf-8")
     print(f"OK: {out} ({len(md)}자)")
 
 
 def cmd_fill(a):
-    spec = json.load(open(a.mapping, encoding="utf-8"))
+    spec = json.loads(pathlib.Path(a.mapping).read_text(encoding="utf-8"))
     doc = hwpx_document_class().open(os.path.abspath(a.input))
     total = 0
     for old, new in spec.get("replace", {}).items():
@@ -2598,7 +2604,7 @@ def cmd_docx2md(a):
             print(f"  {k!r}: {len(v)}건  예) {v[0]}")
         print("역할: chapter section subsection ganada square circle dash dot note source skip")
         return
-    mp = json.load(open(a.map, encoding="utf-8"))
+    mp = json.loads(pathlib.Path(a.map).read_text(encoding="utf-8"))
     md_of = {"chapter": "# ", "section": "## ", "subsection": "### ", "ganada": "#### ", "square": "□ ",
              "circle": "- ", "dash": "    + ", "dot": "        + ", "note": "※ ", "source": "> "}
     out = []
@@ -2624,7 +2630,7 @@ def cmd_docx2md(a):
             out.extend("| " + " | ".join(r) + " |" for r in rows[1:])
             out.append("")
     o = a.output or os.path.splitext(a.input)[0] + ".md"
-    open(o, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    pathlib.Path(o).write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"OK: {o} (문단 {pi}, 표 {ti}): 표 캡션 <표> 줄과 그림은 원고에서 보완")
 
 
@@ -2647,7 +2653,7 @@ def cmd_xlsx2md(a):
         out.extend("| " + " | ".join(r + [""] * (ncol - len(r))) + " |" for r in rows[1:])
         out.append("")
     o = a.output or os.path.splitext(a.input)[0] + ".md"
-    open(o, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    pathlib.Path(o).write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"OK: {o} (시트 {len(wb.worksheets)}): 캡션 제목, (단위: ) 줄, 자료: 줄은 원고에서 보완")
 
 
