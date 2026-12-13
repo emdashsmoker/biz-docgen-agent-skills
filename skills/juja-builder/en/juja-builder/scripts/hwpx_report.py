@@ -220,6 +220,8 @@ NOTE_ROW_MARKS = ("※",)
 # Typesetting adjustment lines. Values are changes (%p) against the style values, so one notation works with any form
 FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：]\s*(.*))?\)$")
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized directive line ((단위: ), (폭: ), (장표: ), (삽입: ) and so on): one pair of parentheses around the whole line with a colon inside
+# Summary box directive line '(요약 상자: sentence)'. The closing parenthesis is the last character of the line. The summary sentence can contain parentheses, so it is matched apart from DIRECTIVE_LINE_RE. proposal.py turns the line into a summary box element
+SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
@@ -496,7 +498,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s):
+    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s):
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False

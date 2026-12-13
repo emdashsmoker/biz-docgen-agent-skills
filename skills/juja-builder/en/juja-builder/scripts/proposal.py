@@ -198,8 +198,11 @@ lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
 # Summary box: a one-row, one-cell table that holds the summary lines of a chapter or section. The fill is a pale theme color and rules go on the top and bottom only (Summary Box section of references/extras.md)
 # Why a table: as with bands, table cell fill displays more consistently across renderers than paragraph shading, and the box moves as one object in Hangul
-SUMMARY_MARK = "◇"               # marker of a summary line in the manuscript. Consecutive summary lines go into one box
-SUMMARY_ROLE = "summary"         # style role of summary lines. A client form whose profile lacks this role uses the SUMMARY_FALLBACK_ROLE style with the marker typed as body text
+# The manuscript notation is the directive line `(요약 상자: sentence)`. Consecutive directive lines go into one box
+# Why a directive line: symbols such as ◇ overlap with the item symbols in the RFP text and in text the user provides, so those lines were typeset as summary boxes. A parenthesized directive line has the same form as the width, long table, page boundary and typesetting adjustment lines
+SUMMARY_LINE_RE = lib.SUMMARY_LINE_RE   # the regex lives in the typesetter. The source line continuation test (lib._is_source_tail) leaves directive lines out with the same regex
+SUMMARY_MARK = "◇"               # symbol typed as body text at the start of a summary line in a client form without the summary style. The default form shows it as the bullet of the summary style
+SUMMARY_ROLE = "summary"         # style role of summary lines. A client form whose profile lacks this role uses the SUMMARY_FALLBACK_ROLE style with the symbol typed as body text
 SUMMARY_FALLBACK_ROLE = "circle"
 SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # color values are theme keys
 SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # inner margins of the box: left, right, top, bottom (HWPUNIT. 3mm on the sides, 1.5mm on the top and bottom)
@@ -291,8 +294,8 @@ DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or
 # The two caps below are based on the screen and PDF export of the Hangul program. The behavior of a review renderer can differ after an update,
 # so no result of a specific renderer version is given as the basis. A review render may wrap lines at other positions
 SQUARE_TITLE_MAX = 40           # □ heading cap (13pt bold, one line at body width)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍, hyphen, ․, and ◇ are capped at 2 lines, ※ at 1 line (characters including spaces)
-# the ◇ cap is the ❍ cap times the line width ratio (inner box width ÷ ❍ line width, about 0.95), which gives 81.8, lowered to allow for the wider bold glyphs
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍, hyphen, ․, and summary lines are capped at 2 lines, ※ at 1 line (characters including spaces)
+# the summary line cap is the ❍ cap times the line width ratio (inner box width ÷ ❍ line width, about 0.95), which gives 81.8, lowered to allow for the wider bold glyphs
 SCHEDULE_MARK = "■"              # period cell notation in the schedule chart. Converted to a shaded cell at typesetting
 SCHEDULE_FILL = "#D9D9D9"      # fill of schedule period cells (the same gray as table headers)
 
@@ -334,8 +337,8 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "colloquial adverb (delete or replace with figures or criteria)"),
              (r"^```", "code block fence (formulas go in two-column tables)")]
 # Periods on hierarchy lines. One sentence per level item. Joining two sentences with a period or ending a line with a period is judged FAIL
-# Targets are □, ❍(-), evidence (+), ※, and ◇ lines. Table cells, footnotes, source lines, and captions are excluded because dates and bibliographic notation use periods
-HIER_LINE_RE = re.compile(r"^\s*(□|◇|[-+*]\s|※)")
+# Targets are □, ❍(-), evidence (+), and ※ lines and summary box directive lines. Table cells, footnotes, source lines, and captions are excluded because dates and bibliographic notation use periods
+HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
 PERIOD_EXEMPT_RE = re.compile(r"^\s*(\[\^|※\s*출처|출처\s*[:：]|<표>|!\[)")
 PERIOD_MID_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s+[가-힣(A-Za-z\d]")   # the form "확정. 이후". Decimal points (3.5) and URLs are excluded
 PERIOD_END_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s*$")
@@ -394,7 +397,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
     - `(폭: ...)`, `(장표: ...)`, and `(쪽 경계: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
-    - `◇ summary` lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
+    - `(요약 상자: sentence)` directive lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
     kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
@@ -439,13 +442,15 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
-    """Turn statement lines that start with the summary marker into summary elements and add consecutive summary lines to the lines of the element before them.
+    """Turn summary box directive lines into summary elements and add consecutive summary lines to the lines of the element before them. A directive line without a sentence is dropped.
     The typesetting adjustment each summary line received goes into fits in line order (one summary line is one element for an adjustment line).
-    Why after the parser: the lib parser reads a line without a marker as a ○ statement, so the element kind is changed at this layer, as with bands"""
+    Why after the parser: the lib parser reads this directive line as a ○ statement, so the element kind is changed at this layer, as with bands"""
     out: list[Element] = []
     for e in elems:
-        if e.kind == "circle" and e.text.startswith(SUMMARY_MARK):
-            line = e.text[len(SUMMARY_MARK):].strip()
+        if e.kind == "circle" and (m := SUMMARY_LINE_RE.match(e.text)):
+            line = m.group(1)
+            if not line:
+                continue
             if out and out[-1].kind == "summary":
                 out[-1].data["lines"].append(line)
                 out[-1].data["fits"].append(e.data.get("fit"))
@@ -668,7 +673,7 @@ class ProposalLayout:
         """Width, lines, per-line typesetting adjustments, fill, rules, inner margins, and style role of the one-row, one-cell summary box"""
         theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
         role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
-        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # a form without the summary style gets the marker as body text
+        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # a form without the summary style gets the symbol as body text
         return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
                 "fits": e.data["fits"],
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
@@ -977,7 +982,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         cell = t.cell(0, 0)
         ref = self.refs(spec["role"])
         pp = str(ref["para_pr_id_ref"])
-        if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary marker in as body text
+        if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
             pp = self._no_bullet_pp(pp)
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
@@ -2078,6 +2083,16 @@ def citation_hint(start: int | None) -> str:
     return CITATION_HINT if start is not None else ""
 
 
+def period_check_text(raw: str, cite_start: int | None) -> str | None:
+    """Text for the period check. A summary box directive line gives the summary sentence inside the parentheses, a level line gives the line with citation entries masked, and any other line gives None.
+    Why citation entries are masked: periods in a citation entry (p. 12, op. cit.) are bibliographic notation. Commentary on the same line is checked as is"""
+    if (m := SUMMARY_LINE_RE.match(raw.strip())):
+        return m.group(1)
+    if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
+        return mask_citation_entries(raw, cite_start)
+    return None
+
+
 def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
     """Agency naming verdict. '발주처' in subject position and unfilled naming slots are FAIL, other '발주처' are WARN.
     Why: some uses such as '발주처 협의' conventionally remain, so a blanket FAIL gives many false positives. Only repeated subjects are a certain defect."""
@@ -2125,8 +2140,7 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
             client_fail, client_warn = _client_term_findings(ln)
             fails += [f"{label} {where}" for label in client_fail]
             warns += [f"{label} {where}" for label in client_warn]
-            if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
-                sentence = mask_citation_entries(raw, cite_start)   # periods in a citation entry (p. 12, op. cit.) are bibliographic notation. Commentary on the same line is checked as is
+            if (sentence := period_check_text(raw, cite_start)) is not None:
                 if PERIOD_MID_RE.search(sentence):
                     fails.append(f"two sentences on one level item (sentences joined by a period. Split the second sentence into a separate level) {where}")
                 elif PERIOD_END_RE.search(sentence):

@@ -209,8 +209,11 @@ lib.ROW_LINE_H = 1450
 BAND_POS_ROLE = "band_pos"
 # 요약 상자: 장이나 절의 요약 줄을 담는 1행 1칸 표. 채움은 옅은 테마 색, 선은 위아래에만 둠 (references/extras.md 요약 상자 절)
 # Why 표: 밴드와 같이 표 셀 채움이 문단 음영보다 렌더러 간 표시가 일관되고 한/글에서 상자를 한 개체로 옮길 수 있음
-SUMMARY_MARK = "◇"               # 원고의 요약 줄 표지. 이어진 요약 줄은 상자 하나에 담김
-SUMMARY_ROLE = "summary"         # 요약 줄의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 표지를 본문 글자로 기입
+# 원고 표기는 지시 줄 `(요약 상자: 문장)`. 이어진 지시 줄은 상자 하나에 담김
+# Why 지시 줄: ◇ 등의 기호는 RFP 원문과 유저가 준 글의 항목 기호와 겹쳐 그 줄이 요약 상자로 조판됨. 괄호 지시 줄은 폭, 장표, 쪽 경계, 조판 조정 줄과 같은 형식
+SUMMARY_LINE_RE = lib.SUMMARY_LINE_RE   # 정규식은 조판기에 둠. 출처 줄의 이어 읽기 판별(lib._is_source_tail)이 같은 정규식으로 지시 줄을 제외
+SUMMARY_MARK = "◇"               # 요약 스타일이 없는 발주처 양식에서 요약 줄 첫머리에 본문 글자로 기입하는 기호. 기본 양식은 요약 스타일의 글머리로 표시
+SUMMARY_ROLE = "summary"         # 요약 줄의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 기호를 본문 글자로 기입
 SUMMARY_FALLBACK_ROLE = "circle"
 SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # 색 값은 테마 키
 SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # 상자 안쪽 여백 좌, 우, 위, 아래 (HWPUNIT. 좌우 3mm, 위아래 1.5mm)
@@ -302,8 +305,8 @@ DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표�
 # 아래 두 상한의 근거는 한/글의 화면과 PDF 내보내기다. 검수 렌더러의 동작은 업데이트에 따라 달라질 수 있으므로
 # 특정 렌더러 버전의 결과를 근거로 적지 않는다. 검수 렌더의 줄바꿈 위치는 한/글과 다를 수 있다
 SQUARE_TITLE_MAX = 40           # □ 제목 상한 (13pt 굵게, 본문 폭 기준 1줄)
-LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍ 하이픈 ․ ◇는 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
-# ◇ 상한은 ❍ 상한에 줄 폭의 비(상자 안쪽 폭 ÷ ❍ 줄 폭, 약 0.95)를 곱한 81.8자에서 굵은 글자의 폭 증가를 고려하여 낮춘 값
+LINE_MAX = {"circle": 86, "dash": 84, "dot": 82, "note": 50, "summary": 76}   # ❍ 하이픈 ․ 요약 줄은 2줄 상한, ※는 1줄 상한 (공백 포함 글자 수)
+# 요약 줄 상한은 ❍ 상한에 줄 폭의 비(상자 안쪽 폭 ÷ ❍ 줄 폭, 약 0.95)를 곱한 81.8자에서 굵은 글자의 폭 증가를 고려하여 낮춘 값
 SCHEDULE_MARK = "■"              # 추진일정표 기간 셀 표기. 조판 시 음영 셀로 전환
 SCHEDULE_FILL = "#D9D9D9"      # 일정표 기간 셀 채움 (표 머리글과 같은 회색)
 
@@ -345,8 +348,8 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "구어 부사 (삭제하거나 수치·기준으로 대체)"),
              (r"^```", "코드블록 펜스 (산식은 2열 표)")]
 # 계위 줄의 마침표. 계위 1개에 문장 1개. 마침표로 두 문장을 잇거나 줄 끝에 마침표를 붙이는 형태를 FAIL로 분류
-# 점검 대상은 □, ❍(-), 근거(+), ※, ◇ 줄. 표 셀, 각주, 출처 줄, 캡션은 날짜와 서지 표기에 마침표가 쓰이므로 제외
-HIER_LINE_RE = re.compile(r"^\s*(□|◇|[-+*]\s|※)")
+# 점검 대상은 □, ❍(-), 근거(+), ※ 줄과 요약 상자 지시 줄. 표 셀, 각주, 출처 줄, 캡션은 날짜와 서지 표기에 마침표가 쓰이므로 제외
+HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
 PERIOD_EXEMPT_RE = re.compile(r"^\s*(\[\^|※\s*출처|출처\s*[:：]|<표>|!\[)")
 PERIOD_MID_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s+[가-힣(A-Za-z\d]")   # "확정. 이후" 형태. 소수점(3.5)과 URL은 제외됨
 PERIOD_END_RE = re.compile(r"[가-힣)\]\"”'’%]\.\s*$")
@@ -405,7 +408,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
     - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
-    - `◇ 요약` 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
+    - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
     kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
     for ln in raw:
@@ -450,13 +453,15 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
 
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
-    """요약 표지로 시작하는 서술 줄을 summary 요소로 바꾸고 이어진 요약 줄을 앞 요소의 lines에 더한다.
+    """요약 상자 지시 줄을 summary 요소로 바꾸고 이어진 요약 줄을 앞 요소의 lines에 더한다. 문장이 없는 지시 줄은 버린다.
     요약 줄마다 받은 조판 조정은 fits에 줄 순서대로 둔다 (요약 줄 하나가 조판 조정 줄의 요소 하나).
-    Why 파서 뒤 전환: lib 파서는 표지 없는 줄을 ○ 서술로 읽으므로 band와 같이 이 계층에서 요소 종류를 바꿈"""
+    Why 파서 뒤 전환: lib 파서는 이 지시 줄을 ○ 서술로 읽으므로 band와 같이 이 계층에서 요소 종류를 바꿈"""
     out: list[Element] = []
     for e in elems:
-        if e.kind == "circle" and e.text.startswith(SUMMARY_MARK):
-            line = e.text[len(SUMMARY_MARK):].strip()
+        if e.kind == "circle" and (m := SUMMARY_LINE_RE.match(e.text)):
+            line = m.group(1)
+            if not line:
+                continue
             if out and out[-1].kind == "summary":
                 out[-1].data["lines"].append(line)
                 out[-1].data["fits"].append(e.data.get("fit"))
@@ -679,7 +684,7 @@ class ProposalLayout:
         """요약 상자 1행 1칸의 폭, 줄, 줄별 조판 조정, 채움, 선, 안쪽 여백, 스타일 역할"""
         theme = THEMES[getattr(self, "theme", DEFAULT_THEME)]
         role = SUMMARY_ROLE if self.p.get(SUMMARY_ROLE) else SUMMARY_FALLBACK_ROLE
-        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # 요약 스타일이 없는 양식은 표지를 본문 글자로 기입
+        mark = "" if role == SUMMARY_ROLE else SUMMARY_MARK + " "   # 요약 스타일이 없는 양식은 기호를 본문 글자로 기입
         return {"width": self.table_max_w, "lines": [mark + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
                 "fits": e.data["fits"],
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
@@ -988,7 +993,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         cell = t.cell(0, 0)
         ref = self.refs(spec["role"])
         pp = str(ref["para_pr_id_ref"])
-        if spec["role"] != SUMMARY_ROLE:   # 대신 쓰는 스타일의 글머리는 끔. 요약 표지는 summary_spec이 본문 글자로 넣음
+        if spec["role"] != SUMMARY_ROLE:   # 대신 쓰는 스타일의 글머리는 끔. 요약 줄 기호는 summary_spec이 본문 글자로 넣음
             pp = self._no_bullet_pp(pp)
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
@@ -2089,6 +2094,16 @@ def citation_hint(start: int | None) -> str:
     return CITATION_HINT if start is not None else ""
 
 
+def period_check_text(raw: str, cite_start: int | None) -> str | None:
+    """마침표 점검 대상 문구. 요약 상자 지시 줄은 괄호 안의 요약 문장, 계위 줄은 인용 항목을 가린 줄, 그 밖의 줄은 None.
+    Why 인용 항목 가림: 인용 항목의 마침표(p. 12, op. cit.)는 서지 표기. 같은 줄의 해설 문구는 그대로 점검"""
+    if (m := SUMMARY_LINE_RE.match(raw.strip())):
+        return m.group(1)
+    if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
+        return mask_citation_entries(raw, cite_start)
+    return None
+
+
 def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
     """기관 호칭 점검. 주어 자리의 '발주처'와 채우지 않은 호칭 자리는 FAIL, 그 밖의 '발주처'는 WARN.
     Why: '발주처 협의'처럼 관행상 남는 용례가 있어 전면 FAIL은 오탐이 많음. 주어 반복만 확실한 결함."""
@@ -2136,8 +2151,7 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
             client_fail, client_warn = _client_term_findings(ln)
             fails += [f"{label} {where}" for label in client_fail]
             warns += [f"{label} {where}" for label in client_warn]
-            if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
-                sentence = mask_citation_entries(raw, cite_start)   # 인용 항목의 마침표(p. 12, op. cit.)는 서지 표기. 같은 줄의 해설 문구는 그대로 점검
+            if (sentence := period_check_text(raw, cite_start)) is not None:
                 if PERIOD_MID_RE.search(sentence):
                     fails.append(f"계위 1개에 문장 2개 (마침표로 이어진 문장. 뒤 문장을 별도 계위로 분리) {where}")
                 elif PERIOD_END_RE.search(sentence):

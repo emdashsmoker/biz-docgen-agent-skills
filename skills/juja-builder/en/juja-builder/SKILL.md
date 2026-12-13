@@ -687,7 +687,6 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `    + evidence` | - evidence | Evidence that supports the ❍ claim right above. Under a label line, the content of that label |
 | `        + detail` | · detail | Elaboration or detailed items of the evidence |
 | `※ note` | ※ note | A note on the preceding item |
-| `◇ summary` | Summary box (◇ summary lines in bold inside a pale shaded box) | The summary of a chapter or section. Consecutive ◇ lines are typeset as one box. Write them only in work where the user chose on for the summary box in the kickoff questions. The writing standards are in the Summary Box section of extras.md |
 | `- (subheading) text`, `    + (subheading) evidence` | (subheading) text | Bracketed subheading. A noun phrase of 4-8 Korean characters in parentheses at the start of a ❍ or hyphen line. A marker that shows the name of a listed item before its text. The criteria for using it are in the Bracketed Subheadings section. Bracketed subheadings used as a fixed set, such as (목적), (분석 대상), (산출물) in Task descriptions, are called labels |
 | `<표> title` followed by a pipe table | <title> | Unnumbered caption (proposal convention). Setting caption_prefix to "{c}-" in the profile gives automatic numbering <표 1-1> |
 | `![caption](path)` | [caption] | Figure. Placed inside a transparent table. The source goes in a transparent row below the figure, and the caption goes below the transparent table |
@@ -699,6 +698,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `(장표: engine)` or `(장표: split N)` | Long-table directive | Between caption and table. How to handle a table that runs past one page. Written after the user chooses |
 | `(쪽 경계: 셀 단위 나눔)`, `(쪽 경계: 나눔)`, or `(쪽 경계: 나누지 않음)` | Page boundary directive | Between caption and table. How that table is divided at a page boundary (split by cell, split, no split). Written only for a target table of semi-automatic cell fitting or a table whose division the user asked for separately |
 | `(조판 조정: 장평 -3)`, or `(조판 조정 시작: 줄 간격 -10)` with `(조판 조정 끝)` | Typesetting adjustment directive | Changes the ratio, letter spacing and line spacing of the next element or range. Written only when the user chose the ratio and letter spacing adjustment level or the line spacing adjustment in the kickoff questions, or for a target table of semi-automatic cell fitting |
+| `(요약 상자: sentence)` | Summary box (◇ summary lines in bold inside a pale shaded box) | The summary of a chapter or section. One summary sentence per directive line. Consecutive directive lines are typeset as one box. Write them only in work where the user chose on for the summary box in the kickoff questions. The writing standards are in the Summary Box section of extras.md |
 
 - SKILL.md and the reference files call levels by their manuscript notation (□, ❍, hyphen, ․, ※). The symbols in the typeset result are set by the bullet definitions of the skeleton
 - build assigns heading numbers. Manuscript headings hold only the title
@@ -1288,7 +1288,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Page numbers are first recorded as `?`. 한/글 calculates the real pages automatically when it loads the document. Word calculates them only after select all (Ctrl+A) then F9
     + Once the output is final, the user can request static conversion, which removes the bookmarks of the chosen items and turns their page numbers into plain text
     + In the final report, also state that the page numbers first show as `?` and how each format updates them
-- The summary box is an extra feature that typesets the summary lines of a chapter or section as a pale shaded box. Write `◇` lines in the manuscript only when the user chose on in the kickoff questions. The settings, writing standards, and checks are in the Summary Box section of extras.md
+- The summary box is an extra feature that typesets the summary lines of a chapter or section as a pale shaded box. Write `(요약 상자: sentence)` directive lines in the manuscript only when the user chose on in the kickoff questions. The settings, writing standards, and checks are in the Summary Box section of extras.md
 - Table of contents static conversion is post-processing performed only when the user asks for it after the files are delivered. It is not part of the kickoff questions. The steps are in the Table of Contents Static Conversion section of extras.md
 - Memo insertion is hwpx post-processing performed only when the user asks for it. It is not part of the kickoff questions. Insert only the memos the user specified, at the places the user specified. The steps are in the Memo Insertion section of extras.md
 - Extract a client template with `skeleton template.hwpx skeleton.hwpx`. Fill style names into the null roles of the draft profile, then run `build --profile profile.json --skeleton skeleton.hwpx`
