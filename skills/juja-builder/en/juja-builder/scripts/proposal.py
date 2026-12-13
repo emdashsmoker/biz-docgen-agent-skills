@@ -67,11 +67,11 @@ SKELETON_STYLES = [
     ("절 제목",      "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
     ("항 제목",      "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
     ("목 제목",      "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
-    ("논점",         "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
-    ("주장",         "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
-    ("근거",         "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
-    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
+    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
+    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
+    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
+    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
+    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -107,6 +107,28 @@ SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※":
 SKELETON_SPACE_EM = 0.5
 # lib.Builder validates every profile value as a style name, so keys that are not style names are removed before passing to the typesetter (including keys ending in _pt)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
+
+
+# Basis of the number notation put before heading style names. The notation is the number format of the profile filled with the sample numbers below (1. 절 제목, 1.1 절 제목)
+# Why names per profile: the number format differs by output type, so the name in the 한/글 style list shows the number notation of that level
+HEADING_FORMAT_KEYS = {"chapter": "chapter_format", "section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
+HEADING_SAMPLE_NUMBERS = {"n": 1, "r": ROMAN[0], "c": 1, "s": 1, "ss": 1, "i": 1}
+
+
+def with_heading_names(profile: dict) -> dict:
+    """Return a copy of the profile whose heading role style names carry the number notation in front"""
+    named = dict(profile)
+    for role, key in HEADING_FORMAT_KEYS.items():
+        notation = profile[key].format(**HEADING_SAMPLE_NUMBERS, g=lib.letter_label(1), t="").strip()
+        named[role] = f"{notation} {profile[role]}" if notation else profile[role]
+    return named
+
+
+def profile_styles(profile: dict) -> list:
+    """SKELETON_STYLES with each style name replaced by the name the profile gives its role. The hwpx skeleton and docx use the same names"""
+    return [(profile.get(role, name), role, *rest) for name, role, *rest in SKELETON_STYLES]
+
+
 PROFILES = {
     "proposal": {
         **lib.PROFILES["chapter"],
@@ -132,6 +154,8 @@ PROFILES["report"] = {
     "caption_prefix": "{c}-",
     "chapter_band": {"label_w": 7600, "label_pt": 1800},   # one line up to "제10장". The width equals the Module band so title start lines align
 }
+# Put the number notation before the heading style names of the built-in profiles. Applied after every number format is set
+PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
 # Output type: recorded in state.json by init --kind. Sets build's default profile. The delivered file name is the label output.<type> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
@@ -1181,7 +1205,7 @@ def _sk_add_style(head, name, pp, cp):
     _sk_renumber(styles)
 
 
-def _sk_build_header(xml: bytes) -> bytes:
+def _sk_build_header(xml: bytes, styles: list) -> bytes:
     head = etree.fromstring(xml)
     _sk_set_fonts(head)
     char_tpl = head.find(f".//{HH}charPr[@id='0']")
@@ -1190,22 +1214,22 @@ def _sk_build_header(xml: bytes) -> bytes:
         raise SkeletonBaseError("header.xml has no character shape or paragraph shape with id 0")
     char_tpl, para_tpl = copy.deepcopy(char_tpl), copy.deepcopy(para_tpl)
     toc_tab = _sk_add_toc_tab(head)
-    for name, role, font, pt, bold, align, left, indent, prev, nxt, ls, bkey, keep, widow in SKELETON_STYLES:
+    for name, role, font, pt, bold, align, left, indent, prev, nxt, ls, bkey, keep, widow in styles:
         cp = _sk_add_char(head, char_tpl, 1 if font == "head" else 0, pt, bold)
         bullet_id = _sk_add_bullet(head, SKELETON_GLYPHS[bkey]) if bkey else None
         pp = _sk_add_para(head, para_tpl, align, left, indent, prev, nxt, ls, bullet_id, keep, widow,
                           toc_tab if role.startswith("toc_") else None)
         _sk_add_style(head, name, pp, cp)
     _sk_apply_base_styles(head)
-    _sk_order_styles(head)
+    _sk_order_styles(head, styles)
     return etree.tostring(head, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
-def _sk_order_styles(head):
+def _sk_order_styles(head, style_rows: list):
     """Move the styles of the shortcut roles to the front of the style list and renumber the style ids in list order
     Why renumber: Hangul finds a style by its place in the list, not by its id, so the id is kept equal to the place"""
     styles = _sk_container(head, "styles")
-    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in SKELETON_STYLES if r == role]
+    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in style_rows if r == role]
     front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
     rest = [st for st in styles if st not in front]
     ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]
@@ -1271,7 +1295,7 @@ def default_skeleton_path(base_dir: str) -> str:
     return os.path.join(base_dir, D_TEMPLATE, F_SKELETON)
 
 
-def write_default_skeleton(base_dir: str) -> str:
+def write_default_skeleton(base_dir: str, profile: dict) -> str:
     """Create the default skeleton in base_dir/_양식/ and return its path. Rewritten with the same content on every call
     Why regenerate every time: keeps the workspace template from diverging from the settings part even when the skill is updated. Change the template by editing the settings part or with build --skeleton"""
     base = _skeleton_base_path()
@@ -1285,7 +1309,7 @@ def write_default_skeleton(base_dir: str) -> str:
             for n in zin.namelist():
                 d = zin.read(n)
                 if n == "Contents/header.xml":
-                    d = _sk_build_header(d)
+                    d = _sk_build_header(d, profile_styles(profile))
                 elif n == "Contents/section0.xml":
                     d = _sk_build_section(d)
                 elif n == "Contents/content.hpf":
@@ -1329,7 +1353,7 @@ def cmd_init(a):
         if not os.path.exists(target):
             shutil.copy(os.path.join(ASSET_DIR, src), target)
             made.append(dst)
-    made.append(os.path.relpath(write_default_skeleton(work), work))
+    made.append(os.path.relpath(write_default_skeleton(work, PROFILES[KINDS[kind]["profile"]]), work))
     st = load_state(work)
     st["kind"] = kind
     st["stages"]["init"] = datetime.now().isoformat(timespec="seconds")
@@ -2258,10 +2282,10 @@ def _profile_for_builder(profile: dict) -> dict:
     return {k: v for k, v in profile.items() if not k.endswith("_pt") and k not in PROFILE_EXTRA_KEYS}
 
 
-def docx_spec() -> dict:
+def docx_spec(profile: dict) -> dict:
     """Template definition passed to the docx writer. Uses only the settings values (SKELETON_*) shared with the hwpx skeleton"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
-            "styles": SKELETON_BASE_STYLES + SKELETON_STYLES, "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
+            "styles": SKELETON_BASE_STYLES + profile_styles(profile), "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
             "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
@@ -2327,7 +2351,7 @@ def cmd_build(a):
         if a.skeleton:
             skeleton = a.skeleton
         elif profile_key in PROFILES:  # default profile: created in _양식/ of the workspace (for a single manuscript, the folder holding it)
-            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)))
+            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile)
         else:
             sys.exit("ERROR: with a profile JSON, also set the skeleton hwpx with --skeleton")
         if not os.path.exists(skeleton):
@@ -2396,7 +2420,7 @@ def cmd_build(a):
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
         else:
-            b = ProposalDocxBuilder(docx_spec(), profile, page_break=a.page_break)
+            b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc
@@ -2544,8 +2568,12 @@ REF_STATE_TEXT = {toc_refs.RefState.UPDATED: "updated", toc_refs.RefState.PLACEH
 def cmd_toc_static(a):
     """Post-build static conversion: removes bookmarks of the given kinds from the submitted file and turns the page references to them into plain text
     Items whose page numbers were not updated (placeholder) are skipped and reported. Why: only 한/글 and Word calculate the real pages"""
-    profile = PROFILES[a.profile] if a.profile in PROFILES else json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))
-    style_kinds = {profile[role]: kind for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
+    if a.profile in PROFILES:
+    # Heading style names of the built-in template differ by output type, so classify by the names of every built-in profile and the names before the number notation was added
+        profiles = [{role: name for name, role, *_ in SKELETON_STYLES}, *PROFILES.values()]
+    else:
+        profiles = [json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))]
+    style_kinds = {profile[role]: kind for profile in profiles for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
     items = toc_refs.scan(a.input, style_kinds)
     if not items:
         sys.exit("ERROR: no bookmark is targeted by a page reference (no TOC page numbers, or the file is already static)")
@@ -2650,7 +2678,7 @@ def cmd_selftest(a):
     sample_hwpx = os.path.join(out_dir, "표본.hwpx")
     pathlib.Path(sample_md).write_text(SELFTEST_SAMPLE, encoding="utf-8")
 
-    built = _run_self(["build", sample_md, sample_hwpx, "--skeleton", write_default_skeleton(a.work)])
+    built = _run_self(["build", sample_md, sample_hwpx, "--skeleton", write_default_skeleton(a.work, PROFILES[KINDS[work_kind(None)]["profile"]])])
     if built.returncode != 0 or not os.path.exists(sample_hwpx):
         record(a.work, "render", False, {"stage": "build", "error": (built.stderr or built.stdout)[-400:]})
         sys.exit(f"FAIL[build]: sample typesetting failed. Check dependency installation (Preparation section)\n{(built.stderr or built.stdout)[-400:]}")

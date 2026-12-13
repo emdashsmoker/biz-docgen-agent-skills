@@ -92,7 +92,7 @@
 ## Items Outside the Labels
 
 - Roman chapter numbers (Ⅰ, Ⅱ) and level symbols (□, ○, -, ·, ※). They do not depend on language
-- Style names (장 제목, 논점, and so on) and the font name (나눔바른고딕). They appear in the style lists of 한/글 and Word and are not printed as body text
+- Style names (1. 절 제목, □ 논점, and so on) and the font name (나눔바른고딕). They appear in the style lists of 한/글 and Word and are not printed as body text. The number notation at the front of a heading style name follows the default number format of the output type whatever the label file
 - hwpx package metadata (language `ko` and dates in content.hpf) and the style language code (langID 1042). Values of the python-hwpx blank document
 - Workspace file and folder names (원고/, 납품/, 05_점검기록.md, and so on) and Korean markers of design files. Fixed markers the scripts read
 - Cover, header, and document title. The values of `--cover`, `--header`, and `--title` are used as given

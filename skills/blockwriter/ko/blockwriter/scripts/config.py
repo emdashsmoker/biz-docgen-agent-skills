@@ -177,6 +177,8 @@ STATIC_SUFFIX = "_static"       # 정적화 산출 파일명에 붙이는 접미
 STATIC_SCOPE_ALL = "all"        # toc-static --scope 값: 종류를 판별한 항목 전체
 # 정적화가 책갈피의 종류를 판별할 때 쓰는 스타일 역할 → 목차 항목 종류
 # 캡션 스타일은 DOCX의 캡션 문단, 그림 위치 스타일은 표에 담지 않은 그림(FIGURE_IN_TABLE 해제)을 담은 HWPX 문단
+# 번호 표기를 붙이기 전의 내장 양식 제목 스타일 이름 → 역할. 이전 버전으로 만든 문서의 목차 정적화에서 항목 종류를 판별
+LEGACY_HEADING_STYLES = {"장 제목": "chapter", "절 제목": "section", "소절 제목": "subsection", "가나다 제목": "ganada"}
 STATIC_STYLE_ROLES = {"chapter": "chapter", "section": "section", "subsection": "subsection", "ganada": "ganada",
                       "table_title": "table", "fig_title": "figure", "fig_pos": "figure"}
 BLOCK_GAP_LINES = 0             # 표·그림 블록 앞뒤 빈 문단 수. 간격은 표 위치·그림 위치 스타일 여백이 담당

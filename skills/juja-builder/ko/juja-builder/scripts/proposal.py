@@ -78,11 +78,11 @@ SKELETON_STYLES = [
     ("절 제목",      "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
     ("항 제목",      "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
     ("목 제목",      "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
-    ("논점",         "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
-    ("주장",         "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
-    ("근거",         "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("상세",         "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
-    ("주석",         "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
+    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
+    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
+    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
+    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
+    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -118,6 +118,28 @@ SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※":
 SKELETON_SPACE_EM = 0.5
 # lib.Builder는 프로파일 값 전부를 스타일명으로 검증하므로 스타일명이 아닌 키는 조판기에 넘길 때 뺌 (_pt로 끝나는 키 포함)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
+
+
+# 제목 스타일 이름 앞에 붙이는 번호 표기의 기준. 프로파일의 번호 형식에 아래 예시 번호를 대입한 표기를 이름 앞에 둠 (1. 절 제목, 1.1 절 제목)
+# Why 프로파일별 이름: 산출 유형마다 번호 형식이 다르므로 한/글 스타일 목록의 이름에서 그 계위의 번호 표기를 확인할 수 있게 함
+HEADING_FORMAT_KEYS = {"chapter": "chapter_format", "section": "section_format", "subsection": "subsection_format", "ganada": "item_format"}
+HEADING_SAMPLE_NUMBERS = {"n": 1, "r": ROMAN[0], "c": 1, "s": 1, "ss": 1, "i": 1}
+
+
+def with_heading_names(profile: dict) -> dict:
+    """제목 역할의 스타일 이름 앞에 번호 표기를 붙인 프로파일 사본을 반환"""
+    named = dict(profile)
+    for role, key in HEADING_FORMAT_KEYS.items():
+        notation = profile[key].format(**HEADING_SAMPLE_NUMBERS, g=lib.letter_label(1), t="").strip()
+        named[role] = f"{notation} {profile[role]}" if notation else profile[role]
+    return named
+
+
+def profile_styles(profile: dict) -> list:
+    """SKELETON_STYLES의 스타일 이름을 프로파일의 역할별 이름으로 바꾼 표. hwpx 스켈레톤과 docx가 같은 이름을 사용"""
+    return [(profile.get(role, name), role, *rest) for name, role, *rest in SKELETON_STYLES]
+
+
 PROFILES = {
     "proposal": {
         **lib.PROFILES["chapter"],
@@ -143,6 +165,8 @@ PROFILES["report"] = {
     "caption_prefix": "{c}-",
     "chapter_band": {"label_w": 7600, "label_pt": 1800},   # "제10장"까지 한 줄. 폭은 Module 밴드와 같아 제목 시작선이 맞음
 }
+# 기본 프로파일의 제목 스타일 이름에 번호 표기를 붙임. 번호 형식을 모두 정한 뒤에 적용
+PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
 # 산출 유형: init --kind로 state.json에 기록. build의 기본 프로파일을 정함. 납품 파일명은 라벨 output.<유형> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
@@ -1192,7 +1216,7 @@ def _sk_add_style(head, name, pp, cp):
     _sk_renumber(styles)
 
 
-def _sk_build_header(xml: bytes) -> bytes:
+def _sk_build_header(xml: bytes, styles: list) -> bytes:
     head = etree.fromstring(xml)
     _sk_set_fonts(head)
     char_tpl = head.find(f".//{HH}charPr[@id='0']")
@@ -1201,22 +1225,22 @@ def _sk_build_header(xml: bytes) -> bytes:
         raise SkeletonBaseError("header.xml에 id 0 글자 모양 또는 문단 모양 없음")
     char_tpl, para_tpl = copy.deepcopy(char_tpl), copy.deepcopy(para_tpl)
     toc_tab = _sk_add_toc_tab(head)
-    for name, role, font, pt, bold, align, left, indent, prev, nxt, ls, bkey, keep, widow in SKELETON_STYLES:
+    for name, role, font, pt, bold, align, left, indent, prev, nxt, ls, bkey, keep, widow in styles:
         cp = _sk_add_char(head, char_tpl, 1 if font == "head" else 0, pt, bold)
         bullet_id = _sk_add_bullet(head, SKELETON_GLYPHS[bkey]) if bkey else None
         pp = _sk_add_para(head, para_tpl, align, left, indent, prev, nxt, ls, bullet_id, keep, widow,
                           toc_tab if role.startswith("toc_") else None)
         _sk_add_style(head, name, pp, cp)
     _sk_apply_base_styles(head)
-    _sk_order_styles(head)
+    _sk_order_styles(head, styles)
     return etree.tostring(head, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 
-def _sk_order_styles(head):
+def _sk_order_styles(head, style_rows: list):
     """단축키 역할의 스타일을 스타일 목록의 앞자리로 옮기고 스타일 번호를 목록 순서로 다시 부여
     Why 번호 재부여: 한/글은 스타일을 번호가 아닌 목록 안의 자리로 찾으므로 번호와 자리를 일치시킴"""
     styles = _sk_container(head, "styles")
-    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in SKELETON_STYLES if r == role]
+    names = [name for role in SKELETON_SHORTCUT_ROLES for name, r, *_ in style_rows if r == role]
     front = [styles.find(f"{HH}style[@name='{name}']") for name in names]
     rest = [st for st in styles if st not in front]
     ordered = rest[:SKELETON_SHORTCUT_KEEP] + front + rest[SKELETON_SHORTCUT_KEEP:]
@@ -1282,7 +1306,7 @@ def default_skeleton_path(base_dir: str) -> str:
     return os.path.join(base_dir, D_TEMPLATE, F_SKELETON)
 
 
-def write_default_skeleton(base_dir: str) -> str:
+def write_default_skeleton(base_dir: str, profile: dict) -> str:
     """기본 스켈레톤을 base_dir/_양식/에 생성하고 경로를 반환. 호출마다 같은 내용으로 다시 씀
     Why 매번 재생성: 스킬을 갱신해도 작업폴더의 양식이 설정부와 어긋나지 않게 함. 양식 변경은 설정부 수정이나 build --skeleton"""
     base = _skeleton_base_path()
@@ -1296,7 +1320,7 @@ def write_default_skeleton(base_dir: str) -> str:
             for n in zin.namelist():
                 d = zin.read(n)
                 if n == "Contents/header.xml":
-                    d = _sk_build_header(d)
+                    d = _sk_build_header(d, profile_styles(profile))
                 elif n == "Contents/section0.xml":
                     d = _sk_build_section(d)
                 elif n == "Contents/content.hpf":
@@ -1340,7 +1364,7 @@ def cmd_init(a):
         if not os.path.exists(target):
             shutil.copy(os.path.join(ASSET_DIR, src), target)
             made.append(dst)
-    made.append(os.path.relpath(write_default_skeleton(work), work))
+    made.append(os.path.relpath(write_default_skeleton(work, PROFILES[KINDS[kind]["profile"]]), work))
     st = load_state(work)
     st["kind"] = kind
     st["stages"]["init"] = datetime.now().isoformat(timespec="seconds")
@@ -2269,10 +2293,10 @@ def _profile_for_builder(profile: dict) -> dict:
     return {k: v for k, v in profile.items() if not k.endswith("_pt") and k not in PROFILE_EXTRA_KEYS}
 
 
-def docx_spec() -> dict:
+def docx_spec(profile: dict) -> dict:
     """docx 작성기에 넘기는 양식 정의. hwpx 스켈레톤과 같은 설정부 값(SKELETON_*)만 사용"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
-            "styles": SKELETON_BASE_STYLES + SKELETON_STYLES, "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
+            "styles": SKELETON_BASE_STYLES + profile_styles(profile), "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
             "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
@@ -2338,7 +2362,7 @@ def cmd_build(a):
         if a.skeleton:
             skeleton = a.skeleton
         elif profile_key in PROFILES:  # 기본 프로파일: 작업폴더(단일 원고면 원고가 있는 폴더)의 _양식/에 생성
-            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)))
+            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile)
         else:
             sys.exit("ERROR: 프로파일 JSON을 쓰면 --skeleton으로 스켈레톤 hwpx를 함께 지정")
         if not os.path.exists(skeleton):
@@ -2407,7 +2431,7 @@ def cmd_build(a):
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
         else:
-            b = ProposalDocxBuilder(docx_spec(), profile, page_break=a.page_break)
+            b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc
@@ -2555,8 +2579,12 @@ REF_STATE_TEXT = {toc_refs.RefState.UPDATED: "갱신됨", toc_refs.RefState.PLAC
 def cmd_toc_static(a):
     """사후 정적화: 제출 파일에서 지정한 종류의 책갈피를 지우고 그 책갈피를 가리키는 쪽 참조를 일반 글자로 바꿈
     쪽번호를 갱신하지 않은 항목(자리 표시 값)은 건너뛰고 알림. Why: 실제 쪽은 한/글과 Word만 계산함"""
-    profile = PROFILES[a.profile] if a.profile in PROFILES else json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))
-    style_kinds = {profile[role]: kind for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
+    if a.profile in PROFILES:
+    # 기본 양식은 산출 유형마다 제목 스타일 이름이 다르므로 모든 기본 프로파일의 이름과 번호 표기를 붙이기 전의 이름으로 판별
+        profiles = [{role: name for name, role, *_ in SKELETON_STYLES}, *PROFILES.values()]
+    else:
+        profiles = [json.loads(pathlib.Path(a.profile).read_text(encoding="utf-8"))]
+    style_kinds = {profile[role]: kind for profile in profiles for role, kind in STATIC_STYLE_ROLES.items() if profile.get(role)}
     items = toc_refs.scan(a.input, style_kinds)
     if not items:
         sys.exit("ERROR: 쪽 참조가 가리키는 책갈피 없음 (목차 쪽번호를 넣지 않았거나 이미 정적화한 파일)")
@@ -2661,7 +2689,7 @@ def cmd_selftest(a):
     sample_hwpx = os.path.join(out_dir, "표본.hwpx")
     pathlib.Path(sample_md).write_text(SELFTEST_SAMPLE, encoding="utf-8")
 
-    built = _run_self(["build", sample_md, sample_hwpx, "--skeleton", write_default_skeleton(a.work)])
+    built = _run_self(["build", sample_md, sample_hwpx, "--skeleton", write_default_skeleton(a.work, PROFILES[KINDS[work_kind(None)]["profile"]])])
     if built.returncode != 0 or not os.path.exists(sample_hwpx):
         record(a.work, "render", False, {"stage": "build", "error": (built.stderr or built.stdout)[-400:]})
         sys.exit(f"FAIL[build]: 표본 조판 실패. 의존성 설치 상태 확인 (준비 절)\n{(built.stderr or built.stdout)[-400:]}")
