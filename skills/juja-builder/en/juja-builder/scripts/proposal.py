@@ -32,6 +32,7 @@ sys.path.insert(0, SCRIPT_DIR)
 import hwpx_report as lib  # noqa: E402  format-agnostic layer such as the parser and table layout calculation, and the hwpx writer. This module also sets the display filter for deprecation warnings
 import docx_report as docx_lib  # noqa: E402  docx writer
 import toc_refs  # noqa: E402  lookup and static conversion of TOC bookmarks and page references
+import hwpx_memo  # noqa: E402  attaching and reading memos
 from lxml import etree  # noqa: E402  installed together as a python-hwpx dependency
 
 HP = lib.HP
@@ -2608,6 +2609,91 @@ def cmd_toc_static(a):
     print(f"OK: {out} ({len(targets)} made static, {len(skipped)} skipped, {len(kept)} bookmarks and page references kept)")
 
 
+MEMO_WHERE_BODY = "body"
+
+
+def cmd_memo(a):
+    """Attaches a memo to the paragraph holding the phrase of each memo JSON entry, then reads the saved file again and prints its memos.
+    Without the JSON, only prints the memos in the document.
+    Why read again: the review renderers do not show memos, so this output is the check of what was saved"""
+    if not os.path.exists(a.input):
+        sys.exit(f"ERROR: input file not found {a.input}")
+    if not a.input.lower().endswith(".hwpx"):
+        sys.exit(f"ERROR: memo is hwpx only ({a.input})")
+    document_class = lib.hwpx_document_class()
+    doc = document_class.open(os.path.abspath(a.input))
+    if not a.spec:
+        print_memos(hwpx_memo.memos(doc))
+        return
+    if not os.path.exists(a.spec):
+        sys.exit(f"ERROR: input file not found {a.spec}")
+    try:
+        entries = hwpx_memo.load_spec(a.spec)
+    except ValueError as ex:   # a JSON syntax error is a ValueError too
+        sys.exit(f"ERROR: memo JSON error: {ex}")
+    before = len(hwpx_memo.memos(doc))
+    outcomes = hwpx_memo.attach(doc, entries)
+    for i, outcome in enumerate(outcomes, 1):
+        print("\n".join(memo_outcome_lines(i, outcome)))
+    failed = sum(outcome.result in hwpx_memo.PROBLEMS for outcome in outcomes)
+    if failed:   # nothing is saved, so no file is left with only part of the entries
+        sys.exit(f"ERROR: {failed} entries could not be attached. The file is unchanged. Fix the memo JSON and run again")
+    added = sum(outcome.result is hwpx_memo.Result.ADDED for outcome in outcomes)
+    if not added:
+        print("No memo added. The file is unchanged")
+        return
+    out = a.output or a.input
+    doc.save(os.path.abspath(out))
+    saved = hwpx_memo.memos(document_class.open(os.path.abspath(out)))
+    if len(saved) != before + added:
+        sys.exit(f"ERROR: the saved file holds {len(saved)} memos, not the expected {before + added} ({out})")
+    print_memos(saved)
+    print(f"OK: {added} memos added, {len(outcomes) - added} skipped -> {out}")
+
+
+def memo_place(candidate) -> str:
+    """Label of a paragraph's place and text. Table cell rows and columns count from 1"""
+    if candidate.where == "cell" and candidate.row is not None:
+        where = f"table cell row {candidate.row + 1} col {candidate.col + 1}"
+    else:
+        where = MEMO_WHERE_BODY if candidate.where == "body" else candidate.where
+    return f"[{where}] {hwpx_memo.excerpt(candidate.text)}"
+
+
+def memo_outcome_lines(i: int, outcome) -> list[str]:
+    """Turns the outcome of one memo JSON entry into output lines"""
+    result, entry = outcome.result, outcome.entry
+    at = entry[hwpx_memo.KEY_AT]
+    if result is hwpx_memo.Result.ADDED:
+        return [f"memo {i}: added {memo_place(outcome.target)} <- {hwpx_memo.excerpt(entry[hwpx_memo.KEY_TEXT])}"]
+    if result is hwpx_memo.Result.EXISTS:
+        return [f"memo {i}: skipped (the paragraph already has a memo with the same text) {memo_place(outcome.target)}"]
+    if result is hwpx_memo.Result.NOT_FOUND:
+        if outcome.elsewhere:
+            return [f"ERROR: memo {i}: the phrase '{at}' is only in places outside the memo targets ({', '.join(outcome.elsewhere)}). "
+                    "Memo targets are body paragraphs and table cells"]
+        return [f"ERROR: memo {i}: no body paragraph or table cell holds the phrase '{at}'"]
+    if result is hwpx_memo.Result.REFUSED:
+        return [f"ERROR: memo {i}: python-hwpx refused the memo ({outcome.detail}). Set match to characters that lie within one stretch "
+                "of the same character shape in the paragraph"]
+    n = len(outcome.candidates)
+    if result is hwpx_memo.Result.AMBIGUOUS:
+        head = (f"ERROR: memo {i}: {n} paragraphs hold the phrase '{at}'. Change at to a phrase found in one paragraph only, "
+                "or set nth to one of the numbers below")
+    else:
+        head = f"ERROR: memo {i}: nth {entry[hwpx_memo.KEY_NTH]} is beyond the {n} paragraphs that hold the phrase '{at}'"
+    return [head] + [f"    {k}. {memo_place(c)}" for k, c in enumerate(outcome.candidates, 1)]
+
+
+def print_memos(found: list):
+    """Prints the memos in the document: text of the anchor paragraph, memo text, author"""
+    print(f"Memos in the document: {len(found)}")
+    for k, memo in enumerate(found, 1):
+        para = "(memo not anchored to a paragraph)" if memo.paragraph_text is None else hwpx_memo.excerpt(memo.paragraph_text)
+        author = f" (author {memo.author})" if memo.author else ""
+        print(f"  {k}. {para} <- {hwpx_memo.excerpt(memo.text)}{author}")
+
+
 _ORIGINAL_COL_ALIGNS = lib.col_aligns
 
 
@@ -2801,6 +2887,15 @@ def main():
     p.add_argument("-o", "--output", help=f"output path (default: the source name with the {STATIC_SUFFIX} suffix)")
     p.add_argument("--profile", default="proposal", help="profile used to identify item kinds from style names (omit for the default template; a profile JSON for a client template)")
     p.set_defaults(func=cmd_toc_static)
+
+    p = sub.add_parser("memo", help='attach memos the user asked for (hwpx only). Memo JSON [{"at": "phrase in the paragraph", "text": "memo text"}]. '
+                                    "Without the JSON, only prints the memos in the document")
+    p.add_argument("input")
+    p.add_argument("spec", nargs="?", help="memo JSON. Entry keys: at (phrase that finds the paragraph), text (memo text), "
+                                           "match (characters to put the memo on; whole paragraph when omitted), "
+                                           "nth (which paragraph when several hold the phrase, from 1), author")
+    p.add_argument("-o", "--output", help="output path (default: saved to the input file)")
+    p.set_defaults(func=cmd_memo)
 
     p = sub.add_parser("render", help="hwpx or docx → PDF + PNG (delegated to hwpx_report.py render. docx uses LibreOffice)")
     p.add_argument("input")

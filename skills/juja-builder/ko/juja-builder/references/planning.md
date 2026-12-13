@@ -224,7 +224,7 @@
 - 명령은 `build 작업폴더 --title "문서 제목" --format 형식 --page-break 방식`. 출처 각주 상속의 통합을 고른 경우 `--footnote-merge 범위` 추가. 출처 줄 나눔의 줄 나눔 고정이나 이어쓰기 고정을 고른 경우 `--source-layout break` 또는 `--source-layout inline` 추가
 - 장 대부분이 반 쪽 이하인 문서는 `--page-break none`. 장마다 새 쪽을 쓰면 빈 공간이 커짐
 - 목차, 쪽번호, 표지, 간지는 기본 OFF. 착수 질의 답변으로 켬
-- 목차를 켠 경우 수록 범위는 `--toc-scope`로 지정. 목차 쪽번호의 기록 방식, 책갈피 안내, 정적화는 SKILL.md 조판 절
+- 목차를 켠 경우 수록 범위는 `--toc-scope`로 지정. 목차 쪽번호의 기록 방식과 책갈피 안내는 SKILL.md 조판 절. 정적화는 extras.md 목차 정적화 절
 - 간지는 `--divider on`으로 켬. 장마다 장 번호와 장 제목만 둔 쪽이 앞에 들어감. 조판 방식은 SKILL.md 조판 절
     + 간지를 켜면 본문 첫 줄의 문서 제목은 생략. 문서 제목은 표지(`--cover`)에 기재
 - 산출 파일은 납품/기획보고서.hwpx와 .docx

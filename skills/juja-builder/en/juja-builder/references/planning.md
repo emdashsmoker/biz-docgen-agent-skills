@@ -224,7 +224,7 @@
 - The command is `build workspace --title "document title" --format format --page-break handling`. Add `--footnote-merge scope` when the user chose merging for source footnote inheritance. Add `--source-layout break` or `--source-layout inline` when the user chose fixed line breaks or fixed joining for the source line layout
 - For a document whose chapters are mostly half a page or less, use `--page-break none`. A new page per chapter makes large empty spaces
 - Table of contents, page numbers, cover, and divider pages are OFF by default. Turn them on by the kickoff answers
-- With the table of contents on, set its scope with `--toc-scope`. How the page numbers are recorded, the bookmark notice, and static conversion are in the SKILL.md Typesetting section
+- With the table of contents on, set its scope with `--toc-scope`. How the page numbers are recorded and the bookmark notice are in the SKILL.md Typesetting section. Static conversion is in the Table of Contents Static Conversion section of extras.md
 - Turn on divider pages with `--divider on`. A page holding only the chapter number and title goes before each chapter. The typesetting method is in the SKILL.md Typesetting section
     + With divider pages on, the document title line of the body is skipped. The cover (`--cover`) carries the document title
 - Output files are 납품/기획보고서.hwpx and .docx

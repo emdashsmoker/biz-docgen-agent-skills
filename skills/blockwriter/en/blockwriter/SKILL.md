@@ -1,6 +1,6 @@
 ---
 name: blockwriter
-description: "Typesets Korean-style reports (policy, research, planning) from one Markdown manuscript into HWPX (Hancom Hangul) or DOCX (Word) and reviews them by rendering. Two code-generated forms (chapter: 제N장 numbering; flat: N. numbering) place heading, □, ○, -, ㆍ, ※ levels, tables (numbered captions, unit and source rows, header shading, merging, long tables), figures, footnotes, cover, TOC, header, and page numbers. Also extracts user HWPX forms, fills blanks, and converts DOCX, XLSX, and HWPX into manuscripts. Use when the user mentions hwpx, Hangul or Hancom documents, Korean or Word reports, md to hwpx or docx, docx to hwpx, hwpx forms or rendering, or asks to produce, edit, or extract .hwpx or report-style .docx files. references/manuscript.md: manuscript notation and writing rules. references/layout.md: form values, typesetting rules, DOCX mapping, TOC, user forms, review items. references/renderers.md: renderer setup and limits, fonts."
+description: "Typesets Korean-style reports (policy, research, planning) from one Markdown manuscript into HWPX (Hancom Hangul) or DOCX (Word) and reviews them by rendering. Two code-generated forms (chapter: 제N장 numbering; flat: N. numbering) place heading, □, ○, -, ㆍ, ※ levels, tables (numbered captions, unit and source rows, header shading, merging, long tables), figures, footnotes, cover, TOC, header, and page numbers. Also extracts user HWPX forms, fills blanks, inserts HWPX memos where the user asks, and converts DOCX, XLSX, and HWPX into manuscripts. Use when the user mentions hwpx, Hangul or Hancom documents, Korean or Word reports, md to hwpx or docx, docx to hwpx, hwpx forms, rendering or memos, or asks to produce, edit, or extract .hwpx or report-style .docx files. references/manuscript.md: manuscript notation and writing rules. references/layout.md: form values, typesetting rules, DOCX mapping, TOC, user forms, review items. references/renderers.md: renderer setup and limits, fonts."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -47,7 +47,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-do
     - (System changes) An install that changes the whole execution environment, such as one through the operating system package manager, with administrator rights, or with an option that turns off the package protection of the system Python, runs directly in a disposable execution environment. In an environment that persists after the session, present what will be installed and the commands to the user and run them after the user allows it
     - (Environment check) Check directly in the execution environment whether it is disposable and which operating system, package manager, and rights it has. Ask the user when this is hard to judge
 - Install python-hwpx and python-hwpx-automation within the ranges of the command above. Both packages remove public names only at major boundaries, and the scripts' behavior was verified on the lower-bound versions (python-hwpx 7.3.1, python-hwpx-automation 8.3.1). When a version already installed in the execution environment is within the range, use that version. If an installed version is outside its range, the script prints the install command and stops. In that case install a version within the range by the rules of the install environment item above
-- (Failure in the HWPX steps) If an HWPX step (build, form, skeleton, export, fill, check) stops on a python-hwpx error or the render review finds a defect, install the lower-bound versions with `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"` and run the step again. In an environment that persists after the session, change the version of a package that was already there only inside an isolated environment. If the rerun also fails, fix only the failing call site and state the fix in the final report
+- (Failure in the HWPX steps) If an HWPX step (build, form, skeleton, export, fill, memo, check) stops on a python-hwpx error or the render review finds a defect, install the lower-bound versions with `pip install "python-hwpx==7.3.1" "python-hwpx-automation==8.3.1"` and run the step again. In an environment that persists after the session, change the version of a package that was already there only inside an isolated environment. If the rerun also fails, fix only the failing call site and state the fix in the final report
 - (Deprecation warnings) If a DeprecationWarning line appears in the run output, continue the work and quote its text verbatim in the final report
 - For the other packages, use the versions the execution environment already has and install the latest versions of the missing ones
 - If an API difference in the other packages breaks a script, update the failing call site to the API of the version in use
@@ -93,6 +93,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" python-do
 | Visual review | `render document.hwpx [--engine auto\|rhwp\|soffice] [--rhwp path] [--outdir folder] [--png-mode]`, `render document.docx [--outdir folder]` |
 | Structure check | `check document.hwpx [--expect "--expect-min-tables 2"]` (schema, image manifest consistency, rhwp verify), `check document.docx` (structure summary) |
 | TOC static conversion (after delivery) | `toc-static SUBMITTED_FILE [--scope item,...\|all] [-o output] [--profile profile]` (TOC static conversion section) |
+| Insert memos (HWPX only, on user request) | `memo document.hwpx memos.json [-o output.hwpx]`; list memos with `memo document.hwpx` (Memos section) |
 | Font check | `fonts`, `fonts --setup` |
 
 build options
@@ -237,6 +238,38 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 - References the user inserted in the editor also become plain text when they target a target bookmark. Footnote number cross-references are not changed
 - The processing rules are in the TOC section of references/layout.md
 
+## Memos
+
+- HWPX post-processing performed only when the user asks for it. It is not part of the step 1 plan questions
+- (Scope of the request) Insert only the memos the user specified, at the places the user specified. The review renderers do not show memos, so a memo the user did not ask for stays in the document without the user knowing
+- (Checking the request) If the request lacks the place or the text of a memo, ask only for the missing item
+- (Target places) Body paragraphs (headings, □, ○, -, ㆍ, ※, and so on) and table cells. If the user names another place such as a caption, header, footer or footnote, offer a nearby body paragraph or table cell instead and insert the memo at the place the user chooses
+
+1. (Timing) For a document typeset with this skill, run it after the step 4 review is finished. Make the review render and the bundled PDF from the file as it was before the memos. A paragraph with a memo can be laid out differently by a review renderer. For an existing HWPX the user submitted, run it when the request arrives
+2. (Memo JSON) Write the memos the user asked for as a list of entries
+
+    ```json
+    [
+      {"at": "phrase in the paragraph that takes the memo", "text": "memo text"},
+      {"at": "phrase in the paragraph", "match": "characters the memo covers", "nth": 2, "text": "memo text", "author": "author"}
+    ]
+    ```
+
+    - (`at`) Required. A phrase in the paragraph that takes the memo. Choose a phrase found in only one paragraph of the document
+    - (`text`) Required. The memo text. Write a line break as `\n`
+    - (`match`) Optional. The characters in the paragraph that the memo covers. Choose characters within one stretch of the same character shape. When omitted, the memo covers the whole paragraph
+    - (`nth`) Optional. Which paragraph to use when several hold the same phrase (document order, from 1). In a document with a TOC, a heading phrase appears in both the TOC entry and the heading paragraph, so point `nth` at the heading paragraph
+    - (`author`) Optional. Name of the memo author. Fill it in only when the user gives one
+3. (Run) `memo document.hwpx memos.json [-o output.hwpx]`. Without an output path the input file is saved. For a file the user submitted, save a copy with `-o`
+4. (Errors) If the output has an `ERROR:` line, the command ends without changing the file. Fix the memo JSON according to the reason and the candidate paragraphs in the output, then run it again. For an entry whose phrase was not found, set `at` again from the paragraph text without bullet symbols and automatic numbers
+5. (Check) The command reads the saved file again and prints the memos in the document. Compare the memo count, the paragraph of each memo, and each memo text in this list with the user's request
+6. (Report) Give the user the memo count and the place of each memo. The review render and the PDF do not show memos, so add one line asking the user to check the memos in Hangul
+
+- (Rebuild) build makes a new file without memos. If the manuscript is fixed and rebuilt after memos were inserted, finish the review and then run memo again with the same memo JSON
+- (Request for more memos) The command skips an entry when the paragraph already has a memo with the same text. Add the new entries to the existing memo JSON and run it
+- (Listing memos) `memo document.hwpx` prints the memos in the document without changing the file
+- (DOCX) memo is HWPX only. Say so when the user asks for memos in a DOCX
+
 ## Manuscript level rules
 
 | Manuscript notation | Role | chapter | flat |
@@ -259,7 +292,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
 ## Differences between formats
 
 - Both formats share fonts, sizes, bold, character width ratio, character spacing, alignment, margins, line spacing, bullet symbols, and the table and figure rules
-- DOCX supports only the built-in forms (chapter, flat). User forms (`--skeleton`) and fill are HWPX only
+- DOCX supports only the built-in forms (chapter, flat). User forms (`--skeleton`), fill and memo are HWPX only
 - DOCX puts the chapter, section, subsection, and 가나다 headings on Word's built-in heading styles so that the navigation pane recognizes them
 - DOCX mapping rules such as unit conversion, caption number fields, TOC page references, footnotes, and the font table are in references/layout.md
 
