@@ -38,6 +38,10 @@ Changelog rules
 - Changed the Markdown that `export` writes without `--profile` to the to_markdown format of python-hwpx-automation (characters overlapping with Markdown syntax written as escapes) (#218)
 - Added a note on what `replace` in fill changes (text within one character shape in body paragraphs, with table cells, headers and footnotes left as they are) (#218)
 - Action needed: install `"python-hwpx>=7.3.1,<8"` and `"python-hwpx-automation>=8.3.1,<9"` before building or reading HWPX (#218)
+- Changed the install guide to say where to install by execution environment (pip command without `--break-system-packages`, an isolated environment on a machine that persists, a system-level install after the user's consent on such a machine, operating system packages named as examples) (#220)
+- Changed the steps for getting the HWPX renderer from five numbered options to principles for obtaining rhwp, with LibreOffice and H2Orestart as the fallback (official origin, check of the current distribution, route choice by time needed, access methods, integrity and placement, with example addresses and a cargo install item) (#220)
+- Added a rule that builds rhwp with the default profile and chooses a faster profile from the package manifest when the user asks for a fast build (#220)
+- Changed the version-pinned notes on renderer behavior to examples for a cross-check between the renderers and the XML (#220)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -47,6 +51,10 @@ Changelog rules
 * `--profile` 없는 `export`의 Markdown을 python-hwpx-automation의 to_markdown 형식으로 변경 (Markdown 문법 중복 글자의 이스케이프 표기) (#218)
 * fill의 `replace` 적용 범위 안내 추가 (본문 문단의 글자 모양이 같은 구간에 적용, 표 셀과 머리말과 각주는 적용 대상 외) (#218)
 * HWPX 조판 및 읽기 전 `"python-hwpx>=7.3.1,<8"` 및 `"python-hwpx-automation>=8.3.1,<9"` 설치 필요 (#218)
+* 설치 안내를 실행 환경별 설치 위치 기준으로 변경 (pip 명령의 `--break-system-packages` 삭제, 세션 뒤에도 유지되는 환경의 격리 환경 설치, 유저 허락 후 시스템 단위 설치, 운영체제 패키지 이름의 예시 표기) (#220)
+* HWPX 렌더러 확보 절차를 다섯 순위에서 rhwp 확보 원칙으로 변경 (공식 출처, 배포 상태 확인, 소요 시간 기준의 경로 선택, 접근 수단, 무결성, 배치, 주소 예시와 cargo 설치 항목, LibreOffice와 H2Orestart의 대체 수단 유지) (#220)
+* rhwp의 기본 프로파일 빌드와 유저 요청 시 매니페스트의 빠른 빌드 프로파일 선택 규칙 추가 (#220)
+* 특정 버전 기준의 렌더러 동작 안내를 렌더러 간 교차 확인과 XML 확인의 예시로 변경 (#220)
 
 ### ieum-deck
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (HWPX input converted with to_markdown of python-hwpx-automation first, the later paths kept, a `WARN:` line printed when a later path is used, both ranges checked by `setup_deps.py --check`) (#218)
@@ -54,12 +62,20 @@ Changelog rules
 - Changed the order for getting the PDF converter for HWPX to five options by adding `cargo install rhwp --locked --bin rhwp` after the release binary and making a partial clone the default for the source build (existing rhwp executable, release binary, cargo install, source build, LibreOffice with H2Orestart, with rhwp also searched in the cargo install folder) (#218)
 - Added steps for an HWPX conversion that fails with a python-hwpx error and for DeprecationWarning lines in the run output (reinstall of the lower-bound versions before a rerun, a fix limited to the failing call, the warning text quoted in the completion report) (#218)
 - Action needed: install `"python-hwpx>=7.3.1,<8"` and `"python-hwpx-automation>=8.3.1,<9"` before converting HWPX input (#218)
+- Changed `setup_deps.py` to install only the pip and npm packages (no `--break-system-packages` and no apt-get, with NanumGothic, node, soffice and pdftoppm checked only) (#220)
+- Changed the install guide to say where to install by execution environment (an isolated environment on a machine that persists, a system-level install after the user's consent on such a machine, operating system packages named as examples) (#220)
+- Changed the steps for getting the PDF converter for HWPX from five numbered options to principles for obtaining rhwp, with LibreOffice and H2Orestart as the fallback (official origin, check of the current distribution, route choice by time needed, access methods, integrity and placement, with example addresses and a cargo install item) (#220)
+- Added a rule that builds rhwp with the default profile and chooses a faster profile from the package manifest when the user asks for a fast build (#220)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (python-hwpx-automation의 to_markdown을 hwpx 입력 변환 1순위로 적용, 기존 후순위 변환 방법 유지, 후순위 변환 시 `WARN:` 줄 출력, `setup_deps.py --check`의 두 범위 점검) (#218)
 * HWPX 변환 결과의 Markdown 문법 중복 글자를 to_markdown의 이스케이프 표기로 변경 (`R&amp;D`, `3\~5` 등, 원문 글자로 읽는 단계와 계층 표기 원고 사용 전 줄머리 `\- `의 `- ` 정리 단계 추가) (#218)
 * hwpx의 PDF 변환기 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
 * python-hwpx 오류에 따른 HWPX 변환 실패와 실행 출력의 DeprecationWarning 줄에 대한 대응 단계 추가 (하한 버전 재설치 후 재실행, 실패한 호출부 한정 수정, 경고 문구의 완료 보고 기재) (#218)
 * hwpx 입력 변환 전 `"python-hwpx>=7.3.1,<8"` 및 `"python-hwpx-automation>=8.3.1,<9"` 설치 필요 (#218)
+* `setup_deps.py`의 설치 대상을 pip와 npm 패키지로 변경 (`--break-system-packages`와 apt-get 실행 삭제, 나눔고딕과 node, soffice, pdftoppm의 확인 전용 처리) (#220)
+* 설치 안내를 실행 환경별 설치 위치 기준으로 변경 (세션 뒤에도 유지되는 환경의 격리 환경 설치, 사용자 허락 후 시스템 단위 설치, 운영체제 패키지 이름의 예시 표기) (#220)
+* hwpx의 PDF 변환기 확보 절차를 다섯 순위에서 rhwp 확보 원칙으로 변경 (공식 출처, 배포 상태 확인, 소요 시간 기준의 경로 선택, 접근 수단, 무결성, 배치, 주소 예시와 cargo 설치 항목, LibreOffice와 H2Orestart의 대체 수단 유지) (#220)
+* rhwp의 기본 프로파일 빌드와 사용자 요청 시 매니페스트의 빠른 빌드 프로파일 선택 규칙 추가 (#220)
 
 ### juja-builder
 - Changed the python-hwpx requirement from the 6.12.0 pin to the range `"python-hwpx>=7.3.1,<8"` with `"python-hwpx-automation>=8.3.1,<9"` (scripts moved to the python-hwpx 7.x call names, Markdown export and table cell filling taken from python-hwpx-automation, a version outside the range stopped with the install command) (#218)
@@ -80,6 +96,10 @@ Changelog rules
 - Added a rule that a page count set by an RFP volume limit or specified by the user takes priority over the recommended character counts (number of units adjusted, requirement placement and the FAIL conditions of `check volume` kept, page count judged on the 한/글 screen) (#219)
 - Added a rule for values the user designates as fictional (entered without `[확인]`, with the example mark following the user's designation) (#219)
 - Added steps for judging cell merging (empty cells and repeated text as merge candidates, judged from the context of the whole table and reviewed at a higher `--dpi` or enlarged) (#219)
+- Changed the install guide to say where to install by execution environment (pip command and the install hints printed by the scripts without `--break-system-packages` and apt-get, an isolated environment on a machine that persists, a system-level install after the user's consent on such a machine, operating system packages named as examples) (#220)
+- Changed the steps for getting the HWPX renderer from five numbered options to principles for obtaining rhwp, with LibreOffice and H2Orestart as the fallback (official origin, check of the current distribution, route choice by time needed, access methods, integrity and placement, with example addresses and a cargo install item) (#220)
+- Added a rule that builds rhwp with the default profile and chooses a faster profile from the package manifest when the user asks for a fast build (#220)
+- Changed the lists of approximate displays of rhwp and H2Orestart to examples judged by a cross-check between the renderers (#220)
 
 * python-hwpx 요구 버전을 6.12.0 고정에서 `"python-hwpx>=7.3.1,<8"`과 `"python-hwpx-automation>=8.3.1,<9"` 범위로 변경 (스크립트의 python-hwpx 7.x 호출 이름 이전, Markdown 내보내기와 표 셀 채우기의 python-hwpx-automation 적용, 범위 밖 버전에서 설치 명령 출력 후 중단) (#218)
 * HWPX 렌더러 확보 순서를 다섯 순위로 변경 (릴리스 바이너리 다음 순위에 `cargo install rhwp --locked --bin rhwp` 추가, 소스 빌드의 부분 클론 기본 적용, cargo 설치 폴더의 rhwp 탐색 추가) (#218)
@@ -99,6 +119,10 @@ Changelog rules
 * RFP 분량 상한과 유저 지정 쪽수를 글자 수 권장보다 우선하는 규칙 추가 (구성 단위의 수 조정, 요구항목 배치와 `check volume` FAIL 조건 유지, 한/글 화면 기준의 쪽수 판단) (#219)
 * 유저가 지정한 가상 값의 기입 규칙 추가 (`[확인]` 없이 기입, 예시 표기는 유저 지정 적용) (#219)
 * 표 셀 병합의 판단 단계 추가 (빈칸과 같은 텍스트의 연속을 병합 후보로 지정, 표 전체의 맥락 판단, 해상도 상향이나 확대 검수) (#219)
+* 설치 안내를 실행 환경별 설치 위치 기준으로 변경 (pip 명령과 스크립트 설치 안내 문구의 `--break-system-packages` 및 apt-get 삭제, 세션 뒤에도 유지되는 환경의 격리 환경 설치, 유저 허락 후 시스템 단위 설치, 운영체제 패키지 이름의 예시 표기) (#220)
+* HWPX 렌더러 확보 절차를 다섯 순위에서 rhwp 확보 원칙으로 변경 (공식 출처, 배포 상태 확인, 소요 시간 기준의 경로 선택, 접근 수단, 무결성, 배치, 주소 예시와 cargo 설치 항목, LibreOffice와 H2Orestart의 대체 수단 유지) (#220)
+* rhwp의 기본 프로파일 빌드와 유저 요청 시 매니페스트의 빠른 빌드 프로파일 선택 규칙 추가 (#220)
+* rhwp와 H2Orestart의 근사 표시 목록을 렌더러 간 교차 확인으로 분류하는 예시로 변경 (#220)
 
 ## 2026-12-12
 
