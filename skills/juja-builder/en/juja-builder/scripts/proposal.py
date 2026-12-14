@@ -306,8 +306,8 @@ SENTENCE_WARN = [(r"—", "em dash"), (r"가 아닌 ", "contrast construction 'X
                  (r"(본 제안서|본 절에서|앞서 언급|다음과 같이|살펴보면|정리하면|요약하면)", "meta statement marker"),
                  (r"(MECE|피라미드 원칙|제1원칙|맥킨지식)", "thinking framework name exposed")]
 FRAMEWORK_FAIL = [(r"\b(SCQA|SCR|SCQ|PREP|WWH)\b", "framework name exposed"),
-                  (r"\((S|C|Q|A|R)\s*(상황|전개|질문|답|해결)\)", "framework stage name exposed"),
-                  (r"(상황|전개|질문|해결)\s*단계로\s*(구성|서술)", "framework stage name exposed")]
+                  (r"\((S|C|Q|A|R)\s*(상황|전개(?:\(문제\))?|질문|답변?|해결(?:\(해소\))?)\)", "framework stage name exposed"),
+                  (r"(상황|전개(?:\(문제\))?|질문|해결(?:\(해소\))?)\s*단계로\s*(구성|서술)", "framework stage name exposed")]
 TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그쳐|그친)", "implying client policy shortcomings"),
              (r"(형식적|관행적|소극적)[^.\n]{0,15}(운영|협의|추진|대응)", "criticizing client practice"),
              (r"(제안요청서|RFP)(에|의|가|는)[^.\n]{0,15}(더하여|보완하여|미비|흠결|불명확)", "correcting the RFP"),

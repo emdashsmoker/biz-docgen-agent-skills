@@ -248,8 +248,8 @@
 - Write 00_storyline.md in the `assets/diagnosis-storyline.md` format
 - 00_storyline.md consists of the frame, one-line storyline, chapter messages, contents design table and field research design
 - The frame is the flow of the whole report
-    + Situation, complication, resolution (SCR) for a report with diagnosis and improvement
-    + Situation, complication, question, answer (SCQA) for a report that asks the contracting agency for a decision
+    + SCR (situation, complication, resolution) for a report with diagnosis and improvement
+    + SCQA (situation, complication, question, answer) for a report that asks the contracting agency for a decision
     + The frame stage column of the chapter message table maps chapters to the frame
 - The headlines of the contents design table carry over to the storyboard `headline` as is
     + Apply the SKILL.md Headlines section and `references/headline-patterns.md` (conclusion sentence, length limits, headline style)

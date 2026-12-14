@@ -27,6 +27,27 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-14
+
+### blockwriter
+- Added the full names of SCR (Situation, Complication, Resolution) and WWH (Why, What, How) to the summary box guidance, with the Korean SCR stage names 상황, 전개(문제), 해결(해소) (#229)
+
+* 요약 상자 지침에 SCR(Situation, Complication, Resolution)과 WWH(Why, What, How)의 풀이 추가 (SCR 단계의 한국어 이름은 상황, 전개(문제), 해결(해소)) (#229)
+
+### ieum-deck
+- Changed the Korean stage names of the report frameworks to SCR(상황, 전개(문제), 해결(해소)) and SCQA(상황, 전개(문제), 질문, 답변) (acronym written before the stage names in both editions) (#229)
+
+* 보고서 골격의 한국어 단계 이름을 SCR(상황, 전개(문제), 해결(해소))과 SCQA(상황, 전개(문제), 질문, 답변)로 변경 (두 언어판 모두 약칭 뒤 괄호에 단계 이름 기재) (#229)
+
+### juja-builder
+- Changed the Korean stage names of SCQA and SCR to the same names in SKILL.md, references/planning.md and references/report.md (전개(문제) for C, 답변 for A, 해결(해소) for R, acronym written before the stage names in the framework lists of both editions) (#229)
+- Added the full name of SCR (Situation, Complication, Resolution) and its Korean stage names to the summary box guidance (#229)
+- Added 전개(문제), 해결(해소) and `(A 답변)` to the framework stage name check of `check tone` (#229)
+
+* SCQA와 SCR의 한국어 단계 이름을 SKILL.md, references/planning.md, references/report.md에서 같은 이름으로 변경 (C는 전개(문제), A는 답변, R은 해결(해소), 두 언어판 골격 나열의 약칭 뒤 괄호에 단계 이름 기재) (#229)
+* 요약 상자 지침에 SCR(Situation, Complication, Resolution)의 풀이와 한국어 단계 이름 추가 (#229)
+* `check tone`의 골격 단 이름 점검 대상에 전개(문제), 해결(해소), `(A 답변)` 표기 추가 (#229)
+
 ## 2026-12-13
 
 ### blockwriter

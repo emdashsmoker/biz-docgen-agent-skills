@@ -190,8 +190,8 @@ A summary box is an Executive Summary that holds the key content of the document
     - (Bottom of the whole document) After the last element of the manuscript
 - (Summary line composition) One box has three lines by default. If the user sets the number of lines, use that number
     - The three lines follow the stage order of one framework that fits the target. Use SCR when the conclusion of the target answers what the present state and the task are, and WWH when it answers what to do and how
-    - (SCR) For a target that analyzes or diagnoses a state, an environment or a problem. The first line gives the present state the reader agrees with, the second the change or gap that alters it, and the third the conclusion or implication that answers the change or gap
-    - (WWH) For a target that proposes and plans a project or an activity. The first line gives the reason the work is needed, the second the actions and their scope, and the third the way and the steps of carrying them out
+    - (SCR) Short for situation, complication, resolution. For a target that analyzes or diagnoses a state, an environment or a problem. The first line gives the present state the reader agrees with, the second the change or gap that alters it, and the third the conclusion or implication that answers the change or gap
+    - (WWH) Short for Why, What, How. For a target that proposes and plans a project or an activity. The first line gives the reason the work is needed, the second the actions and their scope, and the third the way and the steps of carrying them out
     - Keep the stage order of the framework when the user sets a number of lines other than three. A one-line summary is the single conclusion sentence that matches the third line of SCR or the second line of WWH
     - Leave the framework names and stage names (SCR, WWH, situation, complication, resolution, Why, What, How and so on) out of the summary lines and write only the content
 - (Writing criteria) The sentence criteria of the Content-writing rules section apply to summary lines as they apply to ○ level sentences
