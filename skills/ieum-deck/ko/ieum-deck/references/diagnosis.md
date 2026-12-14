@@ -248,8 +248,8 @@
 - 00_storyline.md 는 `assets/diagnosis-storyline.md` 양식으로 작성
 - 00_storyline.md 의 구성은 골격, 1줄 스토리라인, 장별 메시지, 목차 설계 표, 현장 조사 설계
 - 골격은 보고서 전체의 흐름
-    + 진단과 개선을 담으면 상황, 문제, 해소(SCR)
-    + 발주기관의 결정을 요청하면 상황, 문제, 질문, 답(SCQA)
+    + 진단과 개선을 담으면 SCR(상황, 전개(문제), 해결(해소))
+    + 발주기관의 결정을 요청하면 SCQA(상황, 전개(문제), 질문, 답)
     + 장별 메시지 표의 골격의 단 열로 장과 골격을 대응
 - 목차 설계 표의 헤드라인은 storyboard 의 `headline` 으로 그대로 옮김
     + SKILL.md 헤드라인 절과 `references/headline-patterns.md` 를 적용 (결론 문장, 글자 수 상한, 헤드라인 문체)
