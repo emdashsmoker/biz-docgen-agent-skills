@@ -31,8 +31,10 @@ Changelog rules
 
 ### blockwriter
 - Added the full names of SCR (Situation, Complication, Resolution) and WWH (Why, What, How) to the summary box guidance, with the Korean SCR stage names 상황, 전개(문제), 해결(해소) (#229)
+- Changed the summary box width from the full body width to the table width cap (the body width minus the level indent), which leaves a small margin on both sides (#230)
 
 * 요약 상자 지침에 SCR(Situation, Complication, Resolution)과 WWH(Why, What, How)의 풀이 추가 (SCR 단계의 한국어 이름은 상황, 전개(문제), 해결(해소)) (#229)
+* 요약 상자 폭을 본문 폭 전체에서 표 폭 상한(계위 들여쓰기를 뺀 폭)으로 변경 (상자 좌우에 여유 확보) (#230)
 
 ### ieum-deck
 - Changed the Korean stage names of the report frameworks to SCR(상황, 전개(문제), 해결(해소)) and SCQA(상황, 전개(문제), 질문, 답변) (acronym written before the stage names in both editions) (#229)

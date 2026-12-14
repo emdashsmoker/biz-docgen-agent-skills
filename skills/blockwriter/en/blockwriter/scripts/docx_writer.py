@@ -718,7 +718,7 @@ class DocxBuilder(M.TocMarks):
 
     # ── Summary box ────────────────────────────────────────────────────────
     def summary(self, e: M.Element):
-        """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
+        """Writes consecutive summary lines into a one-row, one-cell table as wide as the table width cap. One cell paragraph per summary line, and adjustments apply line by line.
         The spacing before and after moves the margins of the figure position style into empty paragraphs, as for a table without a caption"""
         if e.data.get("title"):
             for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # empty paragraphs before a box with a title (a box that follows a body element)
@@ -730,13 +730,13 @@ class DocxBuilder(M.TocMarks):
             self._page_break_para()
         else:
             self._spacer(pos.para.margin[3], keep_next=True)
-        tbl = self._tbl([self.body_w])
+        tbl = self._tbl([self.table_max_w])
         tr = sub(tbl, "w:tr")
         trpr = sub(tr, "w:trPr")
         sub(trpr, "w:cantSplit")
         tc = sub(tr, "w:tc")
         tcpr = sub(tc, "w:tcPr")
-        sub(tcpr, "w:tcW", w__w=tw(self.body_w), w__type="dxa")
+        sub(tcpr, "w:tcW", w__w=tw(self.table_max_w), w__type="dxa")
         self._cell_borders(tcpr, list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_BORDER_WIDTH_MM)
         sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.SUMMARY_FILL.lstrip("#"))
         mar = sub(tcpr, "w:tcMar")
@@ -746,7 +746,7 @@ class DocxBuilder(M.TocMarks):
         head = st.para.head if isinstance(st.para.head, tuple) and st.para.head[0] == "BULLET" else None
         lead = st.para.margin[1] + st.para.margin[2] + (bullet_hanging_pt(head, st.char.size) * 100 if head else 0)
         style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0], lead)
-        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         box_fit, heights = self.fit, []
         for line, fit in zip(e.data["lines"], e.data["fits"]):
             self.fit = fit   # set the adjustment that _fit_ppr and _fit_rpr read to the value of this summary line

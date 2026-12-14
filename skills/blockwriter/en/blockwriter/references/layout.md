@@ -127,7 +127,7 @@ Figure layout
 
 Summary box
 
-- A one-row, one-cell table that holds the `(요약 상자: sentence)` directive lines of the manuscript. It is as wide as the body, with one cell paragraph per summary line. The notation and the writing criteria are in the Summary box section of references/manuscript.md
+- A one-row, one-cell table that holds the `(요약 상자: sentence)` directive lines of the manuscript. It is as wide as the table width cap (the body width minus TABLE_INDENT_MARGIN) and sits at the center of the body, with one cell paragraph per summary line. The notation and the writing criteria are in the Summary box section of references/manuscript.md
 - The fill is a pale gray `#EFEFEF` (SUMMARY_FILL). Rules are drawn only at the top and bottom, 0.4mm black (SUMMARY_BORDER_SIDES, SUMMARY_BORDER_WIDTH_MM). The inner margins are 850 left and right and 425 top and bottom in HWPUNIT (SUMMARY_CELL_MARGIN)
 - Summary lines use the summary style (◇ bullet, bold). A wrapped line starts where the text after ◇ starts
 - The spacing before and after comes from the paragraph margins of the figure position style, as for a table without a caption
@@ -409,6 +409,7 @@ Cell fitting
 - (Symbol characters) The level symbols are □ (U+25A1), ○ (U+25CB), - (U+002D), ㆍ (U+318D), and ※ (U+203B). Every weight file of NanumGothic (NAVER and Google releases) and NanumBarunGothic has outlines for them, so the symbols appear whatever the font, weight, or release. □, ○, ㆍ, and ※ share one width within each font (0.94 of the font size in NanumGothic, 0.89 in NanumBarunGothic), so the text start line after the bullet stays the same across levels
 - (Cell bullet symbol) Next to 10pt cell text, ○ (diameter 0.75 of the font size) looks large, so cell bullets use ◦ (U+25E6) with a diameter of 0.53. Its advance width equals that of ○, so the text start line stays the same
 - (Summary box as a table) A table cell fill shows more consistently across renderers than paragraph shading, and the box moves as one object in Hangul and Word. The 0.4mm top and bottom rules and the pale fill set the box apart from body tables, which use 0.15mm lines and the header background `#D9D9D9`
+- (Summary box width) A box that fills the whole body width puts its edges on the body margin lines. The table width cap leaves room on both sides of the box and lines its edges up with wide body tables
 - (Summary line symbol) ◇ (U+25C7) has a glyph in the regular and bold files of NanumGothic (NAVER and Google releases) and NanumBarunGothic, as wide as □ and ○ within one font. It does not overlap the body level symbols, so it sets summary lines apart from the body levels
 - (Directive lines for the summary box) ◇ is a common item symbol in Korean official documents, so as manuscript notation it would turn the ◇ lines of text the user provides into summary boxes. A directive line in the form `(token: value)` does not appear in text the user provides, and it is the form the unit line, the column width line and the adjustment line use
 - (Box title) The whole-document box at the top of a chapter document sits before the heading of chapter 1, with no heading line that says what the box summarizes. A whole-document box at the bottom sits after the body of the last section and can read as the summary of that section. The title above the box marks it as the summary of the whole document
