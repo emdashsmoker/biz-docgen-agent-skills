@@ -837,7 +837,7 @@ class Builder(M.TocMarks):
         return p
 
     def summary(self, e: M.Element):
-        """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
+        """이어진 요약 줄을 표 폭 상한의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
         요약 스타일이 없는 유저 양식은 대신 쓰는 스타일의 글머리를 끄고 요약 표지를 본문 글자로 기입"""
         if e.data.get("title"):
             for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # 제목을 둔 상자 앞의 빈 문단 (본문 요소 뒤에 놓인 상자)
@@ -852,14 +852,14 @@ class Builder(M.TocMarks):
         self.gap()
         r = self._centered_refs(M.table_pos_role(False, bool(self.p.get("fig_pos"))))
         break_before = self._take_break()
-        t = self.doc.add_table(1, 1, width=self.body_w, **r)
+        t = self.doc.add_table(1, 1, width=self.table_max_w, **r)
         self._object_paragraph().page_break = break_before
         t.element.set("numberingType", "NONE")   # 표 번호 집계에서 제외 (캡션 자동번호가 밀리지 않게 함)
-        t.set_column_widths([self.body_w])
+        t.set_column_widths([self.table_max_w])
         t.set_cell_text(0, 0, "\n".join(lines), split_paragraphs=True)
         cell = t.cell(0, 0)
         style, heights = self._line_style(role), []
-        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         for pe, text, fit in zip(cell.element.iter(f"{HP}p"), lines, e.data["fits"]):
             line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
             pe.set("paraPrIDRef", line_pp)

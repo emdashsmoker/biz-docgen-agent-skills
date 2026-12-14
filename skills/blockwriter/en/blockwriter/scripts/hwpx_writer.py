@@ -838,7 +838,7 @@ class Builder(M.TocMarks):
         return p
 
     def summary(self, e: M.Element):
-        """Writes consecutive summary lines into a one-row, one-cell table as wide as the body. One cell paragraph per summary line, and adjustments apply line by line.
+        """Writes consecutive summary lines into a one-row, one-cell table as wide as the table width cap. One cell paragraph per summary line, and adjustments apply line by line.
         A user form without the summary style turns off the bullet of the style used instead and types the summary marker as body text"""
         if e.data.get("title"):
             for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # empty paragraphs before a box with a title (a box that follows a body element)
@@ -853,14 +853,14 @@ class Builder(M.TocMarks):
         self.gap()
         r = self._centered_refs(M.table_pos_role(False, bool(self.p.get("fig_pos"))))
         break_before = self._take_break()
-        t = self.doc.add_table(1, 1, width=self.body_w, **r)
+        t = self.doc.add_table(1, 1, width=self.table_max_w, **r)
         self._object_paragraph().page_break = break_before
         t.element.set("numberingType", "NONE")   # left out of the table number count (so caption auto numbers do not shift)
-        t.set_column_widths([self.body_w])
+        t.set_column_widths([self.table_max_w])
         t.set_cell_text(0, 0, "\n".join(lines), split_paragraphs=True)
         cell = t.cell(0, 0)
         style, heights = self._line_style(role), []
-        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         for pe, text, fit in zip(cell.element.iter(f"{HP}p"), lines, e.data["fits"]):
             line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
             pe.set("paraPrIDRef", line_pp)

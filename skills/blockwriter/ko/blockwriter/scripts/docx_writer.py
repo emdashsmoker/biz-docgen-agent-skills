@@ -719,7 +719,7 @@ class DocxBuilder(M.TocMarks):
 
     # ── 요약 상자 ───────────────────────────────────────────────────────
     def summary(self, e: M.Element):
-        """이어진 요약 줄을 본문 폭의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
+        """이어진 요약 줄을 표 폭 상한의 1행 1칸 표에 기록한다. 요약 줄마다 셀 문단 하나이며 조판 조정은 줄마다 적용.
         앞뒤 간격은 캡션 없는 표와 같이 그림 위치 스타일의 여백을 빈 문단으로 옮김"""
         if e.data.get("title"):
             for _ in range(C.SUMMARY_TITLED_GAP_LINES if e.data.get("gap_before") else 0):   # 제목을 둔 상자 앞의 빈 문단 (본문 요소 뒤에 놓인 상자)
@@ -731,13 +731,13 @@ class DocxBuilder(M.TocMarks):
             self._page_break_para()
         else:
             self._spacer(pos.para.margin[3], keep_next=True)
-        tbl = self._tbl([self.body_w])
+        tbl = self._tbl([self.table_max_w])
         tr = sub(tbl, "w:tr")
         trpr = sub(tr, "w:trPr")
         sub(trpr, "w:cantSplit")
         tc = sub(tr, "w:tc")
         tcpr = sub(tc, "w:tcPr")
-        sub(tcpr, "w:tcW", w__w=tw(self.body_w), w__type="dxa")
+        sub(tcpr, "w:tcW", w__w=tw(self.table_max_w), w__type="dxa")
         self._cell_borders(tcpr, list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_BORDER_WIDTH_MM)
         sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.SUMMARY_FILL.lstrip("#"))
         mar = sub(tcpr, "w:tcMar")
@@ -747,7 +747,7 @@ class DocxBuilder(M.TocMarks):
         head = st.para.head if isinstance(st.para.head, tuple) and st.para.head[0] == "BULLET" else None
         lead = st.para.margin[1] + st.para.margin[2] + (bullet_hanging_pt(head, st.char.size) * 100 if head else 0)
         style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0], lead)
-        inner_w = self.body_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
+        inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         box_fit, heights = self.fit, []
         for line, fit in zip(e.data["lines"], e.data["fits"]):
             self.fit = fit   # _fit_ppr와 _fit_rpr가 읽는 조판 조정을 요약 줄의 값으로 둠
