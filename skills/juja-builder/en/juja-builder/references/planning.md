@@ -175,9 +175,9 @@
 - (Stream) Choose one of goal-setting, gap analysis, and combination by the criteria of the Design Streams section. Give one line of grounds for the verdict alongside
 - (Competitive landscape) Write it if the document's actor or the target program competes with other actors for limited resources. Private companies' business plans, technology commercialization plans, plans responding to national funding calls, and so on. The writing rule is the competitive landscape item of the references/report.md Diagnosis Design section. Competitive advantages and disadvantages are set up as chapter messages and □ judgment statements
 - (Framework) One framework per document
-    + The criterion is where the document ends. If the decisions section has a decision of the report recipient (approval, choice, investment), situation, complication, question, answer (SCQA)
-    + A document that ends with execution methods without a decision is necessity, recommendations, execution method (WWH). For example guidelines and manuals
-    + A document that ends with trends and implications or diagnosis and improvement is situation, complication, resolution (SCR). For example issue reports and summary reports
+    + The criterion is where the document ends. If the decisions section has a decision of the report recipient (approval, choice, investment), SCQA (situation, complication, question, answer)
+    + A document that ends with execution methods without a decision is WWH (necessity, recommendations, execution method). For example guidelines and manuals
+    + A document that ends with trends and implications or diagnosis and improvement is SCR (situation, complication, resolution). For example issue reports and summary reports
     + Strategic planning and business planning are SCQA or WWH according to the decisions section. Briefing material is SCQA
 - (One-line storyline) One sentence answering the key question
 - (Chapter messages) One line per chapter. A chapter message is a ground of the one-line storyline. Sibling chapters are arranged in one of time order, structural order, or order of importance

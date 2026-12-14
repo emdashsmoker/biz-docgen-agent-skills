@@ -173,7 +173,7 @@
 ## Storyline Finalization
 
 - Write 02_스토리라인.md with the assets/report-storyline.md template. It consists of the framework, the one-line storyline, chapter messages, the table of contents design table, and the field research design
-- The framework is the flow of the whole report. If it holds diagnosis and improvement, situation, complication, resolution (SCR). If it asks the client for a decision, situation, complication, question, answer (SCQA). Map chapters to the framework with the stage column of the chapter message table
+- The framework is the flow of the whole report. If it holds diagnosis and improvement, SCR (situation, complication, resolution). If it asks the client for a decision, SCQA (situation, complication, question, answer). Map chapters to the framework with the stage column of the chapter message table
 - Judgment statements carry over unchanged as □ headings of the manuscripts. Apply the writing norms of the SKILL.md Storyline Finalization section (style of □ headings, short sentences with nominal endings, line limits, design language only in side columns)
 - Judgment statements of diagnosis sections and preliminary diagnosis sections are expected conclusions derived from hypotheses. Their endings are verdict sentence endings (-으로 나타남, -인 상황, and so on). For □ headings of sections without hypotheses, apply the □ heading rule of the Manuscript Writing section
 - The one-line storyline and chapter messages are sentences that end with the client's expected outcomes
