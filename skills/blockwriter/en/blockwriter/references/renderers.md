@@ -107,6 +107,21 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
     - Both values are the names at the time the script was written. If build prints the `INFO:` line that the cleanup was skipped, find the option and command with the same function in the help output and official documentation of the installed version and replace the values
     - Reading HWPX pages uses the rhwp page layout output. build uses the rhwp found at the automatic search locations of render. With an rhwp that has no page layout output, or with only the fallback renderer, build skips the cleanup and says so on an `INFO:` line
 
+## Page lookup for the TOC page number method
+
+`build --toc-pages rhwp|soffice` reads the pages of the listed items with the renderers and commands below. How the numbers are written and the typesetting order are in the Table of contents section of references/layout.md.
+
+| Route | Renderer and commands needed | Settings in scripts/config.py |
+|------|------|------|
+| HWPX with rhwp | An rhwp with the page layout output. build uses the rhwp found at the automatic search locations of render | RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG |
+| HWPX with LibreOffice | LibreOffice with H2Orestart, and the poppler command that prints PDF text | PDF_TEXT_COMMAND, PDF_PAGE_SEPARATOR |
+| DOCX with LibreOffice | The LibreOffice option that exports bookmarks as PDF destinations, and the poppler command that lists PDF destinations | SOFFICE_PDF_EXPORT_DESTS, PDF_DESTS_COMMAND |
+
+- (Obtaining the renderer) Obtain rhwp as in Obtaining an HWPX renderer above, LibreOffice and H2Orestart as in the fallback renderer part, and LibreOffice for DOCX as in the DOCX renderer section. If the renderer the user chose differs from the one obtained at the start, obtain it right after the step 1 answer and run a render test
+- (Settings) The settings are the names at the time the script was written. If the `INFO: [TOC page number method]` line of build reports a missing lookup means, check that the renderer and commands are installed, find the option and command with the same function in the help output and official documentation of the installed version, and replace the values
+- (When it cannot be obtained) Without a lookup means, build typesets the whole document with the bookmark method. Tell the user this fact and the reason, and put them in the final report
+- (What a review render shows) A document with renderer page numbers shows the TOC page numbers as digits in review renders and their PDFs
+
 ## How render works
 
 - (Outputs) `document.pdf` and `document_pages/p-N.png` next to the source (80dpi by default, change with `--dpi`). If the source folder is read-only, they are saved in the current working folder
@@ -138,7 +153,7 @@ Judgment method
 Items not judged (every renderer)
 
 - Vertical position of the page header, compressed table row heights, long-table split positions and title row repetition, and line break positions caused by font substitution
-- How numbers computed by automatic numbering and fields (caption numbers, page numbers, TOC page numbers) are shown. Check the numbers in the XML's automatic numbers and fields; Hangul and Word compute them. HWPX TOC page numbers show as the placeholder `?`
+- How numbers computed by automatic numbering and fields (caption numbers, page numbers, TOC page numbers) are shown. Check the numbers in the XML's automatic numbers and fields; Hangul and Word compute them. HWPX TOC page numbers written with the bookmark method show as the placeholder `?`
 
 Elements that renderers display differently
 

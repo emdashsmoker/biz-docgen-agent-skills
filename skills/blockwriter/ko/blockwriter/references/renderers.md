@@ -105,6 +105,21 @@ rhwp 확보가 실패했거나 권한 거부 처리가 대체 렌더러를 가�
     - 두 값은 스크립트 작성 시점의 이름. build가 정리 생략 `INFO:` 줄을 출력하면 설치된 버전의 도움말과 공식 문서에서 같은 기능의 옵션과 명령을 찾아 값을 교체
     - HWPX 쪽 판별은 rhwp의 쪽 배치 출력을 사용. build는 render의 자동 탐색 위치에 있는 rhwp를 사용. 쪽 배치 출력이 없는 rhwp나 대체 렌더러만 있는 환경에서는 build가 정리를 생략하고 `INFO:` 줄로 알림
 
+## 목차 쪽번호 방식의 쪽 조회
+
+`build --toc-pages rhwp|soffice`는 아래 렌더러와 명령으로 수록 항목이 놓인 쪽을 조회한다. 기록 방식과 조판 순서는 references/layout.md의 목차 절에 있다.
+
+| 경로 | 필요한 렌더러와 명령 | scripts/config.py의 설정값 |
+|------|------|------|
+| HWPX의 rhwp | 쪽 배치 출력을 갖춘 rhwp. build는 render의 자동 탐색 위치에 있는 rhwp를 사용 | RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG |
+| HWPX의 LibreOffice | LibreOffice와 H2Orestart, poppler의 PDF 글자 출력 명령 | PDF_TEXT_COMMAND, PDF_PAGE_SEPARATOR |
+| DOCX의 LibreOffice | LibreOffice의 책갈피 PDF 목적지 내보내기 옵션, poppler의 PDF 목적지 조회 명령 | SOFFICE_PDF_EXPORT_DESTS, PDF_DESTS_COMMAND |
+
+- (렌더러 확보) rhwp는 위 HWPX 렌더러 확보 절, LibreOffice와 H2Orestart는 대체 렌더러 항목, DOCX의 LibreOffice는 DOCX 렌더러 절에 따라 확보. 유저가 고른 렌더러가 착수 시점에 확보한 렌더러와 다르면 1단계 답변을 받은 직후 그 렌더러를 확보하고 렌더 시험을 수행
+- (설정값) 설정값은 스크립트 작성 시점의 이름. build의 `INFO: [목차 쪽번호 방식]` 줄이 조회 수단의 부재를 알리면 렌더러와 명령의 설치 상태를 확인하고 설치된 버전의 도움말과 공식 문서에서 같은 기능의 옵션과 명령을 찾아 값을 교체
+- (확보 실패) 조회 수단을 확보하지 못하면 build가 문서 전체를 책갈피 방식으로 조판. 이 사실과 사유를 유저에게 고지하고 최종 보고에 기재
+- (검수 렌더의 표시) 렌더러 쪽번호를 기록한 문서는 검수 렌더와 그 PDF에 목차 쪽번호가 숫자로 표시됨
+
 ## render 명령의 동작
 
 - (산출물) 원본 옆에 `문서.pdf`와 `문서_pages/p-N.png`(기본 80dpi, `--dpi`로 변경). 원본 폴더가 읽기 전용이면 현재 작업 폴더에 저장
@@ -136,7 +151,7 @@ rhwp와 H2Orestart는 한/글을, LibreOffice는 Word를 독립적으로 근사�
 점검 제외 항목 (모든 렌더러)
 
 - 머리말의 세로 위치, 표 행 높이 눌림, 장표 분할 위치와 제목 행 반복, 글꼴 대체에 따른 줄바꿈 위치
-- 자동번호와 필드로 계산되는 번호(캡션 번호, 쪽번호, 목차 쪽번호)의 표시. 번호는 XML의 자동번호와 필드로 확인하며 한/글과 Word가 계산함. HWPX 목차 쪽번호는 자리 표시 값 `?`로 보임
+- 자동번호와 필드로 계산되는 번호(캡션 번호, 쪽번호, 목차 쪽번호)의 표시. 번호는 XML의 자동번호와 필드로 확인하며 한/글과 Word가 계산함. 책갈피 방식의 HWPX 목차 쪽번호는 자리 표시 값 `?`로 보임
 
 렌더러마다 표시가 다른 요소
 

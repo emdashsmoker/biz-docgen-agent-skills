@@ -775,7 +775,7 @@ class DocxBuilder(lib.TocMarks):
         body = self.doc.element.body
         anchor = body[0]
         made = [self._new_para("body")._p]   # 앞 구역 첫머리의 빈 바탕글 줄 (hwpx 구역 첫 문단과 같음)
-        for it in lib.front_matter_items(cover, self.toc, self.toc_items):
+        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
             kind = it["kind"]
             if kind in ("blank", "cover"):
                 p = self._new_para("body", "CENTER")
@@ -794,8 +794,11 @@ class DocxBuilder(lib.TocMarks):
                     p.paragraph_format.left_indent = Twips(tw(lib.TOC_LIST_INDENT))
                 elif item not in ("chapter", "section"):   # 장과 절은 스타일의 여백 그대로
                     p.paragraph_format.left_indent = Twips(tw(lib.TOC_INDENT[item]))
-                self._text(p, it["text"] + ("\t" if it["name"] else ""), self._row(role)[3])
-                if it["name"]:   # 항목 문구, 탭, 쪽 참조 순서
+                numbered = bool(it["name"]) or it["page"] is not None
+                self._text(p, it["text"] + ("\t" if numbered else ""), self._row(role)[3])
+                if it["page"] is not None:   # 항목 문구, 탭, 쪽번호 순서. 렌더러 쪽번호는 일반 글자
+                    self._text(p, str(it["page"]), self._row(role)[3])
+                elif it["name"]:   # 책갈피 방식은 쪽 참조
                     self._page_ref(p, it["name"], toc_refs.PLACEHOLDER)
             made.append(p._p)
         for el in made:

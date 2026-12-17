@@ -162,6 +162,11 @@ TOC_SCOPE_DEFAULT = ("chapter", "section", "table", "figure")
 TOC_LIST_KINDS = {"table": "toc.tables", "figure": "toc.figures"}   # 별도 목차로 싣는 종류 → 목차 제목 라벨 키
 # 목차 항목의 왼쪽 여백 (HWPUNIT). 장은 목차 장 스타일, 그 밖은 목차 절 스타일에 이 여백을 적용
 TOC_INDENT = {"chapter": 0, "section": 1500, "subsection": TOC_SUB_INDENT, "ganada": 4500, "module": TOC_SUB_INDENT, "task": 4500}
+# 목차 쪽번호 방식 (build --toc-pages). bookmark는 책갈피와 쪽 참조 필드로 기록. rhwp와 soffice는 그 렌더러의 쪽 배치로 계산한 쪽번호를 일반 글자로 기록
+TOC_PAGE_METHODS = ("bookmark", "rhwp", "soffice")
+DEFAULT_TOC_PAGES = "bookmark"
+TOC_PAGE_RENDERERS = {"rhwp": "rhwp", "soffice": "LibreOffice"}   # build 출력 줄에 쓰는 렌더러 표기
+TOC_PAGES_MISSING_SHOWN = 5     # 쪽을 찾지 못한 항목을 알릴 때 이름을 보이는 항목 수
 BOOKMARK_DROP_CHARS = ";?#"     # HWPX 책갈피 이름에서 지우는 문자. 쪽 참조의 경로 값에서 구분 문자와 표식으로 쓰는 문자
 DOCX_BOOKMARK_MAX = 40          # Word 책갈피 이름 길이 상한
 DOCX_BOOKMARK_NAME = "toc_{n:03d}_{slug}"   # 밑줄로 시작하는 이름은 Word가 숨은 책갈피로 다루므로 쓰지 않음
@@ -189,6 +194,8 @@ NOTE_PROBE_ID_BASE = 2000000    # 판별용 책갈피 id 시작값. 목차 책�
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
+PDF_TEXT_COMMAND = ("pdftotext",)   # PDF 글자를 쪽 구분 문자와 함께 출력하는 poppler 명령. 목차 쪽번호 방식이 hwpx 조회용 사본의 표식 글자를 찾는 데 사용
+PDF_PAGE_SEPARATOR = "\f"           # PDF_TEXT_COMMAND 출력의 쪽 구분 문자
 CROSSREF_FIELD_ID = "628650598"  # 한/글 상호참조 필드의 종류 id (제어 id "%xrf"의 정수 표기)
 
 # 라벨: 문서에 찍히는 고정 문자열, 원고에서 인식하는 표기, docx 언어 태그. 기본값은 현행 한국어 표기
@@ -1088,14 +1095,17 @@ class BookmarkNames:
 
 class TocMarks:
     """목차 수록 항목의 등록. hwpx와 docx 작성기가 함께 상속하고 책갈피 기록(add_bookmark)만 작성기가 구현
-    toc_items: (종류, 목차 문구, 책갈피 이름) 목록 (문서 순서). 쪽번호를 싣지 않는 목차는 책갈피 이름이 None"""
+    toc_items: (종류, 목차 문구, 책갈피 이름) 목록 (문서 순서). 쪽번호를 싣지 않는 목차는 책갈피 이름이 None
+    toc_pages: 렌더러 쪽번호 (build --toc-pages rhwp|soffice). toc_items와 같은 순서의 쪽번호이며 책갈피 방식은 None"""
+    toc_pages: list[int] | None = None
 
     def toc_mark(self, kind: str, text: str, host):
         """수록 범위에 든 항목을 목차에 등록하고 쪽 참조가 가리킬 책갈피를 host 문단에 붙임
-        Why 쪽번호 조건: 책갈피는 쪽 참조의 대상으로만 쓰이므로 쪽번호 없는 목차에는 붙이지 않음"""
+        Why 쪽번호 조건: 책갈피는 쪽 참조의 대상으로만 쓰이므로 쪽번호 없는 목차에는 붙이지 않음
+        렌더러 쪽번호는 일반 글자로 기록하므로 책갈피를 붙이지 않음"""
         if not self.toc or kind not in self.toc_scope:
             return
-        name = self.add_bookmark(host, text) if self.page_number else None
+        name = self.add_bookmark(host, text) if self.page_number and self.toc_pages is None else None
         self.toc_items.append((kind, text, name))
 
     def check_toc_styles(self):
@@ -1110,10 +1120,12 @@ class TocMarks:
             self.toc_mark("table" if kind == "TABLE" else "figure", label["text"], host)
 
 
-def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]]) -> list[dict]:
+def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]],
+                       toc_pages: list[int] | None = None) -> list[dict]:
     """표지와 목차(표 목차, 그림 목차 포함)의 문단 순서. 작성기는 이 목록을 순서대로 기록만 함
-    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name), list_entry(text, name)
-    item은 수록 항목의 종류, name은 쪽 참조가 가리킬 책갈피 이름(쪽번호 없는 목차는 None)"""
+    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name, page), list_entry(text, name, page)
+    item은 수록 항목의 종류, name은 쪽 참조가 가리킬 책갈피 이름(쪽번호 없는 목차는 None)
+    page는 일반 글자로 기록할 렌더러 쪽번호이며 책갈피 방식은 None"""
     items: list[dict] = []
     if cover:
         items += [{"kind": "blank"}] * COVER_TOP_LINES
@@ -1129,10 +1141,11 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
     if toc:
         # 항목 없는 목차는 싣지 않음. 수록 범위가 표와 그림뿐이면 목차 제목만 있는 빈 쪽이 생기므로 첫 목차가 첫 쪽을 씀.
         # 수록 항목이 하나도 없으면 목차 제목만 남겨 앞부분 구역을 유지
-        lists = [("toc.title", [{"kind": "toc_entry", "item": kind, "text": text, "name": name}
-                                for kind, text, name in toc_items if kind not in TOC_LIST_KINDS])]
-        lists += [(title_key, [{"kind": "list_entry", "text": text, "name": name}
-                               for kind, text, name in toc_items if kind == list_kind])
+        rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
+        lists = [("toc.title", [{"kind": "toc_entry", "item": kind, "text": text, "name": name, "page": page}
+                                for kind, text, name, page in rows if kind not in TOC_LIST_KINDS])]
+        lists += [(title_key, [{"kind": "list_entry", "text": text, "name": name, "page": page}
+                               for kind, text, name, page in rows if kind == list_kind])
                   for list_kind, title_key in TOC_LIST_KINDS.items()]
         for n, (title_key, entries) in enumerate([x for x in lists if x[1]] or lists[:1]):
             items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover)})
@@ -1769,7 +1782,7 @@ class Builder(TocMarks):
             s0.element.append(p.element)  # add_paragraph는 마지막 구역에 붙이므로 앞부분 구역으로 이동
             return p
         indent_pp: dict[int, str] = {}   # 왼쪽 여백 → 목차 절 스타일에서 파생한 문단 모양
-        for it in front_matter_items(cover, self.toc, self.toc_items):
+        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
             kind = it["kind"]
             if kind == "blank":
                 front()
@@ -1791,15 +1804,19 @@ class Builder(TocMarks):
                     pp = indent_pp[left]
                 p = front(text, cp, pp)
                 p.element.set("styleIDRef", str(r["style"]))
-                if it["name"]:   # 항목 문구, 오른쪽 점선 탭, 쪽 참조 순서
+                if it["name"] or it["page"] is not None:   # 항목 문구, 오른쪽 점선 탭, 쪽번호(쪽 참조 또는 일반 글자) 순서
                     tnode = [t for t in p.element.iter(f"{HP}t") if t.text][-1]
                     unit = TOC_UNIT_W[0] if item == "chapter" else TOC_UNIT_W[1]
-                    width = max(TOC_TAB_POS - left - _weighted_len(text) * unit - len(toc_refs.PLACEHOLDER) * unit, 1000)
+                    value = toc_refs.PLACEHOLDER if it["page"] is None else str(it["page"])
+                    width = max(TOC_TAB_POS - left - _weighted_len(text) * unit - len(value) * unit, 1000)
                     ET.SubElement(tnode, f"{HP}tab", width=str(width), leader="3", type="2")
                     runs = p.element.findall(f"{HP}run")
                     ref_run = ET.Element(f"{HP}run", charPrIDRef=cp)
                     runs[-1].addnext(ref_run)
-                    toc_page_ref(ref_run, it["name"], toc_refs.PLACEHOLDER)
+                    if it["page"] is None:
+                        toc_page_ref(ref_run, it["name"], value)
+                    else:
+                        ET.SubElement(ref_run, f"{HP}t").text = value
 
     def set_header(self, spec: str | None):
         """머리말 (기본 OFF). "텍스트;align=LEFT|CENTER|RIGHT". 본문 구역에만 적용.
@@ -2231,8 +2248,11 @@ def cmd_build(a):
     print(f"OK: {out} (요소 {len(elems)}, 각주 {len(footnotes)})")
 
 
-def toc_notice(toc_items: list[tuple[str, str, str | None]], fmt: str) -> str:
-    """build가 출력하는 목차 쪽번호 안내 1줄"""
+def toc_notice(toc_items: list[tuple[str, str, str | None]], fmt: str, renderer: str | None = None) -> str:
+    """build가 출력하는 목차 쪽번호 안내 1줄. renderer는 렌더러 쪽번호를 기록한 문서의 쪽 조회 렌더러(rhwp 또는 soffice)"""
+    if renderer:
+        return (f"목차 항목 {len(toc_items)}건, 렌더러 쪽번호 {len(toc_items)}건 ({fmt}, {TOC_PAGE_RENDERERS[renderer]}). "
+                "쪽번호는 일반 글자이며 한/글과 Word가 다시 계산하지 않음")
     refs = sum(1 for _, _, name in toc_items if name)
     if not refs:
         return f"목차 항목 {len(toc_items)}건 ({fmt}, 쪽번호 없음)" if toc_items else f"목차 없음 ({fmt})"
@@ -2709,6 +2729,87 @@ def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     if count and not found:   # 목적지 내보내기나 목적지 조회를 지원하지 않는 버전
         return None
     return [found.get(index) for index in range(count)]
+
+
+# ── 목차 쪽번호 방식의 쪽 조회 (build --toc-pages rhwp|soffice) ─────────────────
+FRONT_SECTION = 0   # 표지와 목차를 담은 앞 구역의 순번. 목차를 삽입한 문서는 본문이 다음 구역에서 시작
+TOC_PAGES_NO_HWPX_MARKS = "LibreOffice(H2Orestart)와 poppler의 표식 쪽 조회 불가"
+
+
+def toc_pages(path: str, engine: str) -> tuple[dict[str, int] | None, str]:
+    """책갈피 방식으로 조판한 문서에서 목차 책갈피 이름 → 본문 구역의 첫 쪽을 1로 센 쪽번호. 조회 수단이 없으면 None
+    둘째 값은 조회하지 못한 경우의 사유. engine은 rhwp 또는 soffice이며 docx는 soffice만 지원"""
+    if path.lower().endswith(".docx"):
+        return docx_toc_pages(path), PAGE_DEDUPE_NO_DOCX_PAGES
+    if engine == "rhwp":
+        return hwpx_toc_pages_rhwp(path), PAGE_DEDUPE_NO_RHWP_PAGES
+    return hwpx_toc_pages_soffice(path), TOC_PAGES_NO_HWPX_MARKS
+
+
+def hwpx_toc_pages_rhwp(path: str) -> dict[str, int] | None:
+    """rhwp의 쪽 배치 출력에서 책갈피가 놓인 쪽을 읽음. 문단 글자의 책갈피는 줄 항목, 표와 밴드 안의 책갈피는 개체 항목이 놓인 첫 쪽
+    Why 항목 종류 구분: 개체만 담은 문단은 개체가 다음 쪽으로 넘어가도 앞 쪽에 줄 항목을 남길 수 있음
+    본문 앞의 쪽 수는 첫 구역(표지와 목차)에 속한 쪽의 수. 간지 쪽은 쪽번호를 감추지만 쪽수에 포함"""
+    rhwp = find_rhwp()
+    if not rhwp or not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    first_page: dict[tuple[int, int, bool], int] = {}   # (구역 순번, 문단 순번, 개체 항목 여부) → 처음 놓인 쪽 순번
+    try:
+        pages = json.loads(res.stdout)["pages"]
+        for page in pages:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    if item.get("isEndnote"):
+                        continue
+                    place = (page["section"], item["paraIndex"], item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS)
+                    first_page[place] = min(first_page.get(place, page["pageIndex"]), page["pageIndex"])
+        front_pages = sum(page["section"] == FRONT_SECTION for page in pages)
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    places = toc_refs.hwpx_bookmark_places(path)
+    return {name: first_page[place] + 1 - front_pages for name, place in places.items() if place in first_page}
+
+
+def hwpx_toc_pages_soffice(path: str) -> dict[str, int] | None:
+    """표식 글자를 넣은 조회용 사본을 LibreOffice(H2Orestart)로 PDF로 바꾸고 PDF 글자에서 표식이 놓인 쪽을 읽음
+    Why 표식 글자: H2Orestart는 hwpx의 책갈피를 PDF로 옮기지 않음"""
+    reader = shutil.which(PDF_TEXT_COMMAND[0])
+    if not find_soffice() or not reader:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.hwpx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.hwpx_probe_copy(path, probe)
+        try:
+            to_pdf(render_copy(probe, strip_newnum=True), pdf, "soffice", None)
+        except SystemExit:   # 변환 실패는 조회 불가로 돌려주어 조판이 책갈피 방식으로 계속되게 함
+            return None
+        text = subprocess.run([reader, *PDF_TEXT_COMMAND[1:], pdf, "-"], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return toc_refs.body_page_numbers(names, toc_refs.mark_pages(text.split(PDF_PAGE_SEPARATOR)))
+
+
+def docx_toc_pages(path: str) -> dict[str, int] | None:
+    """책갈피 이름을 바꾼 조회용 사본을 LibreOffice로 PDF로 바꾸고 PDF 목적지에서 책갈피가 놓인 쪽을 읽음
+    본문 앞의 쪽 수는 문서의 첫 구역 나눔 문단이 놓인 쪽 (간지를 쓰면 본문이 여러 구역). 목적지 내보내기나 목적지 조회를 지원하지 않는 버전은 None"""
+    lister = shutil.which(PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.docx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.docx_probe_copy(path, probe)
+        try:
+            to_pdf(probe, pdf, "soffice", None, soffice_export=SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # 변환 실패는 조회 불가로 돌려주어 조판이 책갈피 방식으로 계속되게 함
+            return None
+        listing = subprocess.run([lister, *PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    pages = toc_refs.dest_pages(listing)
+    return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

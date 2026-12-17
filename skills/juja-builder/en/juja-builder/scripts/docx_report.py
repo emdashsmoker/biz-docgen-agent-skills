@@ -776,7 +776,7 @@ class DocxBuilder(lib.TocMarks):
         body = self.doc.element.body
         anchor = body[0]
         made = [self._new_para("body")._p]   # empty 바탕글 line at the start of the front section (same as the first paragraph of an hwpx section)
-        for it in lib.front_matter_items(cover, self.toc, self.toc_items):
+        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
             kind = it["kind"]
             if kind in ("blank", "cover"):
                 p = self._new_para("body", "CENTER")
@@ -795,8 +795,11 @@ class DocxBuilder(lib.TocMarks):
                     p.paragraph_format.left_indent = Twips(tw(lib.TOC_LIST_INDENT))
                 elif item not in ("chapter", "section"):   # chapters and sections keep the margin of the style
                     p.paragraph_format.left_indent = Twips(tw(lib.TOC_INDENT[item]))
-                self._text(p, it["text"] + ("\t" if it["name"] else ""), self._row(role)[3])
-                if it["name"]:   # entry text, tab, page reference, in this order
+                numbered = bool(it["name"]) or it["page"] is not None
+                self._text(p, it["text"] + ("\t" if numbered else ""), self._row(role)[3])
+                if it["page"] is not None:   # entry text, tab, page number, in this order. A renderer page number is plain text
+                    self._text(p, str(it["page"]), self._row(role)[3])
+                elif it["name"]:   # the bookmark method writes a page reference
                     self._page_ref(p, it["name"], toc_refs.PLACEHOLDER)
             made.append(p._p)
         for el in made:

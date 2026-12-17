@@ -135,6 +135,7 @@ class DocxBuilder(M.TocMarks):
         self.fit = None   # 조판 중인 요소의 조판 조정 (원고의 조판 조정 줄)
         self.toc = False
         self.toc_scope = C.TOC_SCOPE_DEFAULT
+        self.toc_pages = None   # 렌더러 쪽번호 (M.TocMarks)
         self.cover = None
         self.page_number = False
         self.header_spec = None
@@ -917,7 +918,7 @@ class DocxBuilder(M.TocMarks):
             if self.cover.get("org"):
                 line(self.cover["org"], cover_char(C.COVER_ORG_PT, True))
         if self.toc:
-            for it in M.toc_layout(self.toc_items):
+            for it in M.toc_layout(self.toc_items, self.toc_pages):
                 if it["kind"] == "title":
                     line(it["text"], chapter.char, chapter.para, page_break=bool(self.cover) or not it["first"])
                 else:
@@ -952,7 +953,7 @@ class DocxBuilder(M.TocMarks):
         return name
 
     def _toc_paragraph(self, it: dict):
-        """목차 항목 문단: 항목 문구, 탭, PAGEREF 쪽 참조 순서의 일반 문단.
+        """목차 항목 문단: 항목 문구, 탭, PAGEREF 쪽 참조 순서의 일반 문단. 렌더러 쪽번호는 쪽 참조 자리에 일반 글자로 기록한다.
         Why 목차 필드(TOC)를 쓰지 않음: Word가 TOC 필드를 갱신하면 조판한 항목을 지우고 제목 스타일에서 항목을 다시 만듦.
         PAGEREF 결과 글자는 자리 표시 값이며 Word에서 Ctrl+A 후 F9로 계산한다.
         Why 열 때 갱신 설정(updateFields, 필드의 dirty 표시)을 쓰지 않음: Word가 쪽 배치 전에 필드를 갱신하여 쪽번호가 모두 1이 됨"""
@@ -962,7 +963,10 @@ class DocxBuilder(M.TocMarks):
         if it["item"] not in ("chapter", "section"):   # 장과 절은 스타일의 여백 그대로
             sub(ppr, "w:ind", w__left=tw(it["indent"]))
         p.append(self._run(it["text"]))
-        if it["name"]:
+        if it["page"] is not None:
+            sub(sub(p, "w:r"), "w:tab")
+            p.append(self._run(str(it["page"])))
+        elif it["name"]:
             sub(sub(p, "w:r"), "w:tab")
             p.extend(field_runs(f" PAGEREF {it['name']} \\h ", toc_refs.PLACEHOLDER))
         return p
@@ -1101,6 +1105,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope
+    b.toc_pages = a.toc_page_values
     b.page_number = a.page_number
     b.cover = parse_cover(a.cover)
     b.header_spec = a.header
@@ -1110,7 +1115,9 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.notes = notes
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
-    if refs:   # Word는 문서를 열 때 PAGEREF를 다시 계산하지 않으므로 유저가 Ctrl+A 후 F9로 갱신
+    if b.toc_pages is not None:   # DOCX의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
+        print(msg("toc_renderer", n=len(b.toc_items), fmt="docx", renderer=C.TOC_PAGE_RENDERERS["soffice"]))
+    elif refs:   # Word는 문서를 열 때 PAGEREF를 다시 계산하지 않으므로 유저가 Ctrl+A 후 F9로 갱신
         print(msg("toc_docx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="docx"))

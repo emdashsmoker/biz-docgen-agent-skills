@@ -1,4 +1,4 @@
-"""목차 책갈피와 쪽 참조: 산출 파일(HWPX, DOCX)에서 찾기와 정적화.
+"""목차 책갈피와 쪽 참조: 산출 파일(HWPX, DOCX)에서 찾기와 정적화, 렌더러 쪽번호의 쪽 조회용 사본.
 
 - 한/글과 Word가 다시 저장한 파일은 run 분할과 속성이 build 산출물과 다르므로 요소 종류와 참조 관계로만 찾는다
 - 조판 라이브러리 없이 zipfile과 lxml만 쓴다. 제출 파일에서 대상 요소만 지우고 나머지 내용은 다시 만들지 않기 위함
@@ -29,6 +29,14 @@ DOCX_STYLES = "word/styles.xml"
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# 쪽 조회 (build --toc-pages rhwp|soffice). 책갈피 방식으로 조판한 문서에서 수록 항목이 놓인 쪽을 렌더러로 읽기 위한 값
+PROBE_BASE = 0                             # 본문 앞의 쪽 수를 구하는 기준 표식과 기준 책갈피의 순번. 수록 항목은 1부터
+PROBE_MARK = "qxz{n}zxq"                   # HWPX 조회용 사본의 표식 글자. Why: H2Orestart는 HWPX 책갈피를 PDF로 옮기지 않아 글자로 쪽을 찾음
+PROBE_MARK_RE = re.compile(r"qxz(\d+)zxq")
+PROBE_MARK_HEIGHT = "100"                  # 표식 글자 크기 (HWPUNIT, 1pt). 줄 높이와 줄바꿈을 바꾸지 않는 크기
+PROBE_BOOKMARK = "tocpage{n}"              # DOCX 조회용 사본의 책갈피 이름. Why 글자와 숫자만: LibreOffice가 그 밖의 문자를 PDF 목적지 이름에서 부호로 바꿈
+PROBE_DEST_RE = re.compile(r'^\s*(\d+)\s.*"tocpage(\d+)"\s*$', re.M)   # PDF 목적지 목록의 한 줄 (쪽, 목적지 이름)
+PROBE_BOOKMARK_ID = "3000000"              # 기준 책갈피 id. 목차 책갈피, 각주 책갈피, 각주 판별용 책갈피 id와 겹치지 않는 범위
 
 
 class RefState(Enum):
@@ -317,6 +325,130 @@ def docx_page_values(path: str) -> dict[str, str]:
     """책갈피 이름 → PAGEREF 결과 글자"""
     _, root, _ = _docx_roots(path)
     return {name: "".join(t.text or "" for t in f["result"]) for name, is_page, f in _docx_refs(root) if is_page}
+
+
+# ── 쪽 조회용 사본 (렌더러 쪽번호) ───────────────────────────────────────────
+def _hwpx_page_targets(roots: list) -> set[str]:
+    """쪽 참조가 가리키는 책갈피 이름"""
+    targets = (_hwpx_target(begin) for root in roots for begin in root.iter(f"{HP}fieldBegin"))
+    return {target[0] for target in targets if target and target[1] == "OBJECT_TYPE_PAGE"}
+
+
+def hwpx_bookmark_places(path: str) -> dict[str, tuple[int, int, bool]]:
+    """쪽 참조가 가리키는 책갈피 이름 → (구역 순번, 구역 안 문단 순번, 개체 안 여부). 쪽 배치 출력의 항목과 대조하는 자리.
+    개체 안 여부는 책갈피가 구역 문단에 담긴 표(캡션이 붙은 표와 그림, 밴드)의 셀 문단에 놓였는지 여부"""
+    sections, _ = _hwpx_parts(path)
+    roots = [ET.fromstring(data) for data in sections.values()]
+    targets = _hwpx_page_targets(roots)
+    places = {}
+    for si, root in enumerate(roots):
+        for pi, top in enumerate(root.findall(f"{HP}p")):
+            for mark in top.iter(f"{HP}bookmark"):
+                if mark.get("name") in targets:
+                    own = next(a for a in mark.iterancestors() if a.tag == f"{HP}p")
+                    places.setdefault(mark.get("name"), (si, pi, own is not top))
+    return places
+
+
+def _hwpx_mark_host(mark):
+    """표식 글자를 넣을 문단. 책갈피 문단에 글자가 있으면 그 문단, 없으면 책갈피가 놓인 표에서 행 순서대로 글자가 있는 첫 문단.
+    Why 글자 있는 문단: 글자 없는 문단이나 그림만 담은 문단에 글자를 넣으면 줄 높이가 달라져 쪽 배치가 바뀜.
+    글자 있는 문단을 찾지 못하면 None (출처 행 없는 그림 등)"""
+    para = next(a for a in mark.iterancestors() if a.tag == f"{HP}p")
+    if _hwpx_para_text(para).strip():
+        return para
+    table = next((a for a in para.iterancestors() if a.tag == f"{HP}tbl"), None)
+    rows = table.findall(f"{HP}tr") if table is not None else []
+    return next((p for row in rows for p in row.iter(f"{HP}p") if _hwpx_para_text(p).strip()), None)
+
+
+def _hwpx_add_mark(para, n: int, char_id: str):
+    """문단의 마지막 run 뒤에 표식 글자 run을 둠 (줄 배치 저장값보다 앞)"""
+    run = ET.Element(f"{HP}run", charPrIDRef=char_id)
+    ET.SubElement(run, f"{HP}t").text = PROBE_MARK.format(n=n)
+    para.findall(f"{HP}run")[-1].addnext(run)
+
+
+def hwpx_probe_copy(src: str, out: str) -> list[str]:
+    """표식 글자를 넣은 조회용 사본을 out에 기록. 반환: 표식을 넣은 책갈피 이름 (순번 1부터의 표식 순서).
+    기준 표식(PROBE_BASE)은 앞 구역(표지와 목차)의 마지막 글자 문단에 넣음. 그 문단이 놓인 쪽이 본문 앞의 쪽 수"""
+    sections, _ = _hwpx_parts(src)
+    with zipfile.ZipFile(src) as z:
+        header_data = z.read(HWPX_HEADER)
+    header = ET.fromstring(header_data)
+    shapes = header.find(f".//{HH}charProperties")
+    tiny = ET.fromstring(ET.tostring(shapes[0]))   # 첫 글자 모양의 사본에서 크기만 줄임
+    tiny.set("id", str(max(int(shape.get("id")) for shape in shapes) + 1))
+    tiny.set("height", PROBE_MARK_HEIGHT)
+    shapes.append(tiny)
+    shapes.set("itemCnt", str(len(shapes)))
+    roots = {part: ET.fromstring(data) for part, data in sections.items()}
+    targets = _hwpx_page_targets(list(roots.values()))
+    names = []
+    for si, root in enumerate(roots.values()):
+        front_text = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip()] if si == 0 else []
+        if front_text:
+            _hwpx_add_mark(front_text[-1], PROBE_BASE, tiny.get("id"))
+        for mark in root.iter(f"{HP}bookmark"):
+            host = _hwpx_mark_host(mark) if mark.get("name") in targets else None
+            if host is not None:
+                names.append(mark.get("name"))
+                _hwpx_add_mark(host, len(names), tiny.get("id"))
+    replaced = {part: _serialize(root, sections[part]) for part, root in roots.items()}
+    _rewrite(src, out, {**replaced, HWPX_HEADER: _serialize(header, header_data)})
+    return names
+
+
+def mark_pages(page_texts: list[str]) -> dict[int, int]:
+    """표식 순번 → 표식이 처음 나온 쪽(1부터). page_texts는 쪽 순서의 PDF 글자.
+    Why 빈칸 제거: PDF 글자 추출 도구는 작은 글자 사이에 빈칸을 넣어 출력함"""
+    pages: dict[int, int] = {}
+    for page, text in enumerate(page_texts, 1):
+        for m in PROBE_MARK_RE.finditer(re.sub(r"\s+", "", text)):
+            pages.setdefault(int(m.group(1)), page)
+    return pages
+
+
+def docx_probe_copy(src: str, out: str) -> list[str]:
+    """쪽 참조가 가리키는 책갈피의 이름을 PROBE_BOOKMARK로 바꾼 조회용 사본을 out에 기록. 반환: 원래 책갈피 이름 (순번 1부터의 순서).
+    기준 책갈피(PROBE_BASE)는 문서의 첫 구역 나눔 문단(앞 구역의 끝)에 둠. 그 문단이 놓인 쪽이 본문 앞의 쪽 수.
+    Why 문단 속성 바로 뒤: 문단 끝에 둔 책갈피는 LibreOffice가 PDF 목적지로 내보내지 않음"""
+    data, root, _ = _docx_roots(src)
+    targets = {name for name, is_page, _ in _docx_refs(root) if is_page}
+    names = []
+    for mark in root.iter(f"{W}bookmarkStart"):
+        if mark.get(f"{W}name") in targets:
+            names.append(mark.get(f"{W}name"))
+            mark.set(f"{W}name", PROBE_BOOKMARK.format(n=len(names)))
+    renamed = {old: PROBE_BOOKMARK.format(n=n) for n, old in enumerate(names, 1)}
+    for instr in root.iter(f"{W}instrText"):   # 쪽 참조가 바뀐 이름을 가리키게 하여 참조 오류 글자가 목차에 찍히지 않게 함
+        m = DOCX_REF_RE.match(instr.text or "")
+        if m and m.group(2) in renamed:
+            instr.text = instr.text.replace(m.group(2), renamed[m.group(2)], 1)
+    front_end = next((p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None), None)
+    if front_end is not None:
+        start, end = ET.Element(f"{W}bookmarkStart"), ET.Element(f"{W}bookmarkEnd")
+        start.set(f"{W}id", PROBE_BOOKMARK_ID)
+        start.set(f"{W}name", PROBE_BOOKMARK.format(n=PROBE_BASE))
+        end.set(f"{W}id", PROBE_BOOKMARK_ID)
+        front_end.find(f"{W}pPr").addnext(start)
+        start.addnext(end)
+    _rewrite(src, out, {DOCX_BODY: _serialize(root, data)})
+    return names
+
+
+def dest_pages(listing: str) -> dict[int, int]:
+    """조회용 책갈피 순번 → 쪽(1부터). listing은 PDF 목적지 목록 출력"""
+    return {int(m.group(2)): int(m.group(1)) for m in PROBE_DEST_RE.finditer(listing)}
+
+
+def body_page_numbers(names: list[str], pages: dict[int, int]) -> dict[str, int]:
+    """책갈피 이름 → 본문 구역의 첫 쪽을 1로 센 쪽번호. names는 조회용 사본이 돌려준 이름, pages는 순번 → 문서 전체의 쪽.
+    기준 순번의 쪽을 찾지 못하면 빈 결과. 쪽을 찾지 못한 이름은 결과에서 빠짐"""
+    front = pages.get(PROBE_BASE)
+    if front is None:
+        return {}
+    return {name: pages[n] - front for n, name in enumerate(names, 1) if pages.get(n, 0) > front}
 
 
 # ── 형식 공통 진입점 ────────────────────────────────────────────────────────

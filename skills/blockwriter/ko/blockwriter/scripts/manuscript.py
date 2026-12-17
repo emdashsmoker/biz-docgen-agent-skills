@@ -1201,31 +1201,35 @@ class BookmarkNames:
 
 class TocMarks:
     """목차 수록 항목의 등록. HWPX와 DOCX 조판기가 함께 상속하고 책갈피 기록(add_bookmark)만 조판기가 구현한다.
-    toc_items: (종류, 목차 문구, 책갈피 이름) 목록 (문서 순서). 쪽번호를 싣지 않는 목차는 책갈피 이름이 None"""
+    toc_items: (종류, 목차 문구, 책갈피 이름) 목록 (문서 순서). 쪽번호를 싣지 않는 목차는 책갈피 이름이 None.
+    toc_pages: 렌더러 쪽번호 (build --toc-pages rhwp|soffice). toc_items와 같은 순서의 쪽번호이며 책갈피 방식은 None"""
 
     def toc_mark(self, kind: str, text: str, host):
         """수록 범위에 든 항목을 목차에 등록하고 쪽 참조가 가리킬 책갈피를 host 문단에 붙인다.
-        Why 쪽번호 조건: 책갈피는 쪽 참조의 대상으로만 쓰이므로 쪽번호 없는 목차에는 붙이지 않음"""
+        Why 쪽번호 조건: 책갈피는 쪽 참조의 대상으로만 쓰이므로 쪽번호 없는 목차에는 붙이지 않음.
+        렌더러 쪽번호는 일반 글자로 기록하므로 책갈피를 붙이지 않음"""
         if not self.toc or kind not in self.toc_scope:
             return
-        name = self.add_bookmark(host, text) if self.page_number else None
+        name = self.add_bookmark(host, text) if self.page_number and self.toc_pages is None else None
         self.toc_items.append((kind, text, name))
 
 
-def toc_layout(toc_items: list[tuple[str, str, str | None]]) -> list[dict]:
+def toc_layout(toc_items: list[tuple[str, str, str | None]], toc_pages: list[int] | None = None) -> list[dict]:
     """목차 문단의 순서 (목차, 표 목차, 그림 목차). 조판기는 이 목록을 순서대로 기록만 한다.
-    kind: title(text, first), entry(item, text, name, indent). first는 첫 목차 제목인지 여부이며 그 밖의 제목은 새 쪽에서 시작.
+    kind: title(text, first), entry(item, text, name, page, indent). first는 첫 목차 제목인지 여부이며 그 밖의 제목은 새 쪽에서 시작.
+    page는 일반 글자로 기록할 렌더러 쪽번호이며 책갈피 방식은 None.
     Why 항목 없는 목차 생략: 수록 범위가 표와 그림뿐이면 목차 제목만 있는 빈 쪽이 생기므로 항목이 있는 목차만 싣고 첫 목차가 첫 쪽을 씀.
     수록 항목이 하나도 없으면 목차 제목만 남겨 앞부분 구역을 유지"""
-    lists = [("toc.title", [(kind, text, name, C.TOC_INDENT[kind])
-                            for kind, text, name in toc_items if kind not in C.TOC_LIST_KINDS])]
-    lists += [(title_key, [(kind, text, name, C.TOC_LIST_INDENT) for kind, text, name in toc_items if kind == list_kind])
+    rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
+    lists = [("toc.title", [(kind, text, name, page, C.TOC_INDENT[kind])
+                            for kind, text, name, page in rows if kind not in C.TOC_LIST_KINDS])]
+    lists += [(title_key, [(kind, text, name, page, C.TOC_LIST_INDENT) for kind, text, name, page in rows if kind == list_kind])
               for list_kind, title_key in C.TOC_LIST_KINDS.items()]
     out = []
     for title_key, entries in [x for x in lists if x[1]] or lists[:1]:
         out.append({"kind": "title", "text": C.label(title_key), "first": not out})
-        out += [{"kind": "entry", "item": kind, "text": text, "name": name, "indent": indent}
-                for kind, text, name, indent in entries]
+        out += [{"kind": "entry", "item": kind, "text": text, "name": name, "page": page, "indent": indent}
+                for kind, text, name, page, indent in entries]
     return out
 
 

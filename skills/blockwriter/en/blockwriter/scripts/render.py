@@ -18,6 +18,7 @@ from enum import Enum
 from typing import NamedTuple
 
 import config as C
+import toc_refs
 from config import msg
 
 
@@ -353,6 +354,88 @@ def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     if count and not found:   # a version without the destination export or the destination listing
         return None
     return [found.get(index) for index in range(count)]
+
+
+# ── Page lookup of the TOC page number method (build --toc-pages rhwp|soffice) ───
+FRONT_SECTION = 0   # index of the front section that holds the cover and the TOC. In a document with a TOC the body starts in the next section
+
+
+def toc_pages(path: str, engine: str) -> tuple[dict[str, int] | None, str]:
+    """TOC bookmark name → page number counted from the first page of the body section as 1, read from a document typeset with the bookmark method.
+    None when no lookup means is available. The second value is the reason to report when the pages could not be read.
+    engine is rhwp or soffice; a DOCX supports soffice only"""
+    if path.lower().endswith(".docx"):
+        return docx_toc_pages(path), msg("why_no_docx_pages")
+    if engine == "rhwp":
+        return hwpx_toc_pages_rhwp(path), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
+    return hwpx_toc_pages_soffice(path), msg("why_no_hwpx_marks")
+
+
+def hwpx_toc_pages_rhwp(path: str) -> dict[str, int] | None:
+    """Reads the pages of the bookmarks from the rhwp page layout output. A bookmark in paragraph text uses the first page of a line item,
+    a bookmark inside a table the first page of an object item.
+    Why item kinds are told apart: a paragraph that holds only an object can leave a line item on the previous page when the object moves to the next page.
+    The page count before the body is the number of pages in the first section (cover and TOC)"""
+    rhwp = find_rhwp()
+    if not rhwp or not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    first_page: dict[tuple[int, int, bool], int] = {}   # (section index, paragraph index, object item) → index of the first page it sits on
+    try:
+        pages = json.loads(res.stdout)["pages"]
+        for page in pages:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    if item.get("isEndnote"):
+                        continue
+                    place = (page["section"], item["paraIndex"], item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS)
+                    first_page[place] = min(first_page.get(place, page["pageIndex"]), page["pageIndex"])
+        front_pages = sum(page["section"] == FRONT_SECTION for page in pages)
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    places = toc_refs.hwpx_bookmark_places(path)
+    return {name: first_page[place] + 1 - front_pages for name, place in places.items() if place in first_page}
+
+
+def hwpx_toc_pages_soffice(path: str) -> dict[str, int] | None:
+    """Converts a lookup copy with marker text to PDF with LibreOffice (H2Orestart) and reads the pages of the markers from the PDF text.
+    Why marker text: H2Orestart does not carry HWPX bookmarks into the PDF"""
+    reader = shutil.which(C.PDF_TEXT_COMMAND[0])
+    if not find_soffice() or not reader:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.hwpx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.hwpx_probe_copy(path, probe)
+        try:
+            _soffice_pdf(render_copy(probe, strip_newnum=True, dest_dir=work), pdf)
+        except SystemExit:   # a failed conversion is returned as unreadable so that typesetting goes on with the bookmark method
+            return None
+        text = subprocess.run([reader, *C.PDF_TEXT_COMMAND[1:], pdf, "-"], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return toc_refs.body_page_numbers(names, toc_refs.mark_pages(text.split(C.PDF_PAGE_SEPARATOR)))
+
+
+def docx_toc_pages(path: str) -> dict[str, int] | None:
+    """Converts a lookup copy with renamed bookmarks to PDF with LibreOffice and reads the pages of the bookmarks from the PDF destinations.
+    None for versions that support neither the destination export nor the destination listing"""
+    lister = shutil.which(C.PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.docx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.docx_probe_copy(path, probe)
+        try:
+            _soffice_pdf(probe, pdf, C.SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # a failed conversion is returned as unreadable so that typesetting goes on with the bookmark method
+            return None
+        listing = subprocess.run([lister, *C.PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    pages = toc_refs.dest_pages(listing)
+    return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

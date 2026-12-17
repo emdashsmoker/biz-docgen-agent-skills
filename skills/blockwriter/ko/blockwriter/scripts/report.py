@@ -67,9 +67,14 @@ def cmd_build(a):
     if a.footnote_repeat and not a.footnote_merge:
         sys.exit(msg("err_note_repeat_alone"))
     a.footnote_repeat = a.footnote_repeat or C.DEFAULT_NOTE_REPEAT
+    if a.toc_pages != C.DEFAULT_TOC_PAGES and not (a.toc and a.page_number):
+        sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
+    a.toc_page_values = None   # 렌더러 쪽번호. 책갈피 방식과 쪽 조회용 조판은 None
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
+    if a.toc_pages != C.DEFAULT_TOC_PAGES:
+        a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
     notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
     typeset(a, elems, footnotes, out, notes)
     summary = ""
@@ -85,17 +90,38 @@ def cmd_build(a):
         print(msg("info_page_dedupe_kept", n=kept))
 
 
-def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> list[tuple[int, int, bool]]:
-    """원고 요소를 산출 형식의 조판기로 조판하여 저장. 반환: HWPX의 각주 인용 위치(쪽 판별용). DOCX는 판별용 책갈피를 쓰므로 빈 목록"""
-    positions = []
+def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
+    """원고 요소를 산출 형식의 조판기로 조판하여 저장. 반환: 조판을 마친 조판기 (목차 수록 항목, HWPX의 각주 인용 위치)"""
     if out.lower().endswith(".hwpx"):
         import hwpx_writer
-        positions = hwpx_writer.build_hwpx(a, elems, footnotes, out, notes).note_positions
+        builder = hwpx_writer.build_hwpx(a, elems, footnotes, out, notes)
     else:
         import docx_writer
-        docx_writer.build_docx(a, elems, footnotes, out, notes)
+        builder = docx_writer.build_docx(a, elems, footnotes, out, notes)
     M.release_escapes_in_file(out)
-    return positions
+    return builder
+
+
+def plan_toc_pages(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> list[int] | None:
+    """렌더러 쪽번호를 책갈피 방식의 조판과 쪽 조회로 정한다. 반환: 목차 수록 순서의 쪽번호(본문 구역의 첫 쪽이 1).
+    쪽을 조회하지 못하거나 쪽을 찾지 못한 항목이 있으면 알리고 None을 돌려주어 호출자가 문서 전체를 책갈피 방식으로 조판.
+    Why 조판 두 번: 쪽은 조판한 문서를 렌더러가 배치해야 정해짐. 목차는 본문과 다른 구역이므로 쪽번호 글자가 본문 쪽 배치를 바꾸지 않음.
+    조회용 조판의 알림은 버림. 호출자가 한 번 더 조판하여 알림을 한 번만 출력"""
+    import render
+    with contextlib.redirect_stdout(io.StringIO()):
+        builder = typeset(a, elems, footnotes, out, M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+    names = [name for _, _, name in builder.toc_items if name]
+    if not names:   # 수록 항목이 없거나 목차 스타일이 없어 목차를 생략한 문서
+        return None
+    fmt = os.path.splitext(out)[1].lstrip(".").lower()
+    pages, why = render.toc_pages(out, a.toc_pages)
+    missing = [name for name in names if name not in (pages or {})]
+    if pages is not None and missing:
+        why = msg("why_toc_pages_missing", n=len(missing), items=", ".join(missing[:C.TOC_PAGES_MISSING_SHOWN]))
+    if pages is None or missing:
+        print(msg("info_toc_pages_fallback", fmt=fmt, why=why))
+        return None
+    return [pages[name] for name in names]
 
 
 def plan_page_dedupe(a, elems, footnotes, out: str) -> tuple[dict[int, int], int]:
@@ -107,9 +133,9 @@ def plan_page_dedupe(a, elems, footnotes, out: str) -> tuple[dict[int, int], int
     for round_no in range(C.PAGE_DEDUPE_MAX_ROUNDS):
         notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, drop, probe=True)
         with contextlib.redirect_stdout(io.StringIO()):
-            positions = typeset(a, elems, footnotes, out, notes)
+            builder = typeset(a, elems, footnotes, out, notes)
         if out.lower().endswith(".hwpx"):
-            pages, why = render.hwpx_note_pages(out, positions), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
+            pages, why = render.hwpx_note_pages(out, builder.note_positions), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
         else:
             pages, why = render.docx_note_pages(out, len(notes.keys)), msg("why_no_docx_pages")
         if pages is None:
@@ -348,6 +374,10 @@ def main():
                    help="표와 그림의 출처 행 줄 나눔: auto=원고에 쓴 줄 그대로(기본), break=출처마다 줄 나눔, inline=한 줄로 이음")
     b.add_argument("--toc", action="store_true",
                    help="문서 앞에 목차 삽입 (기본 OFF). --page-number와 함께 켜면 수록 항목마다 책갈피를 붙이고 쪽번호를 쪽 참조 필드로 기록")
+    b.add_argument("--toc-pages", choices=list(C.TOC_PAGE_METHODS), default=C.DEFAULT_TOC_PAGES,
+                   help="목차 쪽번호 방식: bookmark=책갈피와 쪽 참조 필드(기본), rhwp와 soffice=그 렌더러의 쪽 배치로 계산한 쪽번호를 "
+                        "일반 글자로 기록. rhwp는 HWPX, soffice는 HWPX(H2Orestart)와 DOCX. DOCX는 값과 관계없이 LibreOffice로 계산. "
+                        "--toc, --page-number와 함께 지정")
     b.add_argument("--toc-scope", help=f"목차 수록 범위 (쉼표 구분, 기본 {','.join(C.TOC_SCOPE_DEFAULT)}). "
                                        f"항목: {', '.join(C.TOC_SCOPE_KINDS)}. table과 figure는 번호 캡션이 붙은 표와 그림")
     b.add_argument("--page-number", action="store_true", help="꼬리말 가운데 쪽번호 '- N -' (기본 OFF)")

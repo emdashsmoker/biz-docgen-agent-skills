@@ -135,6 +135,7 @@ class DocxBuilder(M.TocMarks):
         self.fit = None   # adjustment of the element being typeset (manuscript adjustment line)
         self.toc = False
         self.toc_scope = C.TOC_SCOPE_DEFAULT
+        self.toc_pages = None   # renderer page numbers (M.TocMarks)
         self.cover = None
         self.page_number = False
         self.header_spec = None
@@ -916,7 +917,7 @@ class DocxBuilder(M.TocMarks):
             if self.cover.get("org"):
                 line(self.cover["org"], cover_char(C.COVER_ORG_PT, True))
         if self.toc:
-            for it in M.toc_layout(self.toc_items):
+            for it in M.toc_layout(self.toc_items, self.toc_pages):
                 if it["kind"] == "title":
                     line(it["text"], chapter.char, chapter.para, page_break=bool(self.cover) or not it["first"])
                 else:
@@ -951,7 +952,7 @@ class DocxBuilder(M.TocMarks):
         return name
 
     def _toc_paragraph(self, it: dict):
-        """TOC entry paragraph: an ordinary paragraph with the entry text, a tab and a PAGEREF page reference, in this order.
+        """TOC entry paragraph: an ordinary paragraph with the entry text, a tab and a PAGEREF page reference, in this order. A renderer page number is written as plain text in place of the page reference.
         Why no TOC field: when Word updates a TOC field it deletes the typeset entries and rebuilds them from the heading styles.
         The PAGEREF result text is a placeholder that Word calculates with Ctrl+A then F9.
         Why no update-on-open setting (updateFields, the dirty flag of a field): Word updates the fields before it lays out the pages, so every page number becomes 1"""
@@ -961,7 +962,10 @@ class DocxBuilder(M.TocMarks):
         if it["item"] not in ("chapter", "section"):   # chapters and sections keep the margin of the style
             sub(ppr, "w:ind", w__left=tw(it["indent"]))
         p.append(self._run(it["text"]))
-        if it["name"]:
+        if it["page"] is not None:
+            sub(sub(p, "w:r"), "w:tab")
+            p.append(self._run(str(it["page"])))
+        elif it["name"]:
             sub(sub(p, "w:r"), "w:tab")
             p.extend(field_runs(f" PAGEREF {it['name']} \\h ", toc_refs.PLACEHOLDER))
         return p
@@ -1099,6 +1103,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope
+    b.toc_pages = a.toc_page_values
     b.page_number = a.page_number
     b.cover = parse_cover(a.cover)
     b.header_spec = a.header
@@ -1108,7 +1113,9 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.notes = notes
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
-    if refs:   # Word does not recalculate PAGEREF when it opens a document, so the user updates with Ctrl+A then F9
+    if b.toc_pages is not None:   # the pages of a DOCX are read with LibreOffice whatever the --toc-pages value
+        print(msg("toc_renderer", n=len(b.toc_items), fmt="docx", renderer=C.TOC_PAGE_RENDERERS["soffice"]))
+    elif refs:   # Word does not recalculate PAGEREF when it opens a document, so the user updates with Ctrl+A then F9
         print(msg("toc_docx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="docx"))

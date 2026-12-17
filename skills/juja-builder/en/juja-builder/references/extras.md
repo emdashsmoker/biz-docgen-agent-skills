@@ -2,6 +2,7 @@
 
 - Features performed in addition to the basic procedure
     + The summary box is performed only in work where the user chose on in the kickoff questions
+    + The TOC Page Number Method section applies only to work where the user chose renderer page numbers in the kickoff questions
     + Table of contents static conversion and memo insertion are performed only when the user asks for them and are not part of the kickoff questions
 - Commands are called as in SKILL.md: `python3 <SKILL>/scripts/proposal.py command arguments`
 
@@ -53,6 +54,44 @@
     + In the in-depth review (the check step of each type for the pre-diagnosis report and the planning report), compare each summary box with its target body text. Check that every chapter or section of the target list has a box at the set position, that the facts and figures of the summary lines match the body text, that the order of the lines follows the stage order of the applied framework, and that the number of lines matches the setting
     + In the render review, check the fill of the box, the top and bottom rules, the ◇ bullets, and the start position of the second line of a summary line that wraps to two lines. Check that a top box sits on the same page as the heading or band and that a bottom box sits on the same page as the last statement of the target. In a document with divider pages, the normal position of the top box of a chapter is the start of the page after the divider. Handle a box left alone on another page with the line spacing adjustment in work where it is on, and otherwise with the Discretionary Adjustment of Defects Outside the Rules in the Render Review section of SKILL.md
     + State the number of summary boxes and the chapters or sections that hold them in one line of the final report
+
+## TOC Page Number Method
+
+- The TOC page number method is how the page numbers of the table of contents are recorded. bookmark (default) attaches a bookmark to every listed item and records each page number as a page reference field (SKILL.md Typesetting section). Renderer page numbers records, as plain text without bookmarks and page reference fields, the page numbers calculated from a renderer's page layout
+- (When it applies) Only when the user chose renderer page numbers in the kickoff questions of work that inserts both a table of contents and page numbers. If the user asks for it during the work, give the renderer choice and the two notices below at that point
+- (Renderer choice) Renderer page numbers (rhwp) applies to hwpx. Renderer page numbers (LibreOffice) applies to hwpx (H2Orestart extension) and docx
+    + A docx is calculated with LibreOffice whichever renderer is chosen
+    + Work that delivers both formats calculates each format separately, so the TOC page numbers of the hwpx and the docx can differ
+- (Renderer dependence notice) The page numbers follow the renderer's page layout at typesetting time, so they can differ from the real pages in 한/글 or Word
+- (Update notice) 한/글 and Word do not recalculate these page numbers. Page numbers after later edits are recalculated by editing the manuscript and building again
+- (When to give the notices) Give the two notices with the renderer page number choices of the kickoff questions and in the final report. If the user's request already asks for renderer page numbers and the question is skipped, put them in the reply of the kickoff question turn
+- (Record) Record the chosen method and renderer in the design file. For the proposal, the writing rules row of basic project conditions in 00_제안전략서.md. For the pre-diagnosis report, the basic report information table of 00_진단서.md. For the planning report, the basic information table of 00_기획설계.md
+- (build option) Set `--toc-pages rhwp` or `--toc-pages soffice`, together with `--toc` and `--page-number`, on every build. The default bookmark is the bookmark method
+- (Typesetting order) build typesets once with the bookmark method, reads from that document the pages of the listed items, and typesets again with the page numbers
+    + A page number counts the first page of the body section as 1. A divider page hides its page number and still counts as a page
+    + The table of contents sits in a section apart from the body, so the page number text does not change the body page layout
+    + With the same-page footnote cleanup, the cleanup targets are set first and the pages are read after that
+- (Means of reading pages) The page of each item and the page count before the body are read with the means below, by format and renderer
+    + (hwpx with rhwp) Reads from the rhwp page layout output the first page of the item of the paragraph that holds the bookmark. A heading paragraph uses line items, a bookmark inside a table or band uses object items. The page count before the body is the number of pages in the first section (cover and table of contents)
+    + (hwpx with LibreOffice) H2Orestart does not carry hwpx bookmarks into the PDF, so a lookup copy gets 1pt marker text at each bookmark and the pages of the markers are read from the PDF text. The page count before the body is the page of the base marker in the last paragraph with text of the front section (cover and table of contents)
+    + (Where marker text goes) Marker text goes at the end of a paragraph that has text. For a table whose bookmark paragraph has no text, it goes into the first paragraph with text in row order (the next cell of the first row for a table with an empty first cell, the source row for a figure). Text added to a paragraph without text changes the line height and so the page layout. An item whose table has no text at all (a figure without a source row, for example) counts as an entry without a page
+    + (docx with LibreOffice) A lookup copy renames the bookmarks to names made of letters and digits only, and the pages of the bookmarks that LibreOffice exports as PDF destinations are read. The page count before the body is the page of the base bookmark in the first section break paragraph of the document (the end of the front section). With divider pages the body spans several sections, so the first section break is the base
+- (Lookup failure) If the pages cannot be read, or even one entry has no page, build reports the format and the reason on an `INFO: [TOC page number method]` line and typesets the whole document of that format with the bookmark method
+    + When the reason is a missing lookup means, obtain the means as described under Obtaining the renderer below and build again
+    + If the means cannot be obtained, or an entry has no page, go on with the bookmark method. Apply the bookmark notice of the SKILL.md Typesetting section and put this fact and its reason in the final report
+- (Obtaining the renderer) If the renderer the user chose differs from the one obtained at the start, obtain it as described in the SKILL.md Preparation section right after the answers arrive
+    + The hwpx with rhwp route needs an rhwp with the page layout output. build uses the rhwp found at the automatic search locations of render
+    + The hwpx with LibreOffice route needs LibreOffice, the H2Orestart extension, and pdftotext of poppler
+    + The docx route needs LibreOffice and pdfinfo of poppler
+    + The command and option names the script passes are the values RHWP_PAGES_COMMAND, PDF_TEXT_COMMAND, SOFFICE_PDF_EXPORT_DESTS, and PDF_DESTS_COMMAND in hwpx_report.py. They are the names at the time the script was written, so when the installed version reports a missing lookup means, find the command and option with the same function and replace the values (replacing the call names of external tools is within the call-site edits of the SKILL.md Preparation section)
+- (Checking the build output) On the `TOC entries, ... renderer page numbers (format, renderer)` line of the build log, check that the count matches the number of items in the scope and that the renderer matches the user's choice
+- (Review comparison) In the render review, render with the renderer that calculated the numbers and compare the page numbers on the TOC page PNGs with the order of the body page PNGs (the first page of the body section is 1)
+    + Compare the first entry of each chapter and the first and last entries of the list of tables and the list of figures
+    + In a document with divider pages, the page number of a chapter entry is the position of its divider page
+    + An hwpx with renderer page numbers shows the TOC page numbers as digits in review renders and their PDFs
+    + When the manuscript is edited and built again, build recalculates the page numbers
+- (Table of contents static conversion) A document with renderer page numbers has no bookmarks and page references, so static conversion has no targets
+- (Final report) State the renderer that calculated the page numbers, the renderer dependence notice, and the update notice. Add that page numbers after later edits are recalculated by building again. If a format was typeset with the bookmark method, state the format, this fact, and the reason build reported
 
 ## Table of Contents Static Conversion
 

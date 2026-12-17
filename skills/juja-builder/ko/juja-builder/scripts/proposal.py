@@ -2539,6 +2539,8 @@ def cmd_build(a):
         out_base = os.path.splitext(a.output or a.input)[0]
     if a.toc_scope and not a.toc:
         sys.exit("ERROR: --toc-scope는 --toc와 함께 지정")
+    if a.toc_pages != lib.DEFAULT_TOC_PAGES and not (a.toc and a.page_number):
+        sys.exit("ERROR: --toc-pages rhwp|soffice는 --toc, --page-number와 함께 지정")
     toc_scope = lib.parse_toc_scope(a.toc_scope)
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
@@ -2549,8 +2551,9 @@ def cmd_build(a):
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):
         sys.exit("ERROR: 장표 대상 표가 있으나 --long-table 미지정. 착수 질의 답변(engine 또는 split)을 --long-table로 지정한 뒤 build")
 
-    def make(fmt: str, out: str, notes: lib.NoteRegistry) -> ProposalLayout:
-        """조판 1회와 저장 파일의 후처리. 원고 요소는 조판 중에 변하므로 사본을 넘김"""
+    def make(fmt: str, out: str, notes: lib.NoteRegistry, toc_pages: list[int] | None = None) -> ProposalLayout:
+        """조판 1회와 저장 파일의 후처리. 원고 요소는 조판 중에 변하므로 사본을 넘김
+        toc_pages는 일반 글자로 기록할 렌더러 쪽번호(목차 수록 순서). 책갈피 방식과 쪽 조회용 조판은 None"""
         if fmt == "hwpx":
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
@@ -2559,6 +2562,7 @@ def cmd_build(a):
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc
+        b.toc_pages = toc_pages
         b.page_number = a.page_number
         b.toc_scope = toc_scope
         b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover else None
@@ -2607,6 +2611,25 @@ def cmd_build(a):
               "중복 각주는 그대로 조판")
         return {}, 0
 
+    def plan_toc_pages(fmt: str, out: str, page_drop: dict[int, int]) -> list[int] | None:
+        """렌더러 쪽번호를 책갈피 방식의 조판과 쪽 조회로 정함. 반환: 목차 수록 순서의 쪽번호(본문 구역의 첫 쪽이 1)
+        쪽을 조회하지 못하거나 쪽을 찾지 못한 항목이 있으면 알리고 None을 돌려주어 호출부가 문서 전체를 책갈피 방식으로 조판
+        Why 조판 두 번: 쪽은 조판한 문서를 렌더러가 배치해야 정해짐. 목차는 본문과 다른 구역이므로 쪽번호 글자가 본문 쪽 배치를 바꾸지 않음
+        조회용 조판의 알림은 버림. 호출부가 한 번 더 조판하여 알림을 한 번만 출력"""
+        with contextlib.redirect_stdout(io.StringIO()):
+            b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+        names = [name for _, _, name in b.toc_items if name]
+        if not names:   # 수록 항목이 없거나 목차 스타일이 없어 목차를 생략한 문서
+            return None
+        pages, why = lib.toc_pages(out, a.toc_pages)
+        missing = [name for name in names if name not in (pages or {})]
+        if pages is not None and missing:
+            why = f"쪽을 찾지 못한 항목 {len(missing)}건: {', '.join(missing[:lib.TOC_PAGES_MISSING_SHOWN])}"
+        if pages is None or missing:
+            print(f"INFO: [목차 쪽번호 방식] {fmt}의 쪽을 조회하지 못해 책갈피 방식으로 조판 ({why})")
+            return None
+        return [pages[name] for name in names]
+
     if a.footnote_repeat and not a.footnote_merge:
         sys.exit("ERROR: --footnote-repeat는 --footnote-merge와 함께 지정")
     a.footnote_repeat = a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT
@@ -2621,9 +2644,11 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
-        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
-        if a.toc:
-            print(lib.toc_notice(b.toc_items, fmt))
+        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES else None
+        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
+        if a.toc:   # docx의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
+            renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
+            print(lib.toc_notice(b.toc_items, fmt, renderer))
         made[fmt] = out
         note_info = f", 각주 통합 {b.notes.count(lib.NoteState.SCOPE_REPEAT)}건" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
@@ -3036,6 +3061,10 @@ def main():
     p.add_argument("--toc", action="store_true", help="목차 삽입 (기본 OFF). --page-number와 함께 켜면 수록 항목마다 책갈피를 붙이고 쪽번호를 쪽 참조 필드로 기록")
     p.add_argument("--toc-scope", help=f"목차 수록 범위(착수 질의 답변, 쉼표 구분). 기본 {','.join(lib.TOC_SCOPE_DEFAULT)}. "
                                        f"항목: {', '.join(toc_refs.KINDS)}. table과 figure는 번호 캡션만 수록")
+    p.add_argument("--toc-pages", default=lib.DEFAULT_TOC_PAGES, choices=list(lib.TOC_PAGE_METHODS),
+                   help="목차 쪽번호 방식(착수 질의 답변): bookmark=책갈피와 쪽 참조 필드(기본), rhwp와 soffice=그 렌더러의 쪽 배치로 계산한 쪽번호를 "
+                        "일반 글자로 기록. rhwp는 hwpx, soffice는 hwpx(H2Orestart)와 docx. docx는 값과 관계없이 LibreOffice로 계산. "
+                        "--toc, --page-number와 함께 지정")
     p.add_argument("--page-number", action="store_true", help="꼬리말 쪽번호 (기본 OFF)")
     p.add_argument("--cover", help='표지: "title=제목;subtitle=부제;date=YYYY. M.;org=기관"')
     p.add_argument("--header", help='머리말: "텍스트;align=LEFT|CENTER|RIGHT" (기본 RIGHT)')
