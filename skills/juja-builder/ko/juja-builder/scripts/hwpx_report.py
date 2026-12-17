@@ -38,6 +38,7 @@ import warnings
 import zipfile
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import NamedTuple
 
 import toc_refs
 
@@ -2735,6 +2736,103 @@ def table_break_warnings(path: str, rhwp: str) -> list[str]:
     return lines
 
 
+# ── 쪽 끝 제목 점검 ────────────────────────────────────────────────────────
+PAGE_END_TITLE_CHARS = 30   # 알림 줄에 표시하는 제목 문구의 글자 수 상한
+# 문단의 run에 놓이는 요소 중 개체가 아닌 요소 (글자, 구역 설정, 조판부호). 그 밖의 요소는 표, 그림 등 개체
+NON_OBJECT_RUN_TAGS = tuple(f"{HP}{name}" for name in ("t", "secPr", "ctrl"))
+# rhwp 쪽 배치 출력에서 문단의 줄을 가리키는 항목 종류. 그 밖의 종류(table, partialTable 등)는 개체가 놓인 자리
+PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_END_TITLE_SKIPPED = (f"INFO: rhwp {RHWP_PAGES_COMMAND} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. "
+                          "쪽 PNG에서 쪽 끝에 놓인 밴드와 제목과 □를 확인")
+
+
+class BodyParagraph(NamedTuple):
+    """쪽 끝 제목 점검이 본문 문단에서 읽는 값"""
+    keep_next: bool    # 다음 문단과 함께 설정
+    forced_break: bool   # 원고가 정한 쪽 나눔이나 단 나눔
+    own_text: str      # 문단 자신의 글자 (문단에 담긴 개체 안의 글자 제외)
+    has_object: bool   # 표, 그림 등 개체를 담은 문단
+    text: str          # 개체 안의 글자를 포함한 문구
+
+
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
+
+
+def run_text(para) -> str:
+    """문단 자신의 run에 든 글자"""
+    return "".join("".join(t.itertext()) for t in para.findall(f"{HP}run/{HP}t")).strip()
+
+
+def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
+    """문서의 본문 문단마다 (구역 순번, 문단 순번) → BodyParagraph"""
+    import lxml.etree as ET
+    paras = {}
+    with zipfile.ZipFile(path) as z:
+        keep = set()
+        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+            setting = para_pr.find(f".//{HH}breakSetting")
+            if setting is not None and setting.get("keepWithNext") == "1":
+                keep.add(para_pr.get("id"))
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall(f"{HP}p")):
+                has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall(f"{HP}run") for child in run)
+                # 밴드는 표에 담긴 제목이므로 셀 문단의 글자를 빈칸으로 이어 붙여 알림 줄의 문구로 사용
+                text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
+                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, text)
+    return paras
+
+
+def drawn_here(item: dict, para: BodyParagraph) -> bool:
+    """쪽 배치 항목이 그 쪽에 글자나 개체를 그리는지.
+    빈 문단은 그리는 내용이 없음. 개체만 담은 문단의 나뉜 줄 항목은 개체가 다른 쪽에 놓인 문단의 자리 표시"""
+    if item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS or para.own_text:
+        return True
+    return para.has_object and item["kind"] == PAGE_ITEM_FULL_PARAGRAPH
+
+
+def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
+    """다음 문단과 함께 설정을 가진 문단(밴드, 제목, □)이 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+    Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return [PAGE_END_TITLE_SKIPPED]
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    paras = body_paragraphs(path)
+    lines = []
+    try:
+        # 쪽의 단마다 놓인 항목 목록. 각주와 미주 항목은 본문 배치가 아니므로 제외
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        last_frame = {(page["section"], item["paraIndex"]): fi for fi, (page, items) in enumerate(frames) for item in items}
+        for fi, ((page, items), (next_page, next_items)) in enumerate(zip(frames, frames[1:])):
+            if not next_items or next_page["section"] != page["section"]:
+                continue   # 구역의 마지막 쪽은 아래 내용이 없으므로 제외
+            section = page["section"]
+            titles = []   # 쪽 끝에서 위로 이어지는 제목 항목 (아래쪽 제목부터)
+            for item in reversed(items):
+                para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
+                if not drawn_here(item, para):
+                    continue
+                if not para.keep_next or last_frame[(section, item["paraIndex"])] != fi:
+                    break   # 본문 서술이나 다음 쪽으로 이어지는 문단에서 멈춤
+                titles.append(item)
+            if not titles:
+                continue
+            after_titles = range(titles[0]["paraIndex"] + 1, next_items[0]["paraIndex"] + 1)
+            if any(paras.get((section, pi), UNKNOWN_PARAGRAPH).forced_break for pi in after_titles):
+                continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
+            shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
+                              for item in reversed(titles))
+            lines.append(f"WARN: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
+                         "밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 쪽 끝 제목)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [PAGE_END_TITLE_SKIPPED]
+    return lines
+
+
 def cmd_render(a):
     src = a.input
     is_docx = src.lower().endswith(".docx")
@@ -2752,7 +2850,10 @@ def cmd_render(a):
     if a.png_mode and (is_docx or engine != ENGINE_RHWP):
         print(f"WARN: PNG 모드는 rhwp 경로에만 적용. {engine or '렌더러 없음'} 경로는 PDF 출력 명령으로 렌더")
     used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
-    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used in (ENGINE_RHWP, ENGINE_RHWP_PNG) else []
+    breaks = []
+    if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
+        rhwp = a.rhwp or find_rhwp()
+        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):

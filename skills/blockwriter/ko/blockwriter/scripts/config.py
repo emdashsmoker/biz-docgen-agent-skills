@@ -216,8 +216,9 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # 아래는 스크립트 작성 시점의 rhwp 명령 이름. 설치된 버전에 같은 이름이 없으면 `rhwp --help`에서 같은 기능의 명령을 찾아 값만 교체
 RHWP_PDF_COMMAND = "export-pdf"          # 문서를 PDF로 출력
 RHWP_VERIFY_COMMAND = "verify"           # 기대 조건 대조
-RHWP_PAGES_COMMAND = "dump-pages"        # 쪽마다 놓인 문단과 표 행의 목록 출력. 나뉜 표의 행 배치 점검과 쪽 중복 각주 정리에 사용
+RHWP_PAGES_COMMAND = "dump-pages"        # 쪽마다 놓인 문단과 표 행의 목록 출력. 나뉜 표의 행 배치 점검, 쪽 끝 제목 점검, 쪽 중복 각주 정리에 사용
 RHWP_PAGES_JSON_FLAG = "--json"
+PAGE_END_TITLE_CHARS = 30                # 쪽 끝 제목 점검의 알림 줄에 표시하는 제목 문구의 글자 수 상한
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # 글꼴 미설치 환경에서 글자를 윤곽선으로 출력
 RHWP_FONT_PATH_FLAG = "--font-path"
@@ -577,6 +578,12 @@ MESSAGES = {
     "info_table_break_skipped": {
         "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 나뉜 표의 행 배치 점검 생략. 쪽 PNG에서 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 확인",
         "en": "INFO: could not read the page layout output of rhwp {cmd}; the row placement check of split tables is skipped. Check the page PNGs for pages that hold only header rows or only source rows"},
+    "warn_page_end_title": {
+        "ko": "WARN: {page}쪽 끝에 {titles}만 놓이고 아래 내용이 다음 쪽에서 시작. 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (references/layout.md 쪽 채움 절)",
+        "en": "WARN: page {page} ends with {titles} and the content below starts on the next page. Adjust the layout so that headings and □ lines share a page with the content below (Page fill section of references/layout.md)"},
+    "info_page_end_title_skipped": {
+        "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. 쪽 PNG에서 쪽 끝에 놓인 제목과 □를 확인",
+        "en": "INFO: could not read the page layout output of rhwp {cmd}; the page-end heading check is skipped. Check the page PNGs for headings and □ lines placed at the end of a page"},
     "verify_result": {"ko": "rhwp verify: {verdict} {items}", "en": "rhwp verify: {verdict} {items}"},
     "verify_parse_fail": {"ko": "rhwp verify 출력 해석 실패: {out}", "en": "Could not parse rhwp verify output: {out}"},
     "docx_check_parts": {

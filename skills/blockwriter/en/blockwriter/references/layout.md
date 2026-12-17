@@ -37,7 +37,7 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 - All fonts are NanumGothic, with NanumBarunGothic only for flat headings. A style uses the same font in every language slot. Where to get the fonts and how Hanja are shown are in the fonts section of references/renderers.md
 - (Numbering) chapter uses 제N장, N.N, N.N.N, 가. in that order, and caption numbers restart at 1 in each chapter (표 1-1, 그림 1-1). flat uses document title, N., N.N, 가. in that order, and caption numbers run continuously through the document (표 1, 그림 1)
 - (Bullet output) If a style's bullet setting is BULLET, Hangul and Word draw the symbol. For a style without a bullet, build writes the symbol character into the text
-- (No stranded headings) The chapter, section, subsection, and 가나다 heading styles and the □ style are set to stay on the same page as the next paragraph
+- (No stranded headings) The chapter, section, subsection, and 가나다 heading styles and the □ style are set to stay on the same page as the next paragraph. The review criteria for headings at the end of a page are in the Page fill section
 - (Style names) The names of the heading styles from the section level down and of the body level styles begin with the notation of the level. The heading styles from the section level down begin with the number notation (1.1 절, 1.1.1 소절, 가. 가나다 and so on) and the body level styles with the bullet symbol (□ 내용 and so on). The names in the Hangul style list show the notation of each level. The number notation follows the default number format of the built-in form whatever the label file
 - (Style list order) The 1st to 10th styles of the HWPX style list are the styles of 바탕글, chapter (document title in flat), □, ○, -, ㆍ, ※, section, subsection, 가나다, in that order. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn, so the shortcuts of the body levels start at Ctrl+3. The order follows STYLE_SHORTCUT_ROLES in scripts/form.py
 - Other values such as line spacing, paragraph margins, and the gap after bullet symbols follow the definitions in scripts/form.py
@@ -310,6 +310,11 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 - At the review stage, look at the rendered PNGs two pages side by side and adjust the size or position of tables and figures, the position of paragraphs and so on
 - Beyond these, take whatever measures fill both pages in balance, judged flexibly for the content and layout of the document
 - A layout where only 1-2 lines carry over to the next page is also a page fill target, checked whether or not the line spacing adjustment is on
+- (Page-end headings) A layout where a page ends with only headings or □ lines and the content below starts on the next page is adjusted so that the headings and □ lines sit on the same page as the first line of the content below
+    - (Check) Check HWPX in the `WARN:` lines of render and the rendered PNGs, and DOCX in the rendered PNGs
+    - (Target of the `WARN:` lines) Paragraphs set to stay on the same page as the next paragraph. In the built-in forms these are the chapter, section, subsection and 가나다 headings, the □ lines and the summary box titles. Check a heading style of a user form without this setting in the rendered PNGs
+    - (Reference layout) Adjust by the page layout of the review render. The setting to stay on the same page as the next paragraph applies to the layout of Hangul and Word, and the page layout of a review renderer and the bundled PDF may leave it out
+    - (Line spacing) In a job with the line spacing adjustment, also use a line spacing adjustment on the paragraphs above the heading
 - Adjust only as long as the content still reads well. The order of the content and the flow of the argument come before the page fill
 
 ## Typesetting adjustment
@@ -382,6 +387,7 @@ Cell fitting
 - A long-text cell wrapping to 2 lines and a line break in the middle of a word (for example `대한민` and `국` on different lines) are normal placement and do not count as defects. They are not a reason to add a column width line either
 - Check whether the table, caption, and source row are separated across a page boundary. A whole table moved to the next page is normal
 - For a table divided at a page boundary, check for a page that holds only header rows with no body row and a page that holds only source rows. For HWPX, also check the `WARN:` lines of render (Typesetting adjustment section)
+- Check for a page that ends with only headings or □ lines while the content below starts on the next page. For HWPX, also check the `WARN:` lines of render (Page fill section)
 - For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Attached lines section of references/manuscript.md)
 - In a document with summary boxes, check the fill, the top and bottom rules, the ◇ bullets, and where the second line of a wrapped summary line starts. For a box with a box title, check that the title is centered and that a gap separates the box from the elements around it. Compare the number and position of the boxes with the unit, placement scope and position set in step 1
     - Check that a top box is on the same page as its heading and a bottom box on the same page as the last statement of its target. Where only the box is on another page, adjust with the means of the Page fill section, and in a job with the line spacing adjustment also use a line spacing adjustment on the summary lines

@@ -216,8 +216,9 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # The names below are the rhwp command names at the time this script was written. If the installed version has no such name, find the command with the same function in `rhwp --help` and replace only the value
 RHWP_PDF_COMMAND = "export-pdf"          # export the document to PDF
 RHWP_VERIFY_COMMAND = "verify"           # check expectations
-RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page. Used by the row placement check of split tables and the same-page footnote cleanup
+RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page. Used by the row placement check of split tables, the page-end heading check and the same-page footnote cleanup
 RHWP_PAGES_JSON_FLAG = "--json"
+PAGE_END_TITLE_CHARS = 30                # upper limit of the characters of a heading text shown in a report line of the page-end heading check
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
 RHWP_PDF_OUTLINE_FLAG = "--text-as-paths"   # draw glyphs as outlines when fonts are not installed
 RHWP_FONT_PATH_FLAG = "--font-path"
@@ -577,6 +578,12 @@ MESSAGES = {
     "info_table_break_skipped": {
         "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 나뉜 표의 행 배치 점검 생략. 쪽 PNG에서 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 확인",
         "en": "INFO: could not read the page layout output of rhwp {cmd}; the row placement check of split tables is skipped. Check the page PNGs for pages that hold only header rows or only source rows"},
+    "warn_page_end_title": {
+        "ko": "WARN: {page}쪽 끝에 {titles}만 놓이고 아래 내용이 다음 쪽에서 시작. 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (references/layout.md 쪽 채움 절)",
+        "en": "WARN: page {page} ends with {titles} and the content below starts on the next page. Adjust the layout so that headings and □ lines share a page with the content below (Page fill section of references/layout.md)"},
+    "info_page_end_title_skipped": {
+        "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. 쪽 PNG에서 쪽 끝에 놓인 제목과 □를 확인",
+        "en": "INFO: could not read the page layout output of rhwp {cmd}; the page-end heading check is skipped. Check the page PNGs for headings and □ lines placed at the end of a page"},
     "verify_result": {"ko": "rhwp verify: {verdict} {items}", "en": "rhwp verify: {verdict} {items}"},
     "verify_parse_fail": {"ko": "rhwp verify 출력 해석 실패: {out}", "en": "Could not parse rhwp verify output: {out}"},
     "docx_check_parts": {
