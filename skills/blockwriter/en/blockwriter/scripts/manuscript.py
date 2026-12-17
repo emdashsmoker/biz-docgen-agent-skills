@@ -1203,32 +1203,36 @@ class BookmarkNames:
 
 class TocMarks:
     """Registers the items listed in the TOC. The HWPX and DOCX builders both inherit this and implement only the bookmark writing (add_bookmark).
-    toc_items: list of (kind, TOC text, bookmark name) in document order. A TOC without page numbers has None as the bookmark name"""
+    toc_items: list of (kind, TOC text, bookmark name) in document order. A TOC without page numbers has None as the bookmark name.
+    toc_pages: renderer page numbers (build --toc-pages rhwp|soffice). Page numbers in the order of toc_items; None with the bookmark method"""
 
     def toc_mark(self, kind: str, text: str, host):
         """Registers an item that is in the TOC scope and attaches the bookmark that the page reference targets to the host paragraph.
-        Why the page-number condition: bookmarks serve only as page reference targets, so a TOC without page numbers gets none"""
+        Why the page-number condition: bookmarks serve only as page reference targets, so a TOC without page numbers gets none.
+        Renderer page numbers are written as plain text, so no bookmark is attached"""
         if not self.toc or kind not in self.toc_scope:
             return
-        name = self.add_bookmark(host, text) if self.page_number else None
+        name = self.add_bookmark(host, text) if self.page_number and self.toc_pages is None else None
         self.toc_items.append((kind, text, name))
 
 
-def toc_layout(toc_items: list[tuple[str, str, str | None]]) -> list[dict]:
+def toc_layout(toc_items: list[tuple[str, str, str | None]], toc_pages: list[int] | None = None) -> list[dict]:
     """Order of TOC paragraphs (TOC, list of tables, list of figures). Builders only write this list in order.
-    kind: title(text, first), entry(item, text, name, indent). first tells whether it is the first TOC title; other titles start on a new page.
+    kind: title(text, first), entry(item, text, name, page, indent). first tells whether it is the first TOC title; other titles start on a new page.
+    page is the renderer page number to write as plain text; None with the bookmark method.
     Why lists without entries are left out: a scope of tables and figures only would leave a page with the TOC title alone,
     so only lists with entries are written and the first of them takes the first page.
     With no entries at all, the TOC title stays alone to keep the front matter section"""
-    lists = [("toc.title", [(kind, text, name, C.TOC_INDENT[kind])
-                            for kind, text, name in toc_items if kind not in C.TOC_LIST_KINDS])]
-    lists += [(title_key, [(kind, text, name, C.TOC_LIST_INDENT) for kind, text, name in toc_items if kind == list_kind])
+    rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
+    lists = [("toc.title", [(kind, text, name, page, C.TOC_INDENT[kind])
+                            for kind, text, name, page in rows if kind not in C.TOC_LIST_KINDS])]
+    lists += [(title_key, [(kind, text, name, page, C.TOC_LIST_INDENT) for kind, text, name, page in rows if kind == list_kind])
               for list_kind, title_key in C.TOC_LIST_KINDS.items()]
     out = []
     for title_key, entries in [x for x in lists if x[1]] or lists[:1]:
         out.append({"kind": "title", "text": C.label(title_key), "first": not out})
-        out += [{"kind": "entry", "item": kind, "text": text, "name": name, "indent": indent}
-                for kind, text, name, indent in entries]
+        out += [{"kind": "entry", "item": kind, "text": text, "name": name, "page": page, "indent": indent}
+                for kind, text, name, page, indent in entries]
     return out
 
 

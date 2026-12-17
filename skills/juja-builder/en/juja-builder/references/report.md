@@ -41,6 +41,7 @@
     + Whether to include a PDF. Not included by default. The approximate rendering notice is in PDF Copy of the SKILL.md Render Review section
     + PNG mode. Ask when the work produces an hwpx. Choose one of off (default) and on. The option descriptions are in the kickoff question list of the SKILL.md Procedure section, and the steps to apply it are in the PNG mode item of the SKILL.md Preparation section
     + Table of contents scope. The default is chapters, sections, tables, and figures. Tables and figures with numbered captions (`<표 1-1>`, `[그림 1-1]`) go into the list of tables and the list of figures after the table of contents. Offer subsections, items, Module, and Task as examples of items that can be added. Give the bookmark notice of the SKILL.md Typesetting section with the question
+    + The TOC page number method (bookmark by default, renderer page numbers (rhwp), renderer page numbers (LibreOffice)). The descriptions of the choices and the two notices are in the kickoff question list of the SKILL.md Procedure section. If the user chooses renderer page numbers, apply the TOC Page Number Method section of extras.md
     + Source footnote inheritance (off by default, short form, merging, merging with omission) and its scope (□, section, chapter, whole document). Defined in the SKILL.md Manuscript Hierarchy section
     + Same-page footnote cleanup (off by default, on). Present the renderer dependence notice of the SKILL.md Manuscript Hierarchy section with the on choice. Defined in the SKILL.md Manuscript Hierarchy section
     + Source line layout (automatic by default, fixed line breaks, fixed joining). Defined in the SKILL.md Manuscript Hierarchy section
@@ -288,6 +289,7 @@
 - Inserting the module overview table is optional. Putting one `(삽입: 모듈총괄표)` line in the execution method section of the engagement overview chapter places it there
 - Table of contents page numbers are recorded as bookmarks and page reference fields. Check in `n TOC entries, m bookmarks and page references` of the build log that n matches the number of items in the scope
     + The initial page numbers are the placeholder `?` in both formats. 한/글 calculates the real pages when it loads the document, and Word calculates them with select all (Ctrl+A) then F9. The bookmark notice and static conversion are in the SKILL.md Typesetting section
+    + Work where the user chose renderer page numbers in the kickoff questions applies the build option, the checks, and the final report items of the TOC Page Number Method section of extras.md
 - The report title goes on the cover (`--cover`). Without a cover, it is reflected in the file name of the output path (`build workspace 납품/보고서명.hwpx`)
 
 ## Final Report

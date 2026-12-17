@@ -185,6 +185,11 @@ TOC_LIST_INDENT = 0             # left margin of entries in the list of tables a
 TOC_INDENT = {"chapter": 0, "section": TOC_SECTION_INDENT, "subsection": TOC_SUB_INDENT, "ganada": 4500}
 TOC_UNIT_W = {"chapter": 700}   # width of one character for estimating the TOC tab width (chapter, 14pt). Others use TOC_UNIT_W_DEFAULT. Hangul recalculates the tab, so this only affects approximate renderers
 TOC_UNIT_W_DEFAULT = 600        # estimated width of one 12pt section character
+# TOC page number method (build --toc-pages). bookmark writes bookmarks and page reference fields. rhwp and soffice write, as plain text, the page numbers calculated from that renderer's page layout
+TOC_PAGE_METHODS = ("bookmark", "rhwp", "soffice")
+DEFAULT_TOC_PAGES = "bookmark"
+TOC_PAGE_RENDERERS = {"rhwp": "rhwp", "soffice": "LibreOffice"}   # renderer names used in build output lines
+TOC_PAGES_MISSING_SHOWN = 5     # number of entry names shown when reporting entries without a page
 BOOKMARK_DROP_CHARS = ";?#"     # characters removed from HWPX bookmark names. The page reference path uses them as separators and markers
 STATIC_SUFFIX = "_static"       # suffix added to the file name of the static copy. The submitted file is never overwritten
 STATIC_SCOPE_ALL = "all"        # toc-static --scope value: every item whose kind was identified
@@ -216,7 +221,7 @@ RHWP_REPO = "https://github.com/edwardkim/rhwp"
 # The names below are the rhwp command names at the time this script was written. If the installed version has no such name, find the command with the same function in `rhwp --help` and replace only the value
 RHWP_PDF_COMMAND = "export-pdf"          # export the document to PDF
 RHWP_VERIFY_COMMAND = "verify"           # check expectations
-RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page. Used by the row placement check of split tables, the page-end heading check and the same-page footnote cleanup
+RHWP_PAGES_COMMAND = "dump-pages"        # list the paragraphs and table rows placed on each page. Used by the row placement check of split tables, the page-end heading check, the same-page footnote cleanup and the TOC page number method
 RHWP_PAGES_JSON_FLAG = "--json"
 PAGE_END_TITLE_CHARS = 30                # upper limit of the characters of a heading text shown in a report line of the page-end heading check
 RHWP_UNKNOWN_COMMAND_MARKERS = ("알 수 없는 명령", "unknown command", "unrecognized")
@@ -296,6 +301,8 @@ DOCX_NOTE_PROBE_ID_BASE = 2000000       # first id of the page-reading bookmarks
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
+PDF_TEXT_COMMAND = ("pdftotext",)   # poppler command that prints PDF text with page separators. The TOC page number method uses it to find the marker text of the HWPX lookup copy
+PDF_PAGE_SEPARATOR = "\f"           # page separator in the output of PDF_TEXT_COMMAND
 # values written to the font table (fontTable). When a document font is missing, Word uses this information to pick a substitute of the same family
 # Recorded as roman (serif family) when the English name contains Myeongjo, otherwise swiss (sans-serif family). Character set is Hangul (charset 81)
 DOCX_FONT_ALT_NAMES = {"나눔고딕": "NanumGothic", "나눔바른고딕": "NanumBarunGothic"}
@@ -413,6 +420,20 @@ MESSAGES = {
     "toc_docx": {
         "ko": "목차 항목 {n}건, 책갈피와 쪽 참조 {refs}건 (docx). 쪽번호는 자리 표시 값 '{mark}'이며 Word에서 Ctrl+A 후 F9로 실제 쪽을 계산",
         "en": "{n} TOC entries, {refs} bookmarks and page references (docx). Page numbers hold the placeholder '{mark}'; Word computes the real pages with Ctrl+A then F9"},
+    "toc_renderer": {
+        "ko": "목차 항목 {n}건, 렌더러 쪽번호 {n}건 ({fmt}, {renderer}). 쪽번호는 일반 글자이며 한/글과 Word가 다시 계산하지 않음",
+        "en": "{n} TOC entries, {n} renderer page numbers ({fmt}, {renderer}). The page numbers are plain text; Hangul and Word do not recalculate them"},
+    "err_toc_pages_alone": {
+        "ko": "ERROR: --toc-pages rhwp|soffice는 --toc, --page-number와 함께 지정",
+        "en": "ERROR: pass --toc-pages rhwp|soffice together with --toc and --page-number"},
+    "info_toc_pages_fallback": {
+        "ko": "INFO: [목차 쪽번호 방식] {fmt}의 쪽을 조회하지 못해 책갈피 방식으로 조판 ({why})",
+        "en": "INFO: [TOC page number method] the pages of the {fmt} could not be read, so the document is typeset with the bookmark method ({why})"},
+    "why_no_hwpx_marks": {
+        "ko": "LibreOffice(H2Orestart)와 poppler의 표식 쪽 조회 불가",
+        "en": "LibreOffice (H2Orestart) and poppler could not report the marker pages"},
+    "why_toc_pages_missing": {
+        "ko": "쪽을 찾지 못한 항목 {n}건: {items}", "en": "{n} entries without a page: {items}"},
     "err_toc_scope": {
         "ko": "ERROR: {option}에 쓸 수 없는 항목 {items}. 쓸 수 있는 항목: {allowed}",
         "en": "ERROR: {option} does not accept {items}. Allowed items: {allowed}"},

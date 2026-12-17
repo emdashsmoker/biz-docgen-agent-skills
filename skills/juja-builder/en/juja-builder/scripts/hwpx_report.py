@@ -155,6 +155,11 @@ TOC_SCOPE_DEFAULT = ("chapter", "section", "table", "figure")
 TOC_LIST_KINDS = {"table": "toc.tables", "figure": "toc.figures"}   # kinds listed in a separate list → label key of the list title
 # left margin of TOC entries (HWPUNIT). Chapters use the TOC chapter style; the others use the TOC section style with this margin
 TOC_INDENT = {"chapter": 0, "section": 1500, "subsection": TOC_SUB_INDENT, "ganada": 4500, "module": TOC_SUB_INDENT, "task": 4500}
+# TOC page number method (build --toc-pages). bookmark writes bookmarks and page reference fields. rhwp and soffice write, as plain text, the page numbers calculated from that renderer's page layout
+TOC_PAGE_METHODS = ("bookmark", "rhwp", "soffice")
+DEFAULT_TOC_PAGES = "bookmark"
+TOC_PAGE_RENDERERS = {"rhwp": "rhwp", "soffice": "LibreOffice"}   # renderer names used in build output lines
+TOC_PAGES_MISSING_SHOWN = 5     # number of entry names shown when reporting entries without a page
 BOOKMARK_DROP_CHARS = ";?#"     # characters removed from HWPX bookmark names. The page reference path uses them as separators and markers
 DOCX_BOOKMARK_MAX = 40          # length limit of Word bookmark names
 DOCX_BOOKMARK_NAME = "toc_{n:03d}_{slug}"   # names starting with an underscore are not used because Word treats them as hidden bookmarks
@@ -183,6 +188,8 @@ NOTE_PROBE_ID_BASE = 2000000    # first id of the page-reading bookmarks. A rang
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
+PDF_TEXT_COMMAND = ("pdftotext",)   # poppler command that prints PDF text with page separators. The TOC page number method uses it to find the marker text of the hwpx lookup copy
+PDF_PAGE_SEPARATOR = "\f"           # page separator in the output of PDF_TEXT_COMMAND
 CROSSREF_FIELD_ID = "628650598"  # field kind id of 한/글 cross-reference fields (control id "%xrf" as an integer)
 
 # Labels: fixed strings printed into documents, manuscript notation the parser recognizes, and docx language tags. Defaults are the current Korean notation
@@ -1084,14 +1091,17 @@ class BookmarkNames:
 
 class TocMarks:
     """Registers the items listed in the TOC. The hwpx and docx writers both inherit this and implement only the bookmark recording (add_bookmark)
-    toc_items: list of (kind, TOC text, bookmark name) in document order. A TOC without page numbers has None as the bookmark name"""
+    toc_items: list of (kind, TOC text, bookmark name) in document order. A TOC without page numbers has None as the bookmark name
+    toc_pages: renderer page numbers (build --toc-pages rhwp|soffice). Page numbers in the order of toc_items; None with the bookmark method"""
+    toc_pages: list[int] | None = None
 
     def toc_mark(self, kind: str, text: str, host):
         """Registers an item that is in the TOC scope and attaches the bookmark that the page reference targets to the host paragraph
-        Why the page-number condition: bookmarks serve only as page reference targets, so a TOC without page numbers gets none"""
+        Why the page-number condition: bookmarks serve only as page reference targets, so a TOC without page numbers gets none
+        Renderer page numbers are written as plain text, so no bookmark is attached"""
         if not self.toc or kind not in self.toc_scope:
             return
-        name = self.add_bookmark(host, text) if self.page_number else None
+        name = self.add_bookmark(host, text) if self.page_number and self.toc_pages is None else None
         self.toc_items.append((kind, text, name))
 
     def check_toc_styles(self):
@@ -1106,10 +1116,12 @@ class TocMarks:
             self.toc_mark("table" if kind == "TABLE" else "figure", label["text"], host)
 
 
-def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]]) -> list[dict]:
+def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]],
+                       toc_pages: list[int] | None = None) -> list[dict]:
     """Paragraph order of the cover and TOC (including the list of tables and list of figures). The writer only records this list in order
-    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name), list_entry(text, name)
-    item is the kind of the listed item; name is the bookmark name that the page reference targets (None for a TOC without page numbers)"""
+    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name, page), list_entry(text, name, page)
+    item is the kind of the listed item; name is the bookmark name that the page reference targets (None for a TOC without page numbers)
+    page is the renderer page number to write as plain text; None with the bookmark method"""
     items: list[dict] = []
     if cover:
         items += [{"kind": "blank"}] * COVER_TOP_LINES
@@ -1125,10 +1137,11 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
     if toc:
         # Lists without entries are left out. A scope of tables and figures only would leave a page with the TOC title alone,
         # so the first list takes the first page. With no entries at all, the TOC title stays alone to keep the front matter section
-        lists = [("toc.title", [{"kind": "toc_entry", "item": kind, "text": text, "name": name}
-                                for kind, text, name in toc_items if kind not in TOC_LIST_KINDS])]
-        lists += [(title_key, [{"kind": "list_entry", "text": text, "name": name}
-                               for kind, text, name in toc_items if kind == list_kind])
+        rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
+        lists = [("toc.title", [{"kind": "toc_entry", "item": kind, "text": text, "name": name, "page": page}
+                                for kind, text, name, page in rows if kind not in TOC_LIST_KINDS])]
+        lists += [(title_key, [{"kind": "list_entry", "text": text, "name": name, "page": page}
+                               for kind, text, name, page in rows if kind == list_kind])
                   for list_kind, title_key in TOC_LIST_KINDS.items()]
         for n, (title_key, entries) in enumerate([x for x in lists if x[1]] or lists[:1]):
             items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover)})
@@ -1766,7 +1779,7 @@ class Builder(TocMarks):
             s0.element.append(p.element)  # add_paragraph appends to the last section, so move it to the front section
             return p
         indent_pp: dict[int, str] = {}   # left margin → paragraph shape derived from the TOC section style
-        for it in front_matter_items(cover, self.toc, self.toc_items):
+        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
             kind = it["kind"]
             if kind == "blank":
                 front()
@@ -1788,15 +1801,19 @@ class Builder(TocMarks):
                     pp = indent_pp[left]
                 p = front(text, cp, pp)
                 p.element.set("styleIDRef", str(r["style"]))
-                if it["name"]:   # entry text, right dotted tab, page reference, in this order
+                if it["name"] or it["page"] is not None:   # entry text, right dotted tab, page number (page reference or plain text), in this order
                     tnode = [t for t in p.element.iter(f"{HP}t") if t.text][-1]
                     unit = TOC_UNIT_W[0] if item == "chapter" else TOC_UNIT_W[1]
-                    width = max(TOC_TAB_POS - left - _weighted_len(text) * unit - len(toc_refs.PLACEHOLDER) * unit, 1000)
+                    value = toc_refs.PLACEHOLDER if it["page"] is None else str(it["page"])
+                    width = max(TOC_TAB_POS - left - _weighted_len(text) * unit - len(value) * unit, 1000)
                     ET.SubElement(tnode, f"{HP}tab", width=str(width), leader="3", type="2")
                     runs = p.element.findall(f"{HP}run")
                     ref_run = ET.Element(f"{HP}run", charPrIDRef=cp)
                     runs[-1].addnext(ref_run)
-                    toc_page_ref(ref_run, it["name"], toc_refs.PLACEHOLDER)
+                    if it["page"] is None:
+                        toc_page_ref(ref_run, it["name"], value)
+                    else:
+                        ET.SubElement(ref_run, f"{HP}t").text = value
 
     def set_header(self, spec: str | None):
         """Header (OFF by default). "text;align=LEFT|CENTER|RIGHT". Applied only to body sections.
@@ -2228,8 +2245,11 @@ def cmd_build(a):
     print(f"OK: {out} (elements {len(elems)}, footnotes {len(footnotes)})")
 
 
-def toc_notice(toc_items: list[tuple[str, str, str | None]], fmt: str) -> str:
-    """One-line notice about TOC page numbers that build prints"""
+def toc_notice(toc_items: list[tuple[str, str, str | None]], fmt: str, renderer: str | None = None) -> str:
+    """One-line notice about TOC page numbers that build prints. renderer is the renderer (rhwp or soffice) that read the pages of a document with renderer page numbers"""
+    if renderer:
+        return (f"{len(toc_items)} TOC entries, {len(toc_items)} renderer page numbers ({fmt}, {TOC_PAGE_RENDERERS[renderer]}). "
+                "The page numbers are plain text; 한/글 and Word do not recalculate them")
     refs = sum(1 for _, _, name in toc_items if name)
     if not refs:
         return f"{len(toc_items)} TOC entries ({fmt}, no page numbers)" if toc_items else f"no TOC ({fmt})"
@@ -2706,6 +2726,90 @@ def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     if count and not found:   # a version without the destination export or the destination listing
         return None
     return [found.get(index) for index in range(count)]
+
+
+# ── Page lookup of the TOC page number method (build --toc-pages rhwp|soffice) ───
+FRONT_SECTION = 0   # index of the front section that holds the cover and the TOC. In a document with a TOC the body starts in the next section
+TOC_PAGES_NO_HWPX_MARKS = "LibreOffice (H2Orestart) and poppler could not report the marker pages"
+
+
+def toc_pages(path: str, engine: str) -> tuple[dict[str, int] | None, str]:
+    """TOC bookmark name → page number counted from the first page of the body section as 1, read from a document typeset with the bookmark method
+    None when no lookup means is available. The second value is the reason to report when the pages could not be read
+    engine is rhwp or soffice; a docx supports soffice only"""
+    if path.lower().endswith(".docx"):
+        return docx_toc_pages(path), PAGE_DEDUPE_NO_DOCX_PAGES
+    if engine == "rhwp":
+        return hwpx_toc_pages_rhwp(path), PAGE_DEDUPE_NO_RHWP_PAGES
+    return hwpx_toc_pages_soffice(path), TOC_PAGES_NO_HWPX_MARKS
+
+
+def hwpx_toc_pages_rhwp(path: str) -> dict[str, int] | None:
+    """Reads the pages of the bookmarks from the rhwp page layout output. A bookmark in paragraph text uses the first page of a line item,
+    a bookmark inside a table or band the first page of an object item
+    Why item kinds are told apart: a paragraph that holds only an object can leave a line item on the previous page when the object moves to the next page
+    The page count before the body is the number of pages in the first section (cover and TOC). A divider page hides its page number and still counts as a page"""
+    rhwp = find_rhwp()
+    if not rhwp or not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    first_page: dict[tuple[int, int, bool], int] = {}   # (section index, paragraph index, object item) → index of the first page it sits on
+    try:
+        pages = json.loads(res.stdout)["pages"]
+        for page in pages:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    if item.get("isEndnote"):
+                        continue
+                    place = (page["section"], item["paraIndex"], item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS)
+                    first_page[place] = min(first_page.get(place, page["pageIndex"]), page["pageIndex"])
+        front_pages = sum(page["section"] == FRONT_SECTION for page in pages)
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    places = toc_refs.hwpx_bookmark_places(path)
+    return {name: first_page[place] + 1 - front_pages for name, place in places.items() if place in first_page}
+
+
+def hwpx_toc_pages_soffice(path: str) -> dict[str, int] | None:
+    """Converts a lookup copy with marker text to PDF with LibreOffice (H2Orestart) and reads the pages of the markers from the PDF text
+    Why marker text: H2Orestart does not carry hwpx bookmarks into the PDF"""
+    reader = shutil.which(PDF_TEXT_COMMAND[0])
+    if not find_soffice() or not reader:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.hwpx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.hwpx_probe_copy(path, probe)
+        try:
+            to_pdf(render_copy(probe, strip_newnum=True), pdf, "soffice", None)
+        except SystemExit:   # a failed conversion is returned as unreadable so that typesetting goes on with the bookmark method
+            return None
+        text = subprocess.run([reader, *PDF_TEXT_COMMAND[1:], pdf, "-"], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return toc_refs.body_page_numbers(names, toc_refs.mark_pages(text.split(PDF_PAGE_SEPARATOR)))
+
+
+def docx_toc_pages(path: str) -> dict[str, int] | None:
+    """Converts a lookup copy with renamed bookmarks to PDF with LibreOffice and reads the pages of the bookmarks from the PDF destinations
+    The page count before the body is the page of the first section break paragraph of the document (with dividers the body spans several sections).
+    None for versions that support neither the destination export nor the destination listing"""
+    lister = shutil.which(PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.docx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.docx_probe_copy(path, probe)
+        try:
+            to_pdf(probe, pdf, "soffice", None, soffice_export=SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # a failed conversion is returned as unreadable so that typesetting goes on with the bookmark method
+            return None
+        listing = subprocess.run([lister, *PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    pages = toc_refs.dest_pages(listing)
+    return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

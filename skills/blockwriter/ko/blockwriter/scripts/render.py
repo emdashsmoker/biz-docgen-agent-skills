@@ -18,6 +18,7 @@ from enum import Enum
 from typing import NamedTuple
 
 import config as C
+import toc_refs
 from config import msg
 
 
@@ -353,6 +354,86 @@ def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     if count and not found:   # 목적지 내보내기나 목적지 조회를 지원하지 않는 버전
         return None
     return [found.get(index) for index in range(count)]
+
+
+# ── 목차 쪽번호 방식의 쪽 조회 (build --toc-pages rhwp|soffice) ─────────────────
+FRONT_SECTION = 0   # 표지와 목차를 담은 앞 구역의 순번. 목차를 삽입한 문서는 본문이 다음 구역에서 시작
+
+
+def toc_pages(path: str, engine: str) -> tuple[dict[str, int] | None, str]:
+    """책갈피 방식으로 조판한 문서에서 목차 책갈피 이름 → 본문 구역의 첫 쪽을 1로 센 쪽번호. 조회 수단이 없으면 None.
+    둘째 값은 조회하지 못한 경우의 사유. engine은 rhwp 또는 soffice이며 DOCX는 soffice만 지원"""
+    if path.lower().endswith(".docx"):
+        return docx_toc_pages(path), msg("why_no_docx_pages")
+    if engine == "rhwp":
+        return hwpx_toc_pages_rhwp(path), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
+    return hwpx_toc_pages_soffice(path), msg("why_no_hwpx_marks")
+
+
+def hwpx_toc_pages_rhwp(path: str) -> dict[str, int] | None:
+    """rhwp의 쪽 배치 출력에서 책갈피가 놓인 쪽을 읽음. 문단 글자의 책갈피는 줄 항목, 표 안의 책갈피는 개체 항목이 놓인 첫 쪽.
+    Why 항목 종류 구분: 개체만 담은 문단은 개체가 다음 쪽으로 넘어가도 앞 쪽에 줄 항목을 남길 수 있음.
+    본문 앞의 쪽 수는 첫 구역(표지와 목차)에 속한 쪽의 수"""
+    rhwp = find_rhwp()
+    if not rhwp or not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    first_page: dict[tuple[int, int, bool], int] = {}   # (구역 순번, 문단 순번, 개체 항목 여부) → 처음 놓인 쪽 순번
+    try:
+        pages = json.loads(res.stdout)["pages"]
+        for page in pages:
+            for column in page["columns"]:
+                for item in column["items"]:
+                    if item.get("isEndnote"):
+                        continue
+                    place = (page["section"], item["paraIndex"], item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS)
+                    first_page[place] = min(first_page.get(place, page["pageIndex"]), page["pageIndex"])
+        front_pages = sum(page["section"] == FRONT_SECTION for page in pages)
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    places = toc_refs.hwpx_bookmark_places(path)
+    return {name: first_page[place] + 1 - front_pages for name, place in places.items() if place in first_page}
+
+
+def hwpx_toc_pages_soffice(path: str) -> dict[str, int] | None:
+    """표식 글자를 넣은 조회용 사본을 LibreOffice(H2Orestart)로 PDF로 바꾸고 PDF 글자에서 표식이 놓인 쪽을 읽음.
+    Why 표식 글자: H2Orestart는 HWPX의 책갈피를 PDF로 옮기지 않음"""
+    reader = shutil.which(C.PDF_TEXT_COMMAND[0])
+    if not find_soffice() or not reader:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.hwpx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.hwpx_probe_copy(path, probe)
+        try:
+            _soffice_pdf(render_copy(probe, strip_newnum=True, dest_dir=work), pdf)
+        except SystemExit:   # 변환 실패는 조회 불가로 돌려주어 조판이 책갈피 방식으로 계속되게 함
+            return None
+        text = subprocess.run([reader, *C.PDF_TEXT_COMMAND[1:], pdf, "-"], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return toc_refs.body_page_numbers(names, toc_refs.mark_pages(text.split(C.PDF_PAGE_SEPARATOR)))
+
+
+def docx_toc_pages(path: str) -> dict[str, int] | None:
+    """책갈피 이름을 바꾼 조회용 사본을 LibreOffice로 PDF로 바꾸고 PDF 목적지에서 책갈피가 놓인 쪽을 읽음.
+    목적지 내보내기나 목적지 조회를 지원하지 않는 버전은 None"""
+    lister = shutil.which(C.PDF_DESTS_COMMAND[0])
+    if not find_soffice() or not lister:
+        return None
+    work = tempfile.mkdtemp(prefix="toc_pages_")
+    try:
+        probe, pdf = os.path.join(work, "probe.docx"), os.path.join(work, "probe.pdf")
+        names = toc_refs.docx_probe_copy(path, probe)
+        try:
+            _soffice_pdf(probe, pdf, C.SOFFICE_PDF_EXPORT_DESTS)
+        except SystemExit:   # 변환 실패는 조회 불가로 돌려주어 조판이 책갈피 방식으로 계속되게 함
+            return None
+        listing = subprocess.run([lister, *C.PDF_DESTS_COMMAND[1:], pdf], capture_output=True, text=True).stdout
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    pages = toc_refs.dest_pages(listing)
+    return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

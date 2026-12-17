@@ -68,9 +68,14 @@ def cmd_build(a):
     if a.footnote_repeat and not a.footnote_merge:
         sys.exit(msg("err_note_repeat_alone"))
     a.footnote_repeat = a.footnote_repeat or C.DEFAULT_NOTE_REPEAT
+    if a.toc_pages != C.DEFAULT_TOC_PAGES and not (a.toc and a.page_number):
+        sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
+    a.toc_page_values = None   # renderer page numbers. None with the bookmark method and in the typeset for page lookup
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
+    if a.toc_pages != C.DEFAULT_TOC_PAGES:
+        a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
     notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
     typeset(a, elems, footnotes, out, notes)
     summary = ""
@@ -86,17 +91,38 @@ def cmd_build(a):
         print(msg("info_page_dedupe_kept", n=kept))
 
 
-def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> list[tuple[int, int, bool]]:
-    """Typesets the manuscript elements with the typesetter of the output format and saves the file. Returns: footnote citation positions of an HWPX (for reading pages). Empty for a DOCX, which uses page-reading bookmarks"""
-    positions = []
+def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
+    """Typesets the manuscript elements with the typesetter of the output format and saves the file. Returns: the typesetter after typesetting (listed TOC items, footnote citation positions of an HWPX)"""
     if out.lower().endswith(".hwpx"):
         import hwpx_writer
-        positions = hwpx_writer.build_hwpx(a, elems, footnotes, out, notes).note_positions
+        builder = hwpx_writer.build_hwpx(a, elems, footnotes, out, notes)
     else:
         import docx_writer
-        docx_writer.build_docx(a, elems, footnotes, out, notes)
+        builder = docx_writer.build_docx(a, elems, footnotes, out, notes)
     M.release_escapes_in_file(out)
-    return positions
+    return builder
+
+
+def plan_toc_pages(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> list[int] | None:
+    """Sets the renderer page numbers by typesetting with the bookmark method and reading the pages. Returns: page numbers in TOC listing order (the first page of the body section is 1).
+    When the pages cannot be read or an entry has no page, reports it and returns None so that the caller typesets the whole document with the bookmark method.
+    Why two typesets: a page is fixed only when a renderer lays out the typeset document. The TOC sits in a section apart from the body, so the page number text does not change the body page layout.
+    Notices of the typeset for page lookup are discarded. The caller typesets once more and prints the notices once"""
+    import render
+    with contextlib.redirect_stdout(io.StringIO()):
+        builder = typeset(a, elems, footnotes, out, M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+    names = [name for _, _, name in builder.toc_items if name]
+    if not names:   # a document with no listed items, or one whose TOC was skipped for lack of TOC styles
+        return None
+    fmt = os.path.splitext(out)[1].lstrip(".").lower()
+    pages, why = render.toc_pages(out, a.toc_pages)
+    missing = [name for name in names if name not in (pages or {})]
+    if pages is not None and missing:
+        why = msg("why_toc_pages_missing", n=len(missing), items=", ".join(missing[:C.TOC_PAGES_MISSING_SHOWN]))
+    if pages is None or missing:
+        print(msg("info_toc_pages_fallback", fmt=fmt, why=why))
+        return None
+    return [pages[name] for name in names]
 
 
 def plan_page_dedupe(a, elems, footnotes, out: str) -> tuple[dict[int, int], int]:
@@ -108,9 +134,9 @@ def plan_page_dedupe(a, elems, footnotes, out: str) -> tuple[dict[int, int], int
     for round_no in range(C.PAGE_DEDUPE_MAX_ROUNDS):
         notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, drop, probe=True)
         with contextlib.redirect_stdout(io.StringIO()):
-            positions = typeset(a, elems, footnotes, out, notes)
+            builder = typeset(a, elems, footnotes, out, notes)
         if out.lower().endswith(".hwpx"):
-            pages, why = render.hwpx_note_pages(out, positions), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
+            pages, why = render.hwpx_note_pages(out, builder.note_positions), msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)
         else:
             pages, why = render.docx_note_pages(out, len(notes.keys)), msg("why_no_docx_pages")
         if pages is None:
@@ -349,6 +375,10 @@ def main():
                    help="line layout of table and figure source rows: auto=lines as written (default), break=one line per source, inline=joined into one line")
     b.add_argument("--toc", action="store_true",
                    help="insert a table of contents at the front (default OFF). With --page-number, each listed item gets a bookmark and its page number is written as a page reference field")
+    b.add_argument("--toc-pages", choices=list(C.TOC_PAGE_METHODS), default=C.DEFAULT_TOC_PAGES,
+                   help="TOC page number method: bookmark=bookmarks and page reference fields (default), rhwp and soffice=page numbers calculated from "
+                        "that renderer's page layout and written as plain text. rhwp applies to HWPX, soffice to HWPX (H2Orestart) and DOCX. "
+                        "A DOCX is always calculated with LibreOffice. Pass together with --toc and --page-number")
     b.add_argument("--toc-scope", help=f"TOC scope (comma-separated, default {','.join(C.TOC_SCOPE_DEFAULT)}). "
                                        f"Items: {', '.join(C.TOC_SCOPE_KINDS)}. table and figure are tables and figures with numbered captions")
     b.add_argument("--page-number", action="store_true", help="footer page number '- N -' at center (default OFF)")

@@ -2528,6 +2528,8 @@ def cmd_build(a):
         out_base = os.path.splitext(a.output or a.input)[0]
     if a.toc_scope and not a.toc:
         sys.exit("ERROR: pass --toc-scope together with --toc")
+    if a.toc_pages != lib.DEFAULT_TOC_PAGES and not (a.toc and a.page_number):
+        sys.exit("ERROR: pass --toc-pages rhwp|soffice together with --toc and --page-number")
     toc_scope = lib.parse_toc_scope(a.toc_scope)
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
@@ -2538,8 +2540,9 @@ def cmd_build(a):
     if a.long_table is None and any("[long table HITL]" in m for m in msgs):
         sys.exit("ERROR: a table needs long-table handling but --long-table is not set. Set the kickoff answer (engine or split) with --long-table, then build")
 
-    def make(fmt: str, out: str, notes: lib.NoteRegistry) -> ProposalLayout:
-        """One typesetting run and the post-processing of the saved file. Manuscript elements change during typesetting, so a copy is passed"""
+    def make(fmt: str, out: str, notes: lib.NoteRegistry, toc_pages: list[int] | None = None) -> ProposalLayout:
+        """One typesetting run and the post-processing of the saved file. Manuscript elements change during typesetting, so a copy is passed
+        toc_pages holds the renderer page numbers to write as plain text (TOC listing order). None with the bookmark method and in the typeset for page lookup"""
         if fmt == "hwpx":
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
@@ -2548,6 +2551,7 @@ def cmd_build(a):
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc
+        b.toc_pages = toc_pages
         b.page_number = a.page_number
         b.toc_scope = toc_scope
         b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover else None
@@ -2596,6 +2600,25 @@ def cmd_build(a):
               "Duplicate footnotes are typeset as they are")
         return {}, 0
 
+    def plan_toc_pages(fmt: str, out: str, page_drop: dict[int, int]) -> list[int] | None:
+        """Sets the renderer page numbers by typesetting with the bookmark method and reading the pages. Returns: page numbers in TOC listing order (the first page of the body section is 1)
+        When the pages cannot be read or an entry has no page, reports it and returns None so that the caller typesets the whole document with the bookmark method
+        Why two typesets: a page is fixed only when a renderer lays out the typeset document. The TOC sits in a section apart from the body, so the page number text does not change the body page layout
+        Notices of the typeset for page lookup are discarded. The caller typesets once more and prints the notices once"""
+        with contextlib.redirect_stdout(io.StringIO()):
+            b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+        names = [name for _, _, name in b.toc_items if name]
+        if not names:   # a document with no listed items, or one whose TOC was skipped for lack of TOC styles
+            return None
+        pages, why = lib.toc_pages(out, a.toc_pages)
+        missing = [name for name in names if name not in (pages or {})]
+        if pages is not None and missing:
+            why = f"{len(missing)} entries without a page: {', '.join(missing[:lib.TOC_PAGES_MISSING_SHOWN])}"
+        if pages is None or missing:
+            print(f"INFO: [TOC page number method] the pages of the {fmt} could not be read, so the document is typeset with the bookmark method ({why})")
+            return None
+        return [pages[name] for name in names]
+
     if a.footnote_repeat and not a.footnote_merge:
         sys.exit("ERROR: pass --footnote-repeat together with --footnote-merge")
     a.footnote_repeat = a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT
@@ -2610,9 +2633,11 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
-        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
-        if a.toc:
-            print(lib.toc_notice(b.toc_items, fmt))
+        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES else None
+        b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
+        if a.toc:   # the pages of a docx are read with LibreOffice whatever the --toc-pages value
+            renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
+            print(lib.toc_notice(b.toc_items, fmt, renderer))
         made[fmt] = out
         note_info = f", merged footnote references {b.notes.count(lib.NoteState.SCOPE_REPEAT)}" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
@@ -3029,6 +3054,10 @@ def main():
     p.add_argument("--toc", action="store_true", help="insert a TOC (default OFF). With --page-number, each listed item gets a bookmark and its page number is recorded as a page reference field")
     p.add_argument("--toc-scope", help=f"TOC scope (answer to the kickoff questions, comma-separated). Default {','.join(lib.TOC_SCOPE_DEFAULT)}. "
                                        f"Items: {', '.join(toc_refs.KINDS)}. table and figure list numbered captions only")
+    p.add_argument("--toc-pages", default=lib.DEFAULT_TOC_PAGES, choices=list(lib.TOC_PAGE_METHODS),
+                   help="TOC page number method (kickoff answer): bookmark=bookmarks and page reference fields (default), rhwp and soffice=page numbers "
+                        "calculated from that renderer's page layout and written as plain text. rhwp applies to hwpx, soffice to hwpx (H2Orestart) and docx. "
+                        "A docx is always calculated with LibreOffice. Pass together with --toc and --page-number")
     p.add_argument("--page-number", action="store_true", help="footer page numbers (default OFF)")
     p.add_argument("--cover", help='cover: "title=title;subtitle=subtitle;date=YYYY. M.;org=organization"')
     p.add_argument("--header", help='header: "text;align=LEFT|CENTER|RIGHT" (RIGHT by default)')

@@ -107,6 +107,7 @@ class Builder(M.TocMarks):
         self.fit = None   # 조판 중인 요소의 조판 조정 (원고의 조판 조정 줄)
         self.toc = False
         self.toc_scope = C.TOC_SCOPE_DEFAULT
+        self.toc_pages = None   # 렌더러 쪽번호 (M.TocMarks)
         self.cover = None
         self.page_number = False
         self.header_spec = None
@@ -499,7 +500,7 @@ class Builder(M.TocMarks):
         if self.toc:
             ch = self.refs("chapter")
             indent_pp: dict[int, str] = {}   # 왼쪽 여백 → 목차 절 스타일에서 파생한 문단 모양
-            for it in M.toc_layout(self.toc_items):
+            for it in M.toc_layout(self.toc_items, self.toc_pages):
                 if it["kind"] == "title":
                     front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
                           page_break=bool(cover or not it["first"]))
@@ -513,14 +514,18 @@ class Builder(M.TocMarks):
                     pp = indent_pp[left]
                 p = front(text, cp, pp)
                 p.element.set("styleIDRef", str(r["style"]))
-                if it["name"]:   # 항목 문구, 오른쪽 점선 탭, 쪽 참조 순서
+                if it["name"] or it["page"] is not None:   # 항목 문구, 오른쪽 점선 탭, 쪽번호(쪽 참조 또는 일반 글자) 순서
                     tnode = [t for t in p.element.iter(f"{HP}t") if t.text][-1]
                     unit = C.TOC_UNIT_W.get(item, C.TOC_UNIT_W_DEFAULT)
-                    width = max(C.TOC_TAB_POS - left - M.weighted_len(text) * unit - len(toc_refs.PLACEHOLDER) * unit, 1000)
+                    value = toc_refs.PLACEHOLDER if it["page"] is None else str(it["page"])
+                    width = max(C.TOC_TAB_POS - left - M.weighted_len(text) * unit - len(value) * unit, 1000)
                     ET.SubElement(tnode, f"{HP}tab", width=str(width), leader="3", type="2")
                     ref_run = ET.Element(f"{HP}run", charPrIDRef=cp)
                     p.element.findall(f"{HP}run")[-1].addnext(ref_run)
-                    toc_page_ref(ref_run, it["name"], toc_refs.PLACEHOLDER)
+                    if it["page"] is None:
+                        toc_page_ref(ref_run, it["name"], value)
+                    else:
+                        ET.SubElement(ref_run, f"{HP}t").text = value
 
     def set_header(self, spec: str | None):
         """머리말 (기본 OFF). "텍스트;align=LEFT|CENTER|RIGHT". 본문 구역에만 적용.
@@ -1102,6 +1107,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope
+    b.toc_pages = a.toc_page_values
     b.page_number = a.page_number
     b.cover = parse_cover(a.cover)
     b.header_spec = a.header
@@ -1114,7 +1120,9 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     if fixed:
         print(msg("manifest_fixed", n=fixed))
     refs = sum(1 for _, _, name in b.toc_items if name)
-    if refs:   # 한/글은 문서를 불러올 때 쪽 참조를 다시 계산하므로 저장값은 자리 표시 값으로 둔다
+    if b.toc_pages is not None:
+        print(msg("toc_renderer", n=len(b.toc_items), fmt="hwpx", renderer=C.TOC_PAGE_RENDERERS[a.toc_pages]))
+    elif refs:   # 한/글은 문서를 불러올 때 쪽 참조를 다시 계산하므로 저장값은 자리 표시 값으로 둔다
         print(msg("toc_hwpx", n=len(b.toc_items), refs=refs, mark=toc_refs.PLACEHOLDER))
     elif b.toc_items:
         print(msg("toc_no_numbers", n=len(b.toc_items), fmt="hwpx"))

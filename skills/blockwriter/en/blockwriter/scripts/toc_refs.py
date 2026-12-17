@@ -1,4 +1,4 @@
-"""TOC bookmarks and page references: finding them in output files (HWPX, DOCX) and static conversion.
+"""TOC bookmarks and page references: finding them in output files (HWPX, DOCX), static conversion, and lookup copies for reading the pages of renderer page numbers.
 
 - Files saved again by Hangul and Word differ from build output in run splitting and attributes, so everything is found by element kind and reference relation only
 - Uses only zipfile and lxml, no typesetting library, so that only the target elements are removed from a submitted file and the rest is not rebuilt
@@ -29,6 +29,14 @@ DOCX_STYLES = "word/styles.xml"
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# Page lookup (build --toc-pages rhwp|soffice). Values for reading, with a renderer, the pages of the listed items in a document typeset with the bookmark method
+PROBE_BASE = 0                             # number of the base marker and base bookmark that give the page count before the body. Listed items start at 1
+PROBE_MARK = "qxz{n}zxq"                   # marker text of the HWPX lookup copy. Why: H2Orestart does not carry HWPX bookmarks into the PDF, so pages are found by text
+PROBE_MARK_RE = re.compile(r"qxz(\d+)zxq")
+PROBE_MARK_HEIGHT = "100"                  # marker text size (HWPUNIT, 1pt). A size that changes neither line height nor line breaks
+PROBE_BOOKMARK = "tocpage{n}"              # bookmark name of the DOCX lookup copy. Why letters and digits only: LibreOffice encodes other characters in PDF destination names
+PROBE_DEST_RE = re.compile(r'^\s*(\d+)\s.*"tocpage(\d+)"\s*$', re.M)   # one line of the PDF destination list (page, destination name)
+PROBE_BOOKMARK_ID = "3000000"              # id of the base bookmark. A range apart from the ids of TOC bookmarks, footnote bookmarks and footnote page-reading bookmarks
 
 
 class RefState(Enum):
@@ -317,6 +325,136 @@ def docx_page_values(path: str) -> dict[str, str]:
     """Bookmark name → PAGEREF result text"""
     _, root, _ = _docx_roots(path)
     return {name: "".join(t.text or "" for t in f["result"]) for name, is_page, f in _docx_refs(root) if is_page}
+
+
+# ── Lookup copies for page reading (renderer page numbers) ───────────────────
+def _hwpx_page_targets(roots: list) -> set[str]:
+    """Names of the bookmarks targeted by page references"""
+    targets = (_hwpx_target(begin) for root in roots for begin in root.iter(f"{HP}fieldBegin"))
+    return {target[0] for target in targets if target and target[1] == "OBJECT_TYPE_PAGE"}
+
+
+def hwpx_bookmark_places(path: str) -> dict[str, tuple[int, int, bool]]:
+    """Name of a bookmark targeted by a page reference → (section index, paragraph index in the section, inside an object).
+    The place to match against the items of the page layout output.
+    Inside an object tells whether the bookmark sits in a cell paragraph of a table held by the section paragraph (captioned tables and figures, bands)"""
+    sections, _ = _hwpx_parts(path)
+    roots = [ET.fromstring(data) for data in sections.values()]
+    targets = _hwpx_page_targets(roots)
+    places = {}
+    for si, root in enumerate(roots):
+        for pi, top in enumerate(root.findall(f"{HP}p")):
+            for mark in top.iter(f"{HP}bookmark"):
+                if mark.get("name") in targets:
+                    own = next(a for a in mark.iterancestors() if a.tag == f"{HP}p")
+                    places.setdefault(mark.get("name"), (si, pi, own is not top))
+    return places
+
+
+def _hwpx_mark_host(mark):
+    """Paragraph that takes the marker text. The bookmark paragraph when it has text; otherwise the first paragraph with text,
+    in row order, of the table that holds the bookmark.
+    Why a paragraph with text: text added to a paragraph without text, or to one that holds only a picture, changes the line height and so the page layout.
+    None when no paragraph with text is found (a figure without a source row, for example)"""
+    para = next(a for a in mark.iterancestors() if a.tag == f"{HP}p")
+    if _hwpx_para_text(para).strip():
+        return para
+    table = next((a for a in para.iterancestors() if a.tag == f"{HP}tbl"), None)
+    rows = table.findall(f"{HP}tr") if table is not None else []
+    return next((p for row in rows for p in row.iter(f"{HP}p") if _hwpx_para_text(p).strip()), None)
+
+
+def _hwpx_add_mark(para, n: int, char_id: str):
+    """Puts a marker text run after the last run of the paragraph (before the stored line layout)"""
+    run = ET.Element(f"{HP}run", charPrIDRef=char_id)
+    ET.SubElement(run, f"{HP}t").text = PROBE_MARK.format(n=n)
+    para.findall(f"{HP}run")[-1].addnext(run)
+
+
+def hwpx_probe_copy(src: str, out: str) -> list[str]:
+    """Writes a lookup copy with marker text to out. Returns: names of the bookmarks that got a marker (marker order, numbers from 1).
+    The base marker (PROBE_BASE) goes into the last paragraph with text of the front section (cover and TOC).
+    The page of that paragraph is the page count before the body"""
+    sections, _ = _hwpx_parts(src)
+    with zipfile.ZipFile(src) as z:
+        header_data = z.read(HWPX_HEADER)
+    header = ET.fromstring(header_data)
+    shapes = header.find(f".//{HH}charProperties")
+    tiny = ET.fromstring(ET.tostring(shapes[0]))   # a copy of the first character shape with only the size reduced
+    tiny.set("id", str(max(int(shape.get("id")) for shape in shapes) + 1))
+    tiny.set("height", PROBE_MARK_HEIGHT)
+    shapes.append(tiny)
+    shapes.set("itemCnt", str(len(shapes)))
+    roots = {part: ET.fromstring(data) for part, data in sections.items()}
+    targets = _hwpx_page_targets(list(roots.values()))
+    names = []
+    for si, root in enumerate(roots.values()):
+        front_text = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip()] if si == 0 else []
+        if front_text:
+            _hwpx_add_mark(front_text[-1], PROBE_BASE, tiny.get("id"))
+        for mark in root.iter(f"{HP}bookmark"):
+            host = _hwpx_mark_host(mark) if mark.get("name") in targets else None
+            if host is not None:
+                names.append(mark.get("name"))
+                _hwpx_add_mark(host, len(names), tiny.get("id"))
+    replaced = {part: _serialize(root, sections[part]) for part, root in roots.items()}
+    _rewrite(src, out, {**replaced, HWPX_HEADER: _serialize(header, header_data)})
+    return names
+
+
+def mark_pages(page_texts: list[str]) -> dict[int, int]:
+    """Marker number → page where the marker first appears (from 1). page_texts holds the PDF text of each page in page order.
+    Why whitespace is removed: PDF text extraction tools put spaces between small characters"""
+    pages: dict[int, int] = {}
+    for page, text in enumerate(page_texts, 1):
+        for m in PROBE_MARK_RE.finditer(re.sub(r"\s+", "", text)):
+            pages.setdefault(int(m.group(1)), page)
+    return pages
+
+
+def docx_probe_copy(src: str, out: str) -> list[str]:
+    """Writes to out a lookup copy in which the bookmarks targeted by page references are renamed to PROBE_BOOKMARK.
+    Returns: the original bookmark names (in order, numbers from 1).
+    The base bookmark (PROBE_BASE) goes into the first section break paragraph of the document (the end of the front section).
+    The page of that paragraph is the page count before the body.
+    Why right after the paragraph properties: LibreOffice does not export a bookmark at the end of that paragraph as a PDF destination"""
+    data, root, _ = _docx_roots(src)
+    targets = {name for name, is_page, _ in _docx_refs(root) if is_page}
+    names = []
+    for mark in root.iter(f"{W}bookmarkStart"):
+        if mark.get(f"{W}name") in targets:
+            names.append(mark.get(f"{W}name"))
+            mark.set(f"{W}name", PROBE_BOOKMARK.format(n=len(names)))
+    renamed = {old: PROBE_BOOKMARK.format(n=n) for n, old in enumerate(names, 1)}
+    for instr in root.iter(f"{W}instrText"):   # page references follow the new names so that no reference error text is printed in the TOC
+        m = DOCX_REF_RE.match(instr.text or "")
+        if m and m.group(2) in renamed:
+            instr.text = instr.text.replace(m.group(2), renamed[m.group(2)], 1)
+    front_end = next((p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None), None)
+    if front_end is not None:
+        start, end = ET.Element(f"{W}bookmarkStart"), ET.Element(f"{W}bookmarkEnd")
+        start.set(f"{W}id", PROBE_BOOKMARK_ID)
+        start.set(f"{W}name", PROBE_BOOKMARK.format(n=PROBE_BASE))
+        end.set(f"{W}id", PROBE_BOOKMARK_ID)
+        front_end.find(f"{W}pPr").addnext(start)
+        start.addnext(end)
+    _rewrite(src, out, {DOCX_BODY: _serialize(root, data)})
+    return names
+
+
+def dest_pages(listing: str) -> dict[int, int]:
+    """Lookup bookmark number → page (from 1). listing is the output of the PDF destination list"""
+    return {int(m.group(2)): int(m.group(1)) for m in PROBE_DEST_RE.finditer(listing)}
+
+
+def body_page_numbers(names: list[str], pages: dict[int, int]) -> dict[str, int]:
+    """Bookmark name → page number counted from the first page of the body section as 1.
+    names are the names returned by a lookup copy, pages maps a number to a page of the whole document.
+    Empty when the page of the base number is not found. A name without a page is left out of the result"""
+    front = pages.get(PROBE_BASE)
+    if front is None:
+        return {}
+    return {name: pages[n] - front for n, name in enumerate(names, 1) if pages.get(n, 0) > front}
 
 
 # ── Entry points for both formats ──────────────────────────────────────────
