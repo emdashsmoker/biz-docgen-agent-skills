@@ -32,18 +32,22 @@ Changelog rules
 ### blockwriter
 - Added a `WARN:` line of `render` on the rhwp route for a page that ends with only headings, □ lines or a summary box title while the content below starts on the next page (review item and adjustment criteria added to the Page fill section of references/layout.md, a page that ends with a summary box left out) (#231)
 - Added a page fill level question to the step 1 plan, standard (default) or strict (strict fills every page except the cover and the TOC down to the bottom with tidy line ends and reports a per-page verdict table, the page bottom margin and its use, allow or reserve, asked together, criteria in the new references/page-fill-strict.md) (#232)
+- Added a TOC page number method question to the step 1 plan, asked when both a TOC and page numbers are inserted: bookmark (default), renderer page numbers (rhwp) or renderer page numbers (LibreOffice) (`build --toc-pages rhwp|soffice` writes the page numbers calculated from that renderer's page layout as plain text without bookmarks and page reference fields, a document whose pages cannot be read is typeset with the bookmark method after an `INFO:` line, details in the Table of contents section of references/layout.md) (#233)
 
 * rhwp 경로의 `render`에 제목, □, 요약 상자 제목만 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 `WARN:` 줄 추가 (references/layout.md 쪽 채움 절에 검수 항목과 조정 기준 기재, 요약 상자로 끝난 쪽은 제외) (#231)
 * 1단계 기획안에 쪽 채움 강도 질문 추가 (표준 기본, 엄격. 엄격은 표지와 목차를 제외한 모든 쪽의 쪽 아래 끝과 줄 끝을 채우고 쪽별 판정표를 보고, 쪽 아래 여유와 그 적용 방식(허용, 확보)을 함께 질문, 기준은 신규 references/page-fill-strict.md에 수록) (#232)
+* 1단계 기획안에 목차 쪽번호 방식 질문 추가 (목차와 쪽번호를 모두 삽입하는 경우에 질문, 책갈피 기본, 렌더러 쪽번호(rhwp), 렌더러 쪽번호(LibreOffice). `build --toc-pages rhwp|soffice`는 그 렌더러의 쪽 배치로 계산한 쪽번호를 책갈피와 쪽 참조 필드 없이 일반 글자로 기록, 쪽을 조회하지 못한 문서는 `INFO:` 줄 출력 후 책갈피 방식으로 조판, 상세는 references/layout.md 목차 절에 수록) (#233)
 
 ### juja-builder
 - Added a `WARN:` line of `render` on the rhwp route for a page that ends with only bands, titles, □ or captions while the content below starts on the next page (a page that ends with a summary box left out) (#231)
 - Changed a title or □ left alone at the end of a page from an approximate display excluded from the render review to a page fill target adjusted by the page layout of rhwp (#231)
 - Added a page fill level question to the kickoff questions, standard (default) or strict (strict fills every page except the cover, the table of contents and divider pages down to the bottom with tidy line ends and reports a per-page verdict table, the page bottom margin and its use, allow or reserve, asked together, criteria in the new references/page-fill-strict.md) (#232)
+- Added a TOC page number method question to the kickoff questions, asked when both a table of contents and page numbers are inserted: bookmark (default), renderer page numbers (rhwp) or renderer page numbers (LibreOffice) (`build --toc-pages rhwp|soffice` writes the page numbers calculated from that renderer's page layout as plain text without bookmarks and page reference fields, a document whose pages cannot be read is typeset with the bookmark method after an `INFO:` line, details in the new TOC Page Number Method section of references/extras.md) (#233)
 
 * rhwp 경로의 `render`에 밴드, 제목, □, 캡션만 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 `WARN:` 줄 추가 (요약 상자로 끝난 쪽은 제외) (#231)
 * 쪽 끝에 홀로 남은 제목과 □를 렌더링 검수의 제외 대상(근사 표시)에서 쪽 채움의 조정 대상으로 변경 (rhwp의 쪽 배치 기준으로 조정) (#231)
 * 착수 질의에 쪽 채움 강도 질문 추가 (표준 기본, 엄격. 엄격은 표지, 목차, 간지를 제외한 모든 쪽의 쪽 아래 끝과 줄 끝을 채우고 쪽별 판정표를 보고, 쪽 아래 여유와 그 적용 방식(허용, 확보)을 함께 질문, 기준은 신규 references/page-fill-strict.md에 수록) (#232)
+* 착수 질의에 목차 쪽번호 방식 질문 추가 (목차와 쪽번호를 모두 삽입하는 경우에 질의, 책갈피 기본, 렌더러 쪽번호(rhwp), 렌더러 쪽번호(LibreOffice). `build --toc-pages rhwp|soffice`는 그 렌더러의 쪽 배치로 계산한 쪽번호를 책갈피와 쪽 참조 필드 없이 일반 글자로 기록, 쪽을 조회하지 못한 문서는 `INFO:` 줄 출력 후 책갈피 방식으로 조판, 상세는 references/extras.md의 신규 목차 쪽번호 방식 절에 수록) (#233)
 
 ## 2026-12-14
 
