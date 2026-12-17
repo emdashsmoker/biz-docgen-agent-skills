@@ -314,6 +314,7 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
     - (Check) Check HWPX in the `WARN:` lines of render and the rendered PNGs, and DOCX in the rendered PNGs
     - (Target of the `WARN:` lines) Paragraphs set to stay on the same page as the next paragraph. In the built-in forms these are the chapter, section, subsection and 가나다 headings, the □ lines and the summary box titles. Check a heading style of a user form without this setting in the rendered PNGs
     - (Reference layout) Adjust by the page layout of the review render. The setting to stay on the same page as the next paragraph applies to the layout of Hangul and Word, and the page layout of a review renderer and the bundled PDF may leave it out
+    - (Summary box) A page that ends with a summary box is a normal layout. This includes a layout where the summary box under a heading sits at the end of the page and the body starts on the next page
     - (Line spacing) In a job with the line spacing adjustment, also use a line spacing adjustment on the paragraphs above the heading
 - Adjust only as long as the content still reads well. The order of the content and the flow of the argument come before the page fill
 

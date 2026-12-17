@@ -2750,15 +2750,24 @@ class BodyParagraph(NamedTuple):
     forced_break: bool   # a page break or a column break set by the manuscript
     own_text: str      # text of the paragraph itself (without the text inside objects the paragraph holds)
     has_object: bool   # the paragraph holds an object such as a table or a figure
+    text_box: bool     # the paragraph holds a one-cell table with text only (a summary box). A box holds content, so it is not a title
     text: str          # text including the text inside objects
 
 
-UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, "")   # an item not found in the document structure counts as body text
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # an item not found in the document structure counts as body text
 
 
 def run_text(para) -> str:
     """Text in the runs of the paragraph itself"""
     return "".join("".join(t.itertext()) for t in para.findall(f"{HP}run/{HP}t")).strip()
+
+
+def is_text_box(para) -> bool:
+    """Whether the only object of the paragraph is a one-cell table with text only (a summary box). A band is a table of several cells, and a figure table holds a picture object in its cell"""
+    objects = [child for run in para.findall(f"{HP}run") for child in run if child.tag not in NON_OBJECT_RUN_TAGS]
+    if len(objects) != 1 or objects[0].tag != f"{HP}tbl" or len(objects[0].findall(f".//{HP}tc")) != 1:
+        return False
+    return all(child.tag in NON_OBJECT_RUN_TAGS for run in objects[0].iter(f"{HP}run") for child in run)
 
 
 def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
@@ -2779,7 +2788,7 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 # a band is a title held in a table, so the text of the cell paragraphs is joined with spaces and used in the report line
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
                 paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, text)
+                                                run_text(para), has_object, is_text_box(para), text)
     return paras
 
 
@@ -2813,8 +2822,8 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or last_frame[(section, item["paraIndex"])] != fi:
-                    break   # stop at body text or at a paragraph that continues on the next page
+                if not para.keep_next or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
+                    break   # stop at body text, a summary box, or a paragraph that continues on the next page
                 titles.append(item)
             if not titles:
                 continue

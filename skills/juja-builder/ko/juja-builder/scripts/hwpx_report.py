@@ -2753,15 +2753,24 @@ class BodyParagraph(NamedTuple):
     forced_break: bool   # 원고가 정한 쪽 나눔이나 단 나눔
     own_text: str      # 문단 자신의 글자 (문단에 담긴 개체 안의 글자 제외)
     has_object: bool   # 표, 그림 등 개체를 담은 문단
+    text_box: bool     # 글자만 담은 1칸 표를 담은 문단 (요약 상자). 내용을 담은 상자이므로 제목에서 제외
     text: str          # 개체 안의 글자를 포함한 문구
 
 
-UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
 
 
 def run_text(para) -> str:
     """문단 자신의 run에 든 글자"""
     return "".join("".join(t.itertext()) for t in para.findall(f"{HP}run/{HP}t")).strip()
+
+
+def is_text_box(para) -> bool:
+    """글자만 담은 1칸 표 하나가 문단의 개체 전부인지 (요약 상자). 밴드는 여러 칸으로 된 표이고 그림 표는 칸에 그림 개체를 담음"""
+    objects = [child for run in para.findall(f"{HP}run") for child in run if child.tag not in NON_OBJECT_RUN_TAGS]
+    if len(objects) != 1 or objects[0].tag != f"{HP}tbl" or len(objects[0].findall(f".//{HP}tc")) != 1:
+        return False
+    return all(child.tag in NON_OBJECT_RUN_TAGS for run in objects[0].iter(f"{HP}run") for child in run)
 
 
 def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
@@ -2782,7 +2791,7 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 # 밴드는 표에 담긴 제목이므로 셀 문단의 글자를 빈칸으로 이어 붙여 알림 줄의 문구로 사용
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
                 paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, text)
+                                                run_text(para), has_object, is_text_box(para), text)
     return paras
 
 
@@ -2816,8 +2825,8 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or last_frame[(section, item["paraIndex"])] != fi:
-                    break   # 본문 서술이나 다음 쪽으로 이어지는 문단에서 멈춤
+                if not para.keep_next or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
+                    break   # 본문 서술, 요약 상자, 다음 쪽으로 이어지는 문단에서 멈춤
                 titles.append(item)
             if not titles:
                 continue
