@@ -52,7 +52,7 @@ Whichever route obtained rhwp, check the current command set with `rhwp --help`.
 
 - The functions needed are PDF export, expectation checking, page layout output, a glyph-outline output option, and a font folder option. The command and option names the scripts pass to rhwp are the values of RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, and RHWP_FONT_PATH_FLAG in scripts/config.py
 - If the help has no name equal to a configured value, find the command or option with the same function and check its argument format with that command's `--help`
-- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, table_break_warnings, and hwpx_paragraph_pages calls in render.py
+- If a replacement is found, replace the value in config.py. If the argument format differs, also update the to_pdf, rhwp_verify, table_break_warnings, page_end_title_warnings, and hwpx_paragraph_pages calls in render.py
 - By default render makes the page PNGs from the result of the PDF export command with pdftoppm, so an executable without the page PNG output feature still supports the review. PNG mode needs the page PNG output feature
 - Only when the function exists nowhere, skip it and state the reason in the final report
 
@@ -116,6 +116,7 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
 - For HWPX, `--engine auto` uses rhwp if available, otherwise LibreOffice with H2Orestart
 - (PNG mode) With `--png-mode`, HWPX rendering on the rhwp route writes a PDF that holds the page PNG output in page order. The engine label in the output is `rhwp-png`
 - (Divided table check) For an HWPX rendered with rhwp, render reads the row range on each page of a table divided at page boundaries and reports a page that holds only header rows with no body row, or only source rows, in a `WARN:` line. If rhwp has no page layout output command, an `INFO:` line says the check was skipped. The criteria for the adjustment are under cell fitting in the Typesetting adjustment section of references/layout.md
+- (Page-end heading check) For an HWPX rendered with rhwp, render reads the page layout and reports in a `WARN:` line a page that ends with only paragraphs set to stay on the same page as the next paragraph (headings, □ lines) while the content below starts on the next page. A page that ends at a page break set by the manuscript is left out. If rhwp has no page layout output command, an `INFO:` line says the check was skipped. The criteria for the adjustment are in the Page fill section of references/layout.md
 - For HWPX, render creates a review-only copy (`_render_copy_*.hwpx`, with a unique suffix per copy), renders it, and deletes it afterward. The delivered file does not change
     - Soft hyphens (U+00AD) are replaced with hyphens. The approximate renderers do not draw U+00AD, so this keeps the hyphen bullets of user forms from showing as blanks. In the bullet definitions (header.xml) only the bullet symbols are replaced, and in the body (section*.xml) every U+00AD is replaced. The replacement glyph is SOFT_HYPHEN_GLYPH in config.py
     - Only for the soffice engine, number-restart controls in the middle of the body are removed

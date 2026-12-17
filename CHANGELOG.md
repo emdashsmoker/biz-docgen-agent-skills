@@ -27,6 +27,20 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-17
+
+### blockwriter
+- Added a `WARN:` line of `render` on the rhwp route for a page that ends with only headings, □ lines or a summary box title while the content below starts on the next page (review item and adjustment criteria added to the Page fill section of references/layout.md, a page that ends with a summary box left out) (#231)
+
+* rhwp 경로의 `render`에 제목, □, 요약 상자 제목만 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 `WARN:` 줄 추가 (references/layout.md 쪽 채움 절에 검수 항목과 조정 기준 기재, 요약 상자로 끝난 쪽은 제외) (#231)
+
+### juja-builder
+- Added a `WARN:` line of `render` on the rhwp route for a page that ends with only bands, titles, □ or captions while the content below starts on the next page (a page that ends with a summary box left out) (#231)
+- Changed a title or □ left alone at the end of a page from an approximate display excluded from the render review to a page fill target adjusted by the page layout of rhwp (#231)
+
+* rhwp 경로의 `render`에 밴드, 제목, □, 캡션만 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 `WARN:` 줄 추가 (요약 상자로 끝난 쪽은 제외) (#231)
+* 쪽 끝에 홀로 남은 제목과 □를 렌더링 검수의 제외 대상(근사 표시)에서 쪽 채움의 조정 대상으로 변경 (rhwp의 쪽 배치 기준으로 조정) (#231)
+
 ## 2026-12-14
 
 ### blockwriter

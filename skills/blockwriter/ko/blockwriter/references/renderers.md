@@ -50,7 +50,7 @@ rhwp 명령 체계 확인
 
 - 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 스크립트가 rhwp에 전달하는 명령과 옵션 이름은 scripts/config.py의 RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, RHWP_FONT_PATH_FLAG 값
 - 설정값과 같은 이름이 도움말에 없으면 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
-- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings, hwpx_paragraph_pages 호출부도 수정
+- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings, page_end_title_warnings, hwpx_paragraph_pages 호출부도 수정
 - render의 기본 방식은 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 출력 기능이 없는 실행 파일로도 검수 가능. PNG 모드에는 쪽 PNG 출력 기능이 필요
 - 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
 
@@ -114,6 +114,7 @@ rhwp 확보가 실패했거나 권한 거부 처리가 대체 렌더러를 가�
 - HWPX `--engine auto`는 rhwp가 있으면 rhwp, 없으면 LibreOffice와 H2Orestart
 - (PNG 모드) `--png-mode`를 주면 rhwp 경로의 HWPX 렌더링이 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출. 출력의 엔진 표기는 `rhwp-png`
 - (나뉜 표 점검) rhwp로 렌더링한 HWPX는 쪽 경계에서 나뉜 표의 쪽별 행 범위를 읽어 본문 행 없이 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽을 `WARN:` 줄로 알림. rhwp에 쪽 배치 출력 명령이 없으면 `INFO:` 줄로 점검 생략을 알림. 조정 기준은 references/layout.md 조판 조정 절의 셀 맞춤
+- (쪽 끝 제목 점검) rhwp로 렌더링한 HWPX는 쪽 배치를 읽어 다음 문단과 같은 쪽에 두는 설정을 가진 문단(제목, □)만 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 `WARN:` 줄로 알림. 원고가 정한 쪽 나눔에서 끝난 쪽은 대상에서 제외. rhwp에 쪽 배치 출력 명령이 없으면 `INFO:` 줄로 점검 생략을 알림. 조정 기준은 references/layout.md의 쪽 채움 절
 - HWPX는 검수 전용 사본(`_render_copy_*.hwpx`, 이름마다 고유 접미사)을 만들어 렌더링하고 렌더링 후 사본을 지움. 납품 파일은 바뀌지 않음
     - 소프트 하이픈(U+00AD)을 하이픈으로 치환. 근사 렌더러가 U+00AD를 그리지 않아 유저 양식의 하이픈 글머리가 빈칸으로 보이는 현상을 막음. 글머리 정의(header.xml)에서는 글머리 기호만, 본문(section*.xml)에서는 모든 U+00AD를 치환. 치환 글리프는 config.py의 SOFT_HYPHEN_GLYPH
     - soffice 엔진일 때만 본문 중간의 번호 새로 시작 컨트롤을 제거

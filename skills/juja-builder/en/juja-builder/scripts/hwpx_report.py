@@ -31,6 +31,7 @@ import warnings
 import zipfile
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import NamedTuple
 
 import toc_refs
 
@@ -2732,6 +2733,112 @@ def table_break_warnings(path: str, rhwp: str) -> list[str]:
     return lines
 
 
+# ── Page-end title check ─────────────────────────────────────────────────
+PAGE_END_TITLE_CHARS = 30   # upper limit of the characters of a title text shown in a report line
+# Elements in a paragraph run that are not objects (text, section settings, control marks). Any other element is an object such as a table or a figure
+NON_OBJECT_RUN_TAGS = tuple(f"{HP}{name}" for name in ("t", "secPr", "ctrl"))
+# Item kinds in the rhwp page layout output that stand for lines of a paragraph. Any other kind (table, partialTable and so on) is the place of an object
+PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_END_TITLE_SKIPPED = (f"INFO: could not read the page layout output of rhwp {RHWP_PAGES_COMMAND}; the page-end title check is skipped. "
+                          "Check the page PNGs for bands, titles and □ placed at the end of a page")
+
+
+class BodyParagraph(NamedTuple):
+    """Values the page-end title check reads from a body paragraph"""
+    keep_next: bool    # the keep-with-next setting
+    forced_break: bool   # a page break or a column break set by the manuscript
+    own_text: str      # text of the paragraph itself (without the text inside objects the paragraph holds)
+    has_object: bool   # the paragraph holds an object such as a table or a figure
+    text_box: bool     # the paragraph holds a one-cell table with text only (a summary box). A box holds content, so it is not a title
+    text: str          # text including the text inside objects
+
+
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # an item not found in the document structure counts as body text
+
+
+def run_text(para) -> str:
+    """Text in the runs of the paragraph itself"""
+    return "".join("".join(t.itertext()) for t in para.findall(f"{HP}run/{HP}t")).strip()
+
+
+def is_text_box(para) -> bool:
+    """Whether the only object of the paragraph is a one-cell table with text only (a summary box). A band is a table of several cells, and a figure table holds a picture object in its cell"""
+    objects = [child for run in para.findall(f"{HP}run") for child in run if child.tag not in NON_OBJECT_RUN_TAGS]
+    if len(objects) != 1 or objects[0].tag != f"{HP}tbl" or len(objects[0].findall(f".//{HP}tc")) != 1:
+        return False
+    return all(child.tag in NON_OBJECT_RUN_TAGS for run in objects[0].iter(f"{HP}run") for child in run)
+
+
+def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
+    """For each body paragraph of the document: (section index, paragraph index) → BodyParagraph"""
+    import lxml.etree as ET
+    paras = {}
+    with zipfile.ZipFile(path) as z:
+        keep = set()
+        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+            setting = para_pr.find(f".//{HH}breakSetting")
+            if setting is not None and setting.get("keepWithNext") == "1":
+                keep.add(para_pr.get("id"))
+        sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
+                          key=lambda n: int(re.search(r"\d+", n).group()))
+        for si, name in enumerate(sections):
+            for pi, para in enumerate(ET.fromstring(z.read(name)).findall(f"{HP}p")):
+                has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall(f"{HP}run") for child in run)
+                # a band is a title held in a table, so the text of the cell paragraphs is joined with spaces and used in the report line
+                text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
+                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, is_text_box(para), text)
+    return paras
+
+
+def drawn_here(item: dict, para: BodyParagraph) -> bool:
+    """Whether a page layout item draws text or an object on its page.
+    An empty paragraph draws nothing. A split line item of a paragraph that holds only an object marks the place of a paragraph whose object is on another page"""
+    if item["kind"] not in PAGE_ITEM_PARAGRAPH_KINDS or para.own_text:
+        return True
+    return para.has_object and item["kind"] == PAGE_ITEM_FULL_PARAGRAPH
+
+
+def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
+    """Lines that report the pages where paragraphs with the keep-with-next setting (bands, titles, □) sit at the end of the page and the content below starts on the next page. Based on the page layout of rhwp.
+    Why: an approximate renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a title and an object"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return [PAGE_END_TITLE_SKIPPED]
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    paras = body_paragraphs(path)
+    lines = []
+    try:
+        # items placed in each column of each page. Footnote and endnote items are not body layout and are left out
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        last_frame = {(page["section"], item["paraIndex"]): fi for fi, (page, items) in enumerate(frames) for item in items}
+        for fi, ((page, items), (next_page, next_items)) in enumerate(zip(frames, frames[1:])):
+            if not next_items or next_page["section"] != page["section"]:
+                continue   # the last page of a section has no content below and is left out
+            section = page["section"]
+            titles = []   # title items that run upward from the end of the page (lowest title first)
+            for item in reversed(items):
+                para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
+                if not drawn_here(item, para):
+                    continue
+                if not para.keep_next or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
+                    break   # stop at body text, a summary box, or a paragraph that continues on the next page
+                titles.append(item)
+            if not titles:
+                continue
+            after_titles = range(titles[0]["paraIndex"] + 1, next_items[0]["paraIndex"] + 1)
+            if any(paras.get((section, pi), UNKNOWN_PARAGRAPH).forced_break for pi in after_titles):
+                continue   # a page that ends at a page break set by the manuscript is left out
+            shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
+                              for item in reversed(titles))
+            lines.append(f"WARN: page {page['pageIndex'] + 1} ends with {shown} and the content below starts on the next page. "
+                         "Adjust the layout so that bands, titles and □ share a page with the content below (page-end titles in the Typesetting section of SKILL.md)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return [PAGE_END_TITLE_SKIPPED]
+    return lines
+
+
 def cmd_render(a):
     src = a.input
     is_docx = src.lower().endswith(".docx")
@@ -2749,7 +2856,10 @@ def cmd_render(a):
     if a.png_mode and (is_docx or engine != ENGINE_RHWP):
         print(f"WARN: PNG mode applies only to the rhwp route. The {engine or 'missing renderer'} route renders with the PDF output command")
     used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
-    breaks = table_break_warnings(work, a.rhwp or find_rhwp()) if used in (ENGINE_RHWP, ENGINE_RHWP_PNG) else []
+    breaks = []
+    if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
+        rhwp = a.rhwp or find_rhwp()
+        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):
