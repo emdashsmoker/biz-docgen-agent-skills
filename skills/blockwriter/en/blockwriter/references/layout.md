@@ -317,6 +317,7 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
     - (Summary box) A page that ends with a summary box is a normal layout. This includes a layout where the summary box under a heading sits at the end of the page and the body starts on the next page
     - (Line spacing) In a job with the line spacing adjustment, also use a line spacing adjustment on the paragraphs above the heading
 - Adjust only as long as the content still reads well. The order of the content and the flow of the argument come before the page fill
+- (Scope) This section applies to every job, whatever the page fill level of step 1. A job where the user chose strict applies the added criteria of references/page-fill-strict.md on top of this section and the Typesetting adjustment section
 
 ## Typesetting adjustment
 

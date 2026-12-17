@@ -188,6 +188,24 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (off) Keeps each whole table on one page and handles long tables as chosen in the long table item
         - (semi-automatic) Reviews the rendered PNGs for each table that meets a page boundary and chooses a split and a table line spacing that keep the cells whole
         - (fully automatic) Splits every table by cell at page boundaries. The per-table adjustment is done only for a table with a page that holds only header rows with no body row, or only source rows
+    - (Page fill level) How far to go in filling the page bottom and the line ends. Choose standard (default) or strict. The page fill and its review are done at both levels. When the user chooses strict, read references/page-fill-strict.md right after the answer and apply its added criteria together. Write `Page fill: standard` or `Page fill: strict` in the step 1 response
+        - (standard) Adjusts so that two facing pages fill evenly, as long as the content still reads well
+        - (strict) Adjusts the length and wording of the statements, the size and position of tables and figures, the line spacing, and the ratio and letter spacing until every page except the cover and the TOC meets the pass criteria for the page bottom and the line ends
+        - (notice of the items applied under strict) With the strict choice, tell the user that engine for long tables, semi-automatic cell fitting, the line spacing adjustment on, and the ratio and letter spacing adjustment of line tidying apply whatever the answers to those items
+        - (cost notice for strict) With the strict choice, tell the user that it uses more tokens and takes more time, and that the ratio and letter spacing adjustment changes the glyph shapes of some paragraphs and tables
+        - (renderer requirement notice) With the strict choice, tell the user that the adjustment and the check go by the page layout of the review renderer. A format without a renderer proceeds as standard, and the reason is stated
+        - (when the question is skipped) When the request already chose strict and this question is skipped, give the notices above in the step 1 response
+    - (Page bottom margin) When the user chooses strict for the page fill level, also ask how many lines of margin to keep at the page bottom in the rendered PNGs. Choose base (default), +1 line, +2 lines, +3 lines, +4 lines, or free input. A larger margin leaves more empty space at the page bottom. With no answer, apply base
+        - (base) 1 line
+        - (+1 line) 2 lines
+        - (+2 lines) 3 lines
+        - (+3 lines) 4 lines
+        - (+4 lines) 5 lines
+        - (free input) The user enters the number of lines (±N) to add to or subtract from the base. 1+N lines. The lower limit is -1 line, where the page bottom margin reaches 0 lines
+        - (line tidying margin under strict) When the user chooses strict, also ask the line tidying margin, whatever level was chosen for line tidying. Its choices and default are the same as in the line tidying margin item
+    - (Use of the page bottom margin) When the user chooses strict for the page fill level, also ask how the number of lines of the page bottom margin is applied. Choose allow (default) or reserve. With no answer, apply allow
+        - (allow) Allows empty space at the page bottom up to the chosen number of lines. A page counts as filled when its empty space is within that number. This includes a page filled down to the bottom in the rendered PNGs
+        - (reserve) Fills each page while reserving the chosen number of lines of empty space at its bottom. The last line of a page is less likely to move to the next page in Hangul and Word, and more empty space stays at the page bottom than with allow
     - (Summary box) Whether to add an Executive Summary, a pale shaded box that holds the key content of the document, a chapter or a section as summary lines. Choose off (default) or on. With on, also ask for the unit, the placement scope and the position. The choices are the same in both built-in forms and both output formats. The notation and the writing criteria are in the Summary box section of references/manuscript.md
         - (off) Typesets the body only, without summary boxes
         - (on) Places a box of three summary lines by the unit, placement scope and position chosen
@@ -228,6 +246,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
     - (Line tidying, line spacing adjustment and cell fitting) Do them only up to what the user chose in step 1. Review closely the pages with a line that has almost no margin at its end, the pages whose fill can come apart, and the pages where a table meets the page boundary. The criteria for targets and values are in the Typesetting adjustment section of references/layout.md
     - (Header rows and source rows of a divided table) When a table divided at a page boundary has a page that holds only header rows with no body row, or only source rows, adjust it whatever the cell fitting level. For HWPX, render reports the table and the page in a `WARN:` line. The criteria are in the Typesetting adjustment section of references/layout.md
     - (Page-end headings) When a page ends with only headings or □ lines and the content below starts on the next page, adjust it with the means of the page fill. For HWPX, render reports the page and the headings in a `WARN:` line. The criteria are in the Page fill section of references/layout.md
+    - (Strict page fill level) In a job where the user chose strict in step 1, do all the items above and then write the per-page verdict table with the Review pass criteria of references/page-fill-strict.md. Go on to step 5 after every judged page passes, and include the verdict table in the step 5 report
     - (PDF copy) If the user chose a PDF in step 1, copy the PDF made by the last render next to the document and deliver it with the document. In work that applies PNG mode, the PDF delivered with the HWPX is also a PDF made of page images
 5. (Report) Give the user the following
     - Output path, what was fixed, which renderer was used, and the fallback reason
