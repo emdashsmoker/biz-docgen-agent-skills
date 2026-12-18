@@ -1275,3 +1275,78 @@ class Numbering:
         else:
             n["ganada"] += 1
         return brk
+
+
+# ── Parts (build --part) ─────────────────────────────────────────────────────
+@dataclass
+class Part:
+    """A part: the elements from one new-page start up to the next. Its page layout is independent of the parts around it"""
+    start: int        # index of the first element
+    end: int          # index after the last element
+    title: str        # manuscript notation of the first element, shown in the part list
+    counters: dict    # heading numbers just before the first element (Numbering.n)
+
+
+@dataclass
+class PartFrame:
+    """The conditions around a part build. The writers use it to typeset the part at the same position, with the same numbers
+    and the same page-break conditions as in the full document.
+    Why guide pages: in the full document the first element of a part comes right after a page break and the page break of
+    the next part follows its last element. Renderers treat the first paragraph and the end of a document in their own ways,
+    so a page that holds only a guide paragraph goes before and after the part, which puts the part between real page breaks"""
+    counters: dict | None   # heading numbers just before the first element of the part (Numbering.n). None for the first part of the document
+    notes: int              # number of footnotes the elements before the part leave in the document
+    lead: str | None        # text of the guide page before the part. None for the first part (the start of the document in the full document too)
+    trail: str | None       # text of the guide page after the part. None for the last part (the end of the document in the full document too)
+
+
+def page_parts(elems: list[Element], page_break: str) -> list[Part]:
+    """Splits the manuscript elements into parts. A part starts at a heading for which Numbering sets a new page and at the element after a '---' line.
+    Why Numbering is reused: the same rule as the writers sets the boundaries, so the part list and the page breaks of the output agree"""
+    numbering, parts, after_break = Numbering(page_break), [], False
+    for i, e in enumerate(elems):
+        before = dict(numbering.n)
+        heading_break = e.kind == "heading" and numbering.advance(e.level)
+        if e.kind == "pagebreak":   # a '---' line stays at the end of the part before it; the next element starts a new part
+            after_break = bool(parts)
+            continue
+        if not parts or heading_break or after_break:
+            if parts:
+                parts[-1].end = i
+            mark = "#" * e.level + " " if e.kind == "heading" else ""
+            text = e.text or (" | ".join(e.data["rows"][0]) if e.kind == "table" and e.data.get("rows") else e.kind)   # header row for a table without a caption
+            parts.append(Part(i, len(elems), (mark + shown_text(text))[:C.PART_TITLE_CHARS], before))
+        after_break = False
+    return parts
+
+
+def notes_before(elems: list[Element], footnotes: dict, notes: "NoteRegistry", source_layout: str) -> int:
+    """Number of footnotes the elements before a part leave in the document. Footnote citations go into a NoteRegistry in the same order
+    as the element loop of the writers (build).
+    Why: the digit count of a footnote number moves line breaks, so the footnote numbers of a part file start at the same number as in the full document.
+    Footnotes left out by same-page duplicate removal depend on the page layout and are not counted"""
+    count, has_para = 0, False
+    for e in attach_block_notes(copy.deepcopy(elems), source_layout):
+        notes.enter(e.kind, e.level)
+        texts = []
+        if e.kind in BODY_KINDS or (e.kind == "source" and not has_para):   # citations in a body paragraph. A source line without a paragraph before it is a note paragraph
+            texts = [footnotes.get(seg, "") for kind, seg in inline_segments(e.text) if kind == "footnote"]
+            has_para = has_para or e.kind in BODY_KINDS
+        elif e.kind == "source":   # a source line after body text is a footnote of the paragraph before it
+            texts = [source_label(e.text)[1]]
+        elif e.kind in ("heading", "summary"):
+            has_para = False
+        for text in texts:
+            if notes.resolve(text)[0] is NoteAction.NEW:
+                notes.remember(True)
+                count += 1
+    return count
+
+
+def parse_part_spec(spec: str, total: int) -> tuple[int, int] | None:
+    """Turns the --part value 'N' or 'N-M' into (first part number, last part number). Numbers start at 1. None for a value out of range"""
+    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec.strip())
+    if not m:
+        return None
+    first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (first, last) if 1 <= first <= last <= total else None

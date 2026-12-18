@@ -1272,3 +1272,75 @@ class Numbering:
         else:
             n["ganada"] += 1
         return brk
+
+
+# ── 구간 (build --part) ──────────────────────────────────────────────────────
+@dataclass
+class Part:
+    """구간: 새 쪽에서 시작하여 다음 새 쪽 시작 앞에서 끝나는 요소 묶음. 쪽 배치가 앞뒤 구간과 독립적"""
+    start: int        # 첫 요소 순번
+    end: int          # 마지막 요소 다음 순번
+    title: str        # 구간 목록에 보일 첫 요소의 원고 표기
+    counters: dict    # 첫 요소 직전의 제목 번호 (Numbering.n)
+
+
+@dataclass
+class PartFrame:
+    """구간 조판의 앞뒤 조건. 조판기가 구간을 전체 문서의 같은 위치와 같은 번호, 같은 쪽 나눔 조건으로 조판하는 데 사용.
+    Why 안내 쪽: 전체 문서에서 구간의 첫 요소는 쪽 나눔 바로 뒤에 놓이고 마지막 요소 뒤에는 다음 구간의 쪽 나눔이 옴.
+    문서 첫 문단과 문서 끝의 처리는 렌더러마다 다르므로 구간 앞뒤에 안내 문단만 둔 쪽을 두어 실제 쪽 나눔 사이에 구간을 둠"""
+    counters: dict | None   # 구간 첫 요소 직전의 제목 번호 (Numbering.n). 문서 첫 구간은 None
+    notes: int              # 구간 앞 요소가 문서에 남기는 각주 수
+    lead: str | None        # 구간 앞 안내 쪽의 문구. 문서 첫 구간은 None (전체 문서에서도 문서 첫머리)
+    trail: str | None       # 구간 뒤 안내 쪽의 문구. 문서 마지막 구간은 None (전체 문서에서도 문서 끝)
+
+
+def page_parts(elems: list[Element], page_break: str) -> list[Part]:
+    """원고 요소를 구간으로 나눈다. 구간의 시작은 Numbering이 새 쪽을 정한 헤더와 '---' 줄의 다음 요소.
+    Why Numbering 재사용: 조판기와 같은 규칙으로 경계를 정하여 구간 목록과 조판 결과의 쪽 나눔이 어긋나지 않게 함"""
+    numbering, parts, after_break = Numbering(page_break), [], False
+    for i, e in enumerate(elems):
+        before = dict(numbering.n)
+        heading_break = e.kind == "heading" and numbering.advance(e.level)
+        if e.kind == "pagebreak":   # '---' 줄은 앞 구간의 끝에 두고 다음 요소부터 새 구간
+            after_break = bool(parts)
+            continue
+        if not parts or heading_break or after_break:
+            if parts:
+                parts[-1].end = i
+            mark = "#" * e.level + " " if e.kind == "heading" else ""
+            text = e.text or (" | ".join(e.data["rows"][0]) if e.kind == "table" and e.data.get("rows") else e.kind)   # 캡션 없는 표는 머리글 행
+            parts.append(Part(i, len(elems), (mark + shown_text(text))[:C.PART_TITLE_CHARS], before))
+        after_break = False
+    return parts
+
+
+def notes_before(elems: list[Element], footnotes: dict, notes: "NoteRegistry", source_layout: str) -> int:
+    """구간 앞 요소가 문서에 남기는 각주 수. 조판기의 요소 순회(build)와 같은 순서로 각주 인용을 NoteRegistry에 넣어 센다.
+    Why: 각주 번호의 자릿수가 줄바꿈 위치를 바꾸므로 구간 문서의 각주 번호를 전체 문서와 같은 수에서 시작.
+    쪽 중복 각주 정리로 생략되는 각주는 쪽 배치가 정하므로 세지 않음"""
+    count, has_para = 0, False
+    for e in attach_block_notes(copy.deepcopy(elems), source_layout):
+        notes.enter(e.kind, e.level)
+        texts = []
+        if e.kind in BODY_KINDS or (e.kind == "source" and not has_para):   # 본문 문단의 각주 인용. 앞 문단이 없는 출처 줄은 주석 문단
+            texts = [footnotes.get(seg, "") for kind, seg in inline_segments(e.text) if kind == "footnote"]
+            has_para = has_para or e.kind in BODY_KINDS
+        elif e.kind == "source":   # 본문 뒤 출처 줄은 직전 문단의 각주
+            texts = [source_label(e.text)[1]]
+        elif e.kind in ("heading", "summary"):
+            has_para = False
+        for text in texts:
+            if notes.resolve(text)[0] is NoteAction.NEW:
+                notes.remember(True)
+                count += 1
+    return count
+
+
+def parse_part_spec(spec: str, total: int) -> tuple[int, int] | None:
+    """--part 값 'N' 또는 'N-M'을 (첫 구간 번호, 마지막 구간 번호)로 바꾼다. 번호는 1부터. 범위를 벗어난 값은 None"""
+    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec.strip())
+    if not m:
+        return None
+    first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (first, last) if 1 <= first <= last <= total else None

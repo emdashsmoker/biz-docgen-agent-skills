@@ -26,6 +26,7 @@ import subprocess
 import sys
 import copy
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -244,6 +245,11 @@ D_DECK = "발표자료"
 D_MANUSCRIPT = "원고"
 D_DELIVER = "납품"
 D_SELFTEST = "_렌더시험"   # selftest output folder (sample manuscript, sample hwpx, PDF, PNG)
+D_PART = "_구간조판"       # default output folder of build --part (part files for review). Kept apart from the delivery folder
+F_PART = "구간{spec}"      # default name of a part file. spec is the --part value
+PART_LIST = "list"         # the build --part value that prints the part list
+PART_TITLE_CHARS = 40      # character cap of the first element text shown in the part list
+BODY_KINDS = ("square", "circle", "dash", "dot", "note")   # body paragraphs whose footnote citations the writers process
 D_TEMPLATE = "_양식"       # default skeleton folder. Created by init and build
 F_SKELETON = "proposal.hwpx"
 SELFTEST_MIN_PAGES = 1     # render test PASS condition: one or more PNG pages
@@ -583,6 +589,110 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
 # ═══════════════════════════════════════════════════════════════════════
 # 2. Typesetting: format-agnostic judgments (ProposalLayout) and writers per format (ProposalBuilder for hwpx, ProposalDocxBuilder for docx)
 # ═══════════════════════════════════════════════════════════════════════
+def advance_heading(n: dict, page_break: str, level: int) -> bool:
+    """Advances the heading numbers and returns whether a new page starts before this heading. Shared by typesetting (ProposalLayout.heading) and part splitting (page_parts)
+    Why one function: the boundaries of the part list and the page breaks of the output come from the same rule"""
+    if level == 1:
+        n.update(chapter=n["chapter"] + 1, section=0, subsection=0, ganada=0)
+        # the document's first chapter gets no page break. The same for partial manuscripts whose chapter number is not 1 (--chapter-start)
+        brk = page_break in ("chapter", "section") and n.get("chapters_done", 0) > 0
+        n["chapters_done"] = n.get("chapters_done", 0) + 1
+        return brk
+    if level == 2:
+        n.update(section=n["section"] + 1, subsection=0, ganada=0)
+        brk = page_break == "section" and not (n["section"] == 1 and n["chapter"] > 0) and n["total_section"] > 0
+        n["total_section"] += 1
+        return brk
+    if level == 3:
+        n.update(subsection=n["subsection"] + 1, ganada=0)
+    else:
+        n["ganada"] += 1
+    return False
+
+
+@dataclass
+class Part:
+    """A part: the elements from one new-page start up to the next. Its page layout is independent of the parts around it"""
+    start: int        # index of the first element
+    end: int          # index after the last element
+    title: str        # manuscript notation of the first element, shown in the part list
+    counters: dict    # heading numbers just before the first element (the writer's n)
+
+
+def page_parts(elems: list[Element], page_break: str, divider: bool, chapter_start: int) -> list[Part]:
+    """Splits the manuscript elements into parts. A part starts at a heading that sets a new page, at a chapter heading of a document with divider pages, and at the element after a page break line"""
+    n = {"chapter": chapter_start - 1, "section": 0, "subsection": 0, "ganada": 0, "total_section": 0}
+    parts, after_break = [], False
+    for i, e in enumerate(elems):
+        before = dict(n)
+        heading_break = e.kind == "heading" and (advance_heading(n, page_break, e.level) or (divider and e.level == 1))
+        if e.kind == "pagebreak":   # a page break line stays at the end of the part before it; the next element starts a new part
+            after_break = bool(parts)
+            continue
+        if not parts or heading_break or after_break:
+            if parts:
+                parts[-1].end = i
+            mark = "#" * e.level + " " if e.kind == "heading" else ""
+            parts.append(Part(i, len(elems), (mark + (e.text or e.kind).split("\n")[0])[:PART_TITLE_CHARS], before))
+        after_break = False
+    return parts
+
+
+@dataclass
+class PartFrame:
+    """The conditions around a part build. The writers use it to typeset the part at the same position, with the same numbers and the same page-break conditions as in the full document
+    Why guide pages: in the full document the first element of a part comes right after a page break and the page break of the next part follows its last element
+    Renderers treat the first paragraph and the end of a document in their own ways, so a page that holds only a guide paragraph goes before and after the part, which puts the part between real page breaks"""
+    span: tuple[int, int]   # element range to typeset (index of the first element, index after the last)
+    counters: dict | None   # heading numbers just before the first element of the part. None for the first part of the document
+    notes: int              # number of footnotes the elements before the part leave in the document
+    lead: str | None        # text of the guide page before the part. None for the first part (the start of the document in the full document too)
+    trail: str | None       # text of the guide page after the part. None for the last part (the end of the document in the full document too)
+
+
+def notes_before(elems: list[Element], footnotes: dict, notes: lib.NoteRegistry) -> int:
+    """Number of footnotes the elements before a part leave in the document. Footnote citations go into a NoteRegistry in the same order as the element loop of the writers (ProposalLayout.build)
+    Why: the digit count of a footnote number moves line breaks, so the footnote numbers of a part file start at the same number as in the full document
+    Footnotes left out by same-page duplicate removal depend on the page layout and are not counted"""
+    count, has_para, skip = 0, False, 0
+    for idx, e in enumerate(elems):
+        if skip:
+            skip -= 1
+            continue
+        if e.kind in ("table", "image"):   # the note, source and unit lines right after become bottom rows of the block, not footnotes
+            has_unit = bool(e.data.get("unit"))
+            for nx in elems[idx + 1:]:
+                if nx.kind == "unit" and e.kind == "table" and not has_unit:
+                    has_unit = True
+                elif nx.kind not in ("note", "source"):
+                    break
+                skip += 1
+        kind = "source" if e.kind == "note" and lib.SOURCE_RE.match(e.text) else e.kind
+        notes.enter(kind, e.level)
+        texts = []
+        if kind in BODY_KINDS or (kind == "source" and not has_para):   # citations in a body paragraph. A source line without a paragraph before it is a note paragraph
+            texts = [footnotes.get(seg, "") for seg_kind, seg in lib.inline_segments(e.text) if seg_kind == "footnote"]
+            has_para = has_para or kind in BODY_KINDS
+        elif kind == "source":   # a source line after body text is a footnote of the paragraph before it
+            texts = [lib.source_label(" ".join(e.text.split("\n")))[1]]
+        elif kind in ("heading", "band", "summary"):
+            has_para = False
+        for text in texts:
+            if notes.resolve(text)[0] is lib.NoteAction.NEW:
+                notes.remember(True)
+                count += 1
+    return count
+
+
+def parse_part_spec(spec: str, total: int) -> tuple[int, int] | None:
+    """Turns the --part value 'N' or 'N-M' into (first part number, last part number). Numbers start at 1. None for a value out of range"""
+    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec.strip())
+    if not m:
+        return None
+    first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (first, last) if 1 <= first <= last <= total else None
+
+
 class ProposalLayout:
     """Typesetting judgments for proposals, pre-diagnosis reports, and planning reports. The hwpx and docx writers both inherit it and record the same results
     Judgment targets: heading numbers and page breaks, band composition, summary box composition, caption text and numbers, table width and long-table directives, notes below tables, element traversal
@@ -602,29 +712,20 @@ class ProposalLayout:
         text = lib.NUM_PREFIX_RE.sub("", text).strip()
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         pt = None
+        if advance_heading(self.n, self.page_break, level):
+            self.pending_break = True
         if level == 1:
-            self.n.update(chapter=self.n["chapter"] + 1, section=0, subsection=0, ganada=0)
-            # the document's first chapter gets no page break. The same for partial manuscripts whose chapter number is not 1 (--chapter-start)
-            if self.page_break in ("chapter", "section") and self.n.get("chapters_done", 0) > 0:
-                self.pending_break = True
-            self.n["chapters_done"] = self.n.get("chapters_done", 0) + 1
             c = self.n["chapter"]
             label = self.p["chapter_format"].format(n=c, r=ROMAN[(c - 1) % len(ROMAN)], t=text)
             pt = self.p.get("chapter_pt")
         elif level == 2:
-            self.n.update(section=self.n["section"] + 1, subsection=0, ganada=0)
             label = self.p["section_format"].format(c=max(self.n["chapter"], 1), s=self.n["section"], t=text)
-            if self.page_break == "section" and not (self.n["section"] == 1 and self.n["chapter"] > 0) and self.n["total_section"] > 0:
-                self.pending_break = True
-            self.n["total_section"] += 1
             pt = self.p.get("section_pt")
         elif level == 3:
-            self.n.update(subsection=self.n["subsection"] + 1, ganada=0)
             ss = self.n["subsection"]
             label = self.p["subsection_format"].format(c=max(self.n["chapter"], 1), s=max(self.n["section"], 1), ss=ss, g=lib.letter_label(ss), t=text)
             pt = self.p.get("subsection_pt")
         else:
-            self.n["ganada"] += 1
             i = self.n["ganada"]
             label = self.p.get("item_format", "{g} {t}").format(i=i, g=lib.letter_label(i), t=text)
         if level == 1:  # chapter titles are bands like Module and Task. The label is recorded as is for the TOC text
@@ -795,12 +896,20 @@ class ProposalLayout:
     def build(self, elems: list[Element], footnotes: dict, out: str):
         """Element traversal. Notes and source lines right after tables and figures are attached as bottom rows of the block, and source lines after body text move into a footnote of the preceding paragraph"""
         self.check_toc_styles()
-        self.unify_table_widths(elems)
+        self.unify_table_widths(elems)   # width groups are computed from the tables of the whole document, so table widths of a part build match the full build
+        frame = getattr(self, "part_frame", None)   # conditions around a part build (build --part, PartFrame). None for a full build
+        if frame:
+            elems = elems[frame.span[0]:frame.span[1]]
         self.report_table_widths(elems)
         self.last_para = None
         self._body_started = False   # whether the first body element was recorded. Used for page break decisions of divider pages
+        if frame and frame.lead:   # guide page before the part. The first element of the part comes right after a page break, as in the full document
+            self.n.update(frame.counters)
+            self.para("body", frame.lead)
+            self.pending_break = True
+            self._body_started = True
         # With divider pages on, the first body page moves on to the chapter 1 divider and leaves a page with only the title line. The user did not ask for that title page, so skip it. The cover (--cover) carries the document title
-        if getattr(self, "doc_title", None) and not getattr(self, "divider", False):
+        if getattr(self, "doc_title", None) and not getattr(self, "divider", False) and not (frame and frame.lead):
             self.para("doc_title", self.doc_title)
             self._body_started = True
         skip = 0
@@ -854,6 +963,9 @@ class ProposalLayout:
             if e.kind != "pagebreak":
                 self._body_started = True
         self.fit = None
+        if frame and frame.trail:   # guide page after the part. A page break follows the last element of the part, as in the full document
+            self.pending_break = True
+            self.para("body", frame.trail)
         if self.toc or self.cover:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
@@ -1079,7 +1191,27 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         if tbl is not None and self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "PICTURE":
             tbl.set("numberingType", "NONE")
 
+    def add_footnote(self, p, text: str, tail: bool = True):
+        """Part build: writes the number of the full document into footnote number cross-references"""
+        made = len(self.notes.handles)
+        super().add_footnote(p, text, tail)
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes and len(self.notes.handles) > made:   # a citation that wrote a new footnote
+            inst_id, _, suffix = self.notes.handles[len(self.notes.keys) - 1]
+            self.notes.remember((inst_id, str(frame.notes + len(self.notes.handles)), suffix))
+
+    def renumber_notes(self, start: int):
+        """Rewrites the stored footnote numbers in document order from start. Part builds only
+        Why right before saving: python-hwpx renumbers the stored numbers of earlier footnotes from 1 whenever a footnote is added. A renderer that draws the stored values then typesets with the same digit count as the full document"""
+        for number, el in enumerate(self.doc.sections[-1].element.iter(f"{HP}footNote"), start):
+            el.set("number", str(number))
+            for auto in el.iter(f"{HP}autoNum"):
+                auto.set("num", str(number))
+
     def save(self, out: str):
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes:
+            self.renumber_notes(frame.notes + 1)
         report = self.doc.validate()
         issues = getattr(report, "issues", [])
         if issues:
@@ -1097,6 +1229,16 @@ class ProposalDocxBuilder(ProposalLayout, docx_lib.DocxBuilder):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.cap_n = {"TABLE": 0, "PICTURE": 0}
+
+    def save(self, out: str):
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes:   # part build: footnote numbers start at the number of the full document
+            sect = self.doc.sections[0]._sectPr
+            references = (docx_lib.qn("w:headerReference"), docx_lib.qn("w:footerReference"))
+            start = docx_lib._w("footnotePr")
+            start.append(docx_lib._w("numStart", val=frame.notes + 1))
+            sect.insert(sum(child.tag in references for child in sect), start)
+        super().save(out)
 
 
 def load_state(work: str) -> dict:
@@ -2534,7 +2676,37 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
+    divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
+    part_frame, part_note = None, ""
+    if a.part:   # part build: a small document that goes through the same writers and renderers, so no format or renderer needs its own handling
+        parts = page_parts(elems, a.page_break, divider, a.chapter_start)
+        if a.part.strip() == PART_LIST:
+            print(f"{len(parts)} parts (page break {a.page_break}, divider {'on' if divider else 'off'}). "
+                  "A part starts on a new page; pass its number as --part N or --part N-M")
+            for no, part in enumerate(parts, 1):
+                print(f"  {no:>3}  {part.end - part.start:>4} elements  {part.title}")
+            return
+        span = parse_part_spec(a.part, len(parts))
+        if span is None:
+            sys.exit(f"ERROR: --part does not accept '{a.part}'. Allowed values: {PART_LIST}, N, N-M (N and M are part numbers from 1 to {len(parts)})")
+        first, last = parts[span[0] - 1], parts[span[1] - 1]
+        spec, has_lead, has_trail = a.part.strip(), first.start > 0, last.end < len(elems)
+        notes_count = 0
+        if has_lead:
+            notes_count = notes_before(elems[:first.start], footnotes, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT))
+        part_frame = PartFrame((first.start, last.end), dict(first.counters) if has_lead else None, notes_count,
+                               f"[Part build] {spec} of {len(parts)} parts. This guide page comes before the part; the part starts on the next page" if has_lead else None,
+                               f"[Part build] End of {spec} of {len(parts)} parts. This guide page comes after the part" if has_trail else None)
+        pages = ("The first and the last page are guide pages; review the pages between them" if has_lead and has_trail else "The first page is a guide page; review from page 2" if has_lead
+                 else "The last page is a guide page; review up to the page before it" if has_trail else "No guide pages")
+        part_note = (f"Part build: {spec} of {len(parts)} parts ({first.title}). {pages}. "
+                     f"The cover and the table of contents are left out; footnote numbers start at {notes_count + 1}; page and caption numbers are counted within this file")
+        spec_name = F_PART.format(spec=spec)
+        if not a.output:   # a default path that does not overwrite the delivery file
+            out_base = os.path.join(work, D_PART, spec_name) if work else f"{os.path.splitext(a.input)[0]}.{spec_name}"
+        os.makedirs(os.path.dirname(os.path.abspath(out_base)), exist_ok=True)
+    part_elems = elems[part_frame.span[0]:part_frame.span[1]] if part_frame else elems
+    msgs = lint(part_elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[long table HITL]" in m for m in msgs):
@@ -2550,11 +2722,12 @@ def cmd_build(a):
             b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
-        b.toc = a.toc
+        b.toc = a.toc and not a.part   # the cover and the TOC sit in another section and do not affect the body page layout. A part build leaves them out
         b.toc_pages = toc_pages
         b.page_number = a.page_number
         b.toc_scope = toc_scope
-        b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover else None
+        b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover and not a.part else None
+        b.part_frame = part_frame
         b.header_spec = a.header
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
@@ -2564,7 +2737,7 @@ def cmd_build(a):
         b.report_widths = fmt == formats[0]   # column width WARN and INFO lines do not depend on the format, so only the first format prints them
         b.theme = a.theme
         b.doc_title = a.title
-        b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
+        b.divider = divider
         b.n["chapter"] = a.chapter_start - 1   # align chapter numbers of a partial manuscript with the full TOC
         b.build(copy.deepcopy(elems), footnotes, out)
         lib.release_escapes_in_file(out)
@@ -2633,16 +2806,16 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
-        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES else None
+        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES and not a.part else None
         b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
-        if a.toc:   # the pages of a docx are read with LibreOffice whatever the --toc-pages value
+        if a.toc and not a.part:   # the pages of a docx are read with LibreOffice whatever the --toc-pages value
             renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
             print(lib.toc_notice(b.toc_items, fmt, renderer))
         made[fmt] = out
         note_info = f", merged footnote references {b.notes.count(lib.NoteState.SCOPE_REPEAT)}" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
             note_info += f", same-page duplicate footnotes removed {b.notes.count(lib.NoteState.PAGE_DROP)}"
-        print(f"OK: {out} (elements {len(elems)}, footnotes {len(footnotes)}{note_info})")
+        print(f"OK: {out} (elements {len(part_elems)}, footnotes {len(footnotes)}{note_info})")
         if kept:
             print(f"INFO: [same-page footnote cleanup] {kept} footnotes were kept because each cleanup moved them to a different page from the remaining footnote")
     if len(made) == 2:  # both formats produced together: compare the character order of paragraphs
@@ -2653,7 +2826,9 @@ def cmd_build(a):
                 print("   ", d)
         else:
             print(f"OK: hwpx and docx paragraph text match ({len(hwpx_paragraph_texts(made['hwpx'])[0])} paragraphs, TOC page numbers excluded)")
-    if work:
+    if part_note:
+        print(part_note)
+    if work and not a.part:   # part files are for review, so the delivery record (state.json) stays as it is
         st = load_state(work)
         st["stages"]["build"] = datetime.now().isoformat(timespec="seconds")
         for fmt, out in made.items():
@@ -3077,6 +3252,8 @@ def main():
     p.add_argument("--unify", default="manual", choices=["manual", "auto"], help="table width unification: manual=apply only (폭: ...) directives in manuscripts (default), auto=also group tables of the same layout automatically")
     p.add_argument("--theme", default=DEFAULT_THEME, choices=sorted(THEMES), help="band color theme: navy (default), mono (black and gray). Table format does not depend on the theme")
     p.add_argument("--labels", help="label file (JSON). Overrides the document's fixed strings, manuscript notation, language tags, and delivered file names. For a workspace it is recorded in state.json (none clears the record)")
+    p.add_argument("--part", help=f"part build: {PART_LIST} prints only the part list (a part starts on a new page), N or N-M typesets only those parts. "
+                                  f"Heading numbers and table width groups stay as in the full document and the cover and the TOC are left out. Without an output path the file goes to work folder/{D_PART}/ (for the review of large documents)")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_build)
 

@@ -242,6 +242,7 @@ _labels: dict = json.loads(json.dumps(LABEL_DEFAULTS))   # current labels (a cop
 # rhwp renderer
 RHWP_RELEASE_PAGE = "https://github.com/edwardkim/rhwp/releases/latest"
 RENDER_DPI = 80
+PART_REVIEW_PAGES = 50   # page threshold above which render prints the part review notice
 
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
@@ -2970,6 +2971,9 @@ def cmd_render(a):
         subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
         n_png = len([f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)])
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png} page(s))")
+        if n_png > PART_REVIEW_PAGES:
+            print(f"INFO: [Large document] The render has {n_png} pages, more than the part review threshold of {PART_REVIEW_PAGES}. Read references/segment-review.md "
+                  "before opening the page PNGs and go on with the part review (when the part review is already in progress, continue its current step)")
     else:
         print(f"OK[{used}]: {pdf} (PNG skipped because pdftoppm is missing)")
     for line in breaks:

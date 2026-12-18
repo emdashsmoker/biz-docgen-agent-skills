@@ -27,6 +27,30 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-18
+
+### blockwriter
+- Added a part build to `build` for the review of large documents (`--part list` prints the parts, the manuscript ranges that start on a new page, and `--part N` or `--part N-M` typesets only those parts into a review file with the heading numbers and the footnote start number of the full document, guide pages before and after the part, and no cover or TOC) (#234)
+- Added a part review to the step 4 review for a document whose first render prints more than 50 pages (each part is typeset, rendered and reviewed on its own and the full document is rendered and read once at the end, the user can give another threshold or turn it off, procedure in the new references/segment-review.md, pages judged again after a fix under the strict page fill level limited to the fixed part in references/page-fill-strict.md) (#234)
+- Added an `INFO: [Large document]` line of `render` for a render of more than 50 pages (points to references/segment-review.md, threshold `PART_REVIEW_PAGES` in scripts/config.py) (#234)
+- Changed the SKILL.md description to a short statement of purpose and use with every reference file listed (the lists of features and request phrases removed) (#234)
+
+* `build`에 대형 문서 검수용 구간 조판 추가 (`--part list`는 새 쪽에서 시작하는 원고 범위인 구간의 목록을 출력, `--part N` 또는 `--part N-M`은 그 구간만 조판한 검수용 파일을 산출, 제목 번호와 각주 시작 번호는 전체 문서와 같고 구간 앞뒤에 안내 쪽 배치, 표지와 목차는 생략) (#234)
+* 4단계 검수에 첫 렌더가 50쪽을 넘는 문서의 구간 검수 추가 (구간마다 조판, 렌더, 검수를 수행하고 마지막에 전체 문서를 한 번 렌더하여 열람, 유저가 다른 기준이나 미적용을 지정 가능, 절차는 신규 references/segment-review.md에 수록, 쪽 채움 강도 엄격의 수정 후 재판정 범위는 references/page-fill-strict.md에서 고친 구간의 쪽으로 한정) (#234)
+* `render`에 50쪽을 넘는 렌더를 알리는 `INFO: [대형 문서]` 줄 추가 (references/segment-review.md 열람을 안내, 기준은 scripts/config.py의 `PART_REVIEW_PAGES`) (#234)
+* SKILL.md 디스크립션을 용도 설명과 전체 참조 파일 목록으로 변경 (기능 나열과 요청 문구 목록 삭제) (#234)
+
+### juja-builder
+- Added a part build to `build` for the review of large documents (`--part list` prints the parts, the manuscript ranges that start on a new page, and `--part N` or `--part N-M` typesets only those parts into a review file under the `_구간조판` folder of the workspace with the heading numbers, the table width groups and the footnote start number of the full document, guide pages before and after the part, and no cover or table of contents, the delivery record in state.json left as it is) (#234)
+- Added a part review to the render review for a document whose first render prints more than 50 pages (each part is typeset, rendered and reviewed on its own and the full document is rendered and read once at the end, the user can give another threshold or turn it off, procedure in the new references/segment-review.md, pages judged again after a fix under the strict page fill level limited to the fixed part in references/page-fill-strict.md) (#234)
+- Added an `INFO: [Large document]` line of `render` for a render of more than 50 pages (points to references/segment-review.md, threshold `PART_REVIEW_PAGES` in scripts/hwpx_report.py) (#234)
+- Changed the SKILL.md description to a short statement of purpose and use with every reference file and template file listed (the lists of engagement types and request phrases removed) (#234)
+
+* `build`에 대형 문서 검수용 구간 조판 추가 (`--part list`는 새 쪽에서 시작하는 원고 범위인 구간의 목록을 출력, `--part N` 또는 `--part N-M`은 그 구간만 조판한 검수용 파일을 작업폴더의 `_구간조판` 폴더에 산출, 제목 번호, 표 폭 그룹, 각주 시작 번호는 전체 문서와 같고 구간 앞뒤에 안내 쪽 배치, 표지와 목차는 생략, state.json의 납품 기록은 유지) (#234)
+* 렌더링 검수에 첫 렌더가 50쪽을 넘는 문서의 구간 검수 추가 (구간마다 조판, 렌더, 검수를 수행하고 마지막에 전체 문서를 한 번 렌더하여 열람, 유저가 다른 기준이나 미적용을 지정 가능, 절차는 신규 references/segment-review.md에 수록, 쪽 채움 강도 엄격의 수정 후 재판정 범위는 references/page-fill-strict.md에서 고친 구간의 쪽으로 한정) (#234)
+* `render`에 50쪽을 넘는 렌더를 알리는 `INFO: [대형 문서]` 줄 추가 (references/segment-review.md 열람을 안내, 기준은 scripts/hwpx_report.py의 `PART_REVIEW_PAGES`) (#234)
+* SKILL.md 디스크립션을 용도 설명과 전체 참조 파일 및 양식 파일 목록으로 변경 (과업 유형 나열과 요청 문구 목록 삭제) (#234)
+
 ## 2026-12-17
 
 ### blockwriter

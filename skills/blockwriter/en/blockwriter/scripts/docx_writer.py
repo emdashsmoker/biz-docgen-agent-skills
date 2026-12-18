@@ -122,6 +122,7 @@ class DocxBuilder(M.TocMarks):
         self.style_ids: dict[str, str] = {}
         self.num_ids: dict[str, int] = {}
         self.pending_break = False
+        self.part_frame = None      # conditions around a part build (build --part, M.PartFrame). Heading and footnote numbers continue and guide pages go before and after the part
         self.toc_items: list[tuple[str, str, str | None]] = []   # items listed in the TOC (M.TocMarks)
         self.caption_n = {"TABLE": 0, "PICTURE": 0}
         self.fn_part = None
@@ -970,10 +971,23 @@ class DocxBuilder(M.TocMarks):
             p.extend(field_runs(f" PAGEREF {it['name']} \\h ", toc_refs.PLACEHOLDER))
         return p
 
+    def _guide_paragraph(self, text: str):
+        """A body-style paragraph on a guide page of a part build"""
+        body = self.form.style("body")
+        p = el("w:p")
+        p.append(ppr_xml(body.para, body.char))
+        p.append(self._run(text, rpr_xml(body.char)))
+        return self._body_append(p)
+
     def _finish(self, out: str):
         sect = self.doc.element.body.find(qn("w:sectPr"))
         self._page_setup(sect, body=True)
         self._header_footer()
+        if self.part_frame and self.part_frame.notes:   # part build: footnote numbers start at the number of the full document
+            references = (qn("w:headerReference"), qn("w:footerReference"))
+            start = el("w:footnotePr")
+            sub(start, "w:numStart", w__val=self.part_frame.notes + 1)
+            sect.insert(sum(child.tag in references for child in sect), start)
         if self.cover or self.toc:
             self._front_matter()
         cp = self.doc.core_properties
@@ -991,6 +1005,11 @@ class DocxBuilder(M.TocMarks):
             print(msg("warn_no_toc_style"))
             self.toc = False
         self.doc.element.body.insert(0, self._first_line())
+        frame = self.part_frame
+        if frame and frame.lead:   # guide page before the part. The first element of the part comes right after a page break, as in the full document (M.PartFrame)
+            self.numbering.n.update(frame.counters)
+            self._guide_paragraph(frame.lead)
+            self.pending_break = True
         for e in M.attach_block_notes(elems, self.source_layout):
             self.notes.enter(e.kind, e.level)
             self.fit = e.data.get("fit")
@@ -1015,6 +1034,8 @@ class DocxBuilder(M.TocMarks):
                 self.image(e)
             elif e.kind == "pagebreak":
                 self.pending_break = True
+        if frame and frame.trail:   # guide page after the part. A page break follows the last element of the part, as in the full document
+            self._guide_paragraph(frame.trail).find(qn("w:pPr")).insert(0, el("w:pageBreakBefore"))
         self._finish(out)
 
 
@@ -1111,6 +1132,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
     b.notes = notes
+    b.part_frame = getattr(a, "part_frame", None)
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if b.toc_pages is not None:   # the pages of a DOCX are read with LibreOffice whatever the --toc-pages value

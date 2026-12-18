@@ -125,6 +125,9 @@ GLYPH_EM = {
 SPACE_EM_HWPX = 0.5             # 한/글 빈칸 폭. 양식 글자 모양이 글꼴 빈칸 폭을 쓰지 않아 글자 크기의 절반 (rhwp 실측 동일)
 SPACE_EM_DOCX = 0.28            # Word 빈칸 폭. 나눔고딕 빈칸 글자 폭
 DEFAULT_PAGE_BREAK = "chapter"  # --page-break를 지정하지 않은 build의 새 쪽 시작 단위
+PART_LIST = "list"              # build --part의 구간 목록 출력 값
+PART_TITLE_CHARS = 40           # 구간 목록에 보일 구간 첫 요소 문구의 글자 수 상한
+PART_REVIEW_PAGES = 50          # render가 구간 검수 안내 줄을 출력하는 쪽 수 기준 (이 값을 넘는 렌더)
 DEFAULT_LONG_TABLE = "engine"   # --long-table을 지정하지 않은 build의 장표 처리 방식
 HEADER_FILL = "#D9D9D9"         # 표 머리글 배경
 BORDER_WIDTH_MM = 0.15          # 셀 선 굵기
@@ -466,6 +469,28 @@ MESSAGES = {
         "ko": "OK: {out} (정적화 {done}건, 건너뜀 {skipped}건, 책갈피와 쪽 참조 유지 {kept}건)",
         "en": "OK: {out} ({done} made static, {skipped} skipped, {kept} bookmarks and page references kept)"},
     "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn}{notes})", "en": "OK: {out} ({n} elements, {fn} footnotes{notes})"},
+    "part_list_head": {
+        "ko": "구간 {n}개 (쪽 나눔 {page_break}). 구간은 새 쪽에서 시작하는 단위이며 번호를 --part N 또는 --part N-M으로 지정",
+        "en": "{n} parts (page break {page_break}). A part starts on a new page; pass its number as --part N or --part N-M"},
+    "part_list_row": {"ko": "  {no:>3}  요소 {count:>4}  {title}", "en": "  {no:>3}  {count:>4} elements  {title}"},
+    "part_built": {
+        "ko": "구간 조판: {total}개 구간 중 {spec} ({title}). {pages}. 표지와 목차는 생략, 각주 번호는 {note}부터, 쪽번호와 캡션 번호는 이 파일 안에서 계산",
+        "en": "Part build: {spec} of {total} parts ({title}). {pages}. The cover and the table of contents are left out; "
+              "footnote numbers start at {note}; page and caption numbers are counted within this file"},
+    "part_pages_both": {"ko": "첫 쪽과 마지막 쪽은 안내 쪽이며 검수 대상은 그 사이의 쪽",
+                        "en": "The first and the last page are guide pages; review the pages between them"},
+    "part_pages_lead": {"ko": "첫 쪽은 안내 쪽이며 검수 대상은 2쪽부터", "en": "The first page is a guide page; review from page 2"},
+    "part_pages_trail": {"ko": "마지막 쪽은 안내 쪽이며 검수 대상은 그 앞 쪽까지", "en": "The last page is a guide page; review up to the page before it"},
+    "part_pages_none": {"ko": "안내 쪽 없음", "en": "No guide pages"},
+    "part_lead": {
+        "ko": "[구간 조판] {total}개 구간 중 {spec}. 이 쪽은 구간 앞에 두는 안내 쪽이며 구간은 다음 쪽에서 시작",
+        "en": "[Part build] {spec} of {total} parts. This guide page comes before the part; the part starts on the next page"},
+    "part_trail": {
+        "ko": "[구간 조판] {total}개 구간 중 {spec}의 끝. 이 쪽은 구간 뒤에 두는 안내 쪽",
+        "en": "[Part build] End of {spec} of {total} parts. This guide page comes after the part"},
+    "err_part_spec": {
+        "ko": "ERROR: --part에 쓸 수 없는 값 '{value}'. 쓸 수 있는 값: list, N, N-M (N과 M은 1부터 {total}까지의 구간 번호)",
+        "en": "ERROR: --part does not accept '{value}'. Allowed values: list, N, N-M (N and M are part numbers from 1 to {total})"},
     "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
     "build_summary_boxes": {"ko": ", 요약 상자 {n}개", "en": ", {n} summary boxes"},
     "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
@@ -578,6 +603,11 @@ MESSAGES = {
         "ko": "ERROR: 렌더러 없음: rhwp 또는 LibreOffice(+H2Orestart) 확보 후 재실행 (references/renderers.md)",
         "en": "ERROR: no renderer: obtain rhwp or LibreOffice (+H2Orestart) and retry (references/renderers.md)"},
     "render_ok": {"ko": "OK[{engine}]: {pdf} → {outdir}/ ({n}쪽)", "en": "OK[{engine}]: {pdf} -> {outdir}/ ({n} pages)"},
+    "info_part_review": {
+        "ko": "INFO: [대형 문서] 렌더 {n}쪽이 구간 검수의 기준 {limit}쪽을 넘음. 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행 "
+              "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행)",
+        "en": "INFO: [Large document] The render has {n} pages, more than the part review threshold of {limit}. Read references/segment-review.md "
+              "before opening the page PNGs and go on with the part review (when the part review is already in progress, continue its current step)"},
     "render_pdf_only": {
         "ko": "OK[{engine}]: {pdf} (pdftoppm 부재로 PNG 생략)", "en": "OK[{engine}]: {pdf} (pdftoppm missing, PNG skipped)"},
     "check_images": {

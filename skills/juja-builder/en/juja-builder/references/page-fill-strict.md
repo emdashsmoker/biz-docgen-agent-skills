@@ -77,5 +77,6 @@
 | 4 | 4 lines | 1 | Fail |
 
 - (Handling a failed page) When a page fails, apply the means, typeset again, and judge again from that page to the end of the document. Repeat until every judged page passes. Apply the existing items of the Render Review section again to the retypeset document
+- (A document reviewed by part) In a document reviewed by part under the Large document item of the Render Review section in SKILL.md, do the length design and the adjustment in the part files and write the per-page verdict table from the last full render. After a failed page is fixed, the range to judge again is the pages of the fixed part (the Strict Page Fill Level section of references/segment-review.md)
 - (Escalating the means) For a page that does not pass with the means applied, move on to a means with a larger effect. When the line spacing and the ratio and letter spacing adjustment are not enough, adjust the table structure and the figures, and when that is still not enough, design the length of that page and the pages around it again. Combinations of several means are also used
 - (Completion report) Include in the final report the per-page verdict table in which every judged page passes, the page bottom margin and how it is used, the applied value of the line tidying margin, and the judged format

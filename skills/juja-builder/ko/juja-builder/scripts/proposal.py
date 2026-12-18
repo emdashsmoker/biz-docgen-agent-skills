@@ -38,6 +38,7 @@ import subprocess
 import sys
 import copy
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -255,6 +256,11 @@ D_DECK = "발표자료"
 D_MANUSCRIPT = "원고"
 D_DELIVER = "납품"
 D_SELFTEST = "_렌더시험"   # selftest 산출 폴더 (표본 원고, 표본 hwpx, PDF, PNG)
+D_PART = "_구간조판"       # build --part의 기본 산출 폴더 (검수용 구간 문서). 납품 폴더와 분리
+F_PART = "구간{spec}"      # 구간 문서의 기본 파일명. spec은 --part 값
+PART_LIST = "list"         # build --part의 구간 목록 출력 값
+PART_TITLE_CHARS = 40      # 구간 목록에 보일 구간 첫 요소 문구의 글자 수 상한
+BODY_KINDS = ("square", "circle", "dash", "dot", "note")   # 조판기가 각주 인용을 처리하는 본문 문단
 D_TEMPLATE = "_양식"       # 기본 스켈레톤 폴더. init과 build가 생성
 F_SKELETON = "proposal.hwpx"
 SELFTEST_MIN_PAGES = 1     # 렌더 시험 PASS 조건: PNG 1쪽 이상
@@ -594,6 +600,110 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
 # ═══════════════════════════════════════════════════════════════════════
 # 2. 조판: 형식 무관 판단(ProposalLayout)과 형식별 작성기(ProposalBuilder는 hwpx, ProposalDocxBuilder는 docx)
 # ═══════════════════════════════════════════════════════════════════════
+def advance_heading(n: dict, page_break: str, level: int) -> bool:
+    """제목 번호를 올리고 이 제목 앞에서 새 쪽을 시작할지 반환. 조판(ProposalLayout.heading)과 구간 분할(page_parts)이 함께 사용
+    Why 함수 하나: 구간 목록의 경계와 조판 결과의 쪽 나눔이 같은 규칙에서 나오게 함"""
+    if level == 1:
+        n.update(chapter=n["chapter"] + 1, section=0, subsection=0, ganada=0)
+        # 문서의 첫 장은 쪽 나눔 제외. 장 번호가 1이 아닌 부분 원고(--chapter-start)도 같음
+        brk = page_break in ("chapter", "section") and n.get("chapters_done", 0) > 0
+        n["chapters_done"] = n.get("chapters_done", 0) + 1
+        return brk
+    if level == 2:
+        n.update(section=n["section"] + 1, subsection=0, ganada=0)
+        brk = page_break == "section" and not (n["section"] == 1 and n["chapter"] > 0) and n["total_section"] > 0
+        n["total_section"] += 1
+        return brk
+    if level == 3:
+        n.update(subsection=n["subsection"] + 1, ganada=0)
+    else:
+        n["ganada"] += 1
+    return False
+
+
+@dataclass
+class Part:
+    """구간: 새 쪽에서 시작하여 다음 새 쪽 시작 앞에서 끝나는 요소 묶음. 쪽 배치가 앞뒤 구간과 독립적"""
+    start: int        # 첫 요소 순번
+    end: int          # 마지막 요소 다음 순번
+    title: str        # 구간 목록에 보일 첫 요소의 원고 표기
+    counters: dict    # 첫 요소 직전의 제목 번호 (조판기의 n)
+
+
+def page_parts(elems: list[Element], page_break: str, divider: bool, chapter_start: int) -> list[Part]:
+    """원고 요소를 구간으로 나눈다. 구간의 시작은 새 쪽을 정한 제목, 간지를 켠 문서의 장 제목, 쪽 나눔 줄의 다음 요소"""
+    n = {"chapter": chapter_start - 1, "section": 0, "subsection": 0, "ganada": 0, "total_section": 0}
+    parts, after_break = [], False
+    for i, e in enumerate(elems):
+        before = dict(n)
+        heading_break = e.kind == "heading" and (advance_heading(n, page_break, e.level) or (divider and e.level == 1))
+        if e.kind == "pagebreak":   # 쪽 나눔 줄은 앞 구간의 끝에 두고 다음 요소부터 새 구간
+            after_break = bool(parts)
+            continue
+        if not parts or heading_break or after_break:
+            if parts:
+                parts[-1].end = i
+            mark = "#" * e.level + " " if e.kind == "heading" else ""
+            parts.append(Part(i, len(elems), (mark + (e.text or e.kind).split("\n")[0])[:PART_TITLE_CHARS], before))
+        after_break = False
+    return parts
+
+
+@dataclass
+class PartFrame:
+    """구간 조판의 앞뒤 조건. 조판기가 구간을 전체 문서의 같은 위치와 같은 번호, 같은 쪽 나눔 조건으로 조판하는 데 사용
+    Why 안내 쪽: 전체 문서에서 구간의 첫 요소는 쪽 나눔 바로 뒤에 놓이고 마지막 요소 뒤에는 다음 구간의 쪽 나눔이 옴
+    문서 첫 문단과 문서 끝의 처리는 렌더러마다 다르므로 구간 앞뒤에 안내 문단만 둔 쪽을 두어 실제 쪽 나눔 사이에 구간을 둠"""
+    span: tuple[int, int]   # 조판할 요소 범위 (첫 요소 순번, 마지막 요소 다음 순번)
+    counters: dict | None   # 구간 첫 요소 직전의 제목 번호. 문서 첫 구간은 None
+    notes: int              # 구간 앞 요소가 문서에 남기는 각주 수
+    lead: str | None        # 구간 앞 안내 쪽의 문구. 문서 첫 구간은 None (전체 문서에서도 문서 첫머리)
+    trail: str | None       # 구간 뒤 안내 쪽의 문구. 문서 마지막 구간은 None (전체 문서에서도 문서 끝)
+
+
+def notes_before(elems: list[Element], footnotes: dict, notes: lib.NoteRegistry) -> int:
+    """구간 앞 요소가 문서에 남기는 각주 수. 조판기의 요소 순회(ProposalLayout.build)와 같은 순서로 각주 인용을 NoteRegistry에 넣어 센다
+    Why: 각주 번호의 자릿수가 줄바꿈 위치를 바꾸므로 구간 문서의 각주 번호를 전체 문서와 같은 수에서 시작
+    쪽 중복 각주 정리로 생략되는 각주는 쪽 배치가 정하므로 세지 않음"""
+    count, has_para, skip = 0, False, 0
+    for idx, e in enumerate(elems):
+        if skip:
+            skip -= 1
+            continue
+        if e.kind in ("table", "image"):   # 직후의 부기, 출처, 단위 줄은 블록 하단 행으로 붙으므로 각주가 되지 않음
+            has_unit = bool(e.data.get("unit"))
+            for nx in elems[idx + 1:]:
+                if nx.kind == "unit" and e.kind == "table" and not has_unit:
+                    has_unit = True
+                elif nx.kind not in ("note", "source"):
+                    break
+                skip += 1
+        kind = "source" if e.kind == "note" and lib.SOURCE_RE.match(e.text) else e.kind
+        notes.enter(kind, e.level)
+        texts = []
+        if kind in BODY_KINDS or (kind == "source" and not has_para):   # 본문 문단의 각주 인용. 앞 문단이 없는 출처 줄은 주석 문단
+            texts = [footnotes.get(seg, "") for seg_kind, seg in lib.inline_segments(e.text) if seg_kind == "footnote"]
+            has_para = has_para or kind in BODY_KINDS
+        elif kind == "source":   # 본문 뒤 출처 줄은 직전 문단의 각주
+            texts = [lib.source_label(" ".join(e.text.split("\n")))[1]]
+        elif kind in ("heading", "band", "summary"):
+            has_para = False
+        for text in texts:
+            if notes.resolve(text)[0] is lib.NoteAction.NEW:
+                notes.remember(True)
+                count += 1
+    return count
+
+
+def parse_part_spec(spec: str, total: int) -> tuple[int, int] | None:
+    """--part 값 'N' 또는 'N-M'을 (첫 구간 번호, 마지막 구간 번호)로 바꾼다. 번호는 1부터. 범위를 벗어난 값은 None"""
+    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec.strip())
+    if not m:
+        return None
+    first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (first, last) if 1 <= first <= last <= total else None
+
+
 class ProposalLayout:
     """제안서, 사전진단보고서, 기획보고서의 조판 판단. hwpx와 docx 작성기가 함께 상속하여 같은 결과를 기록
     판단 대상: 제목 번호와 쪽 나눔, 밴드 구성, 요약 상자 구성, 캡션 문구와 번호, 표 폭 지시와 장표 지시, 표 아래 부기, 요소 순회
@@ -613,29 +723,20 @@ class ProposalLayout:
         text = lib.NUM_PREFIX_RE.sub("", text).strip()
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         pt = None
+        if advance_heading(self.n, self.page_break, level):
+            self.pending_break = True
         if level == 1:
-            self.n.update(chapter=self.n["chapter"] + 1, section=0, subsection=0, ganada=0)
-            # 문서의 첫 장은 쪽 나눔 제외. 장 번호가 1이 아닌 부분 원고(--chapter-start)도 같음
-            if self.page_break in ("chapter", "section") and self.n.get("chapters_done", 0) > 0:
-                self.pending_break = True
-            self.n["chapters_done"] = self.n.get("chapters_done", 0) + 1
             c = self.n["chapter"]
             label = self.p["chapter_format"].format(n=c, r=ROMAN[(c - 1) % len(ROMAN)], t=text)
             pt = self.p.get("chapter_pt")
         elif level == 2:
-            self.n.update(section=self.n["section"] + 1, subsection=0, ganada=0)
             label = self.p["section_format"].format(c=max(self.n["chapter"], 1), s=self.n["section"], t=text)
-            if self.page_break == "section" and not (self.n["section"] == 1 and self.n["chapter"] > 0) and self.n["total_section"] > 0:
-                self.pending_break = True
-            self.n["total_section"] += 1
             pt = self.p.get("section_pt")
         elif level == 3:
-            self.n.update(subsection=self.n["subsection"] + 1, ganada=0)
             ss = self.n["subsection"]
             label = self.p["subsection_format"].format(c=max(self.n["chapter"], 1), s=max(self.n["section"], 1), ss=ss, g=lib.letter_label(ss), t=text)
             pt = self.p.get("subsection_pt")
         else:
-            self.n["ganada"] += 1
             i = self.n["ganada"]
             label = self.p.get("item_format", "{g} {t}").format(i=i, g=lib.letter_label(i), t=text)
         if level == 1:  # 장 제목은 Module, Task와 같은 밴드. 목차 문구는 label 그대로 기록
@@ -806,12 +907,20 @@ class ProposalLayout:
     def build(self, elems: list[Element], footnotes: dict, out: str):
         """요소 순회. 표와 그림 직후의 부기와 출처 줄은 블록 하단 행으로 붙이고 본문 뒤 출처 줄은 직전 문단의 각주로 옮김"""
         self.check_toc_styles()
-        self.unify_table_widths(elems)
+        self.unify_table_widths(elems)   # 폭 그룹은 문서 전체의 표에서 산정. 구간 조판의 표 폭이 전체 조판과 같아짐
+        frame = getattr(self, "part_frame", None)   # 구간 조판의 앞뒤 조건 (build --part, PartFrame). 전체 조판은 None
+        if frame:
+            elems = elems[frame.span[0]:frame.span[1]]
         self.report_table_widths(elems)
         self.last_para = None
         self._body_started = False   # 본문 첫 요소 기록 여부. 간지의 쪽 나눔 판단에 사용
+        if frame and frame.lead:   # 구간 앞 안내 쪽. 구간의 첫 요소가 전체 문서와 같이 쪽 나눔 바로 뒤에 놓임
+            self.n.update(frame.counters)
+            self.para("body", frame.lead)
+            self.pending_break = True
+            self._body_started = True
         # 간지를 켜면 본문 첫 쪽이 1장 간지로 넘어가 제목 줄만 남은 쪽이 생김. 유저가 요청하지 않은 속표지이므로 생략. 문서 제목은 표지(--cover)가 담당
-        if getattr(self, "doc_title", None) and not getattr(self, "divider", False):
+        if getattr(self, "doc_title", None) and not getattr(self, "divider", False) and not (frame and frame.lead):
             self.para("doc_title", self.doc_title)
             self._body_started = True
         skip = 0
@@ -865,6 +974,9 @@ class ProposalLayout:
             if e.kind != "pagebreak":
                 self._body_started = True
         self.fit = None
+        if frame and frame.trail:   # 구간 뒤 안내 쪽. 구간의 마지막 요소 뒤에 전체 문서와 같이 쪽 나눔이 옴
+            self.pending_break = True
+            self.para("body", frame.trail)
         if self.toc or self.cover:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
@@ -1090,7 +1202,27 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         if tbl is not None and self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "PICTURE":
             tbl.set("numberingType", "NONE")
 
+    def add_footnote(self, p, text: str, tail: bool = True):
+        """구간 조판: 각주 번호 상호참조에 적는 번호를 전체 문서의 번호로 기록"""
+        made = len(self.notes.handles)
+        super().add_footnote(p, text, tail)
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes and len(self.notes.handles) > made:   # 새 각주를 기록한 인용
+            inst_id, _, suffix = self.notes.handles[len(self.notes.keys) - 1]
+            self.notes.remember((inst_id, str(frame.notes + len(self.notes.handles)), suffix))
+
+    def renumber_notes(self, start: int):
+        """각주에 저장하는 번호를 start부터 문서 순서대로 다시 기록. 구간 조판 전용
+        Why 저장 직전: python-hwpx가 각주를 추가할 때마다 앞 각주의 저장 번호를 1부터 다시 매김. 저장값을 그리는 렌더러가 전체 문서와 같은 자릿수로 조판"""
+        for number, el in enumerate(self.doc.sections[-1].element.iter(f"{HP}footNote"), start):
+            el.set("number", str(number))
+            for auto in el.iter(f"{HP}autoNum"):
+                auto.set("num", str(number))
+
     def save(self, out: str):
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes:
+            self.renumber_notes(frame.notes + 1)
         report = self.doc.validate()
         issues = getattr(report, "issues", [])
         if issues:
@@ -1108,6 +1240,16 @@ class ProposalDocxBuilder(ProposalLayout, docx_lib.DocxBuilder):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.cap_n = {"TABLE": 0, "PICTURE": 0}
+
+    def save(self, out: str):
+        frame = getattr(self, "part_frame", None)
+        if frame and frame.notes:   # 구간 조판: 각주 번호를 전체 문서의 번호에서 시작
+            sect = self.doc.sections[0]._sectPr
+            references = (docx_lib.qn("w:headerReference"), docx_lib.qn("w:footerReference"))
+            start = docx_lib._w("footnotePr")
+            start.append(docx_lib._w("numStart", val=frame.notes + 1))
+            sect.insert(sum(child.tag in references for child in sect), start)
+        super().save(out)
 
 
 def load_state(work: str) -> dict:
@@ -2545,7 +2687,37 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
     elems, footnotes = parse_markdown(src)
-    msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
+    divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # 간지 기본값: 보고서 ON, 그 밖 OFF
+    part_frame, part_note = None, ""
+    if a.part:   # 구간 조판: 같은 조판기와 렌더러를 그대로 쓰는 작은 문서. 형식과 렌더러마다 다른 처리가 필요 없음
+        parts = page_parts(elems, a.page_break, divider, a.chapter_start)
+        if a.part.strip() == PART_LIST:
+            print(f"구간 {len(parts)}개 (쪽 나눔 {a.page_break}, 간지 {'on' if divider else 'off'}). "
+                  "구간은 새 쪽에서 시작하는 단위이며 번호를 --part N 또는 --part N-M으로 지정")
+            for no, part in enumerate(parts, 1):
+                print(f"  {no:>3}  요소 {part.end - part.start:>4}  {part.title}")
+            return
+        span = parse_part_spec(a.part, len(parts))
+        if span is None:
+            sys.exit(f"ERROR: --part에 쓸 수 없는 값 '{a.part}'. 쓸 수 있는 값: {PART_LIST}, N, N-M (N과 M은 1부터 {len(parts)}까지의 구간 번호)")
+        first, last = parts[span[0] - 1], parts[span[1] - 1]
+        spec, has_lead, has_trail = a.part.strip(), first.start > 0, last.end < len(elems)
+        notes_count = 0
+        if has_lead:
+            notes_count = notes_before(elems[:first.start], footnotes, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat or lib.DEFAULT_NOTE_REPEAT))
+        part_frame = PartFrame((first.start, last.end), dict(first.counters) if has_lead else None, notes_count,
+                               f"[구간 조판] {len(parts)}개 구간 중 {spec}. 이 쪽은 구간 앞에 두는 안내 쪽이며 구간은 다음 쪽에서 시작" if has_lead else None,
+                               f"[구간 조판] {len(parts)}개 구간 중 {spec}의 끝. 이 쪽은 구간 뒤에 두는 안내 쪽" if has_trail else None)
+        pages = ("첫 쪽과 마지막 쪽은 안내 쪽이며 검수 대상은 그 사이의 쪽" if has_lead and has_trail else "첫 쪽은 안내 쪽이며 검수 대상은 2쪽부터" if has_lead
+                 else "마지막 쪽은 안내 쪽이며 검수 대상은 그 앞 쪽까지" if has_trail else "안내 쪽 없음")
+        part_note = (f"구간 조판: {len(parts)}개 구간 중 {spec} ({first.title}). {pages}. "
+                     f"표지와 목차는 생략, 각주 번호는 {notes_count + 1}부터, 쪽번호와 캡션 번호는 이 파일 안에서 계산")
+        spec_name = F_PART.format(spec=spec)
+        if not a.output:   # 납품 파일을 덮어쓰지 않는 기본 경로
+            out_base = os.path.join(work, D_PART, spec_name) if work else f"{os.path.splitext(a.input)[0]}.{spec_name}"
+        os.makedirs(os.path.dirname(os.path.abspath(out_base)), exist_ok=True)
+    part_elems = elems[part_frame.span[0]:part_frame.span[1]] if part_frame else elems
+    msgs = lint(part_elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
     if a.long_table is None and any("[장표 HITL]" in m for m in msgs):
@@ -2561,11 +2733,12 @@ def cmd_build(a):
             b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
-        b.toc = a.toc
+        b.toc = a.toc and not a.part   # 표지와 목차는 본문과 다른 구역이라 본문 쪽 배치와 무관. 구간 조판에서는 생략
         b.toc_pages = toc_pages
         b.page_number = a.page_number
         b.toc_scope = toc_scope
-        b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover else None
+        b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover and not a.part else None
+        b.part_frame = part_frame
         b.header_spec = a.header
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
@@ -2575,7 +2748,7 @@ def cmd_build(a):
         b.report_widths = fmt == formats[0]   # 열 폭 WARN과 INFO 줄은 형식과 무관하므로 첫 형식에서만 출력
         b.theme = a.theme
         b.doc_title = a.title
-        b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # 간지 기본값: 보고서 ON, 그 밖 OFF
+        b.divider = divider
         b.n["chapter"] = a.chapter_start - 1   # 부분 원고의 장 번호를 전체 목차에 맞춤
         b.build(copy.deepcopy(elems), footnotes, out)
         lib.release_escapes_in_file(out)
@@ -2644,16 +2817,16 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
-        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES else None
+        toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES and not a.part else None
         b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
-        if a.toc:   # docx의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
+        if a.toc and not a.part:   # docx의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
             renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
             print(lib.toc_notice(b.toc_items, fmt, renderer))
         made[fmt] = out
         note_info = f", 각주 통합 {b.notes.count(lib.NoteState.SCOPE_REPEAT)}건" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
             note_info += f", 쪽 중복 각주 정리 {b.notes.count(lib.NoteState.PAGE_DROP)}건"
-        print(f"OK: {out} (요소 {len(elems)}, 각주 {len(footnotes)}{note_info})")
+        print(f"OK: {out} (요소 {len(part_elems)}, 각주 {len(footnotes)}{note_info})")
         if kept:
             print(f"INFO: [쪽 중복 각주 정리] 각주 {kept}건은 정리할 때마다 남긴 각주와 다른 쪽으로 옮겨져 유지")
     if len(made) == 2:  # 두 형식 동시 산출: 문단 글자 순서 대조
@@ -2664,7 +2837,9 @@ def cmd_build(a):
                 print("   ", d)
         else:
             print(f"OK: hwpx와 docx 문단 글자 일치 ({len(hwpx_paragraph_texts(made['hwpx'])[0])}문단, 목차 쪽번호 제외)")
-    if work:
+    if part_note:
+        print(part_note)
+    if work and not a.part:   # 구간 문서는 검수용이므로 납품 기록(state.json)을 바꾸지 않음
         st = load_state(work)
         st["stages"]["build"] = datetime.now().isoformat(timespec="seconds")
         for fmt, out in made.items():
@@ -3082,6 +3257,8 @@ def main():
     p.add_argument("--unify", default="manual", choices=["manual", "auto"], help="표 폭 통일: manual=원고의 (폭: ...) 지시만 적용(기본), auto=같은 양식 표 자동 그룹 추가")
     p.add_argument("--theme", default=DEFAULT_THEME, choices=sorted(THEMES), help="밴드 색 테마: navy(기본), mono(검정과 회색). 표 서식은 테마와 무관")
     p.add_argument("--labels", help="라벨 파일(JSON). 문서의 고정 문자열, 원고 표기, 언어 태그, 납품 파일명을 덮어씀. 작업폴더면 state.json에 기록 (none은 기록 해제)")
+    p.add_argument("--part", help=f"구간 조판: {PART_LIST}는 구간 목록(새 쪽에서 시작하는 단위)만 출력, N 또는 N-M은 그 구간만 조판. "
+                                  f"제목 번호와 표 폭 그룹은 전체 문서와 같게 유지하고 표지와 목차는 생략. 산출 경로를 생략하면 작업폴더/{D_PART}/ (대형 문서의 검수용)")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_build)
 

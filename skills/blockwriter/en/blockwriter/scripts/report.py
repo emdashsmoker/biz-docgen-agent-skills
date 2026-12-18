@@ -55,11 +55,19 @@ def cmd_build(a):
         M.compile_notation()
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # avoid a missing-folder error at save time
     elems, footnotes = M.parse_markdown(a.input)
+    a.part_frame = None   # conditions around a part build (M.PartFrame). None for a full build
+    part_line = ""
+    if a.part:
+        elems, part_line = select_part(a, elems, footnotes)
+        if elems is None:   # only the part list was printed
+            return
+        out = a.output or f"{os.path.splitext(a.input)[0]}.part{a.part.strip()}{ext}"   # a name that does not overwrite the default output of a full build
     for issue in M.lint(elems, footnotes):   # LINT is resolved by fixing the manuscript
         print("LINT:", issue)
-    # HITL lines are typesetting choices for the user. Items already chosen by option are not reported
-    for notice in M.hitl_notices(elems, ask_page_break=a.page_break is None, ask_long_table=a.long_table is None):
-        print("HITL:", notice)
+    # HITL lines are typesetting choices for the user. Items already chosen by option are not reported. A part build follows the choices of the full build
+    if not a.part:
+        for notice in M.hitl_notices(elems, ask_page_break=a.page_break is None, ask_long_table=a.long_table is None):
+            print("HITL:", notice)
     a.page_break = a.page_break or C.DEFAULT_PAGE_BREAK
     a.long_table = a.long_table or C.DEFAULT_LONG_TABLE
     if a.toc_scope and not a.toc:
@@ -72,6 +80,8 @@ def cmd_build(a):
         sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
+    if a.part:   # the cover and the TOC sit in another section and do not affect the body page layout. A part build takes the options of the full build as they are and leaves the two out
+        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
     a.toc_page_values = None   # renderer page numbers. None with the bookmark method and in the typeset for page lookup
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
@@ -87,8 +97,37 @@ def cmd_build(a):
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
     print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
+    if part_line:
+        print(part_line)
     if kept:
         print(msg("info_page_dedupe_kept", n=kept))
+
+
+def select_part(a, elems: list, footnotes: dict) -> tuple[list | None, str]:
+    """build --part: prints the part list or keeps only the elements of the given parts. Returns (elements to typeset or None, line to print after typesetting).
+    The conditions around the part go into a.part_frame so that the writers match the heading numbers, footnote numbers and page-break conditions of the full document
+    Why elements are selected: a part build is a small document that goes through the same writers and renderers, so no format or renderer needs its own handling"""
+    page_break = a.page_break or C.DEFAULT_PAGE_BREAK
+    parts = M.page_parts(elems, page_break)
+    if a.part.strip() == C.PART_LIST:
+        print(msg("part_list_head", n=len(parts), page_break=page_break))
+        for no, part in enumerate(parts, 1):
+            print(msg("part_list_row", no=no, count=part.end - part.start, title=part.title))
+        return None, ""
+    span = M.parse_part_spec(a.part, len(parts))
+    if span is None:
+        sys.exit(msg("err_part_spec", value=a.part, total=len(parts)))
+    first, last = parts[span[0] - 1], parts[span[1] - 1]
+    spec, has_lead, has_trail = a.part.strip(), first.start > 0, last.end < len(elems)
+    notes = 0
+    if has_lead:
+        registry = M.NoteRegistry(a.footnote_merge, a.footnote_repeat or C.DEFAULT_NOTE_REPEAT)
+        notes = M.notes_before(elems[:first.start], footnotes, registry, a.source_layout)
+    a.part_frame = M.PartFrame(dict(first.counters) if has_lead else None, notes,
+                               msg("part_lead", total=len(parts), spec=spec) if has_lead else None,
+                               msg("part_trail", total=len(parts), spec=spec) if has_trail else None)
+    pages = msg("part_pages_both" if has_lead and has_trail else "part_pages_lead" if has_lead else "part_pages_trail" if has_trail else "part_pages_none")
+    return elems[first.start:last.end], msg("part_built", total=len(parts), spec=spec, title=first.title, note=notes + 1, pages=pages)
 
 
 def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
@@ -387,6 +426,8 @@ def main():
     b.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"],
                    help="cell merge: auto=consecutive identical values in leading label columns plus '^' '<' directives (default), explicit=directives only, none=no merge")
     b.add_argument("--numbered-square", action="store_true", help="print '□ 1. title' lines as numbered headers without a bullet")
+    b.add_argument("--part", help=f"part build: {C.PART_LIST} prints only the part list (a part starts on a new page), N or N-M typesets only those parts. "
+                                  "Heading numbers continue as in the full document and the cover and the TOC are left out (for the review of large documents)")
     b.add_argument("--labels", help="label JSON for documents in another language: numbering, TOC title, caption labels, "
                                     "extra manuscript tokens, language tags (default: Korean labels)")
     b.set_defaults(func=cmd_build)

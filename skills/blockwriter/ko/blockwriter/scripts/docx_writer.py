@@ -122,6 +122,7 @@ class DocxBuilder(M.TocMarks):
         self.style_ids: dict[str, str] = {}
         self.num_ids: dict[str, int] = {}
         self.pending_break = False
+        self.part_frame = None      # 구간 조판의 앞뒤 조건 (build --part, M.PartFrame). 제목 번호와 각주 번호를 이어 가고 구간 앞뒤에 안내 쪽을 둠
         self.toc_items: list[tuple[str, str, str | None]] = []   # 목차 수록 항목 (M.TocMarks)
         self.caption_n = {"TABLE": 0, "PICTURE": 0}
         self.fn_part = None
@@ -971,10 +972,23 @@ class DocxBuilder(M.TocMarks):
             p.extend(field_runs(f" PAGEREF {it['name']} \\h ", toc_refs.PLACEHOLDER))
         return p
 
+    def _guide_paragraph(self, text: str):
+        """구간 조판의 안내 쪽에 두는 바탕글 문단"""
+        body = self.form.style("body")
+        p = el("w:p")
+        p.append(ppr_xml(body.para, body.char))
+        p.append(self._run(text, rpr_xml(body.char)))
+        return self._body_append(p)
+
     def _finish(self, out: str):
         sect = self.doc.element.body.find(qn("w:sectPr"))
         self._page_setup(sect, body=True)
         self._header_footer()
+        if self.part_frame and self.part_frame.notes:   # 구간 조판: 각주 번호를 전체 문서의 번호에서 시작
+            references = (qn("w:headerReference"), qn("w:footerReference"))
+            start = el("w:footnotePr")
+            sub(start, "w:numStart", w__val=self.part_frame.notes + 1)
+            sect.insert(sum(child.tag in references for child in sect), start)
         if self.cover or self.toc:
             self._front_matter()
         cp = self.doc.core_properties
@@ -992,6 +1006,11 @@ class DocxBuilder(M.TocMarks):
             print(msg("warn_no_toc_style"))
             self.toc = False
         self.doc.element.body.insert(0, self._first_line())
+        frame = self.part_frame
+        if frame and frame.lead:   # 구간 앞 안내 쪽. 구간의 첫 요소가 전체 문서와 같이 쪽 나눔 바로 뒤에 놓임 (M.PartFrame)
+            self.numbering.n.update(frame.counters)
+            self._guide_paragraph(frame.lead)
+            self.pending_break = True
         for e in M.attach_block_notes(elems, self.source_layout):
             self.notes.enter(e.kind, e.level)
             self.fit = e.data.get("fit")
@@ -1016,6 +1035,8 @@ class DocxBuilder(M.TocMarks):
                 self.image(e)
             elif e.kind == "pagebreak":
                 self.pending_break = True
+        if frame and frame.trail:   # 구간 뒤 안내 쪽. 구간의 마지막 요소 뒤에 전체 문서와 같이 쪽 나눔이 옴
+            self._guide_paragraph(frame.trail).find(qn("w:pPr")).insert(0, el("w:pageBreakBefore"))
         self._finish(out)
 
 
@@ -1113,6 +1134,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
     b.notes = notes
+    b.part_frame = getattr(a, "part_frame", None)
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if b.toc_pages is not None:   # DOCX의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
