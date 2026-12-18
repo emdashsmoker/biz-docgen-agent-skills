@@ -4,6 +4,7 @@
 - The storyboard step uses the confirmed headline as is
 - For topics without a pattern, the storyline step writes a conclusion sentence that follows `references/writing-rules.md`
 - In decks with headline keyword emphasis on, set the deck emphasis criterion and the emphasis phrases of each slide when confirming the headlines (SKILL.md Headlines section)
+- When confirming the headlines, also choose the hero element of each slide that carries its conclusion and the hero slides of the deck (SKILL.md Hero elements section)
 - The patterns are Korean deck text and stay in Korean
 
 ## Subject term

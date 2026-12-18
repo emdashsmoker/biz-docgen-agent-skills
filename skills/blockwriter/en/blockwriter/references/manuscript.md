@@ -222,6 +222,24 @@ An adjustment line changes the glyph ratio, letter spacing or line spacing of a 
 - (Single line inside a range) A single line inside a range applies to the next element together with the range adjustment. For the same item, the single line value is used
 - (Lint) An unreadable item is reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
 
+## Hero elements
+
+A hero element carries the conclusion of the document directly and should be the first thing that catches the eye of a reader who skims the pages. A report is writing that persuades the reader, so the conclusion should stay with a reader who only flips through the document with squinted eyes. Choose hero elements from the sentences, tables and figures that the manuscript notation and the form styles typeset, and add no object or formatting made only for hero elements.
+
+- (Number) 1-3 for every document. Decide by the number of messages that make up the conclusion of the document. With more hero elements, the impression of each element weakens
+- (When to choose) Before writing the manuscript, first set the conclusion of the document in one sentence, then set the form and the position of the hero elements that will carry it
+- (Selection criterion) An element that lets the reader know the conclusion from that element alone
+- (Form) Choose the form that fits the nature of the conclusion
+    - (Sentence) A sentence that carries the conclusion. A summary line in a summary box (in a job where the user chose the summary box in step 1), a sentence-style □, a conclusion sentence at the ○ level and so on
+    - (Table) A table that shows the conclusion at a glance. A table that contrasts the current state with the improvement, a table that compares options, a table of goals and indicators and so on
+    - (Figure) A figure that shows the conclusion. Choose it only in a job where the user provided a figure or asked to insert one (Figures section)
+- (Position) Place it in the section that states the conclusion. Sections on the summary, the strategy, the implications, the conclusion and recommendations and the like apply
+- (Specificity) Write a hero element with content that holds only for this document, such as its target, region, organization and figures. Replace wording that would still hold in another document after only the title is changed with the content of the document
+- (Bold) Apply `**bold**` to the ○ level conclusion sentence chosen as a hero element and to the conclusion cells of a hero table (Inline formatting section). Concentrate bold on the hero elements. When several places are emphasized with the same weight, the first place to look is not decided
+- (Manuscript the user provides) Choose from the sentences, tables and figures in the manuscript. Present any measure that changes the manuscript, such as adding bold, turning a paragraph into a table or moving an element, to the user and apply it after approval
+- (Squint check) In the step 4 review, reduce the PNG of each page that holds a hero element and check it. If the element seen first on the page does not match the hero element, adjust the position and the bold of the hero element
+- (Report) Write the form and the position of the hero elements in one line in the step 5 report
+
 ## Content-writing rules
 
 - Put bullet statements (`- statement`) right after a □. If the next element has a role other than claim, support, detail, or note, build reports it with the `[□ alone]` lint
@@ -243,5 +261,5 @@ An adjustment line changes the glyph ratio, letter spacing or line spacing of a 
 - For a flat document, section numbers (`1.`, `2.`) and 가나다 are the natural structure. Use a subsection (`1.1`) only when a section needs one more level of division
 - 가나다 is optional grouping. If a section has 4 or fewer □, place the □ directly without 가나다. With 5 or more, group them with 가나다
 - Distribute □ evenly across 가나다 groups. If the split is lopsided, such as 4 □ under 가. and 1 □ under 나., rearrange the □ or remove the 가나다 grouping
-- All formatting, including table header text and body text, uses the font, size, bold, and color set by the form styles as they are
+- All formatting, including table header text and body text, uses the font, size, bold, and color set by the form styles as they are. Bold for hero elements follows the Hero elements section
 - Use only the □, ○, -, ㆍ, ※ level system of the SKILL.md table, which is familiar to readers of public documents

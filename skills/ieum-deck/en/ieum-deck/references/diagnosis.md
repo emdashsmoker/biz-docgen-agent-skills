@@ -246,7 +246,9 @@
 ## Storyline confirmation
 
 - Write 00_storyline.md in the `assets/diagnosis-storyline.md` format
-- 00_storyline.md consists of the frame, one-line storyline, chapter messages, contents design table and field research design
+- 00_storyline.md consists of the frame, one-line storyline, hero slides, chapter messages, contents design table and field research design
+- Write the hero slides and the hero element column of the contents design table by the criteria in the SKILL.md Hero elements section
+    + For diagnosis slides and preliminary diagnosis slides, write the element that will show the expected conclusion as the hero element
 - The frame is the flow of the whole report
     + SCR (situation, complication, resolution) for a report with diagnosis and improvement
     + SCQA (situation, complication, question, answer) for a report that asks the contracting agency for a decision
@@ -277,6 +279,7 @@
     + When research rejects a hypothesis, revise the headline to fit the data
     + Apply the revision in the order of the hypothesis table in 00_diagnosis.md, 00_storyline.md and the storyboard
     + A revised headline goes through user reconfirmation
+    + For a slide whose headline is revised, choose the hero element again to fit the revised conclusion
     + Refining wording without changing meaning is at the model's discretion
     + Reflect refined wording in 00_storyline.md in the same form
 

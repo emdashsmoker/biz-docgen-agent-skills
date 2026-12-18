@@ -71,6 +71,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | Placeholder | Text that marks an unconfirmed value in square brackets. Examples: `[회사 확인]`, `[확인 필요]`, `[N]명` |
 | Section ledger | `ledger.json`, which records the mapping of RFP work items, Tasks and evaluation items per slide |
 | Body slide | Any slide except the cover, contents, dividers and closing. The denominator for layout variety and score attribution ratios |
+| Hero element | The element that carries the conclusion stated by the slide headline directly and should be seen first in the body. One for every body slide |
+| Hero slide | A slide that carries the one-line storyline of the deck directly and should stay in the reader's memory after the presentation ends. 1-3 for every deck |
 | Fill ratio | The share of the inner height of a bordered box taken by text |
 | Body vertical fill | The share of the body area height taken by the content group |
 | Table text fill | The share of the table width taken by the sum of one-line widths of cell text per column |
@@ -120,7 +122,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 2 RFP analysis and proposal strategy        00_rfp.md, 00_strategy.md (format in references/strategy.md). The conversion path extracts them back from the manuscript. Skip if not a proposal
                                             A pre-diagnosis report designs the diagnosis in 00_rfp.md and 00_diagnosis.md (references/diagnosis.md)
 3 Structure confirmation (user confirmation 2)  Read references/methods.md, then compose the modules and Tasks (also on the conversion path, where the manuscript already has a structure)
-                                            Present 00_storyline.md (one-line storyline, message per chapter, headline per slide). For public-sector proposals, also present ledger.json (section ledger) and the score attribution table → start step 4 after approval
+                                            Present 00_storyline.md (one-line storyline, hero slides, message per chapter, headline and hero element per slide). For public-sector proposals, also present ledger.json (section ledger) and the score attribution table → start step 4 after approval
                                             A pre-diagnosis report presents 00_diagnosis.md and 00_storyline.md. Step 4 repeats research and storyboard writing chapter by chapter
 4 Storyboard writing                        Write the argument part first. Copy the common part (common-slides.json made by company2slides.py) last and place it at its position in the contents
 5 lint                                      python3 scripts/lint.py storyboard.json [--ledger ledger.json] [--layout A4] → exit code 0 is the condition for building
@@ -141,7 +143,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Compose the modules and Tasks after reading `references/methods.md`
     + (Reading scope) The Application rules, Type judgment and Common norms sections, plus the section for the engagement type
     + (Manuscripts that already have a structure) Read the same scope even when the manuscript already has a module and Task structure, as in a proposal deck conversion (carrying that structure over still applies how the skeleton is used and the Common norms criteria for names, module overviews and Task items)
-- The basic items of 00_storyline.md are the one-line storyline, chapter messages and per-slide headlines
+- The basic items of 00_storyline.md are the one-line storyline, hero slides, chapter messages, and per-slide headlines and hero elements
+    + (Hero elements and hero slides) Selection criteria and how to write them are in the Hero elements section
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
 - Responses contain only file paths, progress status and items that need confirmation
@@ -624,6 +627,36 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + Change the engagement column header and the report row group name of the gantt (defaults "과업", "보고회") with `taskHead` and `reportHead` of gantt
     + Set the company name on the cover and closing slides with `meta.company`
 
+## Hero elements
+
+- A deck is a means of persuading the reader, so design hero elements and hero slides that leave the conclusion with a reader who only skims the slides with squinted eyes
+- (Hero element) Choose one for every body slide
+    + (Selection criterion) The body element that shows the conclusion of the headline most directly (the element that should remain if the reader remembers only one thing from the slide)
+    + (Form) Text, a table, a chart or a diagram, whichever fits the nature of the conclusion (examples: the conclusion strip of a synthesis box, the improvement column of a comparison table, the selected option column of an evaluation table, the message bar of a chart, the stage reached in a step diagram, a figure that grounds a judgment and so on)
+    + (Images) Choose an image as the hero element only on a slide that has an image the user provided or asked to insert
+    + (Means) Choose from the elements that the existing templates, recipes and blocks typeset (add no shape, decoration or template made only for hero elements)
+- (Hero slides) Choose 1-3 for every deck
+    + (Selection criterion) A slide that carries the one-line storyline directly (the slide that should remain if the reader remembers only one slide from the deck)
+    + (Candidate examples) Strategy, goals and scope, the contrast between the current state and the improvement, the selected option and the reasons for selecting it, the results summary, the implementation roadmap and so on
+    + (Number of slides) Decide by the number of messages that make up the one-line storyline (one slide for a short deck such as a briefing deck. With more hero slides, the impression of each slide weakens)
+    + (Layout) Choose a layout that fills most of the body area with one hero element (examples: a strategy diagram, a goal system chart, a full-width comparison table, a roadmap and so on)
+    + (Specificity) Write the wording of a hero slide with content that holds only for this project, such as its target, region, organization and figures (replace wording that would still hold in another deck after only the project name is changed with the content of the project)
+- (When to choose) Choose them together with the headlines at the storyline step and write them in 00_storyline.md
+    + (Writing hero elements) Write the form and the content to carry as one phrase next to the headline in the slide list (examples: "Table: selected option column of the evaluation table", "Diagram: the stage reached among the three stages")
+    + (Writing hero slides) Write the chosen slides and the reasons for choosing them under the one-line storyline
+    + (Approval) Get user approval together with the headlines at the step 3 structure confirmation
+    + (Headline changes) For a slide whose headline is revised, choose the hero element again to fit the revised conclusion
+- (Layout type selection) Choose the template or recipe that puts the hero element in the widest region as the layout of the slide (apply together with the criteria in the Layout type selection section)
+- (Visual weight) At the storyboard writing step, write the slide so that the hero element has the largest visual weight in the body
+    + (Means) Use the means set by the design system (the area and position of a region, a theme color fill, a tint fill with bold text for emphasized targets, and chart emphasis and headline keyword emphasis in decks that chose them)
+    + (Strength of fills) Fills are seen first in the order of theme color, tint and white, so put a text hero element in an element filled with the theme color, such as a conclusion band
+    + (Focus) Concentrate emphasis such as a tint fill with bold text on the hero element (when several elements are emphasized with the same strength, the first place to look is not decided)
+- (Squint check) Do it on the contact sheets of the step 8 visual review (a sheet shows the slides reduced, so it is close to the impression seen with squinted eyes)
+    + (Hero element) Check that the element seen first on the reduced slide matches the hero element written in 00_storyline.md
+    + (Hero slides) Check that a hero slide catches the eye before the other slides on the same sheet when the sheet is skimmed
+    + (Action) For a slide that does not match, fix the cause in the storyboard, whether it is the area allocation of the regions, the emphasized target or the layout, then rebuild
+- (Completion report) Write the numbers of the hero slides and the reasons for choosing them in the completion report for user review
+
 ## Writing rules
 
 - Read `references/writing-rules.md` before writing the storyboard
@@ -969,6 +1002,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - (Visual review questions) Questions to check for every slide
     + With the headline covered, does the body alone lead to the same conclusion?
     + Is the first place to look decided within three seconds?
+    + Is the element seen first on the reduced slide the hero element of that slide? (squint check in the Hero elements section)
     + Is the visual weight balanced left and right, top and bottom?
     + Do elements of the same level have the same size and spacing?
     + Do differences in color and weight correspond to differences in meaning?
@@ -982,6 +1016,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + Are grounds attached to item text by line breaks?
     + Does every lead have a one-sentence title and 2-3 grounds?
     + Is the cover title exactly centered between the two horizontal lines?
+- Check hero slides first, with the same priority as the slides that set the first impression (Hero elements section)
 - Check freely composed slides first, with the same priority as the slides that set the first impression (shape alignment and connector end positions can be checked only on the PNGs)
     + (free template slides) All slides typeset with the free template
     + (Adjusted slides) Slides adjusted beyond the rules under the visual adjustment discretion section
@@ -1158,5 +1193,7 @@ ieum-deck/
     + Edit the content of the common part in company.md
 - (Too much theme color) Filling body panels with the theme color
     + Use the theme color only for label cells, chevrons, conclusion bands, markers and emphasized figures
+- (No hero element) Typesetting every body element with the same weight, so the first place to look is not decided
+    + Choose the hero element of each slide and the hero slides of the deck at the storyline step
 - (Lower headline quality) Writing new headlines at the storyboard writing step
     + Fix them at the storyline step by pattern replacement or by writing conclusion sentences

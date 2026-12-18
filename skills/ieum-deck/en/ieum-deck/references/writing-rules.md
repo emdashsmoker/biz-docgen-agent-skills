@@ -105,6 +105,7 @@
 - 3-4 items per tier are recommended
 - Group items when there are more than 5
 - One message per slide
+- Write the slide so that the one hero element that carries the message directly has the largest visual weight in the body (SKILL.md Hero elements section)
 - Write each slide so it reads on its own. When referring to another slide, page, source, data, and so on, put the needed content on that slide so the reader does not have to consult it
 - Do not replace content with codes, numbers, abbreviations, or summary labels, and so on. Such a replacement can answer "So what does it mean?" and "Why can you say that?" only after the reader consults the original or that location. Where a number is used, write the name with it
 - Cite provisions of rules, with numbers, only after comparing them with the current original text obtained in this task. A provision number or its wording becomes a different fact when a single character differs, just as a figure does
