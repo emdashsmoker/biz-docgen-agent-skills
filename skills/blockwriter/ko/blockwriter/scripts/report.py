@@ -54,11 +54,19 @@ def cmd_build(a):
         M.compile_notation()
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # 저장 시점의 폴더 없음 오류 방지
     elems, footnotes = M.parse_markdown(a.input)
+    a.part_frame = None   # 구간 조판의 앞뒤 조건 (M.PartFrame). 전체 조판은 None
+    part_line = ""
+    if a.part:
+        elems, part_line = select_part(a, elems, footnotes)
+        if elems is None:   # 구간 목록만 출력
+            return
+        out = a.output or f"{os.path.splitext(a.input)[0]}.part{a.part.strip()}{ext}"   # 전체 조판의 기본 산출 파일을 덮어쓰지 않는 이름
     for issue in M.lint(elems, footnotes):   # LINT는 원고를 고쳐 해소
         print("LINT:", issue)
-    # HITL은 유저가 고르는 조판 선택지. 옵션으로 이미 고른 항목은 알리지 않음
-    for notice in M.hitl_notices(elems, ask_page_break=a.page_break is None, ask_long_table=a.long_table is None):
-        print("HITL:", notice)
+    # HITL은 유저가 고르는 조판 선택지. 옵션으로 이미 고른 항목은 알리지 않음. 구간 조판은 전체 조판에서 정한 선택지를 따름
+    if not a.part:
+        for notice in M.hitl_notices(elems, ask_page_break=a.page_break is None, ask_long_table=a.long_table is None):
+            print("HITL:", notice)
     a.page_break = a.page_break or C.DEFAULT_PAGE_BREAK
     a.long_table = a.long_table or C.DEFAULT_LONG_TABLE
     if a.toc_scope and not a.toc:
@@ -71,6 +79,8 @@ def cmd_build(a):
         sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
+    if a.part:   # 표지와 목차는 본문과 다른 구역이라 본문 쪽 배치와 무관. 전체 조판과 같은 옵션을 그대로 받되 구간 조판에서는 생략
+        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
     a.toc_page_values = None   # 렌더러 쪽번호. 책갈피 방식과 쪽 조회용 조판은 None
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
@@ -86,8 +96,37 @@ def cmd_build(a):
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
     print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
+    if part_line:
+        print(part_line)
     if kept:
         print(msg("info_page_dedupe_kept", n=kept))
+
+
+def select_part(a, elems: list, footnotes: dict) -> tuple[list | None, str]:
+    """build --part: 구간 목록을 출력하거나 지정한 구간의 요소만 남긴다. 반환: (조판할 요소 또는 None, 조판 뒤에 알릴 줄).
+    구간의 앞뒤 조건은 a.part_frame에 기록하여 조판기가 제목 번호, 각주 번호, 쪽 나눔 조건을 전체 문서와 같게 맞추게 함
+    Why 요소 단위 선택: 구간 조판은 같은 조판기와 렌더러를 그대로 쓰는 작은 문서이므로 형식과 렌더러마다 다른 처리가 필요 없음"""
+    page_break = a.page_break or C.DEFAULT_PAGE_BREAK
+    parts = M.page_parts(elems, page_break)
+    if a.part.strip() == C.PART_LIST:
+        print(msg("part_list_head", n=len(parts), page_break=page_break))
+        for no, part in enumerate(parts, 1):
+            print(msg("part_list_row", no=no, count=part.end - part.start, title=part.title))
+        return None, ""
+    span = M.parse_part_spec(a.part, len(parts))
+    if span is None:
+        sys.exit(msg("err_part_spec", value=a.part, total=len(parts)))
+    first, last = parts[span[0] - 1], parts[span[1] - 1]
+    spec, has_lead, has_trail = a.part.strip(), first.start > 0, last.end < len(elems)
+    notes = 0
+    if has_lead:
+        registry = M.NoteRegistry(a.footnote_merge, a.footnote_repeat or C.DEFAULT_NOTE_REPEAT)
+        notes = M.notes_before(elems[:first.start], footnotes, registry, a.source_layout)
+    a.part_frame = M.PartFrame(dict(first.counters) if has_lead else None, notes,
+                               msg("part_lead", total=len(parts), spec=spec) if has_lead else None,
+                               msg("part_trail", total=len(parts), spec=spec) if has_trail else None)
+    pages = msg("part_pages_both" if has_lead and has_trail else "part_pages_lead" if has_lead else "part_pages_trail" if has_trail else "part_pages_none")
+    return elems[first.start:last.end], msg("part_built", total=len(parts), spec=spec, title=first.title, note=notes + 1, pages=pages)
 
 
 def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
@@ -386,6 +425,8 @@ def main():
     b.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"],
                    help="셀 병합: auto=선행 라벨 열 연속 동일값과 '^' '<' 지시(기본), explicit=지시만, none=병합 없음")
     b.add_argument("--numbered-square", action="store_true", help="'□ 1. 제목' 줄을 글머리 없는 숫자 헤더로 출력")
+    b.add_argument("--part", help=f"구간 조판: {C.PART_LIST}는 구간 목록(새 쪽에서 시작하는 단위)만 출력, N 또는 N-M은 그 구간만 조판. "
+                                  "제목 번호는 전체 문서와 같게 이어 가고 표지와 목차는 생략 (대형 문서의 검수용)")
     b.add_argument("--labels", help="다른 언어 문서용 라벨 JSON: 번호 형식, 목차 제목, 캡션 라벨, 추가 원고 표기 토큰, "
                                     "언어 태그 (기본: 한국어 라벨)")
     b.set_defaults(func=cmd_build)

@@ -95,6 +95,8 @@ class Builder(M.TocMarks):
         self._pp_cache: dict = {}
         self._cp_cache: dict = {}
         self.pending_break = False
+        self.part_frame = None      # conditions around a part build (build --part, M.PartFrame). Heading and footnote numbers continue and guide pages go before and after the part
+        self.note_count = 0         # footnotes written to this document (footnote numbers of a part build)
         self.manual_symbol = self._manual_symbols()
         self._warned: set[str] = set()
         self.last_para = None
@@ -238,10 +240,12 @@ class Builder(M.TocMarks):
         if action is not M.NoteAction.NEW:
             return
         note = p.add_footnote("", run_attributes={"charPrIDRef": str(body_cp)})
+        self.note_count += 1
         if not note.element.get("instId"):   # the id a cross-reference points to. Older library versions do not write it
             note.element.set("instId", new_object_id())
-        self.notes.remember((note.element.get("instId"), note.element.get("number"),
-                             chr(int(note.element.get("suffixChar", str(ord(")")))))))
+        # the number written in cross-references. A part build uses the number of the full document (_renumber_notes writes the stored numbers of the footnotes right before saving)
+        number = str(self.part_frame.notes + self.note_count) if self.part_frame and self.part_frame.notes else note.element.get("number")
+        self.notes.remember((note.element.get("instId"), number, chr(int(note.element.get("suffixChar", str(ord(")")))))))
         run = note.element.find(f".//{HP}subList/{HP}p/{HP}run")   # the run holding the footnote number
         base_cp = run.get("charPrIDRef")
         empty_t = run.find(f"{HP}t")
@@ -339,6 +343,22 @@ class Builder(M.TocMarks):
             ET.SubElement(new_run, f"{HP}t").text = seg
             pe.insert(idx, new_run)
             idx += 1
+
+    def _renumber_notes(self, start: int):
+        """Rewrites the stored footnote numbers in document order from start. Part builds only.
+        Why after typesetting: python-hwpx renumbers the stored numbers of earlier footnotes from 1 whenever a footnote is added.
+        A renderer that draws the stored values then typesets with the same digit count as the full document"""
+        for number, note in enumerate(self.doc.sections[-1].element.iter(f"{HP}footNote"), start):
+            note.set("number", str(number))
+            for auto in note.iter(f"{HP}autoNum"):
+                auto.set("num", str(number))
+
+    def _guide_paragraph(self, text: str):
+        """A body-style paragraph on a guide page of a part build"""
+        r = self.refs("body")
+        p = self.doc.add_paragraph("", **r)
+        p.add_run(text, char_pr_id_ref=str(r["char_pr_id_ref"]))
+        return p
 
     def _take_break(self) -> bool:
         """Takes the pending '---' page break. The caller applies it to page_break of the next paragraph or of the paragraph holding a table or figure"""
@@ -952,6 +972,11 @@ class Builder(M.TocMarks):
         if self.toc and not (self.p.get("toc_chapter") and self.p.get("toc_section")):
             print(msg("warn_no_toc_style"))
             self.toc = False
+        frame = self.part_frame
+        if frame and frame.lead:   # guide page before the part. The first element of the part comes right after a page break, as in the full document (M.PartFrame)
+            self.numbering.n.update(frame.counters)
+            self._guide_paragraph(frame.lead)
+            self.pending_break = True
         for e in M.attach_block_notes(elems, self.source_layout):
             self.notes.enter(e.kind, e.level)
             self.fit = e.data.get("fit")
@@ -978,6 +1003,10 @@ class Builder(M.TocMarks):
             elif e.kind == "pagebreak":
                 self.pending_break = True
         self.fit = None
+        if frame and frame.trail:   # guide page after the part. A page break follows the last element of the part, as in the full document
+            self._guide_paragraph(frame.trail).page_break = True
+        if frame and frame.notes:
+            self._renumber_notes(frame.notes + 1)
         if self.toc or self.cover:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
@@ -1115,6 +1144,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
     b.notes = notes
+    b.part_frame = getattr(a, "part_frame", None)
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:

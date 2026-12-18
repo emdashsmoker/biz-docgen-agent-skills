@@ -41,6 +41,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | labels.md | How to supply document labels, the key table with defaults, an English example, and how to proceed with manuscripts in another language | All of it before the first check when the document language in the kickoff answers is not Korean |
 | extras.md | Extra features performed in addition to the basic procedure (summary box, TOC page number method, table of contents static conversion, memo insertion) | The Summary Box section right after the answers arrive when the user chose on for the summary box in the kickoff questions. The TOC Page Number Method section right after the answers arrive when the user chose renderer page numbers for the TOC page number method in the kickoff questions. The section of the feature when the user asks for table of contents static conversion or memo insertion |
 | page-fill-strict.md | Added criteria for the strict page fill level (items applied by default, means, review pass criteria, per-page verdict table) | All of it right after the answers arrive when the user chose strict for the page fill level in the kickoff questions |
+| segment-review.md | Part review of a large document (part build `build --part`, part review table, full review, what a part file contains) | All of it before opening the page PNGs when the first full `render` at step 6 prints more than 50 pages |
 
 ## Output Types
 
@@ -324,6 +325,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Set `--footnote-repeat omit` together with `--footnote-merge` only when the user chose merging with omission for source footnote inheritance in the kickoff questions. When the user chose merging, leave `--footnote-repeat` unset. Defined in the Manuscript Hierarchy section
     + Set `--footnote-page-dedupe` only when the user chose on for the same-page footnote cleanup in the kickoff questions. In such a job, set it on every build. Defined in the Manuscript Hierarchy section
     + `--source-layout` is break when the user chose fixed line breaks for the source line layout in the kickoff questions, and inline when the user chose fixed joining. Do not pass it when the user chose automatic. Defined in the Manuscript Hierarchy section
+    + `--part list|N|N-M` is the part build. A part is a manuscript range that starts on a new page. list prints only the part list, and N and N-M produce a review part file typeset from those parts only in `workspace/_구간조판/`. Pass it only for a document reviewed by part under the Large document item of the Render Review section. The contents and the procedure are in references/segment-review.md
     + `--toc-scope` is the table of contents scope received in the kickoff questions. The items are chapter, section, subsection, ganada (item), module, task, table, figure, joined with commas. Defined in the Typesetting section
     + `--toc-pages bookmark|rhwp|soffice` is the TOC page number method (default bookmark). Set rhwp or soffice, together with `--toc` and `--page-number`, only when the user chose renderer page numbers in the kickoff questions. Defined in the TOC Page Number Method section of extras.md
 - Table of contents, page numbers, and cover are OFF by default. The cover is ON only when the user asks for it. The conditions for turning on the table of contents and page numbers are in the Typesetting section
@@ -390,6 +392,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Run `check volume --file` for each file. Resolve FAIL by adding composition units
 - At step 4, substitute the `[확인]` in 원고/41, 61, 62 with values from 회사자료.md. For track records, select only engagements that meet the RFP's recognition requirements
 - At step 6, apply the Typesetting and Render Review sections. Use the renderer secured at the start. If `render` fails because the renderer is missing, reapply the Preparation procedure without skipping. Rerun render after confirming `selftest` PASS
+    + A document whose first full `render` prints more than 50 pages goes on with the part review under the Large document item of the Render Review section
 - At session handover, read state.json, 02_섹션대장.md, and 02_스토리라인.md first. Judge whether step 2 is complete from the `(Approval)` line of the storyline. Resume from the unfinished step
     + If the execution environment changed, the renderer executable may be gone. Run `selftest` right after resuming. On FAIL, secure the renderer again with the Preparation procedure
 
@@ -1318,6 +1321,9 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 
 ## Render Review
 
+- (Large document) When the first full `render` prints more than 50 pages, read references/segment-review.md before opening the page PNGs and go on with the part review. Review each part by rendering the part file made with `build --part`, and after every part has passed, render the full document once and open every page. The review items below apply as they are to the page PNGs of the part files and of the full document
+    + (Why) Repeating the full build, the full render and the reading of every page PNG for each fix makes the time and the context use grow with the page count and lowers review quality. A part starts on a new page, so a fix in one part does not change the page layout of the other parts
+    + (User choice) When the user gives another page threshold or says whether to apply it, follow the user
 - After rendering, review the items below on every page PNG
     + Level symbols and indent steps, band positions, and spacing before and after bands
     + In a document with summary boxes, the fill of each box, the top and bottom rules, the ◇ bullets, and the page the box sits on (the standards are in the checks of the Summary Box section of extras.md)

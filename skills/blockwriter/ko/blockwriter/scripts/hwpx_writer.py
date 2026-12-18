@@ -95,6 +95,8 @@ class Builder(M.TocMarks):
         self._pp_cache: dict = {}
         self._cp_cache: dict = {}
         self.pending_break = False
+        self.part_frame = None      # 구간 조판의 앞뒤 조건 (build --part, M.PartFrame). 제목 번호와 각주 번호를 이어 가고 구간 앞뒤에 안내 쪽을 둠
+        self.note_count = 0         # 이 문서에 기록한 각주 수 (구간 조판의 각주 번호 계산)
         self.manual_symbol = self._manual_symbols()
         self._warned: set[str] = set()
         self.last_para = None
@@ -238,10 +240,12 @@ class Builder(M.TocMarks):
         if action is not M.NoteAction.NEW:
             return
         note = p.add_footnote("", run_attributes={"charPrIDRef": str(body_cp)})
+        self.note_count += 1
         if not note.element.get("instId"):   # 상호참조가 가리킬 id. 구버전 라이브러리는 기록하지 않음
             note.element.set("instId", new_object_id())
-        self.notes.remember((note.element.get("instId"), note.element.get("number"),
-                             chr(int(note.element.get("suffixChar", str(ord(")")))))))
+        # 상호참조에 적는 번호. 구간 조판은 전체 문서의 번호 (각주의 저장 번호는 _renumber_notes가 저장 직전에 기록)
+        number = str(self.part_frame.notes + self.note_count) if self.part_frame and self.part_frame.notes else note.element.get("number")
+        self.notes.remember((note.element.get("instId"), number, chr(int(note.element.get("suffixChar", str(ord(")")))))))
         run = note.element.find(f".//{HP}subList/{HP}p/{HP}run")   # 각주 번호가 든 run
         base_cp = run.get("charPrIDRef")
         empty_t = run.find(f"{HP}t")
@@ -340,6 +344,21 @@ class Builder(M.TocMarks):
             ET.SubElement(new_run, f"{HP}t").text = seg
             pe.insert(idx, new_run)
             idx += 1
+
+    def _renumber_notes(self, start: int):
+        """각주에 저장하는 번호를 start부터 문서 순서대로 다시 기록한다. 구간 조판 전용.
+        Why 조판 뒤: python-hwpx가 각주를 추가할 때마다 앞 각주의 저장 번호를 1부터 다시 매김. 저장값을 그리는 렌더러가 전체 문서와 같은 자릿수로 조판"""
+        for number, note in enumerate(self.doc.sections[-1].element.iter(f"{HP}footNote"), start):
+            note.set("number", str(number))
+            for auto in note.iter(f"{HP}autoNum"):
+                auto.set("num", str(number))
+
+    def _guide_paragraph(self, text: str):
+        """구간 조판의 안내 쪽에 두는 바탕글 문단"""
+        r = self.refs("body")
+        p = self.doc.add_paragraph("", **r)
+        p.add_run(text, char_pr_id_ref=str(r["char_pr_id_ref"]))
+        return p
 
     def _take_break(self) -> bool:
         """대기 중인 '---' 쪽 나눔을 꺼낸다. 호출한 쪽이 다음 문단 또는 표·그림을 담은 문단의 page_break에 적용"""
@@ -951,6 +970,11 @@ class Builder(M.TocMarks):
         if self.toc and not (self.p.get("toc_chapter") and self.p.get("toc_section")):
             print(msg("warn_no_toc_style"))
             self.toc = False
+        frame = self.part_frame
+        if frame and frame.lead:   # 구간 앞 안내 쪽. 구간의 첫 요소가 전체 문서와 같이 쪽 나눔 바로 뒤에 놓임 (M.PartFrame)
+            self.numbering.n.update(frame.counters)
+            self._guide_paragraph(frame.lead)
+            self.pending_break = True
         for e in M.attach_block_notes(elems, self.source_layout):
             self.notes.enter(e.kind, e.level)
             self.fit = e.data.get("fit")
@@ -977,6 +1001,10 @@ class Builder(M.TocMarks):
             elif e.kind == "pagebreak":
                 self.pending_break = True
         self.fit = None
+        if frame and frame.trail:   # 구간 뒤 안내 쪽. 구간의 마지막 요소 뒤에 전체 문서와 같이 쪽 나눔이 옴
+            self._guide_paragraph(frame.trail).page_break = True
+        if frame and frame.notes:
+            self._renumber_notes(frame.notes + 1)
         if self.toc or self.cover:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
@@ -1115,6 +1143,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
     b.notes = notes
+    b.part_frame = getattr(a, "part_frame", None)
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:
