@@ -62,7 +62,7 @@ SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252
 # and the second line aligns with the text start of the first line (writing the symbol as body text lost the space after ※
 # and shifted the start of the second line in rhwp rendering)
 SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-",
-                   "summary": "◇", "emphasis": "▶"}
+                   "summary": "◇"}
 # Style definitions. This table is the single source of the skeleton styles and of the role → style name mapping of PROFILES
 # font: body|head, pt: font size, align, left/indent/prev/next: HWPUNIT, ls: line spacing %,
 # bullet: bullet key (SKELETON_GLYPHS), keep: keep with next, widow: widow and orphan control
@@ -93,7 +93,6 @@ SKELETON_STYLES = [
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # first line of a planning report (build --title)
     ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # summary lines inside a summary box (◇ bullet, bold). Kept at the end of the table so existing style numbers stay the same
-    ("강조",         "emphasis",      "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "emphasis",    0, 0),   # the sentence inside an emphasis sentence box (▶ bullet, bold). A dedicated style whose symbol overlaps neither the existing tiers nor the summary line
 ]
 # Base styles: styles already present in an empty new python-hwpx document. Overwritten with these values when the skeleton is created so hwpx and docx read the same values
 SKELETON_BASE_STYLES = [
@@ -112,6 +111,13 @@ SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※":
 # Space width (em). The skeleton character shape turns off 'space suited to the font' (useFontSpace=0), so 한/글 fixes spaces at half the font size
 # docx adds character spacing to spaces to match the same width
 SKELETON_SPACE_EM = 0.5
+# emphasis sentence: a dedicated style that holds one ❍ claim in a gray box. The symbol is three ▶, which overlaps neither the existing tiers (□, ○, -, ·, ※) nor the summary line (◇)
+# Why body text: the bullet feature of 한/글 takes one character, so the symbol is written as body text at the head of the sentence and a hanging indent aligns the second line with the start of the sentence
+EMPHASIS_MARK = "▶▶▶"            # symbol written at the head of an emphasis sentence, followed by one space
+EMPHASIS_ROLE = "emphasis"       # style role of an emphasis sentence. A client template whose profile lacks this role writes the symbol in the SUMMARY_FALLBACK_ROLE style
+EMPHASIS_PT = 12.0               # font size of an emphasis sentence (same as the summary line)
+EMPHASIS_HANG = round((sum(SKELETON_GLYPH_EM[c] for c in EMPHASIS_MARK) + SKELETON_SPACE_EM) * EMPHASIS_PT * 100)   # hanging indent width (HWPUNIT). Sum of the symbol width and the space width
+SKELETON_STYLES.append(("강조", EMPHASIS_ROLE, "body", EMPHASIS_PT, True, "JUSTIFY", 0, -EMPHASIS_HANG, 250, 250, 150, None, 0, 0))
 # lib.Builder validates every profile value as a style name, so keys that are not style names are removed before passing to the typesetter (including keys ending in _pt)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
@@ -206,8 +212,6 @@ SUMMARY_LINE_RE = lib.SUMMARY_LINE_RE   # the regex lives in the typesetter. The
 SUMMARY_MARK = "◇"               # symbol typed as body text at the start of a summary line in a client form without the summary style. The default form shows it as the bullet of the summary style
 SUMMARY_ROLE = "summary"         # style role of summary lines. A client form whose profile lacks this role uses the SUMMARY_FALLBACK_ROLE style with the symbol typed as body text
 SUMMARY_FALLBACK_ROLE = "circle"
-EMPHASIS_MARK = "▶"              # bullet symbol of an emphasis sentence. A dedicated symbol that overlaps neither the existing tiers (□, ○, -, ·, ※) nor the summary line (◇). In a client template without the emphasis style it is written as body text at the head of the sentence
-EMPHASIS_ROLE = "emphasis"       # style role of an emphasis sentence. A client template whose profile lacks this role writes the symbol as body text in the SUMMARY_FALLBACK_ROLE style
 SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # color values are theme keys
 SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # inner margins of the box: left, right, top, bottom (HWPUNIT. 3mm on the sides, 1.5mm on the top and bottom)
 SUMMARY_LINES_DEFAULT = 3        # default number of lines in one summary box. More lines get a check volume warning
@@ -827,10 +831,9 @@ class ProposalLayout:
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
     def emphasis_sentence(self, e: Element):
-        """Emphasis sentence: one ❍ claim typeset in a pale gray box with a dedicated bullet (▶) and bold text, apart from both the existing tiers and the summary box. It uses the same one-row one-cell table as the summary box, with a different bullet, fill, and lines so that it reads apart from the summary box"""
+        """Emphasis sentence: one ❍ claim typeset in a pale gray box with a dedicated symbol (▶▶▶) and bold text, apart from both the existing tiers and the summary box. It uses the same one-row one-cell table as the summary box, with a different bullet, fill, and lines so that it reads apart from the summary box"""
         role = EMPHASIS_ROLE if self.p.get(EMPHASIS_ROLE) else SUMMARY_FALLBACK_ROLE
-        mark = "" if role == EMPHASIS_ROLE else EMPHASIS_MARK + " "
-        spec = {"width": self.table_max_w, "lines": [mark + summary_plain(e.text)[0]], "role": role, "fits": [e.data.get("fit")],
+        spec = {"width": self.table_max_w, "lines": [EMPHASIS_MARK + " " + summary_plain(e.text)[0]], "role": role, "fits": [e.data.get("fit")],
                 "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN}
         self.summary_emit(spec)
         self.after_block = True

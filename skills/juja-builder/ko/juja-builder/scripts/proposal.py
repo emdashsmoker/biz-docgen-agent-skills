@@ -73,7 +73,7 @@ SKELETON_PAGE_MARGIN = {"left": 5669, "right": 5669, "top": 4252, "bottom": 4252
 # 4계위(·)와 주석(※)도 글머리 기능으로 표시. 기호 뒤 간격(HWPUNIT 고정값)이 좁은 기호에도 같게 적용되고 둘째 줄이 첫 줄 본문 시작선에 맞춰짐
 # (기호를 본문 글자로 넣던 방식은 rhwp 렌더링에서 ※ 뒤 빈칸 소실과 둘째 줄 시작선 어긋남을 보임)
 SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "note": "※", "cell_bullet": "·", "cell_dash": "-",
-                   "summary": "◇", "emphasis": "▶"}
+                   "summary": "◇"}
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
@@ -104,7 +104,6 @@ SKELETON_STYLES = [
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
     ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # 기획보고서 첫 줄 (build --title)
     ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # 요약 상자 안의 요약 줄 (◇ 글머리, 굵게). 표의 끝에 두어 기존 스타일의 번호를 유지
-    ("강조",         "emphasis",      "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "emphasis",    0, 0),   # 강조 문장 상자 안의 문장 (▶ 글머리, 굵게). 기존 계위와 요약 줄의 기호와 겹치지 않는 전용 스타일
 ]
 # 기본 스타일: python-hwpx 빈 새 문서에 이미 있는 스타일. 스켈레톤 생성 시 이 값으로 덮어써서 hwpx와 docx가 같은 값을 읽음
 SKELETON_BASE_STYLES = [
@@ -123,6 +122,13 @@ SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※":
 # 빈칸 폭(em). 스켈레톤 글자 모양은 '글꼴에 어울리는 빈칸'을 끈 상태(useFontSpace=0)라 한/글이 빈칸을 글자 크기의 절반으로 고정
 # docx는 빈칸에 자간을 더해 같은 폭을 맞춤
 SKELETON_SPACE_EM = 0.5
+# 강조 문장: ❍ 주장 하나를 회색 상자에 담는 전용 스타일. 기호는 기존 계위(□, ○, -, ·, ※)와 요약 줄(◇)의 기호와 겹치지 않는 ▶ 3개
+# Why 본문 글자: 한/글 글머리 기능은 문자 1개만 받으므로 기호를 문장 첫머리의 본문 글자로 기입하고 내어쓰기로 둘째 줄을 문장 시작 위치에 맞춤
+EMPHASIS_MARK = "▶▶▶"            # 강조 문장 첫머리에 기입하는 기호. 뒤에 빈칸 1개를 붙임
+EMPHASIS_ROLE = "emphasis"       # 강조 문장의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 기호를 기입
+EMPHASIS_PT = 12.0               # 강조 문장의 글자 크기 (요약 줄과 같은 값)
+EMPHASIS_HANG = round((sum(SKELETON_GLYPH_EM[c] for c in EMPHASIS_MARK) + SKELETON_SPACE_EM) * EMPHASIS_PT * 100)   # 내어쓰기 폭 (HWPUNIT). 기호 폭과 빈칸 폭의 합
+SKELETON_STYLES.append(("강조", EMPHASIS_ROLE, "body", EMPHASIS_PT, True, "JUSTIFY", 0, -EMPHASIS_HANG, 250, 250, 150, None, 0, 0))
 # lib.Builder는 프로파일 값 전부를 스타일명으로 검증하므로 스타일명이 아닌 키는 조판기에 넘길 때 뺌 (_pt로 끝나는 키 포함)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
@@ -217,8 +223,6 @@ SUMMARY_LINE_RE = lib.SUMMARY_LINE_RE   # 정규식은 조판기에 둠. 출처 
 SUMMARY_MARK = "◇"               # 요약 스타일이 없는 발주처 양식에서 요약 줄 첫머리에 본문 글자로 기입하는 기호. 기본 양식은 요약 스타일의 글머리로 표시
 SUMMARY_ROLE = "summary"         # 요약 줄의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 기호를 본문 글자로 기입
 SUMMARY_FALLBACK_ROLE = "circle"
-EMPHASIS_MARK = "▶"              # 강조 문장의 글머리 기호. 기존 계위(□, ○, -, ·, ※)와 요약 줄(◇)의 기호와 겹치지 않는 전용 기호. 강조 스타일이 없는 발주처 양식에서는 문장 첫머리에 본문 글자로 기입
-EMPHASIS_ROLE = "emphasis"       # 강조 문장의 스타일 역할. 프로파일에 이 역할이 없는 발주처 양식은 SUMMARY_FALLBACK_ROLE 스타일에 기호를 본문 글자로 기입
 SUMMARY_STYLE = {"fill": "pale", "border": "dark", "sides": ("top", "bottom")}   # 색 값은 테마 키
 SUMMARY_CELL_MARGIN = (850, 850, 425, 425)   # 상자 안쪽 여백 좌, 우, 위, 아래 (HWPUNIT. 좌우 3mm, 위아래 1.5mm)
 SUMMARY_LINES_DEFAULT = 3        # 요약 상자 하나의 기본 줄 수. 초과는 check volume 경고
@@ -838,10 +842,9 @@ class ProposalLayout:
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
     def emphasis_sentence(self, e: Element):
-        """강조 문장: ❍ 주장 하나를 옅은 회색 상자에 전용 글머리(▶)와 굵은 글자로 조판. 요약 상자와 같은 1행 1칸 표를 쓰고 글머리, 채움, 선을 달리하여 기존 계위와 요약 상자 모두와 구분"""
+        """강조 문장: ❍ 주장 하나를 옅은 회색 상자에 전용 기호(▶▶▶)와 굵은 글자로 조판. 요약 상자와 같은 1행 1칸 표를 쓰고 글머리, 채움, 선을 달리하여 기존 계위와 요약 상자 모두와 구분"""
         role = EMPHASIS_ROLE if self.p.get(EMPHASIS_ROLE) else SUMMARY_FALLBACK_ROLE
-        mark = "" if role == EMPHASIS_ROLE else EMPHASIS_MARK + " "
-        spec = {"width": self.table_max_w, "lines": [mark + summary_plain(e.text)[0]], "role": role, "fits": [e.data.get("fit")],
+        spec = {"width": self.table_max_w, "lines": [EMPHASIS_MARK + " " + summary_plain(e.text)[0]], "role": role, "fits": [e.data.get("fit")],
                 "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN}
         self.summary_emit(spec)
         self.after_block = True
