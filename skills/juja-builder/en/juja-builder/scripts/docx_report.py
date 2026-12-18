@@ -761,7 +761,11 @@ class DocxBuilder(lib.TocMarks):
         self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
         cell = row.cells[0]
         for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
-            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+            p = self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+            if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+                p.paragraph_format.alignment = JC["LEFT"]
+                p.paragraph_format.left_indent = Twips(tw(self._row(spec["role"])[6]) + tw(spec["hang"]))
+                p.paragraph_format.first_line_indent = Twips(-tw(spec["hang"]))
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # the box rules use a color and weight different from table rules (the same values as band borders)
             if b.get(qn("w:val")) != "nil":

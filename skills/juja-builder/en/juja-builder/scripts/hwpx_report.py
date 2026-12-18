@@ -251,6 +251,7 @@ FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized directive line ((단위: ), (폭: ), (장표: ), (삽입: ) and so on): one pair of parentheses around the whole line with a colon inside
 # Summary box directive line '(요약 상자: sentence)'. The closing parenthesis is the last character of the line. The summary sentence can contain parentheses, so it is matched apart from DIRECTIVE_LINE_RE. proposal.py turns the line into a summary box element
 SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
+EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # emphasis sentence directive line '(강조 문장: sentence)'. A standalone element in the same form as the summary box directive line; it holds one conclusion sentence in a gray box
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
@@ -528,7 +529,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s):
+    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s) or EMPHASIS_SENTENCE_RE.match(s):
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
@@ -700,7 +701,7 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                 issues.append(f"[heading skipped] '{e.text[:30]}' (#{prev_level} followed by #{e.level})")
             prev_level = e.level
         if e.kind == "square":
-            nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
+            nxt = next((x.kind for x in elems[idx + 1:] if x.kind != "summary"), None)   # summary boxes and emphasis sentence boxes are not tier lines, so skip them and look at the next element
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(f"[lone □] no ○ or - text under '{e.text[:30]}'")
         # A table whose method is set by a (장표: ) directive line (long_spec in proposal.py) is not asked again
@@ -1088,7 +1089,7 @@ def emphasis_lint(e: Element) -> str:
     target = parse_emphasis(spec)
     if not target or not 1 <= target[1] <= {"col": ncol, "row": body}[target[0]]:
         return "[Emphasis value] cannot apply '{spec}'. Write one of '열 N' (column) or '행 N' (row). N starts at 1, columns up to {ncol}, body rows without the header rows up to {body}".format(spec=spec[:30], ncol=ncol, body=body)
-    return "[Emphasis cells] emphasis applied to {spec} of table '{title}'. Use emphasis cells only on the one column or row that holds the conclusion in a diagram-like table set as a hero element".format(spec=spec, title=e.text[:30])
+    return "[Emphasis cells] emphasis applied to {spec} of table '{title}'. Use emphasis cells only in work where the user chose them in the kickoff questions, on the one column or row that holds the conclusion in a diagram-like table set as a hero element".format(spec=spec, title=e.text[:30])
 
 
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:

@@ -257,6 +257,7 @@ FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # 괄호 지시 줄 ((단위: ), (폭: ), (장표: ), (삽입: ) 등). 괄호 한 쌍이 줄 전체를 감싸고 안에 쌍점이 있는 줄
 # 요약 상자 지시 줄 '(요약 상자: 문장)'. 닫는 괄호는 줄의 마지막 글자. 요약 문장 안에 괄호가 올 수 있어 DIRECTIVE_LINE_RE와 따로 판별. 요약 상자 요소로의 전환은 proposal.py
 SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
+EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # 강조 문장 지시 줄 '(강조 문장: 문장)'. 요약 상자 지시 줄과 같은 형태의 독립 요소이며 결론 한 문장을 회색 상자에 담음
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
@@ -534,7 +535,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s):
+    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s) or EMPHASIS_SENTENCE_RE.match(s):
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
@@ -706,7 +707,7 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                 issues.append(f"[헤더 건너뜀] '{e.text[:30]}' (#{prev_level} 다음에 #{e.level})")
             prev_level = e.level
         if e.kind == "square":
-            nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
+            nxt = next((x.kind for x in elems[idx + 1:] if x.kind != "summary"), None)   # 요약 상자와 강조 문장 상자는 계위 줄이 아니므로 건너뛰고 다음 요소를 봄
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(f"[□ 단독] '{e.text[:30]}' 아래에 ○ 또는 - 서술이 없음")
         # (장표: ) 지시 줄로 처리 방식을 정한 표(proposal.py의 long_spec)는 다시 묻지 않음
@@ -1093,7 +1094,7 @@ def emphasis_lint(e: Element) -> str:
     target = parse_emphasis(spec)
     if not target or not 1 <= target[1] <= {"col": ncol, "row": body}[target[0]]:
         return "[강조 값] '{spec}'를 적용하지 못함. 값은 '열 N' 또는 '행 N' 하나로 기재 (N은 1부터. 열은 {ncol} 이하, 행은 머리글 행을 뺀 본문 행 {body} 이하)".format(spec=spec[:30], ncol=ncol, body=body)
-    return "[강조 셀] 표 '{title}'의 {spec}에 강조 적용. 강조 셀은 히어로 요소로 지정한 도식형 표에서 결론을 담은 열이나 행 하나에만 사용".format(spec=spec, title=e.text[:30])
+    return "[강조 셀] 표 '{title}'의 {spec}에 강조 적용. 강조 셀은 착수 질의에서 유저가 고른 작업에서 히어로 요소로 지정한 도식형 표의 결론 열이나 행 하나에만 사용".format(spec=spec, title=e.text[:30])
 
 
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:

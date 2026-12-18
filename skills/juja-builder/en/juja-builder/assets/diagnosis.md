@@ -27,6 +27,7 @@
 | Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
 | Page fill | Standard or strict. For strict, add the page bottom margin (base, +1 line, +2 lines, +3 lines, +4 lines, free input), the use of the page bottom margin (allow, reserve), the line tidying margin, how the items applied by default are applied, and the items that differ from the user's answers [확인] |
 | Summary box | Off or on. For on, add the unit (chapter, section and so on), the placement scope (all, model judgment, user selection), the position (top, bottom), and the fixed target list [확인] |
+| Emphasis typesetting | One of off, emphasis sentence, emphasis cells, or both [확인] |
 | Web search | Allowed or not allowed [확인] |
 
 ## Agency Naming

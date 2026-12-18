@@ -107,17 +107,20 @@ SKELETON_SHORTCUT_KEEP = 1   # number of leading base styles of the blank new do
 SKELETON_SHORTCUT_ROLES = ("band_cell", "square", "circle", "dash", "dot", "note", "section", "subsection", "ganada")   # role order placed after them
 SKELETON_PAGE_SIZE = (59528, 84186)   # A4 width, height (HWPUNIT)
 # NanumBarunGothic glyph widths (em). For computing symbol width of docx bullets. 한/글 measures directly from the font, so hwpx does not use this
-SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, "◇": 0.892, "▶": 0.892, " ": 0.224}
+SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※": 0.892, "◇": 0.892, " ": 0.224}
 # Space width (em). The skeleton character shape turns off 'space suited to the font' (useFontSpace=0), so 한/글 fixes spaces at half the font size
 # docx adds character spacing to spaces to match the same width
 SKELETON_SPACE_EM = 0.5
-# emphasis sentence: a dedicated style that holds one ❍ claim in a gray box. The symbol is three ▶, which overlaps neither the existing tiers (□, ○, -, ·, ※) nor the summary line (◇)
-# Why body text: the bullet feature of 한/글 takes one character, so the symbol is written as body text at the head of the sentence and a hanging indent aligns the second line with the start of the sentence
-EMPHASIS_MARK = "▶▶▶"            # symbol written at the head of an emphasis sentence, followed by one space
+# emphasis sentence: a dedicated style that holds one ❍ claim in a gray box. The symbol is three ▷, which overlaps neither the existing tiers (□, ○, -, ·, ※) nor the summary line (◇)
+# Why body text and a tab: the bullet feature of 한/글 takes one character, so the symbol is written as body text at the head of the sentence. A tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+# (the same way as source rows. The two lines start at the same position whatever the glyph widths of the font and renderer)
+EMPHASIS_MARK = "▷▷▷"            # symbol written at the head of an emphasis sentence, followed by a tab
 EMPHASIS_ROLE = "emphasis"       # style role of an emphasis sentence. A client template whose profile lacks this role writes the symbol in the SUMMARY_FALLBACK_ROLE style
 EMPHASIS_PT = 12.0               # font size of an emphasis sentence (same as the summary line)
-EMPHASIS_HANG = round((sum(SKELETON_GLYPH_EM[c] for c in EMPHASIS_MARK) + SKELETON_SPACE_EM) * EMPHASIS_PT * 100)   # hanging indent width (HWPUNIT). Sum of the symbol width and the space width
-SKELETON_STYLES.append(("강조", EMPHASIS_ROLE, "body", EMPHASIS_PT, True, "JUSTIFY", 0, -EMPHASIS_HANG, 250, 250, 150, None, 0, 0))
+EMPHASIS_GLYPH_EM = 1.0          # upper bound of one symbol width (full width, multiple of the font size). The bound keeps the symbol short of the tab position whatever width a renderer gives it
+EMPHASIS_GAP_EM = 0.4            # gap between the symbol and the sentence (multiple of the font size)
+EMPHASIS_HANG = round((len(EMPHASIS_MARK) * EMPHASIS_GLYPH_EM + EMPHASIS_GAP_EM) * EMPHASIS_PT * 100)   # hanging indent width (HWPUNIT). The upper bound of the symbol width plus the gap
+SKELETON_STYLES.append(("강조", EMPHASIS_ROLE, "body", EMPHASIS_PT, True, "LEFT", 0, 0, 250, 250, 150, None, 0, 0))
 # lib.Builder validates every profile value as a style name, so keys that are not style names are removed before passing to the typesetter (including keys ending in _pt)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
@@ -223,7 +226,7 @@ TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
 EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # emphasis directive line: (강조: 열 3) one body column, (강조: 행 2) one body row. Write it only in a diagram-like table set as a hero element
-EMPHASIS_SENTENCE = "문장"        # value of the emphasis sentence directive line. The one ❍ claim right after (강조: 문장) is typeset in a pale gray box
+EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
 EMPHASIS_SENTENCE_MAX = 3        # cap on emphasis sentences per document, because a document has 1-3 hero elements
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
@@ -427,7 +430,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
-        if (m := EMPHASIS_LINE_RE.match(st)) and m.group(1) != EMPHASIS_SENTENCE:
+        if (m := EMPHASIS_LINE_RE.match(st)):
             emphs[table_idx] = m.group(1)
             continue
         is_row = st.startswith("|")
@@ -459,27 +462,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
             e.data["kind"] = "module" if m.group(1).lower() == "module" else "task"
-    return mark_emphasis_sentences(merge_summary_lines(elems)), footnotes
-
-
-def mark_emphasis_sentences(elems: list[Element]) -> list[Element]:
-    """Strip `(강조: 문장)` directive lines and mark the ❍ element right after each as an emphasis sentence. When the next element is not ❍, leave a lint line.
-    Why ❍: □ is a heading tier, so it is not boxed and the claim tier under it is emphasized
-    Why after the parser: the lib parser reads this directive line as a ○ statement, so it is handled at this layer like the summary box directive line"""
-    out: list[Element] = []
-    pending = False
-    for e in elems:
-        if e.kind == "circle" and (m := EMPHASIS_LINE_RE.match(e.text.strip())) and m.group(1) == EMPHASIS_SENTENCE:
-            pending = True
-            continue
-        if pending:
-            pending = False
-            if e.kind == "circle":
-                e.data["emphasis_sentence"] = True
-            else:
-                e.data.setdefault("fit_issues", []).append("[Emphasis value] no ❍ line follows the (강조: 문장) directive line. Write the directive line right above the ❍ claim to emphasize (□ is a heading tier and is not a target)")
-        out.append(e)
-    return out
+    return merge_summary_lines(elems), footnotes
 
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
@@ -488,11 +471,17 @@ def merge_summary_lines(elems: list[Element]) -> list[Element]:
     Why after the parser: the lib parser reads this directive line as a ○ statement, so the element kind is changed at this layer, as with bands"""
     out: list[Element] = []
     for e in elems:
+        if e.kind == "circle" and (m := EMPHASIS_SENTENCE_RE.match(e.text)):   # an emphasis sentence directive line is one box that holds one sentence. It is not merged with adjacent summary lines
+            if m.group(1):
+                e.kind, e.text = "summary", m.group(1)
+                e.data["lines"], e.data["fits"], e.data["emphasis"] = [m.group(1)], [e.data.get("fit")], True
+                out.append(e)
+            continue
         if e.kind == "circle" and (m := SUMMARY_LINE_RE.match(e.text)):
             line = m.group(1)
             if not line:
                 continue
-            if out and out[-1].kind == "summary":
+            if out and out[-1].kind == "summary" and not out[-1].data.get("emphasis"):
                 out[-1].data["lines"].append(line)
                 out[-1].data["fits"].append(e.data.get("fit"))
                 if e.data.get("fit_issues"):
@@ -609,11 +598,9 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     for e in elems:
         if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
             out.append(f"[summary box footnote] {dropped} footnote citation(s) in the box '{e.text[:24]}' are left out of typesetting. Put the source on the evidence paragraph of the summarized body text")
-    strong = [e for e in elems if e.kind == "circle" and e.data.get("emphasis_sentence")]
+    strong = [e for e in elems if e.kind == "summary" and e.data.get("emphasis")]
     for e in strong:
-        out.append("[Emphasis sentence] emphasis applied to '{text}'. Use an emphasis sentence only on a ❍ claim set as a hero element".format(text=e.text[:24]))
-        if (dropped := summary_plain(e.text)[1]):
-            out.append("[Emphasis sentence footnote] {n} footnote citation(s) in '{text}' are left out of typesetting. Write the source in the grounds lines below".format(text=e.text[:24], n=dropped))
+        out.append("[Emphasis sentence] emphasis sentence applied: '{text}'. Use an emphasis sentence only in work where the user chose it in the kickoff questions, on a sentence set as a hero element".format(text=e.text[:24]))
     if len(strong) > EMPHASIS_SENTENCE_MAX:
         out.append("[Emphasis sentence] {n} emphasis sentences. A document has 1-3 hero elements, so reduce the emphasis sentences to {limit} or fewer".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
     for idx, e in enumerate(elems):
@@ -830,17 +817,16 @@ class ProposalLayout:
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
-    def emphasis_sentence(self, e: Element):
-        """Emphasis sentence: one ❍ claim typeset in a pale gray box with a dedicated symbol (▶▶▶) and bold text, apart from both the existing tiers and the summary box. It uses the same one-row one-cell table as the summary box, with a different bullet, fill, and lines so that it reads apart from the summary box"""
+    def emphasis_spec(self, e: Element) -> dict:
+        """Emphasis sentence box: one conclusion sentence typeset with a dedicated symbol and bold text in a pale gray box. It uses the same one-row one-cell table as the summary box, with a different symbol, fill, and lines so that it reads apart from the summary box"""
         role = EMPHASIS_ROLE if self.p.get(EMPHASIS_ROLE) else SUMMARY_FALLBACK_ROLE
-        spec = {"width": self.table_max_w, "lines": [EMPHASIS_MARK + " " + summary_plain(e.text)[0]], "role": role, "fits": [e.data.get("fit")],
-                "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN}
-        self.summary_emit(spec)
-        self.after_block = True
+        return {"width": self.table_max_w, "lines": [EMPHASIS_MARK + "\t" + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fits": e.data["fits"], "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN,
+                "hang": EMPHASIS_HANG}
 
     def summary(self, e: Element):
         """Place consecutive summary lines in a one-row, one-cell box"""
-        self.summary_emit(self.summary_spec(e))
+        self.summary_emit(self.emphasis_spec(e) if e.data.get("emphasis") else self.summary_spec(e))
         self.after_block = True
 
     def caption_label(self, kind: str, text: str) -> dict:
@@ -1003,9 +989,6 @@ class ProposalLayout:
             elif e.kind == "summary":
                 self.summary(e)
                 self.last_para = None   # break the link so a source line after the box does not attach as a footnote to the paragraph before the box
-            elif e.kind == "circle" and e.data.get("emphasis_sentence"):
-                self.emphasis_sentence(e)
-                self.last_para = None
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
             elif e.kind == "unit":
@@ -1157,6 +1140,8 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         pp = str(ref["para_pr_id_ref"])
         if spec["role"] not in (SUMMARY_ROLE, EMPHASIS_ROLE):   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
             pp = self._no_bullet_pp(pp)
+        if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+            pp = self._hanging_pp(pp, spec["hang"])
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
             pe.set("paraPrIDRef", self._fit_pp(pp, fit))
@@ -2347,7 +2332,7 @@ def citation_hint(start: int | None) -> str:
 def period_check_text(raw: str, cite_start: int | None) -> str | None:
     """Text for the period check. A summary box directive line gives the summary sentence inside the parentheses, a level line gives the line with citation entries masked, and any other line gives None.
     Why citation entries are masked: periods in a citation entry (p. 12, op. cit.) are bibliographic notation. Commentary on the same line is checked as is"""
-    if (m := SUMMARY_LINE_RE.match(raw.strip())):
+    if (m := SUMMARY_LINE_RE.match(raw.strip()) or EMPHASIS_SENTENCE_RE.match(raw.strip())):
         return m.group(1)
     if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
         return mask_citation_entries(raw, cite_start)
