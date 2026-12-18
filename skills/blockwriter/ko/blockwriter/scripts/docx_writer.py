@@ -1102,6 +1102,10 @@ def drop_thumbnail(doc):
 def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuilder:
     """build 명령의 DOCX 경로. 조판을 마친 DocxBuilder(각주 인용 기록 포함)를 돌려준다"""
     b = DocxBuilder(a.profile, a.page_break)
+    if a.part_start and a.part_start.start:   # 부분 조판: 구간 직전의 번호에서 이어 매기고 구간을 새 쪽에서 시작
+        # Why 쪽 나눔 유지: 문서 전체에서 이 구간은 쪽 나눔 뒤의 쪽 첫머리에서 시작. 같은 조건에서 조판해야 첫 쪽의 배치가 같아짐
+        b.numbering.n.update(a.part_start.numbers)
+        b.pending_break = True
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope

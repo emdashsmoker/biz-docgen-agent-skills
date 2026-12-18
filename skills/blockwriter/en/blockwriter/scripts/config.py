@@ -125,6 +125,8 @@ GLYPH_EM = {
 SPACE_EM_HWPX = 0.5             # Hangul space width. The form's character shapes do not use the font's space width, so it is half the font size (same as measured in rhwp)
 SPACE_EM_DOCX = 0.28            # Word space width. The space glyph width of NanumGothic
 DEFAULT_PAGE_BREAK = "chapter"  # new-page unit for a build without --page-break
+PART_LIST = "list"              # build --part value: print the list of manuscript parts only
+PART_TITLE_CHARS = 40           # cap on the characters of the first text of a part shown in the part list
 DEFAULT_LONG_TABLE = "engine"   # long-table handling for a build without --long-table
 HEADER_FILL = "#D9D9D9"         # table header background
 BORDER_WIDTH_MM = 0.15          # cell border width
@@ -233,6 +235,13 @@ RHWP_PNG_DPI_FLAG = "--dpi"
 RHWP_PNG_JSON_FLAG = "--json"            # print the list of page PNG paths to stdout as JSON
 PNG_MODE_DPI = 200                       # resolution of the page images in the PDF. The level needed to read printed text
 PNG_MODE_JPEG_QUALITY = 95               # Pillow stores RGB page images in a PDF as JPEG. A value that reduces compression marks at glyph edges
+RHWP_PNG_PAGE_FLAG = "--page"            # page selection option of the page PNG command. The value is a page index counted from 0, repeated for each page
+# Page range render and changed-page render (render --pages, --changed)
+RENDER_RECORD_FILE = "drawn-pages.json"  # record kept in the page PNG folder: signatures of the pages drawn in that folder
+PAGE_SIGNATURE_CHARS = 16                # hash characters used as a page signature
+# Item values of the page layout output left out of the page signature. Indexes and running positions within the document change with the length of the parts before
+PAGE_SIGNATURE_SKIP_KEYS = ("paraIndex", "vpos", "textPreview", "endnoteSource")
+PAGE_COUNT_COMMAND = ("pdfinfo",)        # page count of a PDF (poppler). The Pages line of the output is read
 ENGINE_RHWP = "rhwp"
 ENGINE_RHWP_PNG = "rhwp-png"             # engine label of a result rendered in PNG mode
 RENDER_DPI = 80
@@ -466,6 +475,25 @@ MESSAGES = {
         "ko": "OK: {out} (정적화 {done}건, 건너뜀 {skipped}건, 책갈피와 쪽 참조 유지 {kept}건)",
         "en": "OK: {out} ({done} made static, {skipped} skipped, {kept} bookmarks and page references kept)"},
     "build_ok": {"ko": "OK: {out} (요소 {n}, 각주 {fn}{notes})", "en": "OK: {out} ({n} elements, {fn} footnotes{notes})"},
+    "build_part": {
+        "ko": " [부분 조판: 구간 {first}-{last}, 전체 {n}구간. 각주 번호와 캡션 번호는 문서 전체 조판에서 확정]",
+        "en": " [partial build: parts {first}-{last} of {n}. Footnote and caption numbers are final in the whole-document build]"},
+    "info_part_blank_page": {
+        "ko": "INFO: 부분 조판 문서의 1쪽은 빈 쪽. 구간이 문서 전체와 같이 쪽 나눔 뒤의 쪽 첫머리에서 시작하도록 둔 쪽이며 구간은 2쪽부터 시작",
+        "en": "INFO: page 1 of the partial build is blank. It lets the part start at the top of a page after a page break as in the whole document; the part starts on page 2"},
+    "info_part_front": {
+        "ko": "INFO: 부분 조판은 표지와 목차를 생략. 표지와 목차는 문서 전체 조판에서 생성",
+        "en": "INFO: a partial build leaves out the cover and the TOC. They are made in the whole-document build"},
+    "err_part_output": {
+        "ko": "ERROR: --part는 산출 경로와 함께 지정. 구간만 담은 문서이므로 납품 문서와 다른 경로를 지정",
+        "en": "ERROR: pass an output path with --part. The file holds only the chosen parts, so use a path other than the deliverable"},
+    "err_part_spec": {
+        "ko": "ERROR: --part 값 '{spec}'이 구간 범위 밖이거나 형식이 다름. 구간 번호 N 또는 N-M으로 지정 (전체 {n}구간, 목록은 --part {list})",
+        "en": "ERROR: the --part value '{spec}' is out of range or malformed. Pass a part number N or N-M ({n} parts in all, list them with --part {list})"},
+    "part_list_head": {
+        "ko": "원고 구간 {n}개 (새 쪽에서 시작하는 단위. 번호는 --part 값)",
+        "en": "{n} manuscript parts (units that start on a new page; the numbers are --part values)"},
+    "part_list_line": {"ko": "구간 {number}: {title} (요소 {n}개)", "en": "Part {number}: {title} ({n} elements)"},
     "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
     "build_summary_boxes": {"ko": ", 요약 상자 {n}개", "en": ", {n} summary boxes"},
     "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
@@ -578,6 +606,37 @@ MESSAGES = {
         "ko": "ERROR: 렌더러 없음: rhwp 또는 LibreOffice(+H2Orestart) 확보 후 재실행 (references/renderers.md)",
         "en": "ERROR: no renderer: obtain rhwp or LibreOffice (+H2Orestart) and retry (references/renderers.md)"},
     "render_ok": {"ko": "OK[{engine}]: {pdf} → {outdir}/ ({n}쪽)", "en": "OK[{engine}]: {pdf} -> {outdir}/ ({n} pages)"},
+    "render_pages_ok": {
+        "ko": "OK[{engine}]: {outdir}/ 쪽 PNG {n}장 ({pages}쪽, 전체 {total}쪽). {pdf}",
+        "en": "OK[{engine}]: {outdir}/ {n} page PNGs (pages {pages} of {total}). {pdf}"},
+    "render_pages_no_pdf": {"ko": "PDF 미산출", "en": "No PDF written"},
+    "render_pages_none": {
+        "ko": "OK[{engine}]: 그릴 쪽 없음 (전체 {total}쪽). 대상 쪽이 모두 이전에 그린 쪽과 같은 문구와 배치",
+        "en": "OK[{engine}]: no pages to draw ({total} pages in all). Every target page has the same text and layout as a page drawn before"},
+    "err_pages_spec": {
+        "ko": "ERROR: --pages 값 '{spec}'을 읽지 못함. 쪽번호와 범위를 쉼표로 구분하여 지정 (예: 41-60,75)",
+        "en": "ERROR: could not read the --pages value '{spec}'. Pass page numbers and ranges separated by commas (for example 41-60,75)"},
+    "warn_pages_outside": {
+        "ko": "WARN: 문서에 없는 쪽 {pages} 제외 (전체 {total}쪽)",
+        "en": "WARN: pages {pages} are not in the document and were left out ({total} pages in all)"},
+    "err_pages_no_png": {
+        "ko": "ERROR: pdftoppm 부재로 쪽 범위 렌더 불가: poppler 설치 후 재실행 (references/renderers.md)",
+        "en": "ERROR: page range rendering needs pdftoppm: install poppler and retry (references/renderers.md)"},
+    "info_changed_unsupported": {
+        "ko": "INFO: --changed는 rhwp의 쪽 배치 출력이 있는 HWPX 렌더에만 적용. 대상 쪽을 모두 산출",
+        "en": "INFO: --changed applies only to HWPX renders with the page layout output of rhwp. All target pages are drawn"},
+    "info_page_starts": {
+        "ko": "INFO: 새 쪽에서 시작하는 구간의 첫 쪽: {pages}",
+        "en": "INFO: first pages of the parts that start on a new page: {pages}"},
+    "info_fresh_pages": {
+        "ko": "INFO: 이전에 그린 쪽과 문구나 배치가 다른 쪽 {n}장: {pages}",
+        "en": "INFO: {n} pages differ in text or layout from the pages drawn before: {pages}"},
+    "info_fresh_none": {
+        "ko": "INFO: 모든 쪽이 이전에 그린 쪽과 같은 문구와 배치",
+        "en": "INFO: every page has the same text and layout as a page drawn before"},
+    "info_warn_elsewhere": {
+        "ko": "INFO: 그리지 않은 쪽의 WARN {n}건은 출력 생략. --pages 없는 render가 문서 전체의 WARN을 출력",
+        "en": "INFO: {n} WARN lines for pages not drawn are left out. A render without --pages prints the WARN lines of the whole document"},
     "render_pdf_only": {
         "ko": "OK[{engine}]: {pdf} (pdftoppm 부재로 PNG 생략)", "en": "OK[{engine}]: {pdf} (pdftoppm missing, PNG skipped)"},
     "check_images": {

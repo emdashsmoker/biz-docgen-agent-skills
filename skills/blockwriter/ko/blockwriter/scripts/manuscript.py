@@ -1272,3 +1272,41 @@ class Numbering:
         else:
             n["ganada"] += 1
         return brk
+
+
+@dataclass
+class Part:
+    """새 쪽에서 시작하는 원고 구간. 부분 조판(build --part)의 단위"""
+    start: int      # 구간 첫 요소의 순번
+    end: int        # 구간 마지막 요소의 다음 순번
+    numbers: dict   # 구간 첫 요소 직전의 제목 번호
+    title: str      # 구간 첫 요소의 문구
+
+
+def manuscript_parts(elems: list[Element], page_break: str) -> list[Part]:
+    """원고를 새 쪽에서 시작하는 구간으로 나눈다. 구간은 쪽 나눔 단위의 제목과 `---` 줄 다음 요소에서 시작.
+    Why 구간 단위: 새 쪽에서 시작하는 구간의 쪽 배치는 앞 구간의 분량과 무관하므로 구간만 조판해도 줄바꿈과 쪽 경계가 유지됨"""
+    numbering = Numbering(page_break)
+    parts: list[Part] = []
+    pending = False   # `---` 줄 뒤에서 다음 요소를 기다리는 쪽 나눔
+    for index, e in enumerate(elems):
+        if e.kind == "pagebreak":
+            pending = True
+            continue
+        before = dict(numbering.n)
+        breaks = numbering.advance(e.level) if e.kind == "heading" else False
+        if not parts or breaks or pending:
+            if parts:
+                parts[-1].end = index
+            parts.append(Part(index, len(elems), before, e.text.strip()))
+        pending = False
+    return parts
+
+
+def take_parts(elems: list[Element], parts: list[Part], spec: str) -> tuple[list[Element], Part, tuple[int, int]]:
+    """구간 지정(`3` 또는 `3-5`)에 든 요소, 첫 구간, 구간 번호 범위를 돌려준다"""
+    m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", spec)
+    first, last = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (0, 0)
+    if not 1 <= first <= last <= len(parts):
+        sys.exit(msg("err_part_spec", spec=spec, n=len(parts), list=C.PART_LIST))
+    return elems[parts[first - 1].start:parts[last - 1].end], parts[first - 1], (first, last)

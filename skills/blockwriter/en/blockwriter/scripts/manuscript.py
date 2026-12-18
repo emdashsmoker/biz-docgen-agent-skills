@@ -1275,3 +1275,41 @@ class Numbering:
         else:
             n["ganada"] += 1
         return brk
+
+
+@dataclass
+class Part:
+    """A manuscript part that starts on a new page. The unit of a partial build (build --part)"""
+    start: int      # index of the first element of the part
+    end: int        # index after the last element of the part
+    numbers: dict   # heading numbers right before the first element of the part
+    title: str      # text of the first element of the part
+
+
+def manuscript_parts(elems: list[Element], page_break: str) -> list[Part]:
+    """Splits the manuscript into parts that start on a new page. A part starts at a heading of the page break unit and at the element after a `---` line.
+    Why parts: the page layout of a part that starts on a new page does not depend on the length of the parts before it, so typesetting the part alone keeps its line breaks and page boundaries"""
+    numbering = Numbering(page_break)
+    parts: list[Part] = []
+    pending = False   # a page break after a `---` line that waits for the next element
+    for index, e in enumerate(elems):
+        if e.kind == "pagebreak":
+            pending = True
+            continue
+        before = dict(numbering.n)
+        breaks = numbering.advance(e.level) if e.kind == "heading" else False
+        if not parts or breaks or pending:
+            if parts:
+                parts[-1].end = index
+            parts.append(Part(index, len(elems), before, e.text.strip()))
+        pending = False
+    return parts
+
+
+def take_parts(elems: list[Element], parts: list[Part], spec: str) -> tuple[list[Element], Part, tuple[int, int]]:
+    """Returns the elements of the chosen parts (`3` or `3-5`), the first part and the part number range"""
+    m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", spec)
+    first, last = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (0, 0)
+    if not 1 <= first <= last <= len(parts):
+        sys.exit(msg("err_part_spec", spec=spec, n=len(parts), list=C.PART_LIST))
+    return elems[parts[first - 1].start:parts[last - 1].end], parts[first - 1], (first, last)

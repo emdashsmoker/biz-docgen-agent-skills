@@ -53,8 +53,12 @@ def cmd_build(a):
     if a.labels:   # labels for documents in another language. Read before parsing because they add manuscript tokens
         C.set_labels(a.labels)
         M.compile_notation()
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # avoid a missing-folder error at save time
     elems, footnotes = M.parse_markdown(a.input)
+    if a.part == C.PART_LIST:   # print the part list only. Nothing is typeset
+        return print_parts(M.manuscript_parts(elems, a.page_break or C.DEFAULT_PAGE_BREAK))
+    if a.part and not a.output:   # keeps a file that holds only some parts from being saved under the deliverable name
+        sys.exit(msg("err_part_output"))
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # avoid a missing-folder error at save time
     for issue in M.lint(elems, footnotes):   # LINT is resolved by fixing the manuscript
         print("LINT:", issue)
     # HITL lines are typesetting choices for the user. Items already chosen by option are not reported
@@ -73,6 +77,14 @@ def cmd_build(a):
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
     a.toc_page_values = None   # renderer page numbers. None with the bookmark method and in the typeset for page lookup
+    a.part_start, part_note = None, ""   # first part of a partial build. None in a whole-document build
+    if a.part:
+        parts = M.manuscript_parts(elems, a.page_break)
+        elems, a.part_start, (first, last) = M.take_parts(elems, parts, a.part)
+        part_note = msg("build_part", first=first, last=last, n=len(parts))
+        if a.toc or a.cover:   # the cover and the TOC are made in the whole-document build
+            print(msg("info_part_front"))
+        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
         a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
@@ -86,9 +98,18 @@ def cmd_build(a):
         summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
-    print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
+    print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary) + part_note)
+    if a.part_start and a.part_start.start:
+        print(msg("info_part_blank_page"))
     if kept:
         print(msg("info_page_dedupe_kept", n=kept))
+
+
+def print_parts(parts: list):
+    """Prints the number, first text and element count of each manuscript part. The numbers are build --part values"""
+    print(msg("part_list_head", n=len(parts)))
+    for number, part in enumerate(parts, 1):
+        print(msg("part_list_line", number=number, title=part.title[:C.PART_TITLE_CHARS], n=part.end - part.start))
 
 
 def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
@@ -313,7 +334,8 @@ def print_memos(found: list):
 
 def cmd_render(a):
     import render
-    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode)
+    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode,
+                  pages=a.pages, changed=a.changed)
 
 
 def cmd_check(a):
@@ -389,6 +411,10 @@ def main():
     b.add_argument("--numbered-square", action="store_true", help="print '□ 1. title' lines as numbered headers without a bullet")
     b.add_argument("--labels", help="label JSON for documents in another language: numbering, TOC title, caption labels, "
                                     "extra manuscript tokens, language tags (default: Korean labels)")
+    b.add_argument("--part", help=f"partial build: typeset only the chosen manuscript parts, where a part starts on a new page "
+                                  f"(part number N or N-M, output path required). {C.PART_LIST} prints the part list only. "
+                                  "Heading numbers match the whole document, the cover and the TOC are left out. "
+                                  "Footnote and caption numbers are final in the whole-document build")
     b.set_defaults(func=cmd_build)
 
     ts = sub.add_parser("toc-static", help="post-build static conversion: makes a copy in which the bookmarks of the given items are removed and their TOC page numbers are plain text")
@@ -440,6 +466,11 @@ def main():
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="HWPX: auto=rhwp first, otherwise LibreOffice+H2Orestart. DOCX always uses LibreOffice")
     r.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of HWPX)")
+    r.add_argument("--pages", help="page range render: write only the PNGs of the given pages (for example 41-60,75). "
+                                   "The page layout is that of the whole document. The rhwp route of HWPX writes page PNGs without a PDF")
+    r.add_argument("--changed", action="store_true",
+                   help="of the target pages, write only those that differ in text or layout from the pages drawn before "
+                        "in the same --outdir folder (rhwp route of HWPX)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="structure validation (HWPX: schema, image manifest, rhwp verify / DOCX: structure summary)")

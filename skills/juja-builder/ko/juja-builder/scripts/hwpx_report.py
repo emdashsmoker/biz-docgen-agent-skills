@@ -24,6 +24,7 @@ Why: 입력 종류마다 조판기를 두면 규범 수정이 N곳에 번지므�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -2578,6 +2579,7 @@ RHWP_PNG_DPI_FLAG = "--dpi"
 RHWP_PNG_JSON_FLAG = "--json"       # 쪽 PNG 경로 목록을 stdout에 JSON으로 출력
 PNG_MODE_DPI = 200                  # PDF에 담는 쪽 이미지의 해상도. 인쇄한 글자의 판독에 필요한 수준
 PNG_MODE_JPEG_QUALITY = 95          # Pillow는 RGB 쪽 이미지를 PDF에 JPEG로 저장. 글자 가장자리의 압축 흔적을 줄이는 값
+RHWP_PNG_PAGE_FLAG = "--page"       # 쪽 PNG 출력 명령의 쪽 선택 옵션. 값은 0부터 센 쪽 순번이며 쪽마다 반복 지정
 ENGINE_RHWP = "rhwp"
 ENGINE_RHWP_PNG = "rhwp-png"        # PNG 모드로 렌더한 결과의 엔진 표기
 
@@ -2587,11 +2589,13 @@ def _natural_key(name: str) -> list:
     return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
 
 
-def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
-    """rhwp의 쪽 PNG 출력 명령을 실행하고 쪽 순서의 PNG 경로 목록을 반환."""
+def rhwp_png_pages(rhwp: str, src: str, outdir: str, dpi: int = PNG_MODE_DPI, pages: list[int] | None = None) -> list[str]:
+    """rhwp의 쪽 PNG 출력 명령을 실행하고 쪽 순서의 PNG 경로 목록을 반환. pages는 그릴 쪽번호(1부터, 오름차순)이며 None이면 모든 쪽"""
     cmd = [rhwp, RHWP_PNG_COMMAND, src, "-o", outdir]
     if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_DPI_FLAG):
-        cmd += [RHWP_PNG_DPI_FLAG, str(PNG_MODE_DPI)]
+        cmd += [RHWP_PNG_DPI_FLAG, str(dpi)]
+    for page in pages or []:
+        cmd += [RHWP_PNG_PAGE_FLAG, str(page - 1)]
     if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_JSON_FLAG):
         cmd.append(RHWP_PNG_JSON_FLAG)
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -2812,28 +2816,26 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
-def table_break_warnings(path: str, rhwp: str) -> list[str]:
-    """쪽 경계에서 나뉜 표 중 본문 행 없이 단위 행과 머리글 행만 놓인 쪽, 출처 행만 놓인 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+def table_break_warnings(path: str, layout: list[dict]) -> list[tuple[int | None, str]]:
+    """쪽 경계에서 나뉜 표 중 본문 행 없이 단위 행과 머리글 행만 놓인 쪽, 출처 행만 놓인 쪽을 알리는 (쪽번호, 줄). rhwp의 쪽 배치(layout) 기준.
     Why: hwpx는 행을 다음 행과 같은 쪽에 두는 속성이 없어 조판 단계에서 막을 수 없고 렌더 결과에서만 확인 가능"""
-    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
-        return [TABLE_BREAK_SKIPPED]
-    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
     groups = table_row_groups(path)
     lines = []
     try:
-        for page in json.loads(res.stdout)["pages"]:
+        for page in layout:
             for column in page["columns"]:
                 for item in column["items"]:
                     n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
                     if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
                         continue   # 나뉘지 않은 표와 문서 구조에서 찾지 못한 표는 점검 대상에서 제외
-                    where = f"WARN: 표 '{title}' {page['pageIndex'] + 1}쪽에 본문 행 없이"
+                    number = page["pageIndex"] + 1
+                    where = f"WARN: 표 '{title}' {number}쪽에 본문 행 없이"
                     if item["endRow"] <= first_body:
-                        lines.append(f"{where} 머리글 행만 놓임(단위 행 포함). 머리글 행이 첫 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)")
+                        lines.append((number, f"{where} 머리글 행만 놓임(단위 행 포함). 머리글 행이 첫 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)"))
                     elif item["startRow"] >= first_source:
-                        lines.append(f"{where} 출처 행만 놓임(※ 주석 행 포함). 출처 행이 마지막 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)")
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return [TABLE_BREAK_SKIPPED]
+                        lines.append((number, f"{where} 출처 행만 놓임(※ 주석 행 포함). 출처 행이 마지막 본문 행과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 셀 맞춤)"))
+    except (KeyError, TypeError):
+        return [(None, TABLE_BREAK_SKIPPED)]
     return lines
 
 
@@ -2856,9 +2858,13 @@ class BodyParagraph(NamedTuple):
     has_object: bool   # 표, 그림 등 개체를 담은 문단
     text_box: bool     # 글자만 담은 1칸 표를 담은 문단 (요약 상자). 내용을 담은 상자이므로 제목에서 제외
     text: str          # 개체 안의 글자를 포함한 문구
+    form: str          # 문단에 쓰인 글자 모양과 문단 모양의 내용, 개체와 셀의 크기를 요약한 값 (쪽 지문에 사용)
 
 
-UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "", "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
+# 쪽 지문에 넣는 크기 요소: 개체 크기, 셀 크기, 셀 병합 범위
+SIZE_TAGS = tuple(f"{HP}{name}" for name in ("sz", "cellSz", "cellSpan"))
+PAGE_SIGNATURE_CHARS = 16   # 쪽 지문으로 쓰는 해시 글자 수
 
 
 def run_text(para) -> str:
@@ -2874,16 +2880,43 @@ def is_text_box(para) -> bool:
     return all(child.tag in NON_OBJECT_RUN_TAGS for run in objects[0].iter(f"{HP}run") for child in run)
 
 
+def shape_contents(header, tag: str) -> dict[str, str]:
+    """글자 모양이나 문단 모양의 id → id를 뺀 정의 내용.
+    Why 내용으로 대조: id는 조판마다 달라질 수 있고, 장평과 자간처럼 줄 수를 바꾸지 않는 조정은 모양의 내용에만 나타남"""
+    import lxml.etree as ET
+    contents = {}
+    for shape in header.iter(f"{HH}{tag}"):
+        ident = shape.attrib.pop("id", None)
+        contents[ident] = ET.tostring(shape, encoding="unicode", with_tail=False)
+    return contents
+
+
+def paragraph_form(para, char_shapes: dict[str, str], para_shapes: dict[str, str]) -> str:
+    """문단과 문단에 담긴 개체에 쓰인 글자 모양, 문단 모양, 크기 값을 문서 순서대로 요약한 해시"""
+    used = []
+    for el in para.iter():
+        # 모양을 참조하는 요소만 반영. 책갈피처럼 모양과 무관한 요소의 유무는 지문을 바꾸지 않음
+        if el.get("paraPrIDRef") is not None:
+            used.append(para_shapes.get(el.get("paraPrIDRef"), ""))
+        if el.get("charPrIDRef") is not None:
+            used.append(char_shapes.get(el.get("charPrIDRef"), ""))
+        if el.tag in SIZE_TAGS:
+            used.append(repr(sorted(el.attrib.items())))
+    return hashlib.sha256("\n".join(used).encode("utf-8")).hexdigest()[:PAGE_SIGNATURE_CHARS]
+
+
 def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     """문서의 본문 문단마다 (구역 순번, 문단 순번) → BodyParagraph"""
     import lxml.etree as ET
     paras = {}
     with zipfile.ZipFile(path) as z:
         keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{HH}paraPr"):
             setting = para_pr.find(f".//{HH}breakSetting")
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+        char_shapes, para_shapes = shape_contents(header, "charPr"), shape_contents(header, "paraPr")
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -2892,7 +2925,8 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 # 밴드는 표에 담긴 제목이므로 셀 문단의 글자를 빈칸으로 이어 붙여 알림 줄의 문구로 사용
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
                 paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, is_text_box(para), text)
+                                                run_text(para), has_object, is_text_box(para), text,
+                                                paragraph_form(para, char_shapes, para_shapes))
     return paras
 
 
@@ -2904,18 +2938,15 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
     return para.has_object and item["kind"] == PAGE_ITEM_FULL_PARAGRAPH
 
 
-def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
-    """다음 문단과 함께 설정을 가진 문단(밴드, 제목, □)이 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+def page_end_title_warnings(path: str, layout: list[dict]) -> list[tuple[int | None, str]]:
+    """다음 문단과 함께 설정을 가진 문단(밴드, 제목, □)이 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 (쪽번호, 줄). rhwp의 쪽 배치(layout) 기준.
     Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음"""
-    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
-        return [PAGE_END_TITLE_SKIPPED]
-    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
     paras = body_paragraphs(path)
     lines = []
     try:
         # 쪽의 단마다 놓인 항목 목록. 각주와 미주 항목은 본문 배치가 아니므로 제외
         frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
-                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+                  for page in layout for column in page["columns"]]
         last_frame = {(page["section"], item["paraIndex"]): fi for fi, (page, items) in enumerate(frames) for item in items}
         for fi, ((page, items), (next_page, next_items)) in enumerate(zip(frames, frames[1:])):
             if not next_items or next_page["section"] != page["section"]:
@@ -2936,44 +2967,246 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
-            lines.append(f"WARN: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
-                         "밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 쪽 끝 제목)")
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return [PAGE_END_TITLE_SKIPPED]
+            number = page["pageIndex"] + 1
+            lines.append((number, f"WARN: {number}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
+                                  "밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 쪽 끝 제목)"))
+    except (KeyError, TypeError):
+        return [(None, PAGE_END_TITLE_SKIPPED)]
     return lines
 
 
+# ── 쪽 범위 렌더와 달라진 쪽 렌더 (render --pages, --changed) ─────────────────
+RENDER_RECORD_FILE = "drawn-pages.json"   # 쪽 PNG 폴더에 두는 기록. 그 폴더에서 그린 쪽의 지문 목록
+# 쪽 배치 출력의 항목 값 중 쪽 지문에서 빼는 값. 문서 안의 순번과 누적 위치는 앞 구간의 분량에 따라 달라짐
+PAGE_SIGNATURE_SKIP_KEYS = ("paraIndex", "vpos", "textPreview", "endnoteSource")
+PAGE_COUNT_COMMAND = ("pdfinfo",)         # PDF의 쪽 수 조회 (poppler). 출력의 Pages 줄을 읽음
+
+
+def parse_pages(spec: str) -> list[int]:
+    """쪽 범위 표기(`41-60,75`)를 오름차순 쪽번호 목록으로"""
+    pages: set[int] = set()
+    for token in spec.split(","):
+        m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", token)
+        first, last = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (0, 0)
+        if not 1 <= first <= last:
+            sys.exit(f"ERROR: --pages 값 '{spec}'을 읽지 못함. 쪽번호와 범위를 쉼표로 구분하여 지정 (예: 41-60,75)")
+        pages.update(range(first, last + 1))
+    return sorted(pages)
+
+
+def pages_in_document(wanted: list[int] | None, total: int | None) -> list[int] | None:
+    """그릴 쪽 가운데 문서에 있는 쪽. 문서에 없는 쪽은 알리고 제외. 쪽 범위가 없으면(wanted None) 모든 쪽. 쪽 수를 모르면(total None) 그대로 둠"""
+    if wanted is None:
+        return list(range(1, total + 1)) if total is not None else None
+    outside = [page for page in wanted if total is not None and page > total]
+    if outside:
+        print(f"WARN: 문서에 없는 쪽 {page_list(outside)} 제외 (전체 {total}쪽)")
+    return [page for page in wanted if page not in set(outside)]
+
+
+def page_runs(pages: list[int]) -> list[tuple[int, int]]:
+    """오름차순 쪽번호를 이어진 구간(첫 쪽, 끝 쪽)으로 묶음"""
+    runs: list[tuple[int, int]] = []
+    for page in pages:
+        if runs and page == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], page)
+        else:
+            runs.append((page, page))
+    return runs
+
+
+def page_list(pages: list[int]) -> str:
+    """쪽번호 목록의 표기 (예 41-43, 47)"""
+    return ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in page_runs(pages))
+
+
+def pdf_page_count(pdf: str) -> int | None:
+    """PDF의 쪽 수. 조회 명령이 없거나 출력을 읽지 못하면 None"""
+    command = shutil.which(PAGE_COUNT_COMMAND[0])
+    if not command:
+        return None
+    found = re.search(r"^Pages:\s*(\d+)", subprocess.run([command, *PAGE_COUNT_COMMAND[1:], pdf],
+                                                        capture_output=True, text=True).stdout, re.M)
+    return int(found.group(1)) if found else None
+
+
+def page_pngs(outdir: str) -> list[str]:
+    """render가 만드는 쪽 PNG 파일 이름 (p-N.png)"""
+    return [f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)]
+
+
+def clear_page_pngs(outdir: str):
+    """이전 렌더의 쪽 PNG만 지움. Why: 폴더 전체를 비우면 --outdir로 원본이나 다른 파일이 있는 폴더를 줄 때 그 파일까지 삭제됨"""
+    for name in page_pngs(outdir):
+        os.remove(os.path.join(outdir, name))
+
+
+def draw_rhwp_pages(rhwp: str, src: str, outdir: str, dpi: int, pages: list[int], total: int):
+    """rhwp의 쪽 PNG 출력으로 지정한 쪽을 그려 전체 렌더와 같은 이름(p-N.png)으로 저장.
+    Why PDF를 거치지 않음: PDF 출력은 문서 전체를 그리므로 쪽 수에 비례하여 오래 걸림"""
+    png_dir = tempfile.mkdtemp(prefix="rhwp-png-", dir=outdir)
+    try:
+        made = rhwp_png_pages(rhwp, src, png_dir, dpi, None if len(pages) == total else pages)
+        if len(made) != len(pages):
+            sys.exit(f"ERROR: rhwp 쪽 PNG 출력 실패: 요청 {len(pages)}쪽, 산출 {len(made)}쪽")
+        for page, path in zip(pages, made):
+            shutil.move(path, os.path.join(outdir, f"p-{page:0{len(str(total))}d}.png"))
+    finally:
+        shutil.rmtree(png_dir, ignore_errors=True)
+
+
+def rhwp_layout(path: str, rhwp: str) -> list[dict] | None:
+    """rhwp의 쪽 배치 출력에서 읽은 쪽 목록. 명령이 없거나 출력을 읽지 못하면 None"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    try:
+        pages = json.loads(res.stdout)["pages"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return pages if isinstance(pages, list) else None
+
+
+def page_signatures(path: str, layout: list[dict]) -> list[str] | None:
+    """쪽마다 놓인 항목의 문구, 모양(글자 모양, 문단 모양, 개체와 셀의 크기), 배치 값(줄 수, 높이, 표의 행 범위)으로 만든 쪽 지문.
+    쪽 배치 출력의 형식이 다르면 None.
+    Why 쪽번호와 문단 순번 제외: 앞 구간의 분량이 바뀌어 쪽이 밀려도 문구와 배치가 같은 쪽은 같은 지문이 됨.
+    부분 조판의 쪽과 문서 전체 조판의 쪽도 같은 기준으로 대조"""
+    paras = body_paragraphs(path)
+    signatures = []
+    try:
+        for page in layout:
+            columns = []
+            for column in page["columns"]:
+                items = []
+                for item in column["items"]:
+                    para = paras.get((page["section"], item["paraIndex"]), UNKNOWN_PARAGRAPH)
+                    kept = {key: value for key, value in item.items() if key not in PAGE_SIGNATURE_SKIP_KEYS}
+                    items.append({**kept, "text": para.text, "form": para.form})
+                columns.append({"usedHeight": column.get("usedHeight"), "items": items})
+            packed = json.dumps(columns, ensure_ascii=False, sort_keys=True)
+            signatures.append(hashlib.sha256(packed.encode("utf-8")).hexdigest()[:PAGE_SIGNATURE_CHARS])
+    except (KeyError, TypeError):
+        return None
+    return signatures
+
+
+def part_start_pages(path: str, layout: list[dict]) -> list[int]:
+    """새 쪽에서 시작하는 구간의 첫 쪽번호. 구역의 첫 쪽과 원고가 정한 쪽 나눔 문단이 처음 놓인 쪽"""
+    paras = body_paragraphs(path)
+    starts, seen, section = [], set(), None
+    try:
+        for page in layout:
+            items = [item for column in page["columns"] for item in column["items"] if not item.get("isEndnote")]
+            first = (page["section"], items[0]["paraIndex"]) if items else None
+            forced = first is not None and first not in seen and paras.get(first, UNKNOWN_PARAGRAPH).forced_break
+            if page["section"] != section or forced:
+                starts.append(page["pageIndex"] + 1)
+            section = page["section"]
+            seen.update((page["section"], item["paraIndex"]) for item in items)
+    except (KeyError, TypeError):
+        return []
+    return starts
+
+
+def load_drawn(outdir: str) -> set[str]:
+    """이 폴더에서 이전에 그린 쪽의 지문. 기록이 없거나 읽지 못하면 빈 집합"""
+    try:
+        with open(os.path.join(outdir, RENDER_RECORD_FILE), encoding="utf-8") as fh:
+            return set(json.load(fh)["signatures"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def save_drawn(outdir: str, signatures: set[str]):
+    with open(os.path.join(outdir, RENDER_RECORD_FILE), "w", encoding="utf-8") as fh:
+        json.dump({"signatures": sorted(signatures)}, fh)
+
+
 def cmd_render(a):
+    """문서를 PDF와 쪽 PNG로 렌더. --pages(쪽 범위)나 --changed(달라진 쪽)를 주면 대상 쪽의 PNG만 산출.
+    Why 쪽 배치는 문서 전체 기준: 쪽 배치 계산은 짧고 쪽을 그리는 단계가 길어서 그리는 쪽만 줄여도 줄바꿈과 쪽 경계가 전체 렌더와 같음"""
     src = a.input
     is_docx = src.lower().endswith(".docx")
     engine = "soffice" if is_docx else resolve_engine(a.engine, a.rhwp)  # docx는 LibreOffice만 사용
+    wanted = parse_pages(a.pages) if a.pages else None   # 그릴 쪽번호. None이면 모든 쪽
+    partial = wanted is not None or a.changed
     work = src if a.keep_soft_hyphen or is_docx else render_copy(src, strip_newnum=(engine == "soffice"))
     stem = os.path.join(writable_dir(src), os.path.splitext(os.path.basename(src))[0])
     outdir = a.outdir or stem + "_pages"
     os.makedirs(outdir, exist_ok=True)
-    # Why: 이전 렌더의 쪽 PNG만 지움. 폴더 전체를 비우면 --outdir로 원본이나 다른 파일이 있는 폴더를 줄 때 그 파일까지 삭제됨
-    for f in os.listdir(outdir):
-        if PAGE_PNG_RE.fullmatch(f):
-            os.remove(os.path.join(outdir, f))
     # Why: --outdir 지정 시 PDF도 그 폴더에 둠. 엔진 교차 확인 렌더가 기존 PDF를 덮어쓰지 않게 함
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
-    if a.png_mode and (is_docx or engine != ENGINE_RHWP):
-        print(f"WARN: PNG 모드는 rhwp 경로에만 적용. {engine or '렌더러 없음'} 경로는 PDF 출력 명령으로 렌더")
-    used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
-    breaks = []
-    if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
-        rhwp = a.rhwp or find_rhwp()
-        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
-    if work != src:
-        os.remove(work)
-    if shutil.which("pdftoppm"):
-        subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
-        n_png = len([f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)])
-        print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)")
+    notices, starts, fresh, total, pdf_made = [], [], [], None, True
+    try:
+        if a.png_mode and (is_docx or engine != ENGINE_RHWP):
+            print(f"WARN: PNG 모드는 rhwp 경로에만 적용. {engine or '렌더러 없음'} 경로는 PDF 출력 명령으로 렌더")
+        rhwp = (a.rhwp or find_rhwp()) if engine == ENGINE_RHWP else None
+        layout = rhwp_layout(work, rhwp) if rhwp else None
+        signatures = page_signatures(work, layout) if layout is not None else None
+        drawn = load_drawn(outdir)
+        if signatures is not None:
+            total = len(signatures)
+            fresh = [number for number, signature in enumerate(signatures, 1) if signature not in drawn]
+            wanted = pages_in_document(wanted, total)
+        if a.changed and signatures is None:
+            print("INFO: --changed는 rhwp의 쪽 배치 출력이 있는 hwpx 렌더에만 적용. 대상 쪽을 모두 산출")
+        elif a.changed:
+            wanted = sorted(set(wanted) & set(fresh))
+        # 쪽 PNG 출력으로 바로 그리는 경로: 쪽 수를 아는 rhwp 렌더의 쪽 범위와 달라진 쪽
+        direct = bool(partial and signatures is not None and rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_PAGE_FLAG))
+        if direct or (partial and wanted == []):
+            used, pdf_made = engine, False
+            clear_page_pngs(outdir)
+            if wanted:
+                draw_rhwp_pages(rhwp, work, outdir, a.dpi, wanted, total)
+        else:
+            if partial and not shutil.which("pdftoppm"):
+                sys.exit("ERROR: pdftoppm 부재로 쪽 범위 렌더 불가: poppler 설치 후 재실행 (SKILL.md 준비 절)")
+            used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
+            clear_page_pngs(outdir)
+            if partial and wanted is None:   # 쪽 수를 모르는 경로에서 쪽 범위 없이 --changed만 준 렌더: 모든 쪽을 산출
+                subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
+                total = len(page_pngs(outdir))
+                wanted = list(range(1, total + 1))
+            elif partial:
+                total = total or pdf_page_count(pdf)
+                wanted = pages_in_document(wanted, total)
+                for first, last in page_runs(wanted):
+                    subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), "-f", str(first), "-l", str(last), pdf,
+                                    os.path.join(outdir, "p")], check=True)
+            elif shutil.which("pdftoppm"):
+                subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
+        if layout is not None:
+            notices = table_break_warnings(work, layout) + page_end_title_warnings(work, layout)
+            starts = part_start_pages(work, layout)
+        elif rhwp:
+            notices = [(None, TABLE_BREAK_SKIPPED), (None, PAGE_END_TITLE_SKIPPED)]
+    finally:   # 렌더링이 실패해도 검수 사본을 남기지 않음
+        if work != src and os.path.exists(work):
+            os.remove(work)
+    n_png = len(page_pngs(outdir))
+    if not partial:
+        print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)" if shutil.which("pdftoppm") else f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
+    elif wanted:
+        print(f"OK[{used}]: {outdir}/ 쪽 PNG {n_png}장 ({page_list(wanted)}쪽, 전체 {total or '?'}쪽). {pdf if pdf_made else 'PDF 미산출'}")
     else:
-        print(f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
-    for line in breaks:
-        print(line)
+        print(f"OK[{used}]: 그릴 쪽 없음 (전체 {total or '?'}쪽). 대상 쪽이 모두 이전에 그린 쪽과 같은 문구와 배치")
+    if len(starts) > 1:
+        print(f"INFO: 새 쪽에서 시작하는 구간의 첫 쪽: {', '.join(map(str, starts))}")
+    if signatures is not None:
+        if drawn:   # 이 폴더의 첫 렌더는 모든 쪽이 새 쪽이므로 알리지 않음
+            print(f"INFO: 이전에 그린 쪽과 문구나 배치가 다른 쪽 {len(fresh)}장: {page_list(fresh)}" if fresh
+                  else "INFO: 모든 쪽이 이전에 그린 쪽과 같은 문구와 배치")
+        if n_png:   # 쪽 PNG로 그린 쪽만 기록. PDF만 만든 렌더는 열람할 쪽 PNG가 없음
+            save_drawn(outdir, drawn | {signatures[page - 1] for page in (wanted if partial else range(1, total + 1))})
+    shown = set(wanted) if partial else None   # 쪽 범위 렌더는 그린 쪽의 알림만 출력
+    hidden = sum(1 for page, _ in notices if shown is not None and page is not None and page not in shown)
+    for page, line in notices:
+        if shown is None or page is None or page in shown:
+            print(line)
+    if hidden:
+        print(f"INFO: 그리지 않은 쪽의 WARN {hidden}건은 출력 생략. --pages 없는 render가 문서 전체의 WARN을 출력")
 
 
 def cmd_check(a):
@@ -3149,6 +3382,10 @@ def main():
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="auto=rhwp 우선, 없으면 LibreOffice+H2Orestart 폴백")
     r.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (hwpx의 rhwp 경로에만 적용)")
+    r.add_argument("--pages", help="쪽 범위 렌더: 지정한 쪽의 PNG만 산출 (예: 41-60,75). 쪽 배치는 문서 전체 기준. "
+                                   "hwpx의 rhwp 경로는 PDF 없이 쪽 PNG만 산출")
+    r.add_argument("--changed", action="store_true",
+                   help="대상 쪽 가운데 같은 --outdir 폴더에서 이전에 그린 쪽과 문구나 배치가 다른 쪽만 산출 (hwpx의 rhwp 경로)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="스키마 검증 + rhwp verify")

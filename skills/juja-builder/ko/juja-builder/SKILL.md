@@ -33,6 +33,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | labels.md | 문서 라벨의 지정 방법, 키 표와 기본값, 영어 예시, 다른 언어 원고의 진행 | 착수 질의 답변의 문서 언어가 한국어가 아닐 때 첫 check 전에 전체 |
 | extras.md | 기본 절차에 더하여 수행하는 부가 기능(요약 상자, 목차 쪽번호 방식, 목차 정적화, 메모 삽입) | 착수 질의에서 유저가 요약 상자의 적용을 고른 경우 답변을 받은 직후 요약 상자 절. 착수 질의에서 유저가 목차 쪽번호 방식의 렌더러 쪽번호를 고른 경우 답변을 받은 직후 목차 쪽번호 방식 절. 유저가 목차 정적화나 메모 삽입을 요청했을 때 해당 절 |
 | page-fill-strict.md | 쪽 채움 강도 엄격의 추가 기준(기본 적용 항목, 수단, 검수 통과 기준, 쪽별 판정표) | 착수 질의에서 유저가 쪽 채움 강도의 엄격을 고른 경우 답변을 받은 직후 전체 |
+| long-review.md | 50쪽을 넘는 문서의 구간 단위 검수(구간 조판, 달라진 쪽 렌더, 쪽 범위 렌더, 전체 렌더의 순서) | 산출물이 50쪽을 넘을 분량으로 판단된 시점이나 첫 조판의 쪽 수가 50쪽을 넘은 시점에 전체 |
 
 ## 산출 유형
 
@@ -298,7 +299,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `check fill 작업폴더` | 원고/4*.md와 6*.md의 `[확인]` 잔여와 참여율 초과 점검. 원고/3*.md와 5*.md의 `[확인]` 잔여는 경고 |
 | `check all 작업폴더 [--skip 점검,점검] [--skip-reason 사유]` | 산출 유형별 점검 일괄 실행(제안서는 위 점검 전부, 사전진단보고서와 기획보고서는 각 참조 파일의 점검 절). 05_점검기록.md 기록. 전부 PASS면 종료 코드 0. `--skip`은 지정 점검 생략(점검 절) |
 | `build 작업폴더 [산출 경로]` | 원고/*.md를 파일명 순으로 합본. 납품/{제안서, 사전진단보고서, 기획보고서}.hwpx와 .docx 조판(파일명은 라벨 output.*). 기본 스켈레톤은 실행마다 재생성. 두 형식을 함께 산출하면 문단 글자 순서를 대조하여 결과를 출력 |
-| `render 산출.hwpx 또는 산출.docx` | PDF와 페이지 PNG 산출 (`--engine auto\|rhwp\|soffice`, `--rhwp 경로`, `--outdir 폴더`, `--dpi 값`, `--png-mode`. docx는 LibreOffice). `--png-mode`는 준비 절의 PNG 모드. 기본 산출 위치는 원본 옆. `--outdir`를 주면 PDF와 PNG를 그 폴더에 산출. 쪽 PNG로 판별하기 어려운 검수 항목이 있으면 `--dpi` 값을 높여 다시 렌더. rhwp 경로의 hwpx 렌더링은 쪽 경계에서 나뉜 표에 본문 행 없이 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽이 있으면 `WARN:` 줄로 알림 |
+| `render 산출.hwpx 또는 산출.docx` | PDF와 페이지 PNG 산출 (`--engine auto\|rhwp\|soffice`, `--rhwp 경로`, `--outdir 폴더`, `--dpi 값`, `--png-mode`, `--pages 쪽 범위`, `--changed`. docx는 LibreOffice). `--pages`는 지정한 쪽의 PNG만, `--changed`는 이전에 그린 쪽과 문구나 배치가 다른 쪽의 PNG만 산출(references/long-review.md). `--png-mode`는 준비 절의 PNG 모드. 기본 산출 위치는 원본 옆. `--outdir`를 주면 PDF와 PNG를 그 폴더에 산출. 쪽 PNG로 판별하기 어려운 검수 항목이 있으면 `--dpi` 값을 높여 다시 렌더. rhwp 경로의 hwpx 렌더링은 쪽 경계에서 나뉜 표에 본문 행 없이 머리글 행만 놓인 쪽과 출처 행만 놓인 쪽이 있으면 `WARN:` 줄로 알림 |
 | `toc-static 제출파일 [--scope 항목,...\|all] [-o 산출]` | 산출 이후의 목차 정적화. 지정한 항목의 책갈피를 지우고 목차 쪽번호를 일반 글자로 바꾼 사본을 생성. `--scope`를 생략하면 항목 현황만 출력 (extras.md 목차 정적화 절) |
 | `memo 문서.hwpx [메모.json] [-o 산출.hwpx]` | 유저가 요청한 메모를 hwpx에 삽입. 메모 JSON을 생략하면 문서의 메모 목록만 출력 (extras.md 메모 삽입 절) |
 | `selftest 작업폴더` | 표본 원고의 hwpx와 docx 조판, 렌더링으로 렌더 경로를 점검. 산출은 작업폴더/_렌더시험/. 결과는 state.json checks.render와 checks.render_docx에 기록 (`--engine`, `--rhwp`, `--png-mode` 옵션은 render와 같음) |
@@ -316,6 +317,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + `--footnote-page-dedupe`는 착수 질의에서 유저가 쪽 중복 각주 정리의 적용을 고른 경우에만 지정. 적용을 고른 작업은 모든 build에 지정. 정의는 원고 계위 절
     + `--toc-scope`는 착수 질의에서 유저가 고른 목차 수록 범위. 항목은 chapter(장), section(절), subsection(항), ganada(목), module, task, table, figure. 쉼표로 구분하여 지정. 정의는 조판 절
     + `--toc-pages bookmark|rhwp|soffice`는 목차 쪽번호 방식(기본 bookmark). 착수 질의에서 유저가 렌더러 쪽번호를 고른 경우에만 `--toc`, `--page-number`와 함께 rhwp 또는 soffice를 지정. 정의는 extras.md 목차 쪽번호 방식 절
+    + `--part N|N-M|list`는 부분 조판. 새 쪽에서 시작하는 원고 구간 가운데 지정한 구간만 조판하며 산출 경로가 필수. `list`는 구간 목록만 출력. 50쪽을 넘는 문서의 검수에 사용(references/long-review.md)
     + `--source-layout`은 착수 질의에서 유저가 출처 줄 나눔의 줄 나눔 고정을 고르면 break, 이어쓰기 고정을 고르면 inline을 지정. 자동을 고르면 지정하지 않음. 정의는 원고 계위 절
 - 목차, 쪽번호, 표지는 기본 OFF. 표지는 유저가 요청한 경우에만 ON. 목차와 쪽번호를 켜는 조건은 조판 절
 - build 린트의 `[쪽 나눔 HITL]`은 범용 조판기의 알림. 기본값 chapter는 유저가 쪽 나눔 변경을 요청한 경우에만 바꿈
@@ -380,6 +382,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + 논증 절(31, 33, 34)의 □ 제목은 02_스토리라인.md의 승인된 판단문을 순서대로 사용. 모듈 도입부와 Task의 (목적)은 수행부문 표의 1줄에서 전개
     + 파일마다 `check volume --file`을 실행. FAIL은 구성 단위 추가로 해소
 - 4단계는 회사자료.md 값으로 원고/41, 61, 62의 `[확인]`을 치환. 실적은 RFP 인정 요건에 맞는 과업만 선별
+- RFP의 분량 상한, 유저가 지정한 쪽수, 제공 자료와 모듈 수에서 산출물이 50쪽을 넘을 분량으로 판단되면 references/long-review.md를 읽고 원고 작성 단계부터 구간 단위 검수를 전제로 진행. 유저에게 묻는 항목이 아니며 착수 질의 답변을 받은 직후의 응답에 적용 사실을 1줄로 기재
 - 6단계는 조판 절과 렌더링 검수 절을 적용. 렌더러는 착수 시점에 확보한 렌더러를 사용. `render`가 렌더러 부재로 실패하면 준비 절 절차를 생략 없이 다시 적용. `selftest` PASS 확인 후 render를 재실행
 - 세션 인계 시 state.json, 02_섹션대장.md, 02_스토리라인.md를 먼저 읽음. 스토리라인의 (승인) 줄로 2단계 완료 여부를 판단. 미완 단계부터 재개
     + 실행 환경이 바뀌면 렌더러 실행 파일이 사라졌을 수 있음. 재개 직후 `selftest`를 실행. FAIL이면 준비 절 절차로 렌더러를 다시 확보
@@ -1308,6 +1311,8 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 
 ## 렌더링 검수
 
+- 쪽 수가 50쪽을 넘는 문서는 references/long-review.md를 읽고 구간 단위로 검수. 구간마다 조판, 렌더, 열람, 수정을 마치고 문서 전체의 조판과 렌더는 모든 구간의 검수를 마친 뒤에 수행. 문서 전체의 반복 렌더와 모든 쪽 PNG의 반복 열람은 쪽 수에 비례하여 시간과 작업 문맥(컨텍스트)을 소모
+    + 50쪽 이하 문서도 원고를 고친 뒤의 재확인에 달라진 쪽 렌더(`render --changed`)와 쪽 범위 렌더(`render --pages`)를 사용 가능
 - 렌더링 후 페이지 PNG 전부에서 아래 항목을 검수
     + 계위 기호와 들여쓰기 단차, 밴드의 위치와 밴드 앞뒤 간격
     + 요약 상자를 적용한 문서는 상자의 채움, 위아래 선, ◇ 글머리와 상자가 놓인 쪽을 확인(기준은 extras.md 요약 상자 절의 점검)

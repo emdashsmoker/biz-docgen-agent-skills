@@ -26,6 +26,7 @@ import subprocess
 import sys
 import copy
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -580,6 +581,71 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     return [lib.release_escapes(s) for s in out]
 
 
+def advance_heading(n: dict, level: int, page_break: str) -> bool:
+    """Advances the heading numbers and returns whether a new page starts before this heading. Typesetting (heading) and the manuscript part split (manuscript_parts) use the same rule"""
+    breaks = False
+    if level == 1:
+        n.update(chapter=n["chapter"] + 1, section=0, subsection=0, ganada=0)
+        # the document's first chapter gets no page break. The same for partial manuscripts whose chapter number is not 1 (--chapter-start)
+        breaks = page_break in ("chapter", "section") and n.get("chapters_done", 0) > 0
+        n["chapters_done"] = n.get("chapters_done", 0) + 1
+    elif level == 2:
+        n.update(section=n["section"] + 1, subsection=0, ganada=0)
+        breaks = page_break == "section" and not (n["section"] == 1 and n["chapter"] > 0) and n["total_section"] > 0
+        n["total_section"] += 1
+    elif level == 3:
+        n.update(subsection=n["subsection"] + 1, ganada=0)
+    else:
+        n["ganada"] += 1
+    return breaks
+
+
+@dataclass
+class Part:
+    """A manuscript part that starts on a new page. The unit of a partial build (build --part)"""
+    start: int      # index of the first element of the part
+    end: int        # index after the last element of the part
+    numbers: dict   # heading numbers right before the first element of the part
+    title: str      # text of the first element of the part
+
+
+PART_LIST = "list"       # build --part value: print the list of manuscript parts only
+HEADING_NUMBERS = {"chapter": 0, "section": 0, "subsection": 0, "ganada": 0, "total_section": 0}   # heading numbers at the start of the document
+PART_TITLE_CHARS = 40    # cap on the characters of the first text of a part shown in the part list
+
+
+def manuscript_parts(elems: list[Element], page_break: str, divider: bool, numbers: dict) -> list[Part]:
+    """Splits the manuscript into parts that start on a new page. A part starts at a heading of the page break unit, at a chapter heading with a divider page and at the element after a `---` line.
+    numbers holds the heading numbers right before the first element of the document (with --chapter-start applied).
+    Why parts: the page layout of a part that starts on a new page does not depend on the length of the parts before it, so typesetting the part alone keeps its line breaks and page boundaries"""
+    n = dict(numbers)
+    parts: list[Part] = []
+    pending = False   # a page break after a `---` line that waits for the next element
+    for index, e in enumerate(elems):
+        if e.kind == "pagebreak":
+            pending = True
+            continue
+        before = dict(n)
+        breaks = advance_heading(n, e.level, page_break) if e.kind == "heading" else False
+        if e.kind == "heading" and e.level == 1 and divider:   # a divider page starts on a new page whatever the page break setting
+            breaks = True
+        if not parts or breaks or pending:
+            if parts:
+                parts[-1].end = index
+            parts.append(Part(index, len(elems), before, e.text.strip()))
+        pending = False
+    return parts
+
+
+def part_range(spec: str, count: int) -> tuple[int, int]:
+    """First and last part numbers of a part value (`3` or `3-5`)"""
+    m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", spec)
+    first, last = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (0, 0)
+    if not 1 <= first <= last <= count:
+        sys.exit(f"ERROR: the --part value '{spec}' is out of range or malformed. Pass a part number N or N-M ({count} parts in all, list them with --part {PART_LIST})")
+    return first, last
+
+
 # ═══════════════════════════════════════════════════════════════════════
 # 2. Typesetting: format-agnostic judgments (ProposalLayout) and writers per format (ProposalBuilder for hwpx, ProposalDocxBuilder for docx)
 # ═══════════════════════════════════════════════════════════════════════
@@ -602,29 +668,20 @@ class ProposalLayout:
         text = lib.NUM_PREFIX_RE.sub("", text).strip()
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         pt = None
+        if advance_heading(self.n, level, self.page_break):
+            self.pending_break = True
         if level == 1:
-            self.n.update(chapter=self.n["chapter"] + 1, section=0, subsection=0, ganada=0)
-            # the document's first chapter gets no page break. The same for partial manuscripts whose chapter number is not 1 (--chapter-start)
-            if self.page_break in ("chapter", "section") and self.n.get("chapters_done", 0) > 0:
-                self.pending_break = True
-            self.n["chapters_done"] = self.n.get("chapters_done", 0) + 1
             c = self.n["chapter"]
             label = self.p["chapter_format"].format(n=c, r=ROMAN[(c - 1) % len(ROMAN)], t=text)
             pt = self.p.get("chapter_pt")
         elif level == 2:
-            self.n.update(section=self.n["section"] + 1, subsection=0, ganada=0)
             label = self.p["section_format"].format(c=max(self.n["chapter"], 1), s=self.n["section"], t=text)
-            if self.page_break == "section" and not (self.n["section"] == 1 and self.n["chapter"] > 0) and self.n["total_section"] > 0:
-                self.pending_break = True
-            self.n["total_section"] += 1
             pt = self.p.get("section_pt")
         elif level == 3:
-            self.n.update(subsection=self.n["subsection"] + 1, ganada=0)
             ss = self.n["subsection"]
             label = self.p["subsection_format"].format(c=max(self.n["chapter"], 1), s=max(self.n["section"], 1), ss=ss, g=lib.letter_label(ss), t=text)
             pt = self.p.get("subsection_pt")
         else:
-            self.n["ganada"] += 1
             i = self.n["ganada"]
             label = self.p.get("item_format", "{g} {t}").format(i=i, g=lib.letter_label(i), t=text)
         if level == 1:  # chapter titles are bands like Module and Task. The label is recorded as is for the TOC text
@@ -792,15 +849,31 @@ class ProposalLayout:
         """A cell whose value is a single ■ is a period cell of the schedule chart. Conventionally the period is shown by fill instead of text. Returns the fill color"""
         return SCHEDULE_FILL if val.strip() == SCHEDULE_MARK else None
 
+    def take_parts(self, elems: list[Element]) -> tuple[list[Element], bool]:
+        """Partial build: keeps only the elements of the chosen parts and sets the heading numbers to the values right before them. Returns: (elements of the parts, whether they start in the middle of the document)
+        Why keep the page break: in the whole document a part in the middle starts at the top of a page after a page break. Typesetting under the same condition gives the first page the same layout"""
+        parts = manuscript_parts(elems, self.page_break, getattr(self, "divider", False), self.n)
+        first, last = part_range(self.part_spec, len(parts))
+        start = parts[first - 1]
+        self.part_info = (first, last, len(parts), start.start > 0, parts[last - 1].end - start.start)
+        if start.start:
+            self.n.update(start.numbers)
+            self.pending_break = True
+            self._body_started = True
+        return elems[start.start:parts[last - 1].end], start.start > 0
+
     def build(self, elems: list[Element], footnotes: dict, out: str):
         """Element traversal. Notes and source lines right after tables and figures are attached as bottom rows of the block, and source lines after body text move into a footnote of the preceding paragraph"""
         self.check_toc_styles()
-        self.unify_table_widths(elems)
-        self.report_table_widths(elems)
+        self.unify_table_widths(elems)   # table widths are unified over the tables of the whole document, so a partial build gets the table widths of the whole-document build
         self.last_para = None
         self._body_started = False   # whether the first body element was recorded. Used for page break decisions of divider pages
+        mid_document = False         # whether a partial build starts at a part in the middle of the document
+        if getattr(self, "part_spec", None):
+            elems, mid_document = self.take_parts(elems)
+        self.report_table_widths(elems)
         # With divider pages on, the first body page moves on to the chapter 1 divider and leaves a page with only the title line. The user did not ask for that title page, so skip it. The cover (--cover) carries the document title
-        if getattr(self, "doc_title", None) and not getattr(self, "divider", False):
+        if getattr(self, "doc_title", None) and not getattr(self, "divider", False) and not mid_document:
             self.para("doc_title", self.doc_title)
             self._body_started = True
         skip = 0
@@ -2534,6 +2607,20 @@ def cmd_build(a):
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
     elems, footnotes = parse_markdown(src)
+    divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
+    if a.part == PART_LIST:   # print the part list only. Nothing is typeset
+        parts = manuscript_parts(elems, a.page_break, divider, {**HEADING_NUMBERS, "chapter": a.chapter_start - 1})
+        print(f"{len(parts)} manuscript parts (units that start on a new page; the numbers are --part values)")
+        for number, part in enumerate(parts, 1):
+            print(f"Part {number}: {part.title[:PART_TITLE_CHARS]} ({part.end - part.start} elements)")
+        return
+    if a.part:
+        if not a.output:   # keeps a file that holds only some parts from being saved under the deliverable name
+            sys.exit("ERROR: pass an output path with --part. The file holds only the chosen parts, so use a path other than the deliverable")
+        if a.toc or a.cover:
+            print("INFO: a partial build leaves out the cover and the TOC. They are made in the whole-document build")
+        a.toc, a.cover, a.toc_pages = False, None, lib.DEFAULT_TOC_PAGES
+        os.makedirs(os.path.dirname(os.path.abspath(out_base)), exist_ok=True)   # create the review output folder when it is missing
     msgs = lint(elems, a.long_table, a.cell_break, a.source_layout)
     for msg in msgs:
         print("LINT:", msg)
@@ -2564,7 +2651,8 @@ def cmd_build(a):
         b.report_widths = fmt == formats[0]   # column width WARN and INFO lines do not depend on the format, so only the first format prints them
         b.theme = a.theme
         b.doc_title = a.title
-        b.divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
+        b.divider = divider
+        b.part_spec = a.part   # part value of a partial build. None in a whole-document build
         b.n["chapter"] = a.chapter_start - 1   # align chapter numbers of a partial manuscript with the full TOC
         b.build(copy.deepcopy(elems), footnotes, out)
         lib.release_escapes_in_file(out)
@@ -2642,7 +2730,14 @@ def cmd_build(a):
         note_info = f", merged footnote references {b.notes.count(lib.NoteState.SCOPE_REPEAT)}" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
             note_info += f", same-page duplicate footnotes removed {b.notes.count(lib.NoteState.PAGE_DROP)}"
-        print(f"OK: {out} (elements {len(elems)}, footnotes {len(footnotes)}{note_info})")
+        if a.part:   # the element count is that of the parts typeset
+            first, last, count, mid_document, part_elems = b.part_info
+            print(f"OK: {out} (elements {part_elems}{note_info}) [partial build: parts {first}-{last} of {count}. "
+                  "Footnote and caption numbers are final in the whole-document build]")
+        else:
+            print(f"OK: {out} (elements {len(elems)}, footnotes {len(footnotes)}{note_info})")
+        if a.part and mid_document:
+            print("INFO: page 1 of the partial build is blank. It lets the part start at the top of a page after a page break as in the whole document; the part starts on page 2")
         if kept:
             print(f"INFO: [same-page footnote cleanup] {kept} footnotes were kept because each cleanup moved them to a different page from the remaining footnote")
     if len(made) == 2:  # both formats produced together: compare the character order of paragraphs
@@ -2653,7 +2748,7 @@ def cmd_build(a):
                 print("   ", d)
         else:
             print(f"OK: hwpx and docx paragraph text match ({len(hwpx_paragraph_texts(made['hwpx'])[0])} paragraphs, TOC page numbers excluded)")
-    if work:
+    if work and not a.part:   # the output of a partial build is for review, so the record of deliverable files stays as it is
         st = load_state(work)
         st["stages"]["build"] = datetime.now().isoformat(timespec="seconds")
         for fmt, out in made.items():
@@ -3045,6 +3140,10 @@ def main():
     p.add_argument("--format", default="hwpx", choices=["hwpx", "docx", "both"], help="output format (kickoff answer). Both formats are typeset from the same manuscripts and template definitions")
     p.add_argument("--title", help="document title on the first line of the body (planning report; skipped with --divider on)")
     p.add_argument("--chapter-start", type=int, default=1, help="first chapter number (the number in the full TOC when producing only some chapters)")
+    p.add_argument("--part", help=f"partial build: typeset only the chosen manuscript parts, where a part starts on a new page "
+                                  f"(part number N or N-M, output path required). {PART_LIST} prints the part list only. "
+                                  "Heading numbers and unified table widths match the whole document, the cover and the TOC are left out. "
+                                  "Footnote and caption numbers are final in the whole-document build")
     p.add_argument("--divider", choices=["on", "off"], default=None, help="chapter divider pages (default: on for pre-diagnosis reports, off for proposals and planning reports)")
     p.add_argument("--skeleton", help="skeleton hwpx (default: workspace/_양식/proposal.hwpx generated on every run)")
     p.add_argument("--page-break", default="chapter", choices=["chapter", "section", "none"])
@@ -3104,6 +3203,11 @@ def main():
     p.add_argument("--keep-soft-hyphen", action="store_true")
     p.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"])
     p.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of hwpx)")
+    p.add_argument("--pages", help="page range render: write only the PNGs of the given pages (for example 41-60,75). "
+                                   "The page layout is that of the whole document. The rhwp route of hwpx writes page PNGs without a PDF")
+    p.add_argument("--changed", action="store_true",
+                   help="of the target pages, write only those that differ in text or layout from the pages drawn before "
+                        "in the same --outdir folder (rhwp route of hwpx)")
     p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("selftest", help="judge the render path by typesetting and rendering a sample manuscript (start gate, recorded in state.json checks.render)")

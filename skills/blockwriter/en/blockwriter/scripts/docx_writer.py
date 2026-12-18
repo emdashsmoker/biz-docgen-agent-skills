@@ -1100,6 +1100,10 @@ def drop_thumbnail(doc):
 def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuilder:
     """DOCX path of the build command. Returns the DocxBuilder after typesetting (with the footnote citation records)"""
     b = DocxBuilder(a.profile, a.page_break)
+    if a.part_start and a.part_start.start:   # partial build: continue the numbers from right before the part and start the part on a new page
+        # Why keep the page break: in the whole document this part starts at the top of a page after a page break. Typesetting under the same condition gives the first page the same layout
+        b.numbering.n.update(a.part_start.numbers)
+        b.pending_break = True
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope

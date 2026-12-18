@@ -17,6 +17,7 @@ Why: one typesetter per input kind would spread norm changes to N places, so the
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -2575,6 +2576,7 @@ RHWP_PNG_DPI_FLAG = "--dpi"
 RHWP_PNG_JSON_FLAG = "--json"       # print the list of page PNG paths to stdout as JSON
 PNG_MODE_DPI = 200                  # resolution of the page images in the PDF. The level needed to read printed text
 PNG_MODE_JPEG_QUALITY = 95          # Pillow stores RGB page images in a PDF as JPEG. A value that reduces compression marks at glyph edges
+RHWP_PNG_PAGE_FLAG = "--page"       # page selection option of the page PNG command. The value is a page index counted from 0, repeated for each page
 ENGINE_RHWP = "rhwp"
 ENGINE_RHWP_PNG = "rhwp-png"        # engine label of a result rendered in PNG mode
 
@@ -2584,11 +2586,13 @@ def _natural_key(name: str) -> list:
     return [int(token) if token.isdigit() else token for token in re.split(r"(\d+)", name)]
 
 
-def rhwp_png_pages(rhwp: str, src: str, outdir: str) -> list[str]:
-    """Run the page PNG output command of rhwp and return the PNG paths in page order."""
+def rhwp_png_pages(rhwp: str, src: str, outdir: str, dpi: int = PNG_MODE_DPI, pages: list[int] | None = None) -> list[str]:
+    """Run the page PNG output command of rhwp and return the PNG paths in page order. pages holds the page numbers to draw (from 1, ascending); None draws every page"""
     cmd = [rhwp, RHWP_PNG_COMMAND, src, "-o", outdir]
     if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_DPI_FLAG):
-        cmd += [RHWP_PNG_DPI_FLAG, str(PNG_MODE_DPI)]
+        cmd += [RHWP_PNG_DPI_FLAG, str(dpi)]
+    for page in pages or []:
+        cmd += [RHWP_PNG_PAGE_FLAG, str(page - 1)]
     if rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_JSON_FLAG):
         cmd.append(RHWP_PNG_JSON_FLAG)
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -2812,28 +2816,26 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     return toc_refs.body_page_numbers(names, pages) if pages else None
 
 
-def table_break_warnings(path: str, rhwp: str) -> list[str]:
-    """Lines that report, for tables split at a page boundary, the pages that hold only the unit row and header rows or only source rows without a body row. Based on the page layout of rhwp.
+def table_break_warnings(path: str, layout: list[dict]) -> list[tuple[int | None, str]]:
+    """(page number, line) pairs that report, for tables split at a page boundary, the pages that hold only the unit row and header rows or only source rows without a body row. Based on the page layout of rhwp (layout).
     Why: hwpx has no property that keeps a row on the page of the next row, so typesetting cannot prevent this and only the render result shows it"""
-    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
-        return [TABLE_BREAK_SKIPPED]
-    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
     groups = table_row_groups(path)
     lines = []
     try:
-        for page in json.loads(res.stdout)["pages"]:
+        for page in layout:
             for column in page["columns"]:
                 for item in column["items"]:
                     n_rows, first_body, first_source, title = groups.get((page["section"], item["paraIndex"]), (0, 0, 0, ""))
                     if item["kind"] != "partialTable" or n_rows != item["table"]["rowCount"]:
                         continue   # tables that are not split and tables not found in the document structure are outside the check
-                    where = f"WARN: table '{title}' has no body row on page {page['pageIndex'] + 1}, only"
+                    number = page["pageIndex"] + 1
+                    where = f"WARN: table '{title}' has no body row on page {number}, only"
                     if item["endRow"] <= first_body:
-                        lines.append(f"{where} header rows (unit row included). Adjust the layout so that the header rows share a page with the first body row (cell fitting in the Typesetting section of SKILL.md)")
+                        lines.append((number, f"{where} header rows (unit row included). Adjust the layout so that the header rows share a page with the first body row (cell fitting in the Typesetting section of SKILL.md)"))
                     elif item["startRow"] >= first_source:
-                        lines.append(f"{where} source rows (※ note rows included). Adjust the layout so that the source rows share a page with the last body row (cell fitting in the Typesetting section of SKILL.md)")
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return [TABLE_BREAK_SKIPPED]
+                        lines.append((number, f"{where} source rows (※ note rows included). Adjust the layout so that the source rows share a page with the last body row (cell fitting in the Typesetting section of SKILL.md)"))
+    except (KeyError, TypeError):
+        return [(None, TABLE_BREAK_SKIPPED)]
     return lines
 
 
@@ -2856,9 +2858,13 @@ class BodyParagraph(NamedTuple):
     has_object: bool   # the paragraph holds an object such as a table or a figure
     text_box: bool     # the paragraph holds a one-cell table with text only (a summary box). A box holds content, so it is not a title
     text: str          # text including the text inside objects
+    form: str          # digest of the contents of the character and paragraph shapes used in the paragraph and of the object and cell sizes (used in the page signature)
 
 
-UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # an item not found in the document structure counts as body text
+UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "", "")   # an item not found in the document structure counts as body text
+# Size elements that go into the page signature: object size, cell size, cell span
+SIZE_TAGS = tuple(f"{HP}{name}" for name in ("sz", "cellSz", "cellSpan"))
+PAGE_SIGNATURE_CHARS = 16   # hash characters used as a page signature
 
 
 def run_text(para) -> str:
@@ -2874,16 +2880,43 @@ def is_text_box(para) -> bool:
     return all(child.tag in NON_OBJECT_RUN_TAGS for run in objects[0].iter(f"{HP}run") for child in run)
 
 
+def shape_contents(header, tag: str) -> dict[str, str]:
+    """Character shape or paragraph shape id → the contents of its definition without the id.
+    Why compare by contents: ids can differ between builds, and an adjustment that keeps the line count, such as character width or spacing, shows only in the contents of the shape"""
+    import lxml.etree as ET
+    contents = {}
+    for shape in header.iter(f"{HH}{tag}"):
+        ident = shape.attrib.pop("id", None)
+        contents[ident] = ET.tostring(shape, encoding="unicode", with_tail=False)
+    return contents
+
+
+def paragraph_form(para, char_shapes: dict[str, str], para_shapes: dict[str, str]) -> str:
+    """Hash that digests, in document order, the character shapes, paragraph shapes and size values used in the paragraph and in the objects it holds"""
+    used = []
+    for el in para.iter():
+        # only elements that refer to a shape count. An element unrelated to shapes, such as a bookmark, does not change the signature
+        if el.get("paraPrIDRef") is not None:
+            used.append(para_shapes.get(el.get("paraPrIDRef"), ""))
+        if el.get("charPrIDRef") is not None:
+            used.append(char_shapes.get(el.get("charPrIDRef"), ""))
+        if el.tag in SIZE_TAGS:
+            used.append(repr(sorted(el.attrib.items())))
+    return hashlib.sha256("\n".join(used).encode("utf-8")).hexdigest()[:PAGE_SIGNATURE_CHARS]
+
+
 def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     """For each body paragraph of the document: (section index, paragraph index) → BodyParagraph"""
     import lxml.etree as ET
     paras = {}
     with zipfile.ZipFile(path) as z:
         keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{HH}paraPr"):
             setting = para_pr.find(f".//{HH}breakSetting")
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+        char_shapes, para_shapes = shape_contents(header, "charPr"), shape_contents(header, "paraPr")
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -2892,7 +2925,8 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 # a band is a title held in a table, so the text of the cell paragraphs is joined with spaces and used in the report line
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
                 paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, is_text_box(para), text)
+                                                run_text(para), has_object, is_text_box(para), text,
+                                                paragraph_form(para, char_shapes, para_shapes))
     return paras
 
 
@@ -2904,18 +2938,15 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
     return para.has_object and item["kind"] == PAGE_ITEM_FULL_PARAGRAPH
 
 
-def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
-    """Lines that report the pages where paragraphs with the keep-with-next setting (bands, titles, □) sit at the end of the page and the content below starts on the next page. Based on the page layout of rhwp.
+def page_end_title_warnings(path: str, layout: list[dict]) -> list[tuple[int | None, str]]:
+    """(page number, line) pairs that report the pages where paragraphs with the keep-with-next setting (bands, titles, □) sit at the end of the page and the content below starts on the next page. Based on the page layout of rhwp (layout).
     Why: an approximate renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a title and an object"""
-    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
-        return [PAGE_END_TITLE_SKIPPED]
-    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
     paras = body_paragraphs(path)
     lines = []
     try:
         # items placed in each column of each page. Footnote and endnote items are not body layout and are left out
         frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
-                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+                  for page in layout for column in page["columns"]]
         last_frame = {(page["section"], item["paraIndex"]): fi for fi, (page, items) in enumerate(frames) for item in items}
         for fi, ((page, items), (next_page, next_items)) in enumerate(zip(frames, frames[1:])):
             if not next_items or next_page["section"] != page["section"]:
@@ -2936,44 +2967,246 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # a page that ends at a page break set by the manuscript is left out
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
-            lines.append(f"WARN: page {page['pageIndex'] + 1} ends with {shown} and the content below starts on the next page. "
-                         "Adjust the layout so that bands, titles and □ share a page with the content below (page-end titles in the Typesetting section of SKILL.md)")
-    except (json.JSONDecodeError, KeyError, TypeError):
-        return [PAGE_END_TITLE_SKIPPED]
+            number = page["pageIndex"] + 1
+            lines.append((number, f"WARN: page {number} ends with {shown} and the content below starts on the next page. "
+                                  "Adjust the layout so that bands, titles and □ share a page with the content below (page-end titles in the Typesetting section of SKILL.md)"))
+    except (KeyError, TypeError):
+        return [(None, PAGE_END_TITLE_SKIPPED)]
     return lines
 
 
+# ── Page range render and changed-page render (render --pages, --changed) ───
+RENDER_RECORD_FILE = "drawn-pages.json"   # record kept in the page PNG folder: signatures of the pages drawn in that folder
+# Item values of the page layout output left out of the page signature. Indexes and running positions within the document change with the length of the parts before
+PAGE_SIGNATURE_SKIP_KEYS = ("paraIndex", "vpos", "textPreview", "endnoteSource")
+PAGE_COUNT_COMMAND = ("pdfinfo",)         # page count of a PDF (poppler). The Pages line of the output is read
+
+
+def parse_pages(spec: str) -> list[int]:
+    """Turns a page range value (`41-60,75`) into ascending page numbers"""
+    pages: set[int] = set()
+    for token in spec.split(","):
+        m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", token)
+        first, last = (int(m.group(1)), int(m.group(2) or m.group(1))) if m else (0, 0)
+        if not 1 <= first <= last:
+            sys.exit(f"ERROR: could not read the --pages value '{spec}'. Pass page numbers and ranges separated by commas (for example 41-60,75)")
+        pages.update(range(first, last + 1))
+    return sorted(pages)
+
+
+def pages_in_document(wanted: list[int] | None, total: int | None) -> list[int] | None:
+    """The pages to draw that are in the document. Pages outside the document are reported and left out. Without a page range (wanted None) every page. Left as is when the page count is unknown (total None)"""
+    if wanted is None:
+        return list(range(1, total + 1)) if total is not None else None
+    outside = [page for page in wanted if total is not None and page > total]
+    if outside:
+        print(f"WARN: pages {page_list(outside)} are not in the document and were left out ({total} pages in all)")
+    return [page for page in wanted if page not in set(outside)]
+
+
+def page_runs(pages: list[int]) -> list[tuple[int, int]]:
+    """Groups ascending page numbers into consecutive runs (first page, last page)"""
+    runs: list[tuple[int, int]] = []
+    for page in pages:
+        if runs and page == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], page)
+        else:
+            runs.append((page, page))
+    return runs
+
+
+def page_list(pages: list[int]) -> str:
+    """How a list of page numbers is shown (for example 41-43, 47)"""
+    return ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in page_runs(pages))
+
+
+def pdf_page_count(pdf: str) -> int | None:
+    """Page count of a PDF. None when the lookup command is missing or its output cannot be read"""
+    command = shutil.which(PAGE_COUNT_COMMAND[0])
+    if not command:
+        return None
+    found = re.search(r"^Pages:\s*(\d+)", subprocess.run([command, *PAGE_COUNT_COMMAND[1:], pdf],
+                                                        capture_output=True, text=True).stdout, re.M)
+    return int(found.group(1)) if found else None
+
+
+def page_pngs(outdir: str) -> list[str]:
+    """Names of the page PNG files that render makes (p-N.png)"""
+    return [f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)]
+
+
+def clear_page_pngs(outdir: str):
+    """Deletes only page PNGs from a previous render. Why: emptying the whole folder deletes the source or other files when --outdir points to their folder"""
+    for name in page_pngs(outdir):
+        os.remove(os.path.join(outdir, name))
+
+
+def draw_rhwp_pages(rhwp: str, src: str, outdir: str, dpi: int, pages: list[int], total: int):
+    """Draws the given pages with the page PNG output of rhwp and saves them under the names of a whole render (p-N.png).
+    Why not through a PDF: the PDF output draws the whole document, so its time grows with the page count"""
+    png_dir = tempfile.mkdtemp(prefix="rhwp-png-", dir=outdir)
+    try:
+        made = rhwp_png_pages(rhwp, src, png_dir, dpi, None if len(pages) == total else pages)
+        if len(made) != len(pages):
+            sys.exit(f"ERROR: rhwp page PNG output failed: {len(pages)} pages requested, {len(made)} written")
+        for page, path in zip(pages, made):
+            shutil.move(path, os.path.join(outdir, f"p-{page:0{len(str(total))}d}.png"))
+    finally:
+        shutil.rmtree(png_dir, ignore_errors=True)
+
+
+def rhwp_layout(path: str, rhwp: str) -> list[dict] | None:
+    """The page list read from the page layout output of rhwp. None when the command is missing or its output cannot be read"""
+    if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return None
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    try:
+        pages = json.loads(res.stdout)["pages"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return pages if isinstance(pages, list) else None
+
+
+def page_signatures(path: str, layout: list[dict]) -> list[str] | None:
+    """Page signatures made from the text, shapes (character shapes, paragraph shapes, object and cell sizes) and layout values (line count, height, table row range) of the items on each page.
+    None when the page layout output has another format.
+    Why page numbers and paragraph indexes are left out: a page with the same text and layout keeps its signature when the parts before it change length and push it to another page.
+    Pages of a partial build and pages of a whole-document build are compared by the same rule"""
+    paras = body_paragraphs(path)
+    signatures = []
+    try:
+        for page in layout:
+            columns = []
+            for column in page["columns"]:
+                items = []
+                for item in column["items"]:
+                    para = paras.get((page["section"], item["paraIndex"]), UNKNOWN_PARAGRAPH)
+                    kept = {key: value for key, value in item.items() if key not in PAGE_SIGNATURE_SKIP_KEYS}
+                    items.append({**kept, "text": para.text, "form": para.form})
+                columns.append({"usedHeight": column.get("usedHeight"), "items": items})
+            packed = json.dumps(columns, ensure_ascii=False, sort_keys=True)
+            signatures.append(hashlib.sha256(packed.encode("utf-8")).hexdigest()[:PAGE_SIGNATURE_CHARS])
+    except (KeyError, TypeError):
+        return None
+    return signatures
+
+
+def part_start_pages(path: str, layout: list[dict]) -> list[int]:
+    """First page numbers of the parts that start on a new page: the first page of a section and the page where a paragraph with a page break set by the manuscript first appears"""
+    paras = body_paragraphs(path)
+    starts, seen, section = [], set(), None
+    try:
+        for page in layout:
+            items = [item for column in page["columns"] for item in column["items"] if not item.get("isEndnote")]
+            first = (page["section"], items[0]["paraIndex"]) if items else None
+            forced = first is not None and first not in seen and paras.get(first, UNKNOWN_PARAGRAPH).forced_break
+            if page["section"] != section or forced:
+                starts.append(page["pageIndex"] + 1)
+            section = page["section"]
+            seen.update((page["section"], item["paraIndex"]) for item in items)
+    except (KeyError, TypeError):
+        return []
+    return starts
+
+
+def load_drawn(outdir: str) -> set[str]:
+    """Signatures of the pages drawn before in this folder. An empty set when there is no record or it cannot be read"""
+    try:
+        with open(os.path.join(outdir, RENDER_RECORD_FILE), encoding="utf-8") as fh:
+            return set(json.load(fh)["signatures"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+def save_drawn(outdir: str, signatures: set[str]):
+    with open(os.path.join(outdir, RENDER_RECORD_FILE), "w", encoding="utf-8") as fh:
+        json.dump({"signatures": sorted(signatures)}, fh)
+
+
 def cmd_render(a):
+    """Renders the document to a PDF and page PNGs. With --pages (a page range) or --changed (changed pages) only the PNGs of the target pages are written.
+    Why the page layout is that of the whole document: computing the layout is short and drawing the pages is long, so drawing fewer pages keeps the line breaks and page boundaries of a whole render"""
     src = a.input
     is_docx = src.lower().endswith(".docx")
     engine = "soffice" if is_docx else resolve_engine(a.engine, a.rhwp)  # docx uses only LibreOffice
+    wanted = parse_pages(a.pages) if a.pages else None   # page numbers to draw. None draws every page
+    partial = wanted is not None or a.changed
     work = src if a.keep_soft_hyphen or is_docx else render_copy(src, strip_newnum=(engine == "soffice"))
     stem = os.path.join(writable_dir(src), os.path.splitext(os.path.basename(src))[0])
     outdir = a.outdir or stem + "_pages"
     os.makedirs(outdir, exist_ok=True)
-    # Why: delete only page PNGs from a previous render. Emptying the whole folder deletes the source or other files when --outdir points to their folder
-    for f in os.listdir(outdir):
-        if PAGE_PNG_RE.fullmatch(f):
-            os.remove(os.path.join(outdir, f))
     # Why: with --outdir, the PDF also goes to that folder, so an engine cross-check render does not overwrite the existing PDF
     pdf = os.path.join(outdir, os.path.basename(stem) + ".pdf") if a.outdir else stem + ".pdf"
-    if a.png_mode and (is_docx or engine != ENGINE_RHWP):
-        print(f"WARN: PNG mode applies only to the rhwp route. The {engine or 'missing renderer'} route renders with the PDF output command")
-    used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
-    breaks = []
-    if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
-        rhwp = a.rhwp or find_rhwp()
-        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
-    if work != src:
-        os.remove(work)
-    if shutil.which("pdftoppm"):
-        subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
-        n_png = len([f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)])
-        print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png} page(s))")
+    notices, starts, fresh, total, pdf_made = [], [], [], None, True
+    try:
+        if a.png_mode and (is_docx or engine != ENGINE_RHWP):
+            print(f"WARN: PNG mode applies only to the rhwp route. The {engine or 'missing renderer'} route renders with the PDF output command")
+        rhwp = (a.rhwp or find_rhwp()) if engine == ENGINE_RHWP else None
+        layout = rhwp_layout(work, rhwp) if rhwp else None
+        signatures = page_signatures(work, layout) if layout is not None else None
+        drawn = load_drawn(outdir)
+        if signatures is not None:
+            total = len(signatures)
+            fresh = [number for number, signature in enumerate(signatures, 1) if signature not in drawn]
+            wanted = pages_in_document(wanted, total)
+        if a.changed and signatures is None:
+            print("INFO: --changed applies only to hwpx renders with the page layout output of rhwp. All target pages are drawn")
+        elif a.changed:
+            wanted = sorted(set(wanted) & set(fresh))
+        # route that draws straight from the page PNG output: page ranges and changed pages of an rhwp render whose page count is known
+        direct = bool(partial and signatures is not None and rhwp_supports(rhwp, RHWP_PNG_COMMAND, RHWP_PNG_PAGE_FLAG))
+        if direct or (partial and wanted == []):
+            used, pdf_made = engine, False
+            clear_page_pngs(outdir)
+            if wanted:
+                draw_rhwp_pages(rhwp, work, outdir, a.dpi, wanted, total)
+        else:
+            if partial and not shutil.which("pdftoppm"):
+                sys.exit("ERROR: page range rendering needs pdftoppm: install poppler and retry (Preparation section of SKILL.md)")
+            used = to_pdf(work, pdf, engine, a.rhwp, png_mode=a.png_mode and not is_docx)
+            clear_page_pngs(outdir)
+            if partial and wanted is None:   # a render with --changed alone on a route with an unknown page count: every page is written
+                subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
+                total = len(page_pngs(outdir))
+                wanted = list(range(1, total + 1))
+            elif partial:
+                total = total or pdf_page_count(pdf)
+                wanted = pages_in_document(wanted, total)
+                for first, last in page_runs(wanted):
+                    subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), "-f", str(first), "-l", str(last), pdf,
+                                    os.path.join(outdir, "p")], check=True)
+            elif shutil.which("pdftoppm"):
+                subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
+        if layout is not None:
+            notices = table_break_warnings(work, layout) + page_end_title_warnings(work, layout)
+            starts = part_start_pages(work, layout)
+        elif rhwp:
+            notices = [(None, TABLE_BREAK_SKIPPED), (None, PAGE_END_TITLE_SKIPPED)]
+    finally:   # remove the review copy even when rendering fails
+        if work != src and os.path.exists(work):
+            os.remove(work)
+    n_png = len(page_pngs(outdir))
+    if not partial:
+        print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png} page(s))" if shutil.which("pdftoppm") else f"OK[{used}]: {pdf} (PNG skipped because pdftoppm is missing)")
+    elif wanted:
+        print(f"OK[{used}]: {outdir}/ {n_png} page PNGs (pages {page_list(wanted)} of {total or '?'}). {pdf if pdf_made else 'No PDF written'}")
     else:
-        print(f"OK[{used}]: {pdf} (PNG skipped because pdftoppm is missing)")
-    for line in breaks:
-        print(line)
+        print(f"OK[{used}]: no pages to draw ({total or '?'} pages in all). Every target page has the same text and layout as a page drawn before")
+    if len(starts) > 1:
+        print(f"INFO: first pages of the parts that start on a new page: {', '.join(map(str, starts))}")
+    if signatures is not None:
+        if drawn:   # in the first render of this folder every page is new, so nothing is reported
+            print(f"INFO: {len(fresh)} pages differ in text or layout from the pages drawn before: {page_list(fresh)}" if fresh
+                  else "INFO: every page has the same text and layout as a page drawn before")
+        if n_png:   # only pages drawn as page PNGs are recorded. A render that made only a PDF has no page PNG to view
+            save_drawn(outdir, drawn | {signatures[page - 1] for page in (wanted if partial else range(1, total + 1))})
+    shown = set(wanted) if partial else None   # a page range render prints only the notices of the pages drawn
+    hidden = sum(1 for page, _ in notices if shown is not None and page is not None and page not in shown)
+    for page, line in notices:
+        if shown is None or page is None or page in shown:
+            print(line)
+    if hidden:
+        print(f"INFO: {hidden} WARN lines for pages not drawn are left out. A render without --pages prints the WARN lines of the whole document")
 
 
 def cmd_check(a):
@@ -3149,6 +3382,11 @@ def main():
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="auto=rhwp first, LibreOffice+H2Orestart fallback if missing")
     r.add_argument("--png-mode", action="store_true", help="write a PDF that holds the page PNG output of rhwp in page order (applies only to the rhwp route of hwpx)")
+    r.add_argument("--pages", help="page range render: write only the PNGs of the given pages (for example 41-60,75). "
+                                   "The page layout is that of the whole document. The rhwp route of hwpx writes page PNGs without a PDF")
+    r.add_argument("--changed", action="store_true",
+                   help="of the target pages, write only those that differ in text or layout from the pages drawn before "
+                        "in the same --outdir folder (rhwp route of hwpx)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="schema validation + rhwp verify")

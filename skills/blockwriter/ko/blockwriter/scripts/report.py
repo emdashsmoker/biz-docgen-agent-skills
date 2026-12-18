@@ -52,8 +52,12 @@ def cmd_build(a):
     if a.labels:   # 다른 언어 문서의 라벨. 원고 표기 토큰을 추가하므로 원고 해석 전에 읽음
         C.set_labels(a.labels)
         M.compile_notation()
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # 저장 시점의 폴더 없음 오류 방지
     elems, footnotes = M.parse_markdown(a.input)
+    if a.part == C.PART_LIST:   # 구간 목록만 출력. 조판하지 않음
+        return print_parts(M.manuscript_parts(elems, a.page_break or C.DEFAULT_PAGE_BREAK))
+    if a.part and not a.output:   # 구간만 담은 문서가 납품 문서 이름으로 저장되지 않게 함
+        sys.exit(msg("err_part_output"))
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)   # 저장 시점의 폴더 없음 오류 방지
     for issue in M.lint(elems, footnotes):   # LINT는 원고를 고쳐 해소
         print("LINT:", issue)
     # HITL은 유저가 고르는 조판 선택지. 옵션으로 이미 고른 항목은 알리지 않음
@@ -72,6 +76,14 @@ def cmd_build(a):
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
     a.toc_page_values = None   # 렌더러 쪽번호. 책갈피 방식과 쪽 조회용 조판은 None
+    a.part_start, part_note = None, ""   # 부분 조판의 첫 구간. 문서 전체 조판은 None
+    if a.part:
+        parts = M.manuscript_parts(elems, a.page_break)
+        elems, a.part_start, (first, last) = M.take_parts(elems, parts, a.part)
+        part_note = msg("build_part", first=first, last=last, n=len(parts))
+        if a.toc or a.cover:   # 표지와 목차는 문서 전체 조판에서 생성
+            print(msg("info_part_front"))
+        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
         a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
@@ -85,9 +97,18 @@ def cmd_build(a):
         summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
-    print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
+    print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary) + part_note)
+    if a.part_start and a.part_start.start:
+        print(msg("info_part_blank_page"))
     if kept:
         print(msg("info_page_dedupe_kept", n=kept))
+
+
+def print_parts(parts: list):
+    """원고 구간의 번호, 첫 문구, 요소 수를 출력. 번호는 build --part의 값"""
+    print(msg("part_list_head", n=len(parts)))
+    for number, part in enumerate(parts, 1):
+        print(msg("part_list_line", number=number, title=part.title[:C.PART_TITLE_CHARS], n=part.end - part.start))
 
 
 def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
@@ -313,7 +334,8 @@ def print_memos(found: list):
 
 def cmd_render(a):
     import render
-    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode)
+    render.render(a.input, a.outdir, a.dpi, a.engine, a.rhwp, a.keep_soft_hyphen, png_mode=a.png_mode,
+                  pages=a.pages, changed=a.changed)
 
 
 def cmd_check(a):
@@ -388,6 +410,9 @@ def main():
     b.add_argument("--numbered-square", action="store_true", help="'□ 1. 제목' 줄을 글머리 없는 숫자 헤더로 출력")
     b.add_argument("--labels", help="다른 언어 문서용 라벨 JSON: 번호 형식, 목차 제목, 캡션 라벨, 추가 원고 표기 토큰, "
                                     "언어 태그 (기본: 한국어 라벨)")
+    b.add_argument("--part", help=f"부분 조판: 새 쪽에서 시작하는 원고 구간 가운데 지정한 구간만 조판 (구간 번호 N 또는 N-M, 산출 경로 필수). "
+                                  f"{C.PART_LIST}는 구간 목록만 출력. 제목 번호는 문서 전체와 같게 매기고 표지와 목차는 생략. "
+                                  "각주 번호와 캡션 번호는 문서 전체 조판에서 확정")
     b.set_defaults(func=cmd_build)
 
     ts = sub.add_parser("toc-static", help="산출 이후 정적화: 지정한 항목의 책갈피를 지우고 목차 쪽번호를 일반 글자로 바꾼 사본 생성")
@@ -438,6 +463,10 @@ def main():
     r.add_argument("--engine", default="auto", choices=["auto", "rhwp", "soffice"],
                    help="HWPX: auto=rhwp 우선, 없으면 LibreOffice+H2Orestart. DOCX는 항상 LibreOffice")
     r.add_argument("--png-mode", action="store_true", help="rhwp의 쪽 PNG 출력을 쪽 순서대로 담은 PDF 산출 (HWPX의 rhwp 경로에만 적용)")
+    r.add_argument("--pages", help="쪽 범위 렌더: 지정한 쪽의 PNG만 산출 (예: 41-60,75). 쪽 배치는 문서 전체 기준. "
+                                   "HWPX의 rhwp 경로는 PDF 없이 쪽 PNG만 산출")
+    r.add_argument("--changed", action="store_true",
+                   help="대상 쪽 가운데 같은 --outdir 폴더에서 이전에 그린 쪽과 문구나 배치가 다른 쪽만 산출 (HWPX의 rhwp 경로)")
     r.set_defaults(func=cmd_render)
 
     c = sub.add_parser("check", help="구조 검증 (HWPX: 스키마, 이미지 매니페스트, rhwp verify / DOCX: 구성 요약)")

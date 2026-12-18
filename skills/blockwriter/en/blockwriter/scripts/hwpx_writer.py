@@ -1104,6 +1104,10 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     if not skeleton or not os.path.exists(skeleton):
         sys.exit(msg("err_no_skeleton", path=skeleton))
     b = Builder(skeleton, profile, page_break=a.page_break)
+    if a.part_start and a.part_start.start:   # partial build: continue the numbers from right before the part and start the part on a new page
+        # Why keep the page break: in the whole document this part starts at the top of a page after a page break. Typesetting under the same condition gives the first page the same layout
+        b.numbering.n.update(a.part_start.numbers)
+        b.pending_break = True
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope

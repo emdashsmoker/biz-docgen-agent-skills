@@ -50,8 +50,8 @@ rhwp 명령 체계 확인
 
 - 필요한 기능은 PDF 출력, 기대 조건 검증, 쪽 배치 출력, 글자 윤곽선 출력 옵션, 글꼴 폴더 지정 옵션. 스크립트가 rhwp에 전달하는 명령과 옵션 이름은 scripts/config.py의 RHWP_PDF_COMMAND, RHWP_VERIFY_COMMAND, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG, RHWP_PDF_OUTLINE_FLAG, RHWP_FONT_PATH_FLAG 값
 - 설정값과 같은 이름이 도움말에 없으면 같은 기능의 명령이나 옵션을 찾고 해당 명령의 `--help`로 인자 형식을 확인
-- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, table_break_warnings, page_end_title_warnings, hwpx_paragraph_pages 호출부도 수정
-- render의 기본 방식은 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 출력 기능이 없는 실행 파일로도 검수 가능. PNG 모드에는 쪽 PNG 출력 기능이 필요
+- 대체 명령을 찾으면 config.py의 값을 교체. 인자 형식이 다르면 render.py의 to_pdf, rhwp_verify, rhwp_layout, rhwp_png_pages, hwpx_paragraph_pages, hwpx_toc_pages_rhwp 호출부도 수정
+- render의 기본 방식은 PDF 출력 명령의 결과에서 쪽 PNG를 pdftoppm으로 만들므로 쪽 PNG 출력 기능이 없는 실행 파일로도 검수 가능. PNG 모드에는 쪽 PNG 출력 기능이 필요. 쪽 범위 렌더와 달라진 쪽 렌더는 쪽 PNG 출력 기능이 있으면 그 기능으로 대상 쪽만 그림
 - 같은 기능이 어디에도 없을 때에만 해당 기능을 생략하고 생략 사유를 최종 보고에 기재
 
 렌더 시험
@@ -125,6 +125,16 @@ rhwp 확보가 실패했거나 권한 거부 처리가 대체 렌더러를 가�
 - (산출물) 원본 옆에 `문서.pdf`와 `문서_pages/p-N.png`(기본 80dpi, `--dpi`로 변경). 원본 폴더가 읽기 전용이면 현재 작업 폴더에 저장
 - (쪽 PNG 이름) N은 쪽번호이며 쪽 수의 자릿수에 맞춰 앞자리를 0으로 채움 (10쪽 이상이면 p-01.png)
 - (산출 폴더) `--outdir`를 주면 PDF와 쪽 PNG(p-N.png)를 하위 폴더 없이 그 폴더에 저장. 렌더링에 쓰는 사본(HWPX 검수 사본, DOCX는 원본 복사본)과 LibreOffice 변환 폴더도 그 폴더에서 만들었다가 지움. 납품 폴더의 문서를 렌더링할 때 검수 파일이 납품 폴더에 섞이지 않게 지정. render는 그 폴더의 기존 쪽 PNG만 지운 뒤 새로 저장
+- (쪽 범위 렌더) `--pages 41-60,75`는 지정한 쪽의 PNG만 산출. 쪽 배치는 문서 전체 기준이므로 줄바꿈과 쪽 경계가 전체 렌더와 같음. 쪽 PNG 이름은 문서의 쪽번호를 그대로 씀. 문서에 없는 쪽은 `WARN:` 줄로 알리고 제외
+    - (rhwp 경로) 쪽 PNG 출력 명령으로 대상 쪽만 그리고 PDF는 만들지 않음. 쪽 PNG 출력 명령이나 쪽 선택 옵션이 없는 실행 파일은 PDF 출력 명령으로 문서 전체의 PDF를 만든 뒤 대상 쪽만 PNG로 변환
+    - (대체 렌더러와 DOCX) 문서 전체의 PDF를 만든 뒤 대상 쪽만 PNG로 변환
+- (달라진 쪽 렌더) `--changed`는 대상 쪽 가운데 같은 쪽 PNG 폴더에서 이전에 그린 쪽과 문구나 배치가 다른 쪽만 산출. rhwp의 쪽 배치 출력이 있는 HWPX 렌더에 적용하며 그 밖의 렌더는 `INFO:` 줄로 알리고 대상 쪽을 모두 산출
+    - (기록) render는 쪽 PNG로 그린 쪽의 지문을 쪽 PNG 폴더의 drawn-pages.json에 기록. 지문은 쪽에 놓인 문단과 표의 문구, 글자 모양과 문단 모양, 개체와 셀의 크기, 줄 수와 높이, 표의 행 범위로 만들며 쪽번호, 각주 번호, 캡션 번호는 넣지 않음
+    - (대조 범위) 기록은 폴더 단위. 구간 조판 문서와 문서 전체를 같은 `--outdir`로 렌더하면 구간 문서에서 그린 쪽과 문서 전체의 쪽을 대조
+    - (알림 줄) 기록이 있는 폴더의 렌더는 `INFO: 이전에 그린 쪽과 문구나 배치가 다른 쪽` 줄로 해당 쪽을 알림. `--pages`와 `--changed` 없는 전체 렌더도 같은 줄을 출력
+- (구간의 첫 쪽) rhwp로 렌더링한 HWPX는 `INFO: 새 쪽에서 시작하는 구간의 첫 쪽` 줄로 구역의 첫 쪽과 원고가 정한 쪽 나눔 뒤의 첫 쪽을 알림
+- (쪽 범위 렌더의 알림 범위) `--pages`나 `--changed`를 준 렌더는 그린 쪽의 `WARN:` 줄만 출력하고 나머지 건수를 `INFO:` 줄로 알림
+- (설정값) 쪽 PNG 출력의 쪽 선택 옵션과 PDF 쪽 수 조회 명령은 scripts/config.py의 RHWP_PNG_PAGE_FLAG와 PAGE_COUNT_COMMAND 값. 현재 버전의 도움말과 다르면 위 rhwp 명령 체계 확인의 기준으로 교체
 - (이름 겹침) PDF와 PNG 폴더는 원본 이름을 씀. 같은 문서를 두 엔진으로 렌더링하거나 이름이 같은 HWPX와 DOCX를 렌더링하면 뒤 결과가 앞 결과를 덮어쓰므로 렌더링마다 다른 `--outdir`를 지정
 - HWPX `--engine auto`는 rhwp가 있으면 rhwp, 없으면 LibreOffice와 H2Orestart
 - (PNG 모드) `--png-mode`를 주면 rhwp 경로의 HWPX 렌더링이 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출. 출력의 엔진 표기는 `rhwp-png`
