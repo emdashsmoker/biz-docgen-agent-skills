@@ -29,6 +29,7 @@ DOCX_STYLES = "word/styles.xml"
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+DOCX_ODD_SECTION = "oddPage"               # 홀수 쪽에서 시작하는 구역의 w:type 값 (build --binding)
 # 쪽 조회 (build --toc-pages rhwp|soffice). 책갈피 방식으로 조판한 문서에서 수록 항목이 놓인 쪽을 렌더러로 읽기 위한 값
 PROBE_BASE = 0                             # 본문 앞의 쪽 수를 구하는 기준 표식과 기준 책갈피의 순번. 수록 항목은 1부터
 PROBE_MARK = "qxz{n}zxq"                   # HWPX 조회용 사본의 표식 글자. Why: H2Orestart는 HWPX 책갈피를 PDF로 옮기지 않아 글자로 쪽을 찾음
@@ -425,7 +426,7 @@ def docx_probe_copy(src: str, out: str) -> list[str]:
         m = DOCX_REF_RE.match(instr.text or "")
         if m and m.group(2) in renamed:
             instr.text = instr.text.replace(m.group(2), renamed[m.group(2)], 1)
-    front_end = next((p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None), None)
+    front_end = docx_front_end(root)
     if front_end is not None:
         start, end = ET.Element(f"{W}bookmarkStart"), ET.Element(f"{W}bookmarkEnd")
         start.set(f"{W}id", PROBE_BOOKMARK_ID)
@@ -437,17 +438,45 @@ def docx_probe_copy(src: str, out: str) -> list[str]:
     return names
 
 
+def docx_front_end(root):
+    """앞 구역의 끝 문단: 쪽번호를 새로 시작하는 구역(본문의 첫 구역) 바로 앞의 구역 나눔 문단. 그런 구역이 없으면 문서의 첫 구역 나눔 문단.
+    Why 쪽번호 시작 기준: 제본용 쪽 맞춤은 표지와 목차도 구역으로 나누므로 첫 구역 나눔 문단이 앞 구역의 끝이 아닐 수 있음"""
+    breaks = [p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None]
+    starts = [_restarts_page_number(p.find(f"{W}pPr/{W}sectPr")) for p in breaks]
+    if True in starts:
+        return breaks[starts.index(True) - 1] if starts.index(True) else None
+    if breaks and _restarts_page_number(root.find(f"{W}body/{W}sectPr")):
+        return breaks[-1]
+    return breaks[0] if breaks else None
+
+
+def _restarts_page_number(sect) -> bool:
+    """구역 설정이 쪽번호를 새로 시작하는지"""
+    num = sect.find(f"{W}pgNumType") if sect is not None else None
+    return num is not None and num.get(f"{W}start") is not None
+
+
+def docx_has_odd_sections(path: str) -> bool:
+    """홀수 쪽에서 시작하는 구역이 있는 DOCX인지 (build --binding의 산출). 렌더러가 그 구역 앞에 빈 쪽을 삽입"""
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read(DOCX_BODY))
+    return any(t.get(f"{W}val") == DOCX_ODD_SECTION for t in root.iter(f"{W}type"))
+
+
 def dest_pages(listing: str) -> dict[int, int]:
     """조회용 책갈피 순번 → 쪽(1부터). listing은 PDF 목적지 목록 출력"""
     return {int(m.group(2)): int(m.group(1)) for m in PROBE_DEST_RE.finditer(listing)}
 
 
-def body_page_numbers(names: list[str], pages: dict[int, int]) -> dict[str, int]:
+def body_page_numbers(names: list[str], pages: dict[int, int], odd_start: bool = False) -> dict[str, int]:
     """책갈피 이름 → 본문 구역의 첫 쪽을 1로 센 쪽번호. names는 조회용 사본이 돌려준 이름, pages는 순번 → 문서 전체의 쪽.
-    기준 순번의 쪽을 찾지 못하면 빈 결과. 쪽을 찾지 못한 이름은 결과에서 빠짐"""
+    기준 순번의 쪽을 찾지 못하면 빈 결과. 쪽을 찾지 못한 이름은 결과에서 빠짐.
+    odd_start는 본문이 홀수 쪽에서 시작하는 문서. 앞 구역이 홀수 쪽에서 끝나면 본문 앞에 빈 쪽이 하나 더 놓임"""
     front = pages.get(PROBE_BASE)
     if front is None:
         return {}
+    if odd_start:
+        front += front % 2
     return {name: pages[n] - front for n, name in enumerate(names, 1) if pages.get(n, 0) > front}
 
 

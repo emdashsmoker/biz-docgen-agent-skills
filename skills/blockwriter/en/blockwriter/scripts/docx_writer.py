@@ -9,6 +9,7 @@ Form mapping principles
 """
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import io
 import math
@@ -112,6 +113,12 @@ def ppr_xml(para: Para, char: Char, num_id: int | None = None, align: str | None
     return p
 
 
+# Schema order of the child elements of section settings (w:sectPr)
+SECT_CHILD_ORDER = ["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar",
+                    "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign",
+                    "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings"]
+
+
 class DocxBuilder(M.TocMarks):
     def __init__(self, form_name: str, page_break: str):
         self.form = FORMS[form_name]
@@ -143,6 +150,9 @@ class DocxBuilder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
+        self.binding = False               # binding page alignment (build --binding): the unit after the cover, the body and the chapters start as odd-page sections
+        self.section_ends: list = []       # section settings elements placed at chapter ends (binding page alignment). _finish fills them with the body section settings
+        self.binding_sections = 0          # number of sections set to start on an odd page (result notice of binding page alignment)
         self._setup_styles()
         self._font_table()
 
@@ -465,6 +475,8 @@ class DocxBuilder(M.TocMarks):
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         if self.numbering.advance(level):
             self.pending_break = True
+        if self.binding and level == 1 and self.pending_break:   # binding page alignment: a chapter that starts a new page starts as an odd-page section
+            self._end_section()
         label = M.heading_label(self.p, self.numbering.n, level, text)
         p = self.para(role, label)
         self.toc_mark(role, label, p)
@@ -693,6 +705,40 @@ class DocxBuilder(M.TocMarks):
         sub(ppr, "w:jc", w__val=align)
         p.append(self._run(text, self._fit_rpr(None, st.char)))
 
+    def _end_section(self):
+        """Place a section break on the last body paragraph so that the next element starts a new section (binding page alignment). Replaces the pending page break.
+        _finish fills the section settings. When the last element is a table or a paragraph that already holds a section break, the break goes on an empty paragraph of minimum height"""
+        body = self.doc.element.body
+        last = body[-2] if len(body) > 1 else None
+        if last is None or last.tag != qn("w:p") or last.find(f"{qn('w:pPr')}/{qn('w:sectPr')}") is not None:
+            last = el("w:p")
+            ppr = sub(last, "w:pPr")
+            sub(ppr, "w:snapToGrid", w__val=0)
+            sub(ppr, "w:spacing", w__before=0, w__after=0, w__line=C.DOCX_SPACER_PT * 20, w__lineRule="exact")
+            self._body_append(last)
+        ppr = last.find(qn("w:pPr"))
+        if ppr is None:
+            ppr = el("w:pPr")
+            last.insert(0, ppr)
+        self.section_ends.append(sub(ppr, "w:sectPr"))
+        self.pending_break = False
+
+    def _binding_sections(self, last):
+        """Binding page alignment: fill the section settings at chapter ends with the body section settings (last) and make each section start on an odd page.
+        Only the first body section restarts page numbering. The header and footer are made on the first body section and later sections inherit them"""
+        if not self.binding:
+            return
+        for sect in self.section_ends:
+            for child in last:
+                sect.append(copy.deepcopy(child))
+        for i, sect in enumerate([*self.section_ends, last]):
+            if i:
+                for num in sect.findall(qn("w:pgNumType")):
+                    sect.remove(num)
+            if i or self.cover or self.toc:   # the first body section starts on an odd page when a front section (cover and TOC) exists
+                set_section_start(sect, toc_refs.DOCX_ODD_SECTION)
+                self.binding_sections += 1
+
     def _page_break_para(self):
         """Page break before a table or figure. The break goes on a minimum-height empty paragraph so it does not take the first line of the new page."""
         p = el("w:p")
@@ -853,9 +899,7 @@ class DocxBuilder(M.TocMarks):
         if body and (self.cover or self.toc):
             pgnum = el("w:pgNumType", w__start=1)
             pgmar.addnext(pgnum)
-        sort_children(sect, ["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar",
-                             "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign",
-                             "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings"])
+        sort_children(sect, SECT_CHILD_ORDER)
 
     def _header_footer(self):
         section = self.doc.sections[0]
@@ -917,26 +961,33 @@ class DocxBuilder(M.TocMarks):
                 line()
             if self.cover.get("org"):
                 line(self.cover["org"], cover_char(C.COVER_ORG_PT, True))
+        # binding page alignment: the cover becomes a section of its own and the TOC starts as an odd-page section
+        split = bool(self.binding and self.cover and self.toc)
+        if split:
+            self._front_section_end(front[-1], "nextPage")
         if self.toc:
             for it in M.toc_layout(self.toc_items, self.toc_pages):
                 if it["kind"] == "title":
-                    line(it["text"], chapter.char, chapter.para, page_break=bool(self.cover) or not it["first"])
+                    line(it["text"], chapter.char, chapter.para, page_break=(bool(self.cover) and not split) or not it["first"])
                 else:
                     front.append(self._toc_paragraph(it))
-        # end of the front section: a section break with page settings only (no header, footer, or page number)
-        last = front[-1]
+        self._front_section_end(front[-1], toc_refs.DOCX_ODD_SECTION if split else "nextPage")
+        self.binding_sections += split
+        for i, p in enumerate(front):
+            body_el.insert(i, p)
+
+    def _front_section_end(self, last, start: str):
+        """End of a front section: a section break with page settings only (no header, footer, or page number). start is how this section starts"""
         ppr = last.find(qn("w:pPr"))
         if ppr is None:
             ppr = el("w:pPr")
             last.insert(0, ppr)
         sect = el("w:sectPr")
-        sub(sect, "w:type", w__val="nextPage")
+        sub(sect, "w:type", w__val=start)
         sub(sect, "w:cols", w__space=720)
         sub(sect, "w:docGrid", w__linePitch=360)
         self._page_setup(sect, body=False)
         ppr.append(sect)
-        for i, p in enumerate(front):
-            body_el.insert(i, p)
 
     def add_bookmark(self, p, text: str) -> str:
         """Wraps the whole paragraph in a bookmark and returns its name. The PAGEREF fields of TOC entries find the page through this bookmark.
@@ -982,6 +1033,7 @@ class DocxBuilder(M.TocMarks):
     def _finish(self, out: str):
         sect = self.doc.element.body.find(qn("w:sectPr"))
         self._page_setup(sect, body=True)
+        self._binding_sections(sect)   # settle the sections before the header and footer are made. python-docx makes the header and footer on the first section
         self._header_footer()
         if self.part_frame and self.part_frame.notes:   # part build: footnote numbers start at the number of the full document
             references = (qn("w:headerReference"), qn("w:footerReference"))
@@ -1069,6 +1121,14 @@ def field_runs(instr: str, result: str, rpr_factory=None) -> list:
     return [begin, ins, sep, res, end]
 
 
+def set_section_start(sect, start: str):
+    """Set how a section starts (w:type)"""
+    for old in sect.findall(qn("w:type")):
+        sect.remove(old)
+    sub(sect, "w:type", w__val=start)
+    sort_children(sect, SECT_CHILD_ORDER)
+
+
 def sort_children(parent, order: list[str]):
     rank = {name: i for i, name in enumerate(order)}
     kids = list(parent)
@@ -1133,6 +1193,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.cell_break = a.cell_break
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
+    b.binding = a.binding
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if b.toc_pages is not None:   # the pages of a DOCX are read with LibreOffice whatever the --toc-pages value

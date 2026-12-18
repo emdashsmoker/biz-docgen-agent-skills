@@ -79,14 +79,21 @@ def cmd_build(a):
         sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
+    if a.binding and a.page_break == "none":
+        sys.exit(msg("err_binding_page_break"))
     if a.part:   # 표지와 목차는 본문과 다른 구역이라 본문 쪽 배치와 무관. 전체 조판과 같은 옵션을 그대로 받되 구간 조판에서는 생략
-        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
+        a.toc, a.cover, a.toc_pages, a.binding = False, None, C.DEFAULT_TOC_PAGES, False
     a.toc_page_values = None   # 렌더러 쪽번호. 책갈피 방식과 쪽 조회용 조판은 None
+    a.binding_plan = None      # 제본용 쪽 맞춤에서 쪽 배치 조회로 정하는 빈 쪽의 자리 (HWPX). 조회 전의 조판은 None
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
+    if a.binding and ext == ".hwpx":   # 목차 쪽번호 조회보다 먼저 정함. 빈 쪽이 뒤 쪽의 쪽번호를 밀기 때문
+        a.binding_plan = plan_binding(a, elems, footnotes, out, page_drop)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
         a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
     notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
-    typeset(a, elems, footnotes, out, notes)
+    builder = typeset(a, elems, footnotes, out, notes)
+    if a.binding:
+        report_binding(a, builder, out)
     summary = ""
     boxes = sum(e.kind == "summary" for e in elems)
     if boxes:
@@ -139,6 +146,35 @@ def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
         builder = docx_writer.build_docx(a, elems, footnotes, out, notes)
     M.release_escapes_in_file(out)
     return builder
+
+
+def plan_binding(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> M.BindingPlan | None:
+    """제본용 쪽 맞춤(HWPX)의 빈 쪽 자리를 조판과 쪽 조회로 정한다. 쪽을 조회하지 못하면 알리고 None을 돌려주어 표지 뒤의 빈 쪽만 삽입.
+    Why 조판 두 번: 앞 구역과 장이 끝나는 쪽은 조판한 문서를 렌더러가 배치해야 정해짐.
+    조회용 조판의 알림은 버림. 호출자가 한 번 더 조판하여 알림을 한 번만 출력"""
+    import render
+    with contextlib.redirect_stdout(io.StringIO()):
+        builder = typeset(a, elems, footnotes, out, M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+    pages = render.hwpx_binding_pages(out, *builder.binding_pages)
+    if pages is None:
+        print(msg("info_binding_no_pages", why=msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)))
+        return None
+    return M.binding_plan(*pages)
+
+
+def report_binding(a, builder, out: str):
+    """제본용 쪽 맞춤의 결과를 알린다. HWPX는 빈 쪽을 삽입한 산출 문서의 쪽 배치를 다시 조회하여 홀수 쪽 시작을 확인"""
+    if not out.lower().endswith(".hwpx"):
+        print(msg("binding_docx", sections=builder.binding_sections))
+        return
+    if a.binding_plan is None:   # 쪽 배치를 조회하지 못한 문서. plan_binding이 이미 알림
+        return
+    import render
+    pages = render.hwpx_binding_pages(out, *builder.binding_pages)
+    starts = [pages[0], *pages[1]] if pages else [1]   # 0부터 센 쪽 순번. 홀수 순번이 짝수 쪽
+    even = sum(page % 2 for page in starts)
+    blanks = bool(builder.cover) + a.binding_plan.front_pad + len(a.binding_plan.chapters)
+    print(msg("warn_binding_hwpx" if even else "binding_hwpx", blanks=blanks, chapters=len(builder.binding_starts), even=even))
 
 
 def plan_toc_pages(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> list[int] | None:
@@ -421,6 +457,9 @@ def main():
                                        f"항목: {', '.join(C.TOC_SCOPE_KINDS)}. table과 figure는 번호 캡션이 붙은 표와 그림")
     b.add_argument("--page-number", action="store_true", help="꼬리말 가운데 쪽번호 '- N -' (기본 OFF)")
     b.add_argument("--cover", help='표지 (기본 OFF): "title=제목;subtitle=부제;date=작성 연월;org=기관명"')
+    b.add_argument("--binding", action="store_true",
+                   help="제본용 쪽 맞춤 (기본 OFF): 표지, 목차, 본문, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작하고 그 사이의 짝수 쪽은 "
+                        "머리말, 꼬리말, 쪽번호가 없는 빈 쪽으로 둠. HWPX는 rhwp의 쪽 배치로 빈 쪽의 자리를 정하고 DOCX는 홀수 쪽 구역 나눔을 사용")
     b.add_argument("--header", help='머리말 (기본 OFF): "텍스트;align=LEFT|CENTER|RIGHT"')
     b.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"],
                    help="셀 병합: auto=선행 라벨 열 연속 동일값과 '^' '<' 지시(기본), explicit=지시만, none=병합 없음")

@@ -108,6 +108,10 @@ def _soffice_pdf(src: str, pdf: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
     soffice = find_soffice()
     if not soffice:
         sys.exit(msg("err_no_soffice"))
+    if src.lower().endswith(".docx") and toc_refs.docx_has_odd_sections(src):
+        # keep the blank pages before odd-page sections in the PDF. Why: the default export of LibreOffice leaves out automatically inserted blank pages
+        export = (f"{export[:-1]},{C.SOFFICE_PDF_KEEP_BLANK}}}" if export.endswith("}")
+                  else f"{export}:{{{C.SOFFICE_PDF_KEEP_BLANK}}}")
     profile_dir = tempfile.mkdtemp(prefix="lo_profile_")   # a dedicated user profile per render, deleted afterwards
     try:
         return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"), export)
@@ -336,6 +340,19 @@ def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[i
     return pages
 
 
+def hwpx_binding_pages(path: str, body_section: int, starts: list[tuple[int, int]]) -> tuple[int, list[int]] | None:
+    """Page lookup of binding page alignment: (first page index of the body section, first page index of each chapter's first paragraph). Page indexes run from 0 over the whole document.
+    Based on the rhwp page layout. None when the page layout output is unavailable or a paragraph has no page"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    body = [pages[0] for (section, _), pages in placed.items() if section == body_section]
+    if not body or any(start not in placed for start in starts):
+        return None
+    return min(body), [placed[start][0] for start in starts]
+
+
 def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     """Page of the bookmark of each citation index (0 up to count) in a DOCX that holds the page-reading bookmarks. None for a citation whose bookmark was not found.
     LibreOffice exports the bookmarks as PDF destinations and poppler lists the page of each destination. None instead of the list when the conversion or the listing is not possible"""
@@ -438,7 +455,7 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     pages = toc_refs.dest_pages(listing)
-    return toc_refs.body_page_numbers(names, pages) if pages else None
+    return toc_refs.body_page_numbers(names, pages, odd_start=toc_refs.docx_has_odd_sections(path)) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

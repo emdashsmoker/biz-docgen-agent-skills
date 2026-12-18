@@ -708,7 +708,8 @@ class ProposalLayout:
     """제안서, 사전진단보고서, 기획보고서의 조판 판단. hwpx와 docx 작성기가 함께 상속하여 같은 결과를 기록
     판단 대상: 제목 번호와 쪽 나눔, 밴드 구성, 요약 상자 구성, 캡션 문구와 번호, 표 폭 지시와 장표 지시, 표 아래 부기, 요소 순회
     작성기가 구현할 기록 함수: para, heading_para, band_emit(번호 칸 문단을 band_host에 기록), summary_emit, chapter_started, add_footnote,
-    add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save"""
+    add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
+    binding_chapter_start, binding_anchor, binding_divider_end(제본용 쪽 맞춤)"""
 
     def _cell_line_role(self, line: str) -> str | None:
         """기호 하나만 있는 셀 줄(비교 매트릭스의 ○ 등)은 글머리로 보지 않는다.
@@ -749,8 +750,15 @@ class ProposalLayout:
                 self.toc_mark("chapter", label, self.band_host)
                 self.after_block = True
                 self.pending_break = True
+                if self.binding:   # 제본용 쪽 맞춤: 간지 뒤의 짝수 쪽을 빈 쪽으로 두고 장 본문을 홀수 쪽에서 시작
+                    self.binding_divider_end()
             else:
+                aligned = self.binding and self.pending_break   # 제본용 쪽 맞춤: 새 쪽에서 시작하는 장을 홀수 쪽에서 시작
+                if aligned:
+                    self.binding_chapter_start()
                 p = self.band(lib.Element("band", label, data={"kind": "chapter", "label": band_label, "title": text}))
+                if aligned:
+                    self.binding_anchor(p)
         else:
             p = self.heading_para(role, label, pt)
             self.toc_mark(role, label, p)
@@ -977,7 +985,7 @@ class ProposalLayout:
         if frame and frame.trail:   # 구간 뒤 안내 쪽. 구간의 마지막 요소 뒤에 전체 문서와 같이 쪽 나눔이 옴
             self.pending_break = True
             self.para("body", frame.trail)
-        if self.toc or self.cover:
+        if self.toc or self.cover or self.letter:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
         self.set_header(self.header_spec)
@@ -1135,13 +1143,31 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
     def divider_emit(self, spec: dict, new_page: bool):
         """간지 쪽: 빈 바탕글 줄 뒤에 간지 밴드. 이 쪽의 머리말, 꼬리말, 쪽번호는 감춤(한/글 감추기)"""
         body = self.refs("body")
+        aligned = self.binding and new_page   # 제본용 쪽 맞춤: 새 쪽에서 시작하는 간지를 홀수 쪽에 둠
+        if aligned:
+            self.binding_chapter_start()
         first = None
         for i in range(DIVIDER_TOP_LINES):
             q = self.doc.add_paragraph("", **body)
             q.page_break = i == 0 and new_page
             first = first or q
         first.add_page_hiding(header=True, footer=True, page_num=True)
+        if aligned:
+            self.binding_anchor(first)
         return self.band_emit(spec)
+
+    def binding_chapter_start(self):
+        """제본용 쪽 맞춤: 앞 장이 홀수 쪽에서 끝나는 장 앞에 빈 쪽을 둠. 대상 장은 쪽 배치 조회가 정함"""
+        if self._binding_blank(lib.BINDING_CHAPTER_KEY.format(n=self.n["chapter"])):
+            self._blank_page()
+
+    def binding_anchor(self, p):
+        """장의 첫 문단(간지는 간지 쪽의 첫 문단)을 기록. 쪽 배치 조회가 이 문단의 쪽으로 빈 쪽의 자리를 정함"""
+        self.binding_anchors[lib.BINDING_CHAPTER_KEY.format(n=self.n["chapter"])] = p.element
+
+    def binding_divider_end(self):
+        """제본용 쪽 맞춤: 간지 뒤의 짝수 쪽을 빈 쪽으로 둠. 간지는 한 쪽이므로 쪽 배치 조회 없이 항상 삽입"""
+        self._blank_page()
 
     def _band_fill(self, fill: str | None, border: str | None, sides: list[str] | None = None) -> str:
         """밴드 칸과 요약 상자의 채움과 테두리. 테두리 색은 표 괘선과 별도로 지정한다. sides를 생략하면 네 변"""
@@ -1230,6 +1256,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             for it in list(issues)[:5]:
                 print("   ", it)
         self.note_positions = self.find_note_positions()
+        self.binding_positions = self.find_binding_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -1250,6 +1277,45 @@ class ProposalDocxBuilder(ProposalLayout, docx_lib.DocxBuilder):
             start.append(docx_lib._w("numStart", val=frame.notes + 1))
             sect.insert(sum(child.tag in references for child in sect), start)
         super().save(out)
+
+
+LETTER_KEYS = ("title", "to", "body", "date", "org", "rep", "people")   # 제출문 파일의 키. to와 body는 필수
+LETTER_PERSON_KEYS = ("role", "name", "rank")                           # people 항목의 키. name은 필수
+
+
+def load_letter(path: str) -> dict:
+    """제출문 파일(JSON)을 읽어 조판에 넘길 값으로 정리. 형식 오류는 모아서 ERROR로 중단
+    title: 제목(생략하면 라벨의 제목, 빈 문자열이면 제목 줄 생략), to: 수신인, body: 제출 문장(문자열 또는 문단 목록),
+    date: 일자, org: 제출 기관, rep: 제출 기관 대표자의 직위와 성명, people: 참여 인력 목록(role 구분, name 성명, rank 직급). 연구책임자를 첫 항목에 둠"""
+    try:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        sys.exit(f"ERROR: 제출문 파일을 읽지 못함 {path} ({ex})")
+    if not isinstance(data, dict):
+        sys.exit(f"ERROR: 제출문 파일은 JSON 객체 필요 {path}")
+    errors = [f"모르는 키 '{k}' (쓸 수 있는 키: {', '.join(LETTER_KEYS)})" for k in data if k not in LETTER_KEYS]
+    body = data.get("body")
+    body = [body] if isinstance(body, str) else body
+    if not (isinstance(body, list) and body and all(isinstance(line, str) and line.strip() for line in body)):
+        errors.append("body: 제출 문장을 문자열 또는 문자열 목록으로 지정")
+    if not (isinstance(data.get("to"), str) and data["to"].strip()):
+        errors.append("to: 수신인을 문자열로 지정")
+    errors += [f"{k}: 문자열 필요" for k in ("title", "date", "org", "rep") if not isinstance(data.get(k, ""), str)]
+    people = data.get("people", [])
+    if not isinstance(people, list):
+        errors.append("people: 목록 필요")
+        people = []
+    for no, person in enumerate(people, 1):
+        if not isinstance(person, dict) or any(not isinstance(v, str) for v in person.values()):
+            errors.append(f"people {no}번째: 문자열 값을 가진 JSON 객체 필요")
+            continue
+        errors += [f"people {no}번째: 모르는 키 '{k}' (쓸 수 있는 키: {', '.join(LETTER_PERSON_KEYS)})"
+                   for k in person if k not in LETTER_PERSON_KEYS]
+        if not person.get("name", "").strip():
+            errors.append(f"people {no}번째: name(성명) 필요")
+    if errors:
+        sys.exit(f"ERROR: 제출문 파일 형식 오류 {path}\n  " + "\n  ".join(errors))
+    return {**data, "body": body, "people": people}
 
 
 def load_state(work: str) -> dict:
@@ -2686,8 +2752,13 @@ def cmd_build(a):
     toc_scope = lib.parse_toc_scope(a.toc_scope)
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: 이 프로파일은 캡션에 번호가 없어 표와 그림이 목차에 수록되지 않음 (수록 대상은 번호 캡션)")
+    if a.binding and a.page_break == "none":
+        sys.exit("ERROR: --binding은 장이 새 쪽에서 시작하는 문서에 적용. --page-break chapter 또는 section과 함께 지정")
     elems, footnotes = parse_markdown(src)
     divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # 간지 기본값: 보고서 ON, 그 밖 OFF
+    letter = load_letter(a.letter) if a.letter and not a.part else None   # 제출문과 제본용 쪽 맞춤은 표지, 목차와 같이 구간 조판에서 생략
+    binding = a.binding and not a.part
+    binding_plans: dict[str, frozenset | None] = {}   # 형식 → 앞에 빈 쪽을 둘 단위 (plan_binding). 조회 전의 조판은 빈 값
     part_frame, part_note = None, ""
     if a.part:   # 구간 조판: 같은 조판기와 렌더러를 그대로 쓰는 작은 문서. 형식과 렌더러마다 다른 처리가 필요 없음
         parts = page_parts(elems, a.page_break, divider, a.chapter_start)
@@ -2738,6 +2809,9 @@ def cmd_build(a):
         b.page_number = a.page_number
         b.toc_scope = toc_scope
         b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover and not a.part else None
+        b.letter = letter
+        b.binding = binding
+        b.binding_blanks = binding_plans.get(fmt, frozenset())
         b.part_frame = part_frame
         b.header_spec = a.header
         b.merge_mode = a.merge
@@ -2784,6 +2858,36 @@ def cmd_build(a):
               "중복 각주는 그대로 조판")
         return {}, 0
 
+    def plan_binding(out: str, page_drop: dict[int, int]) -> frozenset | None:
+        """제본용 쪽 맞춤(hwpx)에서 앞에 빈 쪽을 둘 단위를 조판과 쪽 조회로 정함. 쪽을 조회하지 못하면 알리고 None을 돌려주어
+        작성기가 한 쪽 단위(표지, 제출문) 뒤의 빈 쪽만 삽입. 간지 뒤의 빈 쪽은 조회와 관계없이 삽입
+        Why 조판 두 번: 목차와 장이 끝나는 쪽은 조판한 문서를 렌더러가 배치해야 정해짐
+        조회용 조판의 알림은 버림. 호출부가 한 번 더 조판하여 알림을 한 번만 출력"""
+        with contextlib.redirect_stdout(io.StringIO()):
+            b = make("hwpx", out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+        pages = lib.hwpx_binding_pages(out, b.binding_positions)
+        if pages is None:
+            print(f"INFO: [제본용 쪽 맞춤] hwpx의 쪽 배치를 조회하지 못해 표지, 제출문, 간지 뒤의 빈 쪽만 삽입 ({lib.PAGE_DEDUPE_NO_RHWP_PAGES}). "
+                  "목차 뒤와 장 앞의 빈 쪽은 한/글에서 쪽 수를 확인하여 추가")
+            return None
+        return lib.binding_blanks(pages)
+
+    def binding_notice(fmt: str, b: ProposalLayout, out: str) -> str:
+        """제본용 쪽 맞춤의 결과 1줄. hwpx는 빈 쪽을 삽입한 산출 문서의 쪽 배치를 다시 조회하여 홀수 쪽 시작을 확인"""
+        if fmt == "docx":
+            return (f"제본용 쪽 맞춤 (docx): 홀수 쪽 구역 나눔 {b.binding_sections}개 적용. "
+                    "빈 쪽은 Word가 인쇄와 PDF 저장에서 삽입하며 편집 화면에는 표시되지 않음")
+        head = f"제본용 쪽 맞춤 (hwpx): 빈 쪽 {b.binding_blank_count}쪽 삽입"
+        pages = lib.hwpx_binding_pages(out, b.binding_positions)
+        if pages is None:
+            return f"{head}. 쪽 배치를 조회하지 못해 홀수 쪽 시작은 한/글에서 확인"
+        even = sorted(key for key, page in pages.items() if page % 2)   # 0부터 센 쪽 순번. 홀수 순번이 짝수 쪽
+        if even:
+            return (f"WARN: [제본용 쪽 맞춤] {head}. 홀수 쪽 시작을 확인하지 못한 단위 {len(even)}건 ({', '.join(even)}). "
+                    "렌더링 PNG에서 해당 단위의 첫 쪽을 확인")
+        return (f"{head}. 홀수 쪽에 두는 단위(제출문, 목차, 본문, 새 쪽에서 시작하는 장) {len(pages)}곳이 홀수 쪽에서 시작 (rhwp 쪽 배치 기준). "
+                "한/글의 쪽 배치가 다른 문서는 한/글에서 빈 쪽을 추가하거나 삭제")
+
     def plan_toc_pages(fmt: str, out: str, page_drop: dict[int, int]) -> list[int] | None:
         """렌더러 쪽번호를 책갈피 방식의 조판과 쪽 조회로 정함. 반환: 목차 수록 순서의 쪽번호(본문 구역의 첫 쪽이 1)
         쪽을 조회하지 못하거나 쪽을 찾지 못한 항목이 있으면 알리고 None을 돌려주어 호출부가 문서 전체를 책갈피 방식으로 조판
@@ -2817,8 +2921,12 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
+        if binding and fmt == "hwpx":   # 목차 쪽번호 조회보다 먼저 정함. 빈 쪽이 뒤 쪽의 쪽번호를 밀기 때문
+            binding_plans[fmt] = plan_binding(out, page_drop)
         toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES and not a.part else None
         b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
+        if binding:
+            print(binding_notice(fmt, b, out))
         if a.toc and not a.part:   # docx의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회
             renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
             print(lib.toc_notice(b.toc_items, fmt, renderer))
@@ -3242,6 +3350,11 @@ def main():
                         "--toc, --page-number와 함께 지정")
     p.add_argument("--page-number", action="store_true", help="꼬리말 쪽번호 (기본 OFF)")
     p.add_argument("--cover", help='표지: "title=제목;subtitle=부제;date=YYYY. M.;org=기관"')
+    p.add_argument("--letter", help="제출문 파일(JSON). 표지와 목차 사이에 제출문 한 쪽을 둠 (유저가 요청한 문서만). "
+                                    "키: to 수신인, body 제출 문장, date 일자, org 제출 기관, rep 대표자, people 참여 인력(role, name, rank), title 제목")
+    p.add_argument("--binding", action="store_true",
+                   help="제본용 쪽 맞춤 (기본 OFF): 표지, 제출문, 목차, 본문, 간지, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작하고 그 사이의 짝수 쪽은 "
+                        "머리말, 꼬리말, 쪽번호가 없는 빈 쪽으로 둠. hwpx는 rhwp의 쪽 배치로 빈 쪽의 자리를 정하고 docx는 홀수 쪽 구역 나눔을 사용")
     p.add_argument("--header", help='머리말: "텍스트;align=LEFT|CENTER|RIGHT" (기본 RIGHT)')
     p.add_argument("--source-layout", default=lib.DEFAULT_SOURCE_LAYOUT, choices=list(lib.SOURCE_LAYOUTS),
                    help="표와 그림의 출처 행 줄 나눔(착수 질의 답변): auto=원고에 쓴 줄 그대로(기본), break=출처마다 줄 나눔, inline=한 줄로 이음")

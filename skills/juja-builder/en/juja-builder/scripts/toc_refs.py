@@ -29,6 +29,7 @@ DOCX_STYLES = "word/styles.xml"
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+DOCX_ODD_SECTION = "oddPage"               # w:type value of a section that starts on an odd page (build --binding)
 # Page lookup (build --toc-pages rhwp|soffice). Values for reading, with a renderer, the pages of the listed items in a document typeset with the bookmark method
 PROBE_BASE = 0                             # number of the base marker and base bookmark that give the page count before the body. Listed items start at 1
 PROBE_MARK = "qxz{n}zxq"                   # marker text of the HWPX lookup copy. Why: H2Orestart does not carry HWPX bookmarks into the PDF, so pages are found by text
@@ -430,7 +431,7 @@ def docx_probe_copy(src: str, out: str) -> list[str]:
         m = DOCX_REF_RE.match(instr.text or "")
         if m and m.group(2) in renamed:
             instr.text = instr.text.replace(m.group(2), renamed[m.group(2)], 1)
-    front_end = next((p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None), None)
+    front_end = docx_front_end(root)
     if front_end is not None:
         start, end = ET.Element(f"{W}bookmarkStart"), ET.Element(f"{W}bookmarkEnd")
         start.set(f"{W}id", PROBE_BOOKMARK_ID)
@@ -442,18 +443,47 @@ def docx_probe_copy(src: str, out: str) -> list[str]:
     return names
 
 
+def docx_front_end(root):
+    """End paragraph of the front section: the section break paragraph just before the section that restarts page numbering (the first body section).
+    The first section break paragraph of the document when no section restarts page numbering.
+    Why page number restart: binding page alignment also splits the cover and the TOC into sections, so the first section break paragraph may not end the front section"""
+    breaks = [p for p in root.iter(f"{W}p") if p.find(f"{W}pPr/{W}sectPr") is not None]
+    starts = [_restarts_page_number(p.find(f"{W}pPr/{W}sectPr")) for p in breaks]
+    if True in starts:
+        return breaks[starts.index(True) - 1] if starts.index(True) else None
+    if breaks and _restarts_page_number(root.find(f"{W}body/{W}sectPr")):
+        return breaks[-1]
+    return breaks[0] if breaks else None
+
+
+def _restarts_page_number(sect) -> bool:
+    """Whether the section settings restart page numbering"""
+    num = sect.find(f"{W}pgNumType") if sect is not None else None
+    return num is not None and num.get(f"{W}start") is not None
+
+
+def docx_has_odd_sections(path: str) -> bool:
+    """Whether the DOCX has a section that starts on an odd page (output of build --binding). A renderer inserts a blank page before such a section"""
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read(DOCX_BODY))
+    return any(t.get(f"{W}val") == DOCX_ODD_SECTION for t in root.iter(f"{W}type"))
+
+
 def dest_pages(listing: str) -> dict[int, int]:
     """Lookup bookmark number → page (from 1). listing is the output of the PDF destination list"""
     return {int(m.group(2)): int(m.group(1)) for m in PROBE_DEST_RE.finditer(listing)}
 
 
-def body_page_numbers(names: list[str], pages: dict[int, int]) -> dict[str, int]:
+def body_page_numbers(names: list[str], pages: dict[int, int], odd_start: bool = False) -> dict[str, int]:
     """Bookmark name → page number counted from the first page of the body section as 1.
     names are the names returned by a lookup copy, pages maps a number to a page of the whole document.
-    Empty when the page of the base number is not found. A name without a page is left out of the result"""
+    Empty when the page of the base number is not found. A name without a page is left out of the result.
+    odd_start marks a document whose body starts on an odd page. One more blank page precedes the body when the front section ends on an odd page"""
     front = pages.get(PROBE_BASE)
     if front is None:
         return {}
+    if odd_start:
+        front += front % 2
     return {name: pages[n] - front for n, name in enumerate(names, 1) if pages.get(n, 0) > front}
 
 

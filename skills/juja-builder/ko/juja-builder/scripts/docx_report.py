@@ -68,6 +68,8 @@ SPACE_SPLIT_RE = __import__("re").compile(r"( +)")
 SECTPR_ORDER = ("headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar", "paperSrc",
                 "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign", "noEndnote", "titlePg",
                 "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings")
+SECTION_NEXT = "nextPage"                 # 다음 쪽에서 시작하는 구역의 w:type 값
+SECTION_ODD = toc_refs.DOCX_ODD_SECTION   # 홀수 쪽에서 시작하는 구역의 w:type 값 (제본용 쪽 맞춤). 앞 구역이 홀수 쪽에서 끝나면 Word가 빈 쪽을 삽입
 
 
 def seq_name(kind: str) -> str:
@@ -132,6 +134,14 @@ class DocxBuilder(lib.TocMarks):
         self._warned: set[str] = set()
         self._footnotes: list[tuple[int, str]] = []
         self.notes = lib.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리. 조판 명령이 옵션에 맞는 기록으로 교체
+        self.letter = None            # 제출문 (build --letter). 표지와 목차 사이의 한 쪽
+        self.binding = False          # 제본용 쪽 맞춤 (build --binding): 제출문, 목차, 본문, 장을 홀수 쪽 구역으로 시작
+        self.binding_sections = 0     # 홀수 쪽에서 시작하는 구역 수
+        self._section_start = SECTION_NEXT   # 열린 본문 구역의 시작 방식 (본문 첫 구역은 _front_matter가 정함)
+        self._section_divider = False        # 열린 본문 구역이 간지로 시작하는지 (첫 쪽 구분)
+        self._section_fresh = False          # 구역 나눔 바로 뒤. 다음 문단의 쪽 나눔을 구역 나눔이 대신함
+        self._body_closed = 0                # 닫은 본문 구역 수
+        self._front_sections = 0             # 앞 구역 수 (표지, 제출문, 목차)
         page = spec["page"]
         self.body_w = page["width"] - page["left"] - page["right"]
         self.table_max_w = self.body_w - lib.TABLE_INDENT_MARGIN
@@ -311,8 +321,9 @@ class DocxBuilder(lib.TocMarks):
         if align:
             p.paragraph_format.alignment = JC[align]
         if self.pending_break:
-            p.paragraph_format.page_break_before = True
-            self.pending_break = False
+            if not self._section_fresh:
+                p.paragraph_format.page_break_before = True
+            self.pending_break = self._section_fresh = False
         return p
 
     def _run(self, p, text: str, role: str, pt: float | None = None, bold: bool | None = None,
@@ -773,21 +784,61 @@ class DocxBuilder(lib.TocMarks):
         """번호 집계는 캡션 기록 중에 처리"""
 
     # ── 앞부분(표지, 목차), 머리말, 쪽번호 ─────────────────────────────────
+    def _people_table(self, rows: list[list[str]], pt: float):
+        """제출문의 참여 인력 표: 테두리 없는 3열(구분, 성명, 직급). 표 요소를 돌려줌"""
+        t = self._new_table(len(rows), [round(self.body_w * ratio) for ratio in lib.LETTER_PEOPLE_WIDTHS])
+        for row, values in zip(t.rows, rows):
+            self._row_height(row, lib.LETTER_PEOPLE_ROW_H)
+            for cell, value in zip(row.cells, values):
+                p = self._cell_para(cell, "", "body", "LEFT")
+                if value:
+                    self._run(p, value, "body", pt=pt, bold=False, font_key=self._row("chapter")[2])
+                self._tc_style(cell._tc, [], None, None)
+        return t._tbl
+
     def _front_matter(self, cover: dict | None):
-        """표지와 목차를 앞 구역에 두고 본문 구역의 쪽번호를 1부터 시작. 문단 순서는 lib.front_matter_items"""
+        """표지, 제출문, 목차를 앞 구역에 두고 본문 구역의 쪽번호를 1부터 시작. 문단 순서는 lib.front_matter_items
+        제본용 쪽 맞춤은 제출문, 목차, 본문을 홀수 쪽 구역으로 시작. 앞 단위가 홀수 쪽에서 끝나면 Word가 빈 쪽을 삽입"""
         body = self.doc.element.body
         anchor = body[0]
+        body_sect = self.doc.sections[0]._sectPr   # 본문 첫 구역 (간지를 쓰면 본문이 여러 구역)
         made = [self._new_para("body")._p]   # 앞 구역 첫머리의 빈 바탕글 줄 (hwpx 구역 첫 문단과 같음)
-        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
+        front_start = None         # 열린 앞 구역의 시작 방식. 문서의 첫 구역은 None
+        body_start = SECTION_NEXT
+        section_first = False      # 구역 나눔 바로 뒤의 문단. 쪽 나눔을 구역 나눔이 대신함
+
+        def close_front(next_start: str | None):
+            """열린 앞 구역을 마지막 문단에서 닫음"""
+            nonlocal front_start
+            sect = copy.deepcopy(self._sect_template())
+            if front_start:
+                _insert_ordered(sect, _w("type", val=front_start), SECTPR_ORDER)
+            made[-1].get_or_add_pPr().append(sect)
+            front_start = next_start
+            self._front_sections += 1
+        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages, self.letter, self.binding):
             kind = it["kind"]
-            if kind in ("blank", "cover"):
-                p = self._new_para("body", "CENTER")
-                if kind == "cover":
+            if kind == "odd_start":
+                self.binding_sections += 1
+                if it["key"] == "body":
+                    body_start = SECTION_ODD
+                else:
+                    close_front(SECTION_ODD)
+                    section_first = True
+                continue
+            page_break, section_first = bool(it.get("page_break")) and not section_first, False
+            if kind in ("blank", "cover", "letter"):
+                p = self._new_para("body", it.get("align", "CENTER"))
+                p.paragraph_format.page_break_before = page_break or None
+                if kind != "blank":
                     self._run(p, it["text"], "body", pt=it["pt"] / HU_PER_PT, bold=it["bold"],
                               font_key=self._row("chapter")[2])
+            elif kind == "people":
+                made.append(self._people_table(it["rows"], it["pt"] / HU_PER_PT))
+                continue
             elif kind == "toc_title":
                 p = self._new_para("chapter", "CENTER")
-                p.paragraph_format.page_break_before = it["page_break"]
+                p.paragraph_format.page_break_before = page_break
                 self._text(p, it["text"], self._row("chapter")[3])
             else:  # toc_entry, list_entry
                 item = it.get("item")
@@ -806,12 +857,9 @@ class DocxBuilder(lib.TocMarks):
             made.append(p._p)
         for el in made:
             anchor.addprevious(el)
-        body_sect = self.doc.sections[0]._sectPr   # 본문 첫 구역 (간지를 쓰면 본문이 여러 구역)
-        front_sect = copy.deepcopy(self._sect_template())
-        made[-1].get_or_add_pPr().append(front_sect)
-        _insert_ordered(body_sect, _w("type", val="nextPage"), SECTPR_ORDER)
+        close_front(None)
+        _insert_ordered(body_sect, _w("type", val=body_start), SECTPR_ORDER)
         _insert_ordered(body_sect, _w("pgNumType", start=1), SECTPR_ORDER)
-        self._front_done = True
 
     def _sect_template(self):
         """머리말과 꼬리말 참조, 쪽번호 시작, 첫 쪽 구분을 뺀 구역 설정 사본 (쪽 크기, 여백, 단)"""
@@ -823,19 +871,53 @@ class DocxBuilder(lib.TocMarks):
 
     def _first_body_section(self):
         """머리말, 꼬리말을 정의할 본문 첫 구역. 이후 구역은 Word 규칙대로 앞 구역의 정의를 이어 씀"""
-        return self.doc.sections[1 if getattr(self, "_front_done", False) else 0]
+        return self.doc.sections[self._front_sections]
+
+    def _end_section(self, next_start: str):
+        """열린 본문 구역을 직전 문단에서 닫고 다음 구역의 시작 방식을 정함. 닫는 구역의 시작 방식과 첫 쪽 구분은 구역을 열 때 정한 값"""
+        body = self.doc.element.body
+        last = body[-2] if body[-1].tag == qn("w:sectPr") else body[-1]
+        if last.tag != qn("w:p") or last.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+            self.pending_break = False   # 구역 설정을 담을 문단이 없는 자리: 빈 바탕글 줄에 담음
+            last = self._new_para("body")._p
+        sect = self._sect_template()
+        if self._section_divider:
+            _insert_ordered(sect, _w("titlePg"), SECTPR_ORDER)
+        _insert_ordered(sect, _w("type", val=self._section_start), SECTPR_ORDER)
+        last.get_or_add_pPr().append(sect)
+        self._section_start, self._section_divider = next_start, False
+        self._body_closed += 1
+        self.binding_sections += next_start == SECTION_ODD
+
+    def binding_chapter_start(self):
+        """제본용 쪽 맞춤: 새 쪽에서 시작하는 장을 홀수 쪽 구역으로 시작"""
+        self._end_section(SECTION_ODD)
+        self.pending_break = self._section_fresh = True   # 쪽 첫머리 문단. 쪽 나눔은 구역 나눔이 대신함
+
+    def binding_divider_end(self):
+        """제본용 쪽 맞춤: 간지 구역을 닫고 장 본문을 홀수 쪽 구역으로 시작. 간지 뒤의 짝수 쪽은 Word가 빈 쪽으로 둠"""
+        self.binding_chapter_start()
+
+    def binding_anchor(self, p):
+        """장의 첫 문단 기록은 hwpx의 쪽 배치 조회용. docx는 구역 나눔이 홀수 쪽 시작을 담당"""
+
+    def _finish_sections(self):
+        """마지막 구역의 설정을 열린 구역의 상태에 맞춤 (제본용 쪽 맞춤). 간지 뒤에 장 본문 구역을 따로 두므로 마지막 구역이 간지로 시작하지 않음"""
+        if not self.binding:
+            return
+        final = self.doc.element.body.sectPr
+        for title in final.findall(qn("w:titlePg")):
+            if not self._section_divider:
+                final.remove(title)
+        if self._body_closed:   # 본문 첫 구역의 시작 방식은 _front_matter가 정함
+            _insert_ordered(final, _w("type", val=self._section_start), SECTPR_ORDER)
 
     def divider_emit(self, spec: dict, new_page: bool):
         """간지 쪽: 빈 바탕글 줄 뒤에 간지 밴드. 간지는 새 구역의 첫 쪽이며 첫 쪽 머리말과 꼬리말을 비워 쪽번호를 감춤
         Why 구역: Word는 쪽 단위 감추기 기능이 없어 구역의 '첫 쪽 다르게'로 한/글의 감추기와 같은 결과를 만듦"""
         body = self.doc.element.body
-        if new_page:  # 앞 구역을 직전 문단에서 닫음. 새 구역은 다음 쪽에서 시작
-            last = body[-2] if body[-1].tag == qn("w:sectPr") else body[-1]
-            sect = self._sect_template()
-            if getattr(self, "_section_divider", False):
-                _insert_ordered(sect, _w("titlePg"), SECTPR_ORDER)
-            _insert_ordered(sect, _w("type", val="nextPage"), SECTPR_ORDER)
-            last.get_or_add_pPr().append(sect)
+        if new_page:  # 앞 구역을 직전 문단에서 닫음. 새 구역은 다음 쪽에서 시작 (제본용 쪽 맞춤은 홀수 쪽)
+            self._end_section(SECTION_ODD if self.binding else SECTION_NEXT)
         self._section_divider = True
         final = body.sectPr
         _insert_ordered(final, _w("titlePg"), SECTPR_ORDER)   # 마지막 구역도 간지로 시작하면 첫 쪽 구분 유지
@@ -920,6 +1002,7 @@ class DocxBuilder(lib.TocMarks):
                 section.first_page_footer.is_linked_to_previous = False
 
     def save(self, out: str):
+        self._finish_sections()
         self._blank_divider_pages()
         self._write_footnotes()
         self.doc.save(os.path.abspath(out))

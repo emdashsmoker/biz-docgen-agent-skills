@@ -697,7 +697,8 @@ class ProposalLayout:
     """Typesetting judgments for proposals, pre-diagnosis reports, and planning reports. The hwpx and docx writers both inherit it and record the same results
     Judgment targets: heading numbers and page breaks, band composition, summary box composition, caption text and numbers, table width and long-table directives, notes below tables, element traversal
     Record functions the writers implement: para, heading_para, band_emit (records the number-cell paragraph in band_host), summary_emit, chapter_started, add_footnote,
-    add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save"""
+    add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
+    binding_chapter_start, binding_anchor, binding_divider_end (binding page alignment)"""
 
     def _cell_line_role(self, line: str) -> str | None:
         """A cell line with only one symbol (○ in a comparison matrix, and so on) is not treated as a bullet.
@@ -738,8 +739,15 @@ class ProposalLayout:
                 self.toc_mark("chapter", label, self.band_host)
                 self.after_block = True
                 self.pending_break = True
+                if self.binding:   # binding page alignment: the even page after the divider stays blank and the chapter body starts on an odd page
+                    self.binding_divider_end()
             else:
+                aligned = self.binding and self.pending_break   # binding page alignment: a chapter that starts a new page starts on an odd page
+                if aligned:
+                    self.binding_chapter_start()
                 p = self.band(lib.Element("band", label, data={"kind": "chapter", "label": band_label, "title": text}))
+                if aligned:
+                    self.binding_anchor(p)
         else:
             p = self.heading_para(role, label, pt)
             self.toc_mark(role, label, p)
@@ -966,7 +974,7 @@ class ProposalLayout:
         if frame and frame.trail:   # guide page after the part. A page break follows the last element of the part, as in the full document
             self.pending_break = True
             self.para("body", frame.trail)
-        if self.toc or self.cover:
+        if self.toc or self.cover or self.letter:
             self._front_matter(self.cover)
         self.set_page_number(self.page_number)
         self.set_header(self.header_spec)
@@ -1124,13 +1132,31 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
     def divider_emit(self, spec: dict, new_page: bool):
         """Divider page: a divider band after an empty 바탕글 line. The header, footer, and page number of this page are hidden (한/글 hide)"""
         body = self.refs("body")
+        aligned = self.binding and new_page   # binding page alignment: a divider that starts a new page goes on an odd page
+        if aligned:
+            self.binding_chapter_start()
         first = None
         for i in range(DIVIDER_TOP_LINES):
             q = self.doc.add_paragraph("", **body)
             q.page_break = i == 0 and new_page
             first = first or q
         first.add_page_hiding(header=True, footer=True, page_num=True)
+        if aligned:
+            self.binding_anchor(first)
         return self.band_emit(spec)
+
+    def binding_chapter_start(self):
+        """Binding page alignment: put a blank page before a chapter whose previous chapter ends on an odd page. The page layout lookup decides the chapters"""
+        if self._binding_blank(lib.BINDING_CHAPTER_KEY.format(n=self.n["chapter"])):
+            self._blank_page()
+
+    def binding_anchor(self, p):
+        """Record the first paragraph of a chapter (with a divider, the first paragraph of the divider page). The page layout lookup places the blank pages by the page of this paragraph"""
+        self.binding_anchors[lib.BINDING_CHAPTER_KEY.format(n=self.n["chapter"])] = p.element
+
+    def binding_divider_end(self):
+        """Binding page alignment: leave the even page after a divider blank. A divider is one page, so the blank page is always inserted without a page layout lookup"""
+        self._blank_page()
 
     def _band_fill(self, fill: str | None, border: str | None, sides: list[str] | None = None) -> str:
         """Fill and border of band cells and summary boxes. The border color is set separately from table rules. Without sides, all four sides"""
@@ -1219,6 +1245,7 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
             for it in list(issues)[:5]:
                 print("   ", it)
         self.note_positions = self.find_note_positions()
+        self.binding_positions = self.find_binding_positions()
         self.doc.save(os.path.abspath(out))
         self.doc.close()
 
@@ -1239,6 +1266,45 @@ class ProposalDocxBuilder(ProposalLayout, docx_lib.DocxBuilder):
             start.append(docx_lib._w("numStart", val=frame.notes + 1))
             sect.insert(sum(child.tag in references for child in sect), start)
         super().save(out)
+
+
+LETTER_KEYS = ("title", "to", "body", "date", "org", "rep", "people")   # keys of the letter file. to and body are required
+LETTER_PERSON_KEYS = ("role", "name", "rank")                           # keys of a people entry. name is required
+
+
+def load_letter(path: str) -> dict:
+    """Read the letter file (JSON) and shape it into the values passed to typesetting. Format errors are collected and stop with an ERROR
+    title: title (the label title when omitted, no title line when empty), to: addressee, body: submission sentence (a string or a list of paragraphs),
+    date: date, org: submitting organization, rep: position and name of its representative, people: list of participants (role, name, rank). The principal investigator comes first"""
+    try:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex:
+        sys.exit(f"ERROR: cannot read the letter file {path} ({ex})")
+    if not isinstance(data, dict):
+        sys.exit(f"ERROR: the letter file must be a JSON object {path}")
+    errors = [f"unknown key '{k}' (allowed keys: {', '.join(LETTER_KEYS)})" for k in data if k not in LETTER_KEYS]
+    body = data.get("body")
+    body = [body] if isinstance(body, str) else body
+    if not (isinstance(body, list) and body and all(isinstance(line, str) and line.strip() for line in body)):
+        errors.append("body: give the submission sentence as a string or a list of strings")
+    if not (isinstance(data.get("to"), str) and data["to"].strip()):
+        errors.append("to: give the addressee as a string")
+    errors += [f"{k}: must be a string" for k in ("title", "date", "org", "rep") if not isinstance(data.get(k, ""), str)]
+    people = data.get("people", [])
+    if not isinstance(people, list):
+        errors.append("people: must be a list")
+        people = []
+    for no, person in enumerate(people, 1):
+        if not isinstance(person, dict) or any(not isinstance(v, str) for v in person.values()):
+            errors.append(f"people entry {no}: must be a JSON object with string values")
+            continue
+        errors += [f"people entry {no}: unknown key '{k}' (allowed keys: {', '.join(LETTER_PERSON_KEYS)})"
+                   for k in person if k not in LETTER_PERSON_KEYS]
+        if not person.get("name", "").strip():
+            errors.append(f"people entry {no}: name is required")
+    if errors:
+        sys.exit(f"ERROR: format errors in the letter file {path}\n  " + "\n  ".join(errors))
+    return {**data, "body": body, "people": people}
 
 
 def load_state(work: str) -> dict:
@@ -2675,8 +2741,13 @@ def cmd_build(a):
     toc_scope = lib.parse_toc_scope(a.toc_scope)
     if a.toc_scope and profile.get("caption_prefix") is None and set(toc_scope) & set(lib.TOC_LIST_KINDS):
         print("NOTE: captions in this profile have no numbers, so tables and figures are not listed in the TOC (only numbered captions are listed)")
+    if a.binding and a.page_break == "none":
+        sys.exit("ERROR: --binding applies to documents whose chapters start on a new page; pass it with --page-break chapter or section")
     elems, footnotes = parse_markdown(src)
     divider = (a.divider or ("on" if "report" in (kind, profile_key) else "off")) == "on"   # divider default: ON for reports, OFF otherwise
+    letter = load_letter(a.letter) if a.letter and not a.part else None   # a part build leaves out the submission letter and binding page alignment like the cover and the TOC
+    binding = a.binding and not a.part
+    binding_plans: dict[str, frozenset | None] = {}   # format → units that take a blank page before them (plan_binding). Empty in the typeset before the lookup
     part_frame, part_note = None, ""
     if a.part:   # part build: a small document that goes through the same writers and renderers, so no format or renderer needs its own handling
         parts = page_parts(elems, a.page_break, divider, a.chapter_start)
@@ -2727,6 +2798,9 @@ def cmd_build(a):
         b.page_number = a.page_number
         b.toc_scope = toc_scope
         b.cover = dict(kv.split("=", 1) for kv in a.cover.split(";") if "=" in kv) if a.cover and not a.part else None
+        b.letter = letter
+        b.binding = binding
+        b.binding_blanks = binding_plans.get(fmt, frozenset())
         b.part_frame = part_frame
         b.header_spec = a.header
         b.merge_mode = a.merge
@@ -2773,6 +2847,36 @@ def cmd_build(a):
               "Duplicate footnotes are typeset as they are")
         return {}, 0
 
+    def plan_binding(out: str, page_drop: dict[int, int]) -> frozenset | None:
+        """Set the units that take a blank page before them in binding page alignment (hwpx) by a typeset and a page lookup. When the pages cannot be looked up, print a notice and return None so that
+        the writer inserts only the blank pages after one-page units (cover, submission letter). The blank page after a divider is inserted with or without the lookup
+        Why two typesets: the pages where the TOC and the chapters end are known only after a renderer lays out the typeset document
+        The notices of the lookup typeset are dropped. The caller typesets once more and prints the notices once"""
+        with contextlib.redirect_stdout(io.StringIO()):
+            b = make("hwpx", out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+        pages = lib.hwpx_binding_pages(out, b.binding_positions)
+        if pages is None:
+            print(f"INFO: [binding page alignment] the page layout of the hwpx could not be read, so only the blank pages after the cover, submission letter and divider pages are inserted ({lib.PAGE_DEDUPE_NO_RHWP_PAGES}). "
+                  "Add the blank pages after the TOC and before chapters in 한/글 after checking the page count")
+            return None
+        return lib.binding_blanks(pages)
+
+    def binding_notice(fmt: str, b: ProposalLayout, out: str) -> str:
+        """One result line of binding page alignment. For hwpx the page layout of the output document with the blank pages is looked up again to confirm the odd-page starts"""
+        if fmt == "docx":
+            return (f"Binding page alignment (docx): {b.binding_sections} odd-page section breaks applied. "
+                    "Word inserts the blank pages when printing and saving as PDF; the editing view does not show them")
+        head = f"Binding page alignment (hwpx): {b.binding_blank_count} blank pages inserted"
+        pages = lib.hwpx_binding_pages(out, b.binding_positions)
+        if pages is None:
+            return f"{head}. The page layout could not be read, so check the odd-page starts in 한/글"
+        even = sorted(key for key, page in pages.items() if page % 2)   # page indexes from 0. An odd index is an even page
+        if even:
+            return (f"WARN: [binding page alignment] {head}. {len(even)} units could not be confirmed on odd pages ({', '.join(even)}). "
+                    "Check the first page of those units in the rendered PNGs")
+        return (f"{head}. The {len(pages)} units placed on odd pages (submission letter, TOC, body, chapters that start a new page) begin on odd pages (by the rhwp page layout). "
+                "Where 한/글 lays out pages differently, add or delete blank pages in 한/글")
+
     def plan_toc_pages(fmt: str, out: str, page_drop: dict[int, int]) -> list[int] | None:
         """Sets the renderer page numbers by typesetting with the bookmark method and reading the pages. Returns: page numbers in TOC listing order (the first page of the body section is 1)
         When the pages cannot be read or an entry has no page, reports it and returns None so that the caller typesets the whole document with the bookmark method
@@ -2806,8 +2910,12 @@ def cmd_build(a):
     for fmt in formats:
         out = f"{out_base}.{fmt}"
         page_drop, kept = plan_page_dedupe(fmt, out) if a.footnote_page_dedupe else ({}, 0)
+        if binding and fmt == "hwpx":   # set before the TOC page lookup because a blank page shifts the page numbers after it
+            binding_plans[fmt] = plan_binding(out, page_drop)
         toc_pages = plan_toc_pages(fmt, out, page_drop) if a.toc_pages != lib.DEFAULT_TOC_PAGES and not a.part else None
         b = make(fmt, out, lib.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop), toc_pages)
+        if binding:
+            print(binding_notice(fmt, b, out))
         if a.toc and not a.part:   # the pages of a docx are read with LibreOffice whatever the --toc-pages value
             renderer = None if toc_pages is None else "soffice" if fmt == "docx" else a.toc_pages
             print(lib.toc_notice(b.toc_items, fmt, renderer))
@@ -3235,6 +3343,11 @@ def main():
                         "A docx is always calculated with LibreOffice. Pass together with --toc and --page-number")
     p.add_argument("--page-number", action="store_true", help="footer page numbers (default OFF)")
     p.add_argument("--cover", help='cover: "title=title;subtitle=subtitle;date=YYYY. M.;org=organization"')
+    p.add_argument("--letter", help="submission letter file (JSON). Puts a one-page submission letter between the cover and the TOC (only when the user asks). "
+                                    "Keys: to addressee, body submission sentence, date, org submitting organization, rep representative, people participants (role, name, rank), title")
+    p.add_argument("--binding", action="store_true",
+                   help="binding page alignment (default OFF): the cover, submission letter, TOC, body, divider pages and chapters that start a new page start on odd pages and the even pages "
+                        "between them are blank pages without a header, footer or page number. hwpx sets the blank pages from the rhwp page layout and docx uses odd-page section breaks")
     p.add_argument("--header", help='header: "text;align=LEFT|CENTER|RIGHT" (RIGHT by default)')
     p.add_argument("--source-layout", default=lib.DEFAULT_SOURCE_LAYOUT, choices=list(lib.SOURCE_LAYOUTS),
                    help="line layout of table and figure source rows (kickoff answer): auto=lines as written (default), break=one line per source, inline=joined into one line")

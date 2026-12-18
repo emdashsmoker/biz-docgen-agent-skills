@@ -118,6 +118,10 @@ class Builder(M.TocMarks):
         self.cell_break = False
         self.notes = M.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup (build --footnote-merge, --footnote-page-dedupe)
         self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). build records it before saving
+        self.binding = False        # binding page alignment (build --binding): the cover, TOC, body and chapters start on odd pages and the even pages between them are blank
+        self.binding_plan = None    # places of the blank pages set from a page layout lookup (M.BindingPlan). None in the typeset before the lookup
+        self.binding_starts: list = []   # first paragraph elements of the chapters that start a new page
+        self.binding_pages: tuple[int, list[tuple[int, int]]] = (0, [])   # (body section index, (section index, paragraph index) of each chapter's first paragraph). Recorded by build before saving
 
     def _manual_symbols(self) -> dict[str, str]:
         """If the style's heading is BULLET, Hangul draws the symbol; otherwise the symbol is written into the text."""
@@ -360,6 +364,21 @@ class Builder(M.TocMarks):
         p.add_run(text, char_pr_id_ref=str(r["char_pr_id_ref"]))
         return p
 
+    def _blank_page(self, p=None):
+        """Blank page with the header, footer and page number hidden (binding page alignment). One page-break paragraph takes the whole page and counts as a page.
+        When p is given, that paragraph becomes the paragraph of the blank page"""
+        if p is None:
+            p = self.doc.add_paragraph("", **self.refs("body"))
+        p.page_break = True
+        p.add_page_hiding(header=True, footer=True, page_num=True)
+        return p
+
+    def _binding_positions(self) -> tuple[int, list[tuple[int, int]]]:
+        """(body section index, (section index, paragraph index in the section) for the first paragraph of each chapter that starts a new page). Matched against the page layout output of the renderer"""
+        where = {pe: (si, pi) for si, section in enumerate(self.doc.sections)
+                 for pi, pe in enumerate(section.element.findall(f"{HP}p"))}
+        return len(self.doc.sections) - 1, [where[pe] for pe in self.binding_starts]
+
     def _take_break(self) -> bool:
         """Takes the pending '---' page break. The caller applies it to page_break of the next paragraph or of the paragraph holding a table or figure"""
         pending, self.pending_break = self.pending_break, False
@@ -516,6 +535,8 @@ class Builder(M.TocMarks):
                 front()
             if cover.get("org"):
                 front(cover["org"], self._cover_char(C.COVER_ORG_PT, True))
+            if self.binding:   # the even page after the cover
+                self._blank_page(front())
         if self.toc:
             ch = self.refs("chapter")
             indent_pp: dict[int, str] = {}   # left margin → paragraph shape derived from the TOC section style
@@ -545,6 +566,8 @@ class Builder(M.TocMarks):
                         toc_page_ref(ref_run, it["name"], value)
                     else:
                         ET.SubElement(ref_run, f"{HP}t").text = value
+        if self.binding_plan and self.binding_plan.front_pad:   # a document whose front section ends on an odd page: the body starts on an odd page
+            self._blank_page(front())
 
     def set_header(self, spec: str | None):
         """Header (default OFF). "text;align=LEFT|CENTER|RIGHT". Applies only to the body section.
@@ -723,9 +746,14 @@ class Builder(M.TocMarks):
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         if self.numbering.advance(level):
             self.pending_break = True
+        aligned = self.binding and level == 1 and self.pending_break   # binding page alignment: a chapter that starts a new page
+        if aligned and self.binding_plan and len(self.binding_starts) + 1 in self.binding_plan.chapters:
+            self._blank_page()   # a chapter whose previous chapter ends on an odd page: starts on the odd page after a blank page
         label = M.heading_label(self.p, self.numbering.n, level, text)
         manual = self.p["numbering"] == "manual"
         p = self.para(role, label, no_heading=manual and level in (2, 3))
+        if aligned:
+            self.binding_starts.append(p.element)
         self.toc_mark(role, label, p)
         if level == 1 and self.p.get("caption_prefix"):   # restart from <표 N-1> in each chapter
             p.add_number_restart(kind="TABLE", number=1)
@@ -1024,6 +1052,7 @@ class Builder(M.TocMarks):
             for it in list(issues)[:5]:
                 print("   ", it)
         self.note_positions = self._note_positions()   # final positions, after the cover and the table of contents split the sections
+        self.binding_pages = self._binding_positions()
         save_hwpx(self.doc, out)
         self.doc.close()
 
@@ -1150,6 +1179,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.cell_break = a.cell_break
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
+    b.binding, b.binding_plan = a.binding, a.binding_plan
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:

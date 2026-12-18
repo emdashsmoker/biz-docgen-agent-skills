@@ -1277,6 +1277,27 @@ class Numbering:
         return brk
 
 
+# ── Binding page alignment (build --binding) ───────────────────────────────
+@dataclass(frozen=True)
+class BindingPlan:
+    """Places of the blank pages that HWPX sets from a page layout lookup. The blank page after the cover does not depend on the page layout and is always inserted without this plan"""
+    front_pad: bool = False              # a blank page at the end of the front section (cover and TOC) so that the body starts on an odd page
+    chapters: frozenset = frozenset()    # numbers of the chapters that take a blank page before them (chapters that start a new page, counted from 1)
+
+
+def binding_plan(body_first: int, chapter_pages: list[int]) -> BindingPlan:
+    """Set the places of the blank pages from the page indexes of the document before the blank pages are inserted (from 0, an even index is an odd page).
+    body_first is the first page of the body, chapter_pages are the first pages of the chapters that start a new page.
+    Why one lookup: a blank page goes only before a unit that starts a new page and leaves the page layout inside a unit unchanged, so a later unit shifts only by the number of blank pages inserted before it"""
+    shift = body_first % 2
+    chapters = set()
+    for ordinal, page in enumerate(chapter_pages, 1):
+        if (page + shift) % 2:
+            chapters.add(ordinal)
+            shift += 1
+    return BindingPlan(bool(body_first % 2), frozenset(chapters))
+
+
 # ── Parts (build --part) ─────────────────────────────────────────────────────
 @dataclass
 class Part:

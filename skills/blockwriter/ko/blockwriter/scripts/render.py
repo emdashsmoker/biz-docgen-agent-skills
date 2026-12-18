@@ -108,6 +108,10 @@ def _soffice_pdf(src: str, pdf: str, export: str = C.SOFFICE_PDF_EXPORT) -> str:
     soffice = find_soffice()
     if not soffice:
         sys.exit(msg("err_no_soffice"))
+    if src.lower().endswith(".docx") and toc_refs.docx_has_odd_sections(src):
+        # 홀수 쪽에서 시작하는 구역 앞의 빈 쪽을 PDF에 포함. Why: LibreOffice의 기본 내보내기는 자동으로 삽입한 빈 쪽을 생략
+        export = (f"{export[:-1]},{C.SOFFICE_PDF_KEEP_BLANK}}}" if export.endswith("}")
+                  else f"{export}:{{{C.SOFFICE_PDF_KEEP_BLANK}}}")
     profile_dir = tempfile.mkdtemp(prefix="lo_profile_")   # 렌더링마다 전용 사용자 프로필을 쓰고 끝나면 삭제
     try:
         return _soffice_convert(soffice, src, pdf, "file://" + profile_dir.replace(os.sep, "/"), export)
@@ -336,6 +340,19 @@ def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[i
     return pages
 
 
+def hwpx_binding_pages(path: str, body_section: int, starts: list[tuple[int, int]]) -> tuple[int, list[int]] | None:
+    """제본용 쪽 맞춤의 쪽 조회: (본문 구역의 첫 쪽 순번, 장 첫 문단마다 놓인 첫 쪽 순번). 쪽 순번은 문서 전체에서 0부터.
+    rhwp의 쪽 배치 기준. 쪽 배치 출력을 쓸 수 없거나 쪽을 찾지 못한 문단이 있으면 None"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None:
+        return None
+    body = [pages[0] for (section, _), pages in placed.items() if section == body_section]
+    if not body or any(start not in placed for start in starts):
+        return None
+    return min(body), [placed[start][0] for start in starts]
+
+
 def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     """판별용 책갈피를 둔 DOCX에서 인용 순번(0부터 count 미만)마다 책갈피가 놓인 쪽. 책갈피를 찾지 못한 인용은 None.
     LibreOffice가 책갈피를 PDF 목적지로 내보내고 poppler가 목적지의 쪽을 조회. 변환이나 조회를 할 수 없으면 목록 대신 None"""
@@ -436,7 +453,7 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     pages = toc_refs.dest_pages(listing)
-    return toc_refs.body_page_numbers(names, pages) if pages else None
+    return toc_refs.body_page_numbers(names, pages, odd_start=toc_refs.docx_has_odd_sections(path)) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

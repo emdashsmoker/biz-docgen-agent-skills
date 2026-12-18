@@ -303,6 +303,8 @@ DOCX_NOTE_PROBE_ID_BASE = 2000000       # 판별용 책갈피 id 시작값. 목�
 # 설치된 버전에서 판별 생략 알림이 나오면 같은 기능의 옵션과 명령을 찾아 값만 교체
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+# 홀수 쪽 구역 나눔(build --binding의 DOCX)으로 생긴 빈 쪽을 PDF에 포함하는 내보내기 옵션. 내보내기 옵션 묶음에 더함
+SOFFICE_PDF_KEEP_BLANK = '"IsSkipEmptyPages":{"type":"boolean","value":"false"}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 PDF_TEXT_COMMAND = ("pdftotext",)   # PDF 글자를 쪽 구분 문자와 함께 출력하는 poppler 명령. 목차 쪽번호 방식이 HWPX 조회용 사본의 표식 글자를 찾는 데 사용
 PDF_PAGE_SEPARATOR = "\f"           # PDF_TEXT_COMMAND 출력의 쪽 구분 문자
@@ -506,6 +508,28 @@ MESSAGES = {
     "info_page_dedupe_unsettled": {
         "ko": "INFO: [쪽 중복 각주 정리] 조판과 쪽 판별을 {n}회 반복해도 정리 대상이 정해지지 않아 정리 생략. 중복 각주는 그대로 조판",
         "en": "INFO: [same-page footnote cleanup] skipped because the targets did not settle after {n} rounds of typesetting and page reading. Duplicate footnotes are typeset as they are"},
+    "err_binding_page_break": {
+        "ko": "ERROR: --binding은 장이 새 쪽에서 시작하는 문서에 적용. --page-break chapter 또는 section과 함께 지정",
+        "en": "ERROR: --binding applies to documents whose chapters start on a new page; pass it with --page-break chapter or section"},
+    "info_binding_no_pages": {
+        "ko": "INFO: [제본용 쪽 맞춤] hwpx의 쪽 배치를 조회하지 못해 표지 뒤의 빈 쪽만 삽입 ({why}). "
+              "본문 앞과 장 앞의 빈 쪽은 한/글에서 쪽 수를 확인하여 추가",
+        "en": "INFO: [binding page alignment] the page layout of the hwpx could not be read, so only the blank page after the cover "
+              "is inserted ({why}). Add the blank pages before the body and before chapters in Hangul after checking the page count"},
+    "binding_hwpx": {
+        "ko": "제본용 쪽 맞춤 (hwpx): 빈 쪽 {blanks}쪽 삽입. 본문과 새 쪽에서 시작하는 장 {chapters}개가 홀수 쪽에서 시작 (rhwp 쪽 배치 기준). "
+              "한/글의 쪽 배치가 다른 문서는 한/글에서 빈 쪽을 추가하거나 삭제",
+        "en": "Binding page alignment (hwpx): {blanks} blank pages inserted. The body and the {chapters} chapters that start on a new page "
+              "begin on odd pages (by the rhwp page layout). Where Hangul lays out pages differently, add or delete blank pages in Hangul"},
+    "warn_binding_hwpx": {
+        "ko": "WARN: [제본용 쪽 맞춤] 빈 쪽 {blanks}쪽을 삽입한 hwpx에서 홀수 쪽 시작을 확인하지 못한 자리 {even}건. "
+              "렌더링 PNG에서 본문과 장의 첫 쪽을 확인",
+        "en": "WARN: [binding page alignment] after inserting {blanks} blank pages into the hwpx, {even} starts could not be confirmed on odd pages. "
+              "Check the first page of the body and of each chapter in the rendered PNGs"},
+    "binding_docx": {
+        "ko": "제본용 쪽 맞춤 (docx): 홀수 쪽 구역 나눔 {sections}개 적용. 빈 쪽은 Word가 인쇄와 PDF 저장에서 삽입하며 편집 화면에는 표시되지 않음",
+        "en": "Binding page alignment (docx): {sections} odd-page section breaks applied. Word inserts the blank pages when printing and saving as PDF; "
+              "the editing view does not show them"},
     "why_no_rhwp_pages": {
         "ko": "rhwp {cmd} 명령의 쪽 배치 출력 없음", "en": "no page layout output from rhwp {cmd}"},
     "why_no_docx_pages": {
