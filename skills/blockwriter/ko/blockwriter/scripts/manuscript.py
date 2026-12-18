@@ -1274,6 +1274,27 @@ class Numbering:
         return brk
 
 
+# ── 제본용 쪽 맞춤 (build --binding) ─────────────────────────────────────────
+@dataclass(frozen=True)
+class BindingPlan:
+    """HWPX에서 쪽 배치 조회로 정하는 빈 쪽의 자리. 표지 뒤의 빈 쪽은 쪽 배치와 무관하므로 이 계획 없이 항상 삽입"""
+    front_pad: bool = False              # 앞 구역(표지와 목차)의 끝에 빈 쪽을 두어 본문을 홀수 쪽에서 시작
+    chapters: frozenset = frozenset()    # 앞에 빈 쪽을 둘 장의 순번 (새 쪽에서 시작하는 장을 1부터 셈)
+
+
+def binding_plan(body_first: int, chapter_pages: list[int]) -> BindingPlan:
+    """빈 쪽을 삽입하기 전 문서의 쪽 순번(0부터, 짝수 순번이 홀수 쪽)으로 빈 쪽의 자리를 정한다.
+    body_first는 본문의 첫 쪽, chapter_pages는 새 쪽에서 시작하는 장마다의 첫 쪽.
+    Why 조회 한 번: 빈 쪽은 새 쪽에서 시작하는 단위의 앞에만 들어가 단위 안의 쪽 배치를 바꾸지 않으므로 뒤 단위는 앞에 삽입한 빈 쪽 수만큼만 밀림"""
+    shift = body_first % 2
+    chapters = set()
+    for ordinal, page in enumerate(chapter_pages, 1):
+        if (page + shift) % 2:
+            chapters.add(ordinal)
+            shift += 1
+    return BindingPlan(bool(body_first % 2), frozenset(chapters))
+
+
 # ── 구간 (build --part) ──────────────────────────────────────────────────────
 @dataclass
 class Part:

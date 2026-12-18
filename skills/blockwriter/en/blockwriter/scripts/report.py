@@ -80,14 +80,21 @@ def cmd_build(a):
         sys.exit(msg("err_toc_pages_alone"))
     if ext == ".docx" and (a.profile not in FORMS or a.skeleton):
         sys.exit(msg("err_docx_builtin_only"))
-    if a.part:   # the cover and the TOC sit in another section and do not affect the body page layout. A part build takes the options of the full build as they are and leaves the two out
-        a.toc, a.cover, a.toc_pages = False, None, C.DEFAULT_TOC_PAGES
+    if a.binding and a.page_break == "none":
+        sys.exit(msg("err_binding_page_break"))
+    if a.part:   # the cover and the TOC sit in another section and do not affect the body page layout. A part build takes the options of the full build as they are and leaves these out
+        a.toc, a.cover, a.toc_pages, a.binding = False, None, C.DEFAULT_TOC_PAGES, False
     a.toc_page_values = None   # renderer page numbers. None with the bookmark method and in the typeset for page lookup
+    a.binding_plan = None      # places of the blank pages that binding page alignment sets from a page layout lookup (HWPX). None in the typeset before the lookup
     page_drop, kept = plan_page_dedupe(a, elems, footnotes, out) if a.footnote_page_dedupe else ({}, 0)
+    if a.binding and ext == ".hwpx":   # set before the TOC page lookup because a blank page shifts the page numbers after it
+        a.binding_plan = plan_binding(a, elems, footnotes, out, page_drop)
     if a.toc_pages != C.DEFAULT_TOC_PAGES:
         a.toc_page_values = plan_toc_pages(a, elems, footnotes, out, page_drop)
     notes = M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop)
-    typeset(a, elems, footnotes, out, notes)
+    builder = typeset(a, elems, footnotes, out, notes)
+    if a.binding:
+        report_binding(a, builder, out)
     summary = ""
     boxes = sum(e.kind == "summary" for e in elems)
     if boxes:
@@ -140,6 +147,35 @@ def typeset(a, elems, footnotes, out: str, notes: M.NoteRegistry):
         builder = docx_writer.build_docx(a, elems, footnotes, out, notes)
     M.release_escapes_in_file(out)
     return builder
+
+
+def plan_binding(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> M.BindingPlan | None:
+    """Set the blank page places of binding page alignment (HWPX) by a typeset and a page lookup. When the pages cannot be looked up, print a notice and return None so that only the blank page after the cover is inserted.
+    Why two typesets: the pages where the front section and the chapters end are known only after a renderer lays out the typeset document.
+    The notices of the lookup typeset are dropped. The caller typesets once more and prints the notices once"""
+    import render
+    with contextlib.redirect_stdout(io.StringIO()):
+        builder = typeset(a, elems, footnotes, out, M.NoteRegistry(a.footnote_merge, a.footnote_repeat, page_drop))
+    pages = render.hwpx_binding_pages(out, *builder.binding_pages)
+    if pages is None:
+        print(msg("info_binding_no_pages", why=msg("why_no_rhwp_pages", cmd=C.RHWP_PAGES_COMMAND)))
+        return None
+    return M.binding_plan(*pages)
+
+
+def report_binding(a, builder, out: str):
+    """Report the result of binding page alignment. For HWPX the page layout of the output document with the blank pages is looked up again to confirm the odd-page starts"""
+    if not out.lower().endswith(".hwpx"):
+        print(msg("binding_docx", sections=builder.binding_sections))
+        return
+    if a.binding_plan is None:   # a document whose page layout could not be looked up. plan_binding already printed the notice
+        return
+    import render
+    pages = render.hwpx_binding_pages(out, *builder.binding_pages)
+    starts = [pages[0], *pages[1]] if pages else [1]   # page indexes from 0. An odd index is an even page
+    even = sum(page % 2 for page in starts)
+    blanks = bool(builder.cover) + a.binding_plan.front_pad + len(a.binding_plan.chapters)
+    print(msg("warn_binding_hwpx" if even else "binding_hwpx", blanks=blanks, chapters=len(builder.binding_starts), even=even))
 
 
 def plan_toc_pages(a, elems, footnotes, out: str, page_drop: dict[int, int]) -> list[int] | None:
@@ -422,6 +458,9 @@ def main():
                                        f"Items: {', '.join(C.TOC_SCOPE_KINDS)}. table and figure are tables and figures with numbered captions")
     b.add_argument("--page-number", action="store_true", help="footer page number '- N -' at center (default OFF)")
     b.add_argument("--cover", help='cover (default OFF): "title=title;subtitle=subtitle;date=date;org=organization"')
+    b.add_argument("--binding", action="store_true",
+                   help="binding page alignment (default OFF): the cover, TOC, body and chapters that start a new page start on odd pages and the even pages "
+                        "between them are blank pages without a header, footer or page number. HWPX sets the blank pages from the rhwp page layout and DOCX uses odd-page section breaks")
     b.add_argument("--header", help='header (default OFF): "text;align=LEFT|CENTER|RIGHT"')
     b.add_argument("--merge", default="auto", choices=["auto", "explicit", "none"],
                    help="cell merge: auto=consecutive identical values in leading label columns plus '^' '<' directives (default), explicit=directives only, none=no merge")

@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import io
 import math
@@ -112,6 +113,12 @@ def ppr_xml(para: Para, char: Char, num_id: int | None = None, align: str | None
     return p
 
 
+# 구역 설정(w:sectPr) 자식 요소의 스키마 순서
+SECT_CHILD_ORDER = ["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar",
+                    "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign",
+                    "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings"]
+
+
 class DocxBuilder(M.TocMarks):
     def __init__(self, form_name: str, page_break: str):
         self.form = FORMS[form_name]
@@ -143,6 +150,9 @@ class DocxBuilder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
+        self.binding = False               # 제본용 쪽 맞춤 (build --binding): 표지 다음 단위, 본문, 장을 홀수 쪽 구역으로 시작
+        self.section_ends: list = []       # 장 끝에 둔 구역 설정 요소 (제본용 쪽 맞춤). _finish가 본문 구역 설정으로 채움
+        self.binding_sections = 0          # 홀수 쪽에서 시작하게 한 구역 수 (제본용 쪽 맞춤의 결과 알림)
         self._setup_styles()
         self._font_table()
 
@@ -466,6 +476,8 @@ class DocxBuilder(M.TocMarks):
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         if self.numbering.advance(level):
             self.pending_break = True
+        if self.binding and level == 1 and self.pending_break:   # 제본용 쪽 맞춤: 새 쪽에서 시작하는 장은 홀수 쪽 구역으로 시작
+            self._end_section()
         label = M.heading_label(self.p, self.numbering.n, level, text)
         p = self.para(role, label)
         self.toc_mark(role, label, p)
@@ -694,6 +706,40 @@ class DocxBuilder(M.TocMarks):
         sub(ppr, "w:jc", w__val=align)
         p.append(self._run(text, self._fit_rpr(None, st.char)))
 
+    def _end_section(self):
+        """본문의 마지막 문단에 구역 나눔을 두어 다음 요소를 새 구역에서 시작 (제본용 쪽 맞춤). 대기 중인 쪽 나눔을 대신함.
+        구역 설정은 _finish가 채움. 마지막 요소가 표이거나 이미 구역 나눔을 가진 문단이면 높이가 최소인 빈 문단에 둠"""
+        body = self.doc.element.body
+        last = body[-2] if len(body) > 1 else None
+        if last is None or last.tag != qn("w:p") or last.find(f"{qn('w:pPr')}/{qn('w:sectPr')}") is not None:
+            last = el("w:p")
+            ppr = sub(last, "w:pPr")
+            sub(ppr, "w:snapToGrid", w__val=0)
+            sub(ppr, "w:spacing", w__before=0, w__after=0, w__line=C.DOCX_SPACER_PT * 20, w__lineRule="exact")
+            self._body_append(last)
+        ppr = last.find(qn("w:pPr"))
+        if ppr is None:
+            ppr = el("w:pPr")
+            last.insert(0, ppr)
+        self.section_ends.append(sub(ppr, "w:sectPr"))
+        self.pending_break = False
+
+    def _binding_sections(self, last):
+        """제본용 쪽 맞춤: 장 끝의 구역 설정을 본문 구역 설정(last)으로 채우고 구역마다 홀수 쪽에서 시작하게 한다.
+        쪽번호 새로 시작은 첫 본문 구역에만 둠. 머리말과 꼬리말은 첫 본문 구역에 만들며 뒤 구역은 앞 구역의 것을 이어받음"""
+        if not self.binding:
+            return
+        for sect in self.section_ends:
+            for child in last:
+                sect.append(copy.deepcopy(child))
+        for i, sect in enumerate([*self.section_ends, last]):
+            if i:
+                for num in sect.findall(qn("w:pgNumType")):
+                    sect.remove(num)
+            if i or self.cover or self.toc:   # 첫 본문 구역은 앞 구역(표지와 목차)이 있을 때 홀수 쪽에서 시작
+                set_section_start(sect, toc_refs.DOCX_ODD_SECTION)
+                self.binding_sections += 1
+
     def _page_break_para(self):
         """표·그림 앞 쪽 나눔. 새 쪽 첫 줄을 차지하지 않도록 높이가 최소인 빈 문단에 쪽 나눔을 건다."""
         p = el("w:p")
@@ -854,9 +900,7 @@ class DocxBuilder(M.TocMarks):
         if body and (self.cover or self.toc):
             pgnum = el("w:pgNumType", w__start=1)
             pgmar.addnext(pgnum)
-        sort_children(sect, ["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar",
-                             "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign",
-                             "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings"])
+        sort_children(sect, SECT_CHILD_ORDER)
 
     def _header_footer(self):
         section = self.doc.sections[0]
@@ -918,26 +962,33 @@ class DocxBuilder(M.TocMarks):
                 line()
             if self.cover.get("org"):
                 line(self.cover["org"], cover_char(C.COVER_ORG_PT, True))
+        # 제본용 쪽 맞춤: 표지를 구역으로 나누고 목차를 홀수 쪽 구역으로 시작
+        split = bool(self.binding and self.cover and self.toc)
+        if split:
+            self._front_section_end(front[-1], "nextPage")
         if self.toc:
             for it in M.toc_layout(self.toc_items, self.toc_pages):
                 if it["kind"] == "title":
-                    line(it["text"], chapter.char, chapter.para, page_break=bool(self.cover) or not it["first"])
+                    line(it["text"], chapter.char, chapter.para, page_break=(bool(self.cover) and not split) or not it["first"])
                 else:
                     front.append(self._toc_paragraph(it))
-        # 앞부분 구역 끝: 쪽 설정만 담은 구역 나눔 (머리말·꼬리말·쪽번호 없음)
-        last = front[-1]
+        self._front_section_end(front[-1], toc_refs.DOCX_ODD_SECTION if split else "nextPage")
+        self.binding_sections += split
+        for i, p in enumerate(front):
+            body_el.insert(i, p)
+
+    def _front_section_end(self, last, start: str):
+        """앞부분 구역 끝: 쪽 설정만 담은 구역 나눔 (머리말·꼬리말·쪽번호 없음). start는 이 구역이 시작하는 방식"""
         ppr = last.find(qn("w:pPr"))
         if ppr is None:
             ppr = el("w:pPr")
             last.insert(0, ppr)
         sect = el("w:sectPr")
-        sub(sect, "w:type", w__val="nextPage")
+        sub(sect, "w:type", w__val=start)
         sub(sect, "w:cols", w__space=720)
         sub(sect, "w:docGrid", w__linePitch=360)
         self._page_setup(sect, body=False)
         ppr.append(sect)
-        for i, p in enumerate(front):
-            body_el.insert(i, p)
 
     def add_bookmark(self, p, text: str) -> str:
         """문단 전체를 책갈피로 감싸고 이름을 돌려준다. 목차 항목의 PAGEREF 필드가 이 책갈피로 쪽을 찾는다.
@@ -983,6 +1034,7 @@ class DocxBuilder(M.TocMarks):
     def _finish(self, out: str):
         sect = self.doc.element.body.find(qn("w:sectPr"))
         self._page_setup(sect, body=True)
+        self._binding_sections(sect)   # 머리말과 꼬리말을 만들기 전에 구역을 확정. python-docx는 첫 구역에 머리말과 꼬리말을 만듦
         self._header_footer()
         if self.part_frame and self.part_frame.notes:   # 구간 조판: 각주 번호를 전체 문서의 번호에서 시작
             references = (qn("w:headerReference"), qn("w:footerReference"))
@@ -1071,6 +1123,14 @@ def field_runs(instr: str, result: str, rpr_factory=None) -> list:
     return [begin, ins, sep, res, end]
 
 
+def set_section_start(sect, start: str):
+    """구역이 시작하는 방식(w:type)을 지정"""
+    for old in sect.findall(qn("w:type")):
+        sect.remove(old)
+    sub(sect, "w:type", w__val=start)
+    sort_children(sect, SECT_CHILD_ORDER)
+
+
 def sort_children(parent, order: list[str]):
     rank = {name: i for i, name in enumerate(order)}
     kids = list(parent)
@@ -1135,6 +1195,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.cell_break = a.cell_break
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
+    b.binding = a.binding
     b.build(elems, footnotes, out)
     refs = sum(1 for _, _, name in b.toc_items if name)
     if b.toc_pages is not None:   # DOCX의 쪽은 --toc-pages 값과 관계없이 LibreOffice로 조회

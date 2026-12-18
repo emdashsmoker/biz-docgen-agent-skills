@@ -3,7 +3,8 @@
 - Features performed in addition to the basic procedure
     + The summary box is performed only in work where the user chose on in the kickoff questions
     + The TOC Page Number Method section applies only to work where the user chose renderer page numbers in the kickoff questions
-    + Table of contents static conversion and memo insertion are performed only when the user asks for them and are not part of the kickoff questions
+    + Binding page alignment is performed only in work where the user chose on in the kickoff questions
+    + The submission letter, table of contents static conversion, and memo insertion are performed only when the user asks for them and are not part of the kickoff questions
 - Commands are called as in SKILL.md: `python3 <SKILL>/scripts/proposal.py command arguments`
 
 ## Summary Box
@@ -73,9 +74,9 @@
     + With the same-page footnote cleanup, the cleanup targets are set first and the pages are read after that
 - (Means of reading pages) The page of each item and the page count before the body are read with the means below, by format and renderer
     + (hwpx with rhwp) Reads from the rhwp page layout output the first page of the item of the paragraph that holds the bookmark. A heading paragraph uses line items, a bookmark inside a table or band uses object items. The page count before the body is the number of pages in the first section (cover and table of contents)
-    + (hwpx with LibreOffice) H2Orestart does not carry hwpx bookmarks into the PDF, so a lookup copy gets 1pt marker text at each bookmark and the pages of the markers are read from the PDF text. The page count before the body is the page of the base marker in the last paragraph with text of the front section (cover and table of contents)
+    + (hwpx with LibreOffice) H2Orestart does not carry hwpx bookmarks into the PDF, so a lookup copy gets 1pt marker text at each bookmark and the pages of the markers are read from the PDF text. The page count before the body is the page of the base marker in the last paragraph with text of the front section (cover and table of contents). When binding page alignment puts a blank page at the end of the front section, the base marker goes into that blank page paragraph
     + (Where marker text goes) Marker text goes at the end of a paragraph that has text. For a table whose bookmark paragraph has no text, it goes into the first paragraph with text in row order (the next cell of the first row for a table with an empty first cell, the source row for a figure). Text added to a paragraph without text changes the line height and so the page layout. An item whose table has no text at all (a figure without a source row, for example) counts as an entry without a page
-    + (docx with LibreOffice) A lookup copy renames the bookmarks to names made of letters and digits only, and the pages of the bookmarks that LibreOffice exports as PDF destinations are read. The page count before the body is the page of the base bookmark in the first section break paragraph of the document (the end of the front section). With divider pages the body spans several sections, so the first section break is the base
+    + (docx with LibreOffice) A lookup copy renames the bookmarks to names made of letters and digits only, and the pages of the bookmarks that LibreOffice exports as PDF destinations are read. The page count before the body is the page of the base bookmark in the end paragraph of the front section (the section break paragraph just before the first body section, which restarts page numbering). With binding page alignment the body starts on an odd page, so one blank page is added when the front section ends on an odd page
 - (Lookup failure) If the pages cannot be read, or even one entry has no page, build reports the format and the reason on an `INFO: [TOC page number method]` line and typesets the whole document of that format with the bookmark method
     + When the reason is a missing lookup means, obtain the means as described under Obtaining the renderer below and build again
     + If the means cannot be obtained, or an entry has no page, go on with the bookmark method. Apply the bookmark notice of the SKILL.md Typesetting section and put this fact and its reason in the final report
@@ -92,6 +93,84 @@
     + When the manuscript is edited and built again, build recalculates the page numbers
 - (Table of contents static conversion) A document with renderer page numbers has no bookmarks and page references, so static conversion has no targets
 - (Final report) State the renderer that calculated the page numbers, the renderer dependence notice, and the update notice. Add that page numbers after later edits are recalculated by building again. If a format was typeset with the bookmark method, state the format, this fact, and the reason build reported
+
+## Binding Page Alignment
+
+- Binding page alignment is the page layout for double-sided printing and binding. The cover, submission letter, table of contents, body, divider pages, and chapters that start a new page start on odd pages, and the even pages between them are blank pages without a header, footer, or page number. In a bound document an odd page sits on the right side of a spread
+- (When to apply) Apply it only in work where the user chose on in the kickoff questions. The default is off. If the user asks for it during the work, give the two notices below at that point
+    + (Length notice) The total page count grows by the number of blank pages. For work whose RFP sets a page limit, check in the RFP writing rules whether blank pages count toward the limit, and ask the user when the rules do not say
+    + (Renderer dependence notice) The blank page positions in hwpx follow the rhwp page layout at typesetting time, so where 한/글 lays out pages differently the user adds or deletes blank pages in 한/글
+- (Record) Record on or off in the design file. For the proposal, the writing rules row of basic project conditions in 00_제안전략서.md. For the pre-diagnosis report, the basic report information table of 00_진단서.md. For the planning report, the basic information table of 00_기획설계.md
+- (build option) In work where the user chose on, set `--binding` on every build. The page break is chapter (default) or section. build stops with an ERROR when it is set with `--page-break none`
+- (Page layout) The units of the document come in the order below and each unit starts on an odd page
+    + (Front matter) The cover, the submission letter, and the table of contents, in this order. The list of tables and the list of figures continue on new pages after the table of contents
+    + (Body) The first page of the body section. Page numbers count this page as 1
+    + (Document with divider pages) For each chapter, the divider page is an odd page, the even page after it is blank, and the chapter body starts on the next odd page
+    + (Document without divider pages) The chapter band sits on an odd page. When the previous chapter ends on an odd page, the even page after it is blank
+    + (Page numbers) A blank page shows no page number and counts as a page. The odd page numbers of the body sit on the right side of the bound document
+- (Blank pages in hwpx) One page-break paragraph with the header, footer, and page number hidden takes one blank page
+    + (After a divider page) A divider is one page, so build inserts the blank page without a page layout lookup
+    + (Other places) build typesets once without blank pages, reads the first page of each unit from the rhwp page layout, puts a blank page before every unit that starts on an even page, and typesets again
+    + (Lookup failure) When the rhwp page layout cannot be read, build says so on an `INFO: [binding page alignment]` line and inserts only the blank pages after the one-page units (cover, submission letter, divider pages). Obtain an rhwp with the page layout output as the Preparation section of SKILL.md describes and build again. If it cannot be obtained, put that and the reason in the final report
+- (Blank pages in docx) The submission letter, table of contents, body, divider pages, and chapter bodies start with odd-page section breaks. Word inserts a blank page where the previous section ends on an odd page
+    + The blank pages appear when Word prints and saves as PDF, and the editing view does not show them
+    + The header and footer are defined on the first body section and later sections inherit them. A divider section leaves the header and footer of its first page empty
+    + `render` includes the blank pages of a docx in the PDF and PNGs
+- (Checking the build output) On the `Binding page alignment (hwpx):` line, check the number of blank pages inserted and the odd-page start result. On the `Binding page alignment (docx):` line, check the number of odd-page section breaks
+    + A `WARN: [binding page alignment]` line names the units that sit on even pages in the document with the blank pages inserted. The unit names are letter (submission letter), toc (table of contents), body (body), and chapterN (chapter N). Check the first page of those units in the rendered PNGs, fix the cause (such as a submission letter that runs past one page), and build again
+- (Order with other features) When same-page footnote cleanup and the TOC page number method are set together, build settles same-page footnote cleanup, binding page alignment, and TOC page numbers in this order. Renderer page numbers are calculated with the blank pages counted
+- (Manuscript edits) Every build places the blank pages anew. After the manuscript is edited, build again to update the blank page positions
+- (Review) In the page order of the rendered PNGs, check that the first pages of the cover, submission letter, table of contents, body, divider pages, and chapter bodies are odd pages. Check that the blank pages carry no header or page number
+    + Blank pages are outside the page fill judgment and the strict page fill strength judgment. Page fill of two facing pages applies to two pages that are not blank
+    + A part build (`--part`) leaves out binding page alignment, so in a document reviewed by part, check it in the last full render
+- (Final report) State the number of blank pages inserted in hwpx or the number of odd-page section breaks in docx, the renderer dependence notice, and that the blank pages of docx appear when Word prints and saves as PDF
+
+## Submission Letter
+
+- The submission letter (제출문) is a one-page letter placed between the cover and the table of contents. It holds the addressee, the submission sentence, the date, the submitting organization, its representative, and the participants
+- (When to apply) Insert it only when the user asks for it. It is not part of the kickoff questions. Ask only the items the request leaves out (the form of address, the position and name of the representative, the ranks of the participants, and so on)
+- (Letter file) Write a JSON file in the form below in the workspace and pass it with `build --letter file.json`
+
+    ```json
+    {
+      "to": "○○○○진흥원장 귀하",
+      "body": "본 보고서를 「○○○ 연구」의 사전진단보고서로 제출합니다.",
+      "date": "2026년 12월",
+      "org": "○○○연구소",
+      "rep": "대표이사 ○○○",
+      "people": [
+        {"role": "연구책임자", "name": "홍길동", "rank": "수석연구위원"},
+        {"role": "참여인력", "name": "김철수", "rank": "책임연구원"},
+        {"role": "", "name": "이영희", "rank": "연구원"}
+      ]
+    }
+    ```
+
+    + (`to`) Required. The addressee and the form of address
+    + (`body`) Required. The submission sentence. One string, or a list with one string per paragraph
+    + (`date`) Optional. The submission date
+    + (`org`) Optional. The submitting organization
+    + (`rep`) Optional. The position and name of the representative of the submitting organization. Typeset on the line below the organization in regular weight, smaller than the organization name
+    + (`people`) Optional. The list of participants. Each entry has `role`, `name` (required), and `rank`. Put the principal investigator (연구책임자) first and the other participants after. Write `role` only on the first entry of each role and leave it an empty string on the entries that continue the same role
+    + (`title`) Optional. The letter title. `제 출 문` when omitted, and no title line when it is an empty string
+- (Addressee) Address the letter to the head of the client organization. Take the organization name and position from the client notation in the RFP and the materials the user provided (○○○진흥원장, ○○시장, ○○공사 사장, 대표이사, and so on). The form of address (귀하, 님, and so on) follows the user's request, and `귀하` applies when the request does not say
+    + Ask the user when the materials do not show the head of the client organization
+- (Submission sentence) Write one or two sentences that fit the output type, the project name, and the submission date. When the user gives the sentence, use it as given
+    + (Proposal) `본 제안서를 「과업명」의 제안서로 제출합니다.`, `본 제안서를 2026년 12월 18일자로 제출합니다.`, and so on
+    + (Report) Name the kind of report (사전진단보고서, 최종보고서, 기획보고서, and so on), as in `본 보고서를 「과업명」의 사전진단보고서로 제출합니다.`
+    + Write the full official project name of the RFP. By convention the submission letter uses the polite formal style (합니다체)
+- (Representative) Give the submitting organization together with its representative. Take the position (대표이사, 원장, 소장, and so on) and name of the representative from 회사자료.md and the user's answers, and ask the user for a value that cannot be confirmed
+    + Add a seal mark (`(인)` and so on) at the end of the `rep` value when the user asks for it
+- (Participants) Take the names and ranks from the kickoff answers and 회사자료.md. Ask the user for a value that cannot be confirmed and leave guessed values out
+- (Typeset result) The title (20pt bold), addressee (15pt bold, left aligned), submission sentence (14pt), date (14pt), submitting organization (16pt bold), representative (13pt), and participant table (13pt) come in this order, centered. The participant table has three borderless columns (role, name, rank). The font is the chapter title font, as on the cover
+    + The letter page belongs to the front section like the cover, so it has no header or page number. It is not listed in the table of contents and is outside the page fill judgment
+    + With binding page alignment the letter sits on an odd page and the even page after it is blank
+    + When the user asks to change the look, edit the letter values in hwpx_report.py (the blank line counts, font sizes, and column widths that start with LETTER_) and the paragraphs in `letter_items` to fit the request
+- (One page) The submission letter fits on one page. When many participants push it past one page, ask the user whether to cut `people` down to the key participants or to reduce the blank line counts in the letter values
+- (Record) Record whether a submission letter is inserted and the path of the letter file in the design file. For the proposal, the writing rules row of basic project conditions in 00_제안전략서.md. For the pre-diagnosis report, the basic report information table of 00_진단서.md. For the planning report, the basic information table of 00_기획설계.md
+- (Check scope) The submission letter is a document element outside the manuscript, so `check` does not cover it. Compare typos, the organization name, names, and ranks directly in the letter file
+- (Review) In the rendered PNGs, check that the letter sits on one page after the cover and before the table of contents. Check the order of the addressee, submission sentence, date, organization, representative, and participants, and the column alignment of the participant table
+- (Final report) State in one line that a submission letter was inserted, with the addressee and the submission sentence, so that the user can confirm the wording
 
 ## Table of Contents Static Conversion
 

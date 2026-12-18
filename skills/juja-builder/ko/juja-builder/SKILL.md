@@ -1,6 +1,6 @@
 ---
 name: "juja-builder"
-description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서와 기획보고서도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 시스템 구축 사업(SI), 국가연구개발과제 연구개발계획서, 공모사업 사업계획서는 범위 밖. 제안서와 보고서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
+description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서와 기획보고서도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 시스템 구축 사업(SI), 국가연구개발과제 연구개발계획서, 공모사업 사업계획서는 범위 밖. 제안서와 보고서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -19,7 +19,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 제안서의 산출 파일은 제안전략서, 요구항목표, 배점표, 섹션대장, 모듈총괄표, 스토리라인, 섹션별 원고, 점검기록, hwpx 또는 docx 납품본
 - 이 스킬이 만드는 파일은 전부 작업폴더에 생성. 대화 응답의 기재 범위는 대화 응답 절
 - 스크립트는 `<SKILL>/scripts/proposal.py`. 호출 형식은 `python3 <SKILL>/scripts/proposal.py 명령 인자`. `<SKILL>`은 SKILL.md가 있는 폴더
-- 조판 코드는 같은 폴더의 `hwpx_report.py`(원고 파서와 표 배치 산정 같은 형식 무관 조판 계층, hwpx 작성기)와 `docx_report.py`(docx 작성기). 두 파일의 조판 규범은 수정하지 않음(허용 범위는 준비 절의 API 호출부 수정)
+- 조판 코드는 같은 폴더의 `hwpx_report.py`(원고 파서와 표 배치 산정 같은 형식 무관 조판 계층, hwpx 작성기)와 `docx_report.py`(docx 작성기). 두 파일의 조판 규범은 수정하지 않음(허용 범위는 준비 절의 API 호출부 수정과 유저가 요청한 표지 및 제출문의 모양 변경)
 - 참조 파일은 `<SKILL>/references` 폴더에 수록. 읽는 시점과 범위는 아래 표
 
 | 파일 | 수록 내용 | 읽는 시점과 범위 |
@@ -31,7 +31,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | report.md | 사전진단보고서의 절차, 진단 설계, RFP 우선 원칙, 목차 도출과 목차 사례, 스토리라인 확정, 자료 조사, 원고 작성, 점검 대상, 조판 옵션 | 산출 유형이 사전진단보고서일 때 `init` 직후 전체 |
 | planning.md | 기획보고서의 설계 계통, 기획 유형 예시, 간단한 형식 예시, 과제카드 형식, 절차, 기획 설계, 점검 대상, 조판 옵션 | 산출 유형이 기획보고서일 때 `init` 직후 전체 |
 | labels.md | 문서 라벨의 지정 방법, 키 표와 기본값, 영어 예시, 다른 언어 원고의 진행 | 착수 질의 답변의 문서 언어가 한국어가 아닐 때 첫 check 전에 전체 |
-| extras.md | 기본 절차에 더하여 수행하는 부가 기능(요약 상자, 목차 쪽번호 방식, 목차 정적화, 메모 삽입) | 착수 질의에서 유저가 요약 상자의 적용을 고른 경우 답변을 받은 직후 요약 상자 절. 착수 질의에서 유저가 목차 쪽번호 방식의 렌더러 쪽번호를 고른 경우 답변을 받은 직후 목차 쪽번호 방식 절. 유저가 목차 정적화나 메모 삽입을 요청했을 때 해당 절 |
+| extras.md | 기본 절차에 더하여 수행하는 부가 기능(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입) | 착수 질의에서 유저가 요약 상자의 적용을 고른 경우 답변을 받은 직후 요약 상자 절. 착수 질의에서 유저가 목차 쪽번호 방식의 렌더러 쪽번호를 고른 경우 답변을 받은 직후 목차 쪽번호 방식 절. 착수 질의에서 유저가 제본용 쪽 맞춤의 적용을 고른 경우 답변을 받은 직후 제본용 쪽 맞춤 절. 유저가 제출문, 목차 정적화, 메모 삽입을 요청했을 때 해당 절 |
 | page-fill-strict.md | 쪽 채움 강도 엄격의 추가 기준(기본 적용 항목, 수단, 검수 통과 기준, 쪽별 판정표) | 착수 질의에서 유저가 쪽 채움 강도의 엄격을 고른 경우 답변을 받은 직후 전체 |
 | segment-review.md | 대형 문서의 구간 검수(구간 조판 `build --part`, 구간 검수표, 전체 검수, 구간 문서의 구성) | 6단계의 첫 전체 `render`가 출력한 쪽 수가 50쪽을 넘는 경우 쪽 PNG를 열람하기 전에 전체 |
 
@@ -306,7 +306,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `skeleton 양식.hwpx 스켈레톤.hwpx` | 발주처 지정 양식에서 스켈레톤과 프로파일 초안 추출 |
 | `python3 <SKILL>/scripts/extract_images.py 원본 출력폴더 [--min-px 64] [--min-kb 2]` | RFP와 유저 제출 문헌(pdf, hwpx, pptx, docx)에서 삽입 후보 이미지와 manifest.json 추출 |
 
-- build 옵션은 `--format hwpx|docx|both`(산출 형식, 기본 hwpx), `--page-break chapter|section|none`(기본 chapter), `--long-table engine|split`, `--cell-break`(모든 표의 셀 단위 나눔, 기본 미적용), `--merge auto|explicit|none`, `--toc`, `--toc-scope 항목,...`(목차 수록 범위, 기본 chapter,section,table,figure), `--page-number`, `--cover`, `--header`, `--unify manual|auto`(표 폭 통일 방식, 기본 manual), `--theme navy|mono`(밴드 색 테마, 기본 navy), `--footnote-merge square|section|chapter|document`(출처 각주 통합, 기본 미적용), `--footnote-repeat number|omit`(통합으로 합쳐진 인용 위치의 표시, 기본 number), `--footnote-page-dedupe`(쪽 중복 각주 정리, 기본 미적용), `--source-layout auto|break|inline`(출처 행 줄 나눔, 기본 auto), `--labels 파일.json`(문서 라벨, 조판 절의 문서 라벨). `--cover`와 `--header`의 값 형식은 `build --help`로 확인
+- build 옵션은 `--format hwpx|docx|both`(산출 형식, 기본 hwpx), `--page-break chapter|section|none`(기본 chapter), `--long-table engine|split`, `--cell-break`(모든 표의 셀 단위 나눔, 기본 미적용), `--merge auto|explicit|none`, `--toc`, `--toc-scope 항목,...`(목차 수록 범위, 기본 chapter,section,table,figure), `--page-number`, `--cover`, `--header`, `--unify manual|auto`(표 폭 통일 방식, 기본 manual), `--theme navy|mono`(밴드 색 테마, 기본 navy), `--footnote-merge square|section|chapter|document`(출처 각주 통합, 기본 미적용), `--footnote-repeat number|omit`(통합으로 합쳐진 인용 위치의 표시, 기본 number), `--footnote-page-dedupe`(쪽 중복 각주 정리, 기본 미적용), `--source-layout auto|break|inline`(출처 행 줄 나눔, 기본 auto), `--binding`(제본용 쪽 맞춤, 기본 미적용), `--letter 파일.json`(제출문, 기본 미적용), `--labels 파일.json`(문서 라벨, 조판 절의 문서 라벨). `--cover`와 `--header`의 값 형식은 `build --help`로 확인
     + `--title "문서 제목"`은 본문 첫 줄의 문서 제목(기획보고서. 간지를 켜면 생략). `--chapter-start N`은 첫 장 번호(사전진단보고서의 장 단위 산출)
     + `--divider on|off`는 장 간지. 기본값은 사전진단보고서 on, 제안서와 기획보고서 off
     + `--long-table`은 긴 표의 기본 처리 방식. 값은 착수 질의 답변으로 항상 지정
@@ -318,8 +318,11 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + `--toc-scope`는 착수 질의에서 유저가 고른 목차 수록 범위. 항목은 chapter(장), section(절), subsection(항), ganada(목), module, task, table, figure. 쉼표로 구분하여 지정. 정의는 조판 절
     + `--toc-pages bookmark|rhwp|soffice`는 목차 쪽번호 방식(기본 bookmark). 착수 질의에서 유저가 렌더러 쪽번호를 고른 경우에만 `--toc`, `--page-number`와 함께 rhwp 또는 soffice를 지정. 정의는 extras.md 목차 쪽번호 방식 절
     + `--source-layout`은 착수 질의에서 유저가 출처 줄 나눔의 줄 나눔 고정을 고르면 break, 이어쓰기 고정을 고르면 inline을 지정. 자동을 고르면 지정하지 않음. 정의는 원고 계위 절
+    + `--binding`은 착수 질의에서 유저가 제본용 쪽 맞춤의 적용을 고른 경우에만 지정. 적용을 고른 작업은 모든 build에 지정. `--page-break none`과 함께 지정하면 build가 중단. 정의는 extras.md 제본용 쪽 맞춤 절
+    + `--letter 파일.json`은 유저가 제출문을 요청한 경우에만 지정. 파일 형식과 문구 작성 기준은 extras.md 제출문 절
     + `--part list|N|N-M`은 구간 조판. 구간은 새 쪽에서 시작하는 원고 범위. list는 구간 목록만 출력하고 N과 N-M은 그 구간만 조판한 검수용 구간 문서를 `작업폴더/_구간조판/`에 산출. 렌더링 검수 절의 대형 문서 항목에 따라 구간 검수를 적용하는 문서에만 지정. 구성과 사용 절차는 references/segment-review.md
 - 목차, 쪽번호, 표지는 기본 OFF. 표지는 유저가 요청한 경우에만 ON. 목차와 쪽번호를 켜는 조건은 조판 절
+- 제출문은 유저가 요청한 경우에만 삽입하며 착수 질의에서는 제외. 구간 조판(`--part`)은 표지, 목차와 같이 제출문과 제본용 쪽 맞춤을 생략
 - build 린트의 `[쪽 나눔 HITL]`은 범용 조판기의 알림. 기본값 chapter는 유저가 쪽 나눔 변경을 요청한 경우에만 바꿈
 - 발주처 양식을 쓰면 `--profile 경로`와 `--skeleton 경로`를 함께 지정. 발주처 양식 조판은 hwpx 전용
 - 점검 결과는 stdout과 state.json에 기록. FAIL 항목 수정 후 재실행
@@ -347,6 +350,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + 납품 형식. 산출 형식(hwpx 또는 docx 중 1개 권장. 둘 다는 산출 유형 절의 고지 후 허용), 발주처 양식 지정 여부, 분량 상한, 목차, 쪽번호, 표지의 삽입 여부. 목차와 쪽번호를 켜는 조건은 조판 절
     + 목차 수록 범위. 목차를 삽입하는 경우에 질의. 기본은 장, 절(번호 캡션을 쓰는 문서는 표와 그림 포함. 수록 조건은 조판 절의 목차 수록 범위). 추가로 수록할 수 있는 항목의 예시로 항, 목, Module, Task를 제시. 질의에 조판 절의 책갈피 안내를 함께 제시
     + 목차 쪽번호 방식. 목차와 쪽번호를 모두 삽입하는 경우에 질의. 책갈피(기본, 수록 항목마다 책갈피를 붙이고 쪽번호를 쪽 참조 필드로 기록하며 실제 쪽은 한/글과 Word가 계산), 렌더러 쪽번호(rhwp)(rhwp의 쪽 배치로 계산한 쪽번호를 책갈피와 쪽 참조 필드 없이 일반 글자로 기록. hwpx에 적용), 렌더러 쪽번호(LibreOffice)(LibreOffice의 쪽 배치로 계산한 쪽번호를 같은 방식으로 기록. hwpx와 docx에 적용) 중 택일. 렌더러 쪽번호 선택지에는 렌더러 의존 안내(쪽번호가 조판 시점의 렌더러 쪽 배치를 따르므로 한/글이나 Word의 실제 쪽과 다를 수 있음)와 갱신 안내(한/글과 Word가 이 쪽번호를 다시 계산하지 않음)를 함께 제시. 유저가 렌더러 쪽번호를 고르면 답변을 받은 직후 references/extras.md의 목차 쪽번호 방식 절을 읽고 적용
+    + 제본용 쪽 맞춤. 양면 인쇄와 제본에 맞춘 쪽 배치의 적용 여부. 미적용(기본, 쪽을 원고 순서대로 이어서 조판) 또는 적용(표지, 목차, 본문, 간지, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작하고 그 사이의 짝수 쪽은 머리말과 쪽번호가 없는 빈 쪽으로 둠) 중 택일. 적용 선택지에는 분량 안내(빈 쪽 수만큼 전체 쪽 수가 늘어남)와 렌더러 의존 안내(hwpx의 빈 쪽 위치가 조판 시점의 rhwp 쪽 배치를 따르므로 한/글의 쪽 배치가 다른 문서는 한/글에서 빈 쪽을 추가하거나 삭제)를 함께 제시. 유저가 적용을 고르면 답변을 받은 직후 references/extras.md의 제본용 쪽 맞춤 절을 읽고 적용
     + 밴드 색 테마. navy(네이비 블루, 기본) 또는 mono(검정과 회색)
     + PDF 동봉 여부. 기본은 미동봉. 질의에 근사 렌더링 안내를 함께 제시(렌더링 검수 절의 PDF 동봉)
     + PNG 모드. hwpx를 산출하는 경우에 질의. 미적용(기본, rhwp의 PDF 출력 명령으로 hwpx의 PDF를 산출) 또는 적용(rhwp의 쪽 PNG 출력 결과를 쪽 순서대로 담은 PDF를 산출. PDF의 각 쪽이 이미지 1장으로 구성되어 확대 화질이 쪽 이미지의 해상도로 정해짐) 중 택일. 적용을 고르면 답변을 받은 직후 준비 절의 PNG 모드 항목에 따라 렌더 시험을 수행
@@ -1296,6 +1300,10 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + 쪽번호는 처음에 `?`로 기록. 한/글은 문서를 불러올 때 자동으로 실제 쪽을 계산. Word는 전체 선택(Ctrl+A) 후 F9를 눌러야 계산
     + 산출물이 확정된 뒤 원하는 항목의 책갈피를 지우고 쪽번호를 일반 글자로 바꾸는 정적화를 요청할 수 있음
     + 최종 보고에는 쪽번호의 초기 표시 `?`와 형식별 갱신 방법을 함께 기재
+- 표지는 유저가 요청한 경우에만 `--cover`로 삽입하는 글자 중심의 기본 표지. 가운데 정렬의 제목(24pt 굵게), 부제(16pt), 일자(14pt), 기관(16pt 굵게)을 장 제목 글꼴로 조판
+    + 유저가 표지의 모양 변경을 요청하면 hwpx_report.py의 표지 값(COVER_로 시작하는 빈 줄 수와 글자 크기)과 `front_matter_items`의 표지 문단 구성을 요청에 맞게 수정. hwpx와 docx 작성기가 같은 문단 목록을 기록하므로 두 형식의 표지가 함께 바뀜
+- 제본용 쪽 맞춤은 표지, 제출문, 목차, 본문, 간지, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작하게 하는 부가 기능. 착수 질의에서 유저가 적용을 고른 경우에만 `--binding`을 지정. 빈 쪽의 구성, build 출력의 확인, 검수는 extras.md 제본용 쪽 맞춤 절
+- 제출문은 표지와 목차 사이에 두는 한 쪽의 제출 안내문. 유저가 요청한 경우에만 `--letter`로 삽입하며 착수 질의에서는 제외. 파일 형식, 문구 작성 기준, 검수는 extras.md 제출문 절
 - 요약 상자는 장이나 절의 요약 줄을 옅은 음영 상자로 조판하는 부가 기능. 착수 질의에서 유저가 적용을 고른 경우에만 원고에 `(요약 상자: 문장)` 지시 줄을 기입. 설정 항목, 작성 기준, 점검은 extras.md 요약 상자 절
 - 목차 정적화는 파일 산출 이후 유저가 요청한 경우에만 수행하는 후처리. 착수 질의에서는 제외. 절차는 extras.md 목차 정적화 절
 - 메모 삽입은 유저가 요청한 경우에만 수행하는 hwpx 후처리. 착수 질의에서는 제외. 유저가 지정한 위치에 유저가 지정한 내용의 메모만 삽입. 절차는 extras.md 메모 삽입 절
@@ -1320,6 +1328,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 - 렌더링 후 페이지 PNG 전부에서 아래 항목을 검수
     + 계위 기호와 들여쓰기 단차, 밴드의 위치와 밴드 앞뒤 간격
     + 요약 상자를 적용한 문서는 상자의 채움, 위아래 선, ◇ 글머리와 상자가 놓인 쪽을 확인(기준은 extras.md 요약 상자 절의 점검)
+    + 제본용 쪽 맞춤을 적용한 문서는 홀수 쪽 시작과 빈 쪽을 확인(기준은 extras.md 제본용 쪽 맞춤 절의 검수). 제출문을 삽입한 문서는 제출문 쪽을 확인(기준은 extras.md 제출문 절의 검수)
     + 표의 가운데 배치, 열 정렬 일관성, 머리글 배경, 캡션 위치, 단위 행 위치, 출처 행 위치, 라벨 열 병합의 적정성
     + 병합 셀이 있는 표와 빈칸이나 같은 텍스트가 이어지는 셀이 있는 표는 `render --dpi` 값을 높이거나 해당 영역을 확대하여 확인. 병합의 적절성은 표 전체의 맥락을 보고 판단(표기는 원고 계위 절)
     + 같은 열에서 셀마다 가로 정렬이 다르면 결함

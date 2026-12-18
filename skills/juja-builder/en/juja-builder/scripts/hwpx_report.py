@@ -145,6 +145,19 @@ COVER_SUB_PT = 1600             # subtitle 16pt
 COVER_DATE_PT = 1400            # date 14pt
 COVER_ORG_PT = 1600             # organization 16pt
 COVER_GAP_LINES = 14            # empty lines between the date and the organization
+# Submission letter (build --letter): one page between the cover and the TOC. Order: title, addressee, submission sentence, date, organization, representative, people table
+LETTER_TOP_LINES = 3            # blank lines above the letter title
+LETTER_GAP_LINES = 3            # blank lines between the title, addressee, submission sentence, date and people table
+LETTER_TITLE_PT = 2000          # letter title 20pt
+LETTER_TO_PT = 1500             # addressee 15pt
+LETTER_BODY_PT = 1400           # submission sentence 14pt
+LETTER_DATE_PT = 1400           # date 14pt
+LETTER_ORG_PT = 1600            # organization 16pt
+LETTER_REP_PT = 1300            # representative 13pt. Regular weight, smaller than the organization name
+LETTER_PEOPLE_PT = 1300         # people 13pt
+LETTER_PEOPLE_WIDTHS = (0.26, 0.22, 0.34)   # column widths of the people table (role, name, rank) as ratios of the body width
+LETTER_PEOPLE_ROW_H = 2600      # row height of the people table
+BINDING_CHAPTER_KEY = "chapter{n}"   # name of a chapter that starts a new page in binding page alignment (n is the chapter number). The front units are named letter, toc, body
 HEADER_ALIGNS = ("LEFT", "CENTER", "RIGHT")   # header alignment values (align in build --header)
 TOC_TAB_POS = 48100             # right dotted tab position of TOC styles (skeleton tabPr value)
 TOC_SUB_INDENT = 3000           # TOC subsection indent (twice the section's 1500, conventional policy report value)
@@ -187,6 +200,8 @@ NOTE_PROBE_ID_BASE = 2000000    # first id of the page-reading bookmarks. A rang
 # If the installed version prints the notice that the cleanup was skipped, find the option and command with the same function and replace only the values
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+# Export option that keeps the blank pages of odd-page section breaks (docx of build --binding) in the PDF. Added to the export option set
+SOFFICE_PDF_KEEP_BLANK = '"IsSkipEmptyPages":{"type":"boolean","value":"false"}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 PDF_TEXT_COMMAND = ("pdftotext",)   # poppler command that prints PDF text with page separators. The TOC page number method uses it to find the marker text of the hwpx lookup copy
 PDF_PAGE_SEPARATOR = "\f"           # page separator in the output of PDF_TEXT_COMMAND
@@ -200,6 +215,7 @@ LABEL_DEFAULTS = {
     "formats": {"chapter": None, "chapter_label": None, "section": None, "subsection": None, "item": None},
     "letters": {"items": "가나다라마바사아자차카타파하", "format": "{x}."},   # letter sequence and notation of the 가나다 level. {g} in formats
     "toc": {"title": "목  차", "tables": "표 목차", "figures": "그림 목차"},
+    "letter": {"title": "제 출 문"},   # title of the submission letter (build --letter). The title of the letter file overrides it
     # captions: word (label) and brackets (open, close) of numbered captions <표 1-1>, Word number field name (seq, None means label)
     "caption": {"table": {"label": "표", "open": "<", "close": ">", "seq": None},
                 "figure": {"label": "그림", "open": "[", "close": "]", "seq": None}},
@@ -1117,13 +1133,42 @@ class TocMarks:
             self.toc_mark("table" if kind == "TABLE" else "figure", label["text"], host)
 
 
+def letter_items(letter: dict, page_break: bool) -> list[dict]:
+    """Paragraph order of the one-page submission letter: title, addressee, submission sentence, date, organization, representative, people table. letter is the content of the letter file (proposal.load_letter)
+    Without title the label title is used; an empty string leaves the title line out"""
+    def text(value: str, pt: int, bold: bool, align: str = "CENTER") -> dict:
+        return {"kind": "letter", "text": value, "pt": pt, "bold": bold, "align": align}
+    gap = [{"kind": "blank"}] * LETTER_GAP_LINES
+    items = [{"kind": "blank", "page_break": page_break}] + [{"kind": "blank"}] * (LETTER_TOP_LINES - 1)
+    title = letter.get("title", label("letter.title"))
+    if title:
+        items += [text(title, LETTER_TITLE_PT, True)] + gap
+    items += [text(letter["to"], LETTER_TO_PT, True, "LEFT")] + gap
+    items += [text(line, LETTER_BODY_PT, False) for line in letter["body"]] + gap
+    if letter.get("date"):
+        items.append(text(letter["date"], LETTER_DATE_PT, False))
+    signer = [text(letter[key], pt, bold) for key, pt, bold in (("org", LETTER_ORG_PT, True), ("rep", LETTER_REP_PT, False)) if letter.get(key)]
+    if signer:
+        items += [{"kind": "blank"}] + signer
+    if letter.get("people"):
+        rows = [[person.get("role", ""), person["name"], person.get("rank", "")] for person in letter["people"]]
+        items += gap + [{"kind": "people", "rows": rows, "pt": LETTER_PEOPLE_PT}]
+    return items + [{"kind": "blank"}]
+
+
 def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]],
-                       toc_pages: list[int] | None = None) -> list[dict]:
-    """Paragraph order of the cover and TOC (including the list of tables and list of figures). The writer only records this list in order
-    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name, page), list_entry(text, name, page)
+                       toc_pages: list[int] | None = None, letter: dict | None = None, binding: bool = False) -> list[dict]:
+    """Paragraph order of the cover, submission letter and TOC (including the list of tables and list of figures). The writer only records this list in order
+    kind: blank(page_break), cover(text, pt, bold), letter(text, pt, bold, align), people(rows, pt), toc_title(text, page_break),
+    toc_entry(item, text, name, page), list_entry(text, name, page), odd_start(key, after_single)
     item is the kind of the listed item; name is the bookmark name that the page reference targets (None for a TOC without page numbers)
-    page is the renderer page number to write as plain text; None with the bookmark method"""
+    page is the renderer page number to write as plain text; None with the bookmark method
+    odd_start is the marker of binding page alignment: the next unit (key: letter, toc, body) starts on an odd page. after_single tells whether the previous unit is one page"""
     items: list[dict] = []
+
+    def unit_start(key: str, after_single: bool):
+        if binding and items:   # the first unit of the document starts on page 1, so it takes no marker
+            items.append({"kind": "odd_start", "key": key, "after_single": after_single})
     if cover:
         items += [{"kind": "blank"}] * COVER_TOP_LINES
         items.append({"kind": "cover", "text": cover.get("title", ""), "pt": COVER_TITLE_PT, "bold": True})
@@ -1135,7 +1180,11 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
         items += [{"kind": "blank"}] * COVER_GAP_LINES
         if cover.get("org"):
             items.append({"kind": "cover", "text": cover["org"], "pt": COVER_ORG_PT, "bold": True})
+    if letter:
+        unit_start("letter", True)
+        items += letter_items(letter, page_break=bool(cover))
     if toc:
+        unit_start("toc", True)
         # Lists without entries are left out. A scope of tables and figures only would leave a page with the TOC title alone,
         # so the first list takes the first page. With no entries at all, the TOC title stays alone to keep the front matter section
         rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
@@ -1145,9 +1194,21 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
                                for kind, text, name, page in rows if kind == list_kind])
                   for list_kind, title_key in TOC_LIST_KINDS.items()]
         for n, (title_key, entries) in enumerate([x for x in lists if x[1]] or lists[:1]):
-            items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover)})
+            items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover or letter)})
             items += entries
+    unit_start("body", not toc)
     return items
+
+
+def binding_blanks(pages: dict[str, int]) -> frozenset:
+    """Names of the units that take a blank page before them in binding page alignment. pages holds the first page index of each unit in the document before the blank pages (from 0 over the whole document)
+    Why cumulative: a blank page placed earlier shifts every later unit by one page, so the units are decided from the front in order"""
+    blanks, shift = set(), 0
+    for key, page in sorted(pages.items(), key=lambda kv: kv[1]):
+        if (page + shift) % 2:   # an odd index is an even page
+            blanks.add(key)
+            shift += 1
+    return frozenset(blanks)
 
 
 def prepare_image(e: Element) -> tuple[bytes, str, float, float] | None:
@@ -1433,6 +1494,12 @@ class Builder(TocMarks):
         self.after_block = False
         self.notes = NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
         self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). Recorded before saving
+        self.letter = None            # submission letter (build --letter). One page between the cover and the TOC
+        self.binding = False          # binding page alignment (build --binding): the submission letter, TOC, body and chapters start on odd pages and the even pages between them are blank
+        self.binding_blanks: frozenset | None = frozenset()   # units set from a page layout lookup (names of the units that take a blank page before them). None when the lookup was unavailable
+        self.binding_anchors: dict = {}                       # unit name → first paragraph element of the unit
+        self.binding_positions: dict[str, tuple[int, int]] = {}   # unit name → (section index, paragraph index). Recorded before saving
+        self.binding_blank_count = 0                          # number of blank pages inserted
 
     def _manual_symbols(self) -> dict[str, str]:
         """If the style's heading is BULLET, 한/글 draws the symbol. If NONE, the symbol must be written into the body."""
@@ -1539,6 +1606,26 @@ class Builder(TocMarks):
         """Take the pending page break. The caller applies it to page_break of the next paragraph"""
         pending, self.pending_break = self.pending_break, False
         return pending
+
+    def _blank_page(self, p=None):
+        """Blank page with the header, footer and page number hidden (binding page alignment). One page-break paragraph takes the whole page and counts as a page.
+        When p is given, that paragraph becomes the paragraph of the blank page"""
+        if p is None:
+            p = self.doc.add_paragraph("", **self.refs("body"))
+        p.page_break = True
+        p.add_page_hiding(header=True, footer=True, page_num=True)
+        self.binding_blank_count += 1
+        return p
+
+    def _binding_blank(self, key: str, after_single: bool = False) -> bool:
+        """Whether a blank page goes before the unit. With a page layout lookup the lookup result decides; without one only the places after a one-page unit take a blank page"""
+        return key in self.binding_blanks if self.binding_blanks is not None else after_single
+
+    def find_binding_positions(self) -> dict[str, tuple[int, int]]:
+        """(section index, paragraph index in the section) of the first paragraph of each unit placed on an odd page. Matched against the page layout output of the renderer. Called right before saving"""
+        where = {pe: (si, pi) for si, section in enumerate(self.doc.sections)
+                 for pi, pe in enumerate(section.element.findall(f"{HP}p"))}
+        return {key: where[pe] for key, pe in self.binding_anchors.items()}
 
     def add_bookmark(self, p, text: str) -> str:
         """Records a bookmark as the first control of the first run of the paragraph and returns its name. In a paragraph that holds a table it comes before the table
@@ -1753,8 +1840,37 @@ class Builder(TocMarks):
             predicate=lambda e: e.get("height") == str(height) and e.find(f"{HH}fontRef").get("hangul") == font
             and (e.find(f"{HH}bold") is not None) == bold, modifier=mod, base_char_pr_id=base).get("id")
 
+    def _people_table(self, rows: list[list[str]], pt: int):
+        """People table of the submission letter: three borderless columns (role, name, rank). Returns the centered paragraph that holds the table
+        Why a table: columns aligned with tabs or spaces drift with the font and the renderer"""
+        body_ref = self.refs("body")
+        p = self.doc.add_paragraph("", **body_ref)
+        p.element.set("paraPrIDRef", self._aligned_pp(str(body_ref["para_pr_id_ref"]), "CENTER"))
+        widths = [round(self.body_w * ratio) for ratio in LETTER_PEOPLE_WIDTHS]
+        t = p.add_table(len(rows), len(widths), width=sum(widths))
+        t.element.set("numberingType", "NONE")   # left out of the table numbering
+        t.set_column_widths(widths)
+        no_border = self._border_fill([])
+        cp = self._cover_char(pt, False)
+        left = self._aligned_pp(str(body_ref["para_pr_id_ref"]), "LEFT")
+        for ri, row in enumerate(rows):
+            for ci, value in enumerate(row):
+                t.set_cell_text(ri, ci, value)
+                cell = t.cell(ri, ci)
+                for pe in cell.element.iter(f"{HP}p"):
+                    pe.set("paraPrIDRef", left)
+                    pe.set("styleIDRef", str(body_ref["style"]))
+                    for run in pe.iter(f"{HP}run"):
+                        run.set("charPrIDRef", cp)
+                cell.element.set("borderFillIDRef", no_border)
+                cell.set_size(height=LETTER_PEOPLE_ROW_H)
+        pos = t.element.find(f"{HP}pos")
+        if pos is not None:
+            pos.set("horzAlign", "CENTER")
+        return p
+
     def _front_matter(self, cover: dict | None):
-        """Put the cover and TOC in the front section (section0) and move the body into a new section. Body page numbers start from 1."""
+        """Put the cover, submission letter and TOC in the front section (section0) and move the body into a new section. Body page numbers start from 1."""
         import copy
         import lxml.etree as ET
         s0 = self.doc.sections[0]
@@ -1780,16 +1896,28 @@ class Builder(TocMarks):
             s0.element.append(p.element)  # add_paragraph appends to the last section, so move it to the front section
             return p
         indent_pp: dict[int, str] = {}   # left margin → paragraph shape derived from the TOC section style
-        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
+        starting = None   # binding page alignment: name of the unit that starts at the next paragraph
+        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages, self.letter, self.binding):
             kind = it["kind"]
+            if kind == "odd_start":   # the next unit starts on an odd page. The page layout lookup decides where a blank page is needed
+                if self._binding_blank(it["key"], it["after_single"]):
+                    self._blank_page(front())
+                starting = it["key"]
+                continue
             if kind == "blank":
-                front()
+                p = front(page_break=it.get("page_break", False))
             elif kind == "cover":
-                front(it["text"], self._cover_char(it["pt"], it["bold"]))
+                p = front(it["text"], self._cover_char(it["pt"], it["bold"]))
+            elif kind == "letter":
+                p = front(it["text"], self._cover_char(it["pt"], it["bold"]),
+                          self._aligned_pp(str(body_ref["para_pr_id_ref"]), it["align"]))
+            elif kind == "people":
+                p = self._people_table(it["rows"], it["pt"])
+                s0.element.append(p.element)
             elif kind == "toc_title":
                 ch = self.refs("chapter")
-                front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
-                      page_break=bool(it["page_break"]))
+                p = front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
+                          page_break=bool(it["page_break"]))
             else:  # toc_entry, list_entry
                 item = it.get("item")
                 text = it["text"]
@@ -1815,6 +1943,10 @@ class Builder(TocMarks):
                         toc_page_ref(ref_run, it["name"], value)
                     else:
                         ET.SubElement(ref_run, f"{HP}t").text = value
+            if starting:
+                self.binding_anchors[starting], starting = p.element, None
+        if starting:   # body: the first paragraph of the body section
+            self.binding_anchors[starting] = s1.paragraphs[0].element
 
     def set_header(self, spec: str | None):
         """Header (OFF by default). "text;align=LEFT|CENTER|RIGHT". Applied only to body sections.
@@ -2555,6 +2687,10 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool
         env = {**os.environ, "LANG": os.environ.get("LANG") or "C.UTF-8"}
         # a separate profile per call: a fixed profile causes lock conflicts with other typesetting sessions running at the same time
         profile = tempfile.mkdtemp(prefix="lo-profile-")
+        if src.lower().endswith(".docx") and toc_refs.docx_has_odd_sections(src):
+            # keep the blank pages before odd-page sections in the PDF. Why: the default export of LibreOffice leaves out automatically inserted blank pages
+            soffice_export = (f"{soffice_export[:-1]},{SOFFICE_PDF_KEEP_BLANK}}}" if soffice_export.endswith("}")
+                              else f"{soffice_export}:{{{SOFFICE_PDF_KEEP_BLANK}}}")
         cmd = [soffice, f"-env:UserInstallation={pathlib.Path(profile).as_uri()}", "--headless",
                "--convert-to", soffice_export, "--outdir", outdir, src]
         try:
@@ -2710,6 +2846,16 @@ def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[i
     return pages
 
 
+def hwpx_binding_pages(path: str, positions: dict[str, tuple[int, int]]) -> dict[str, int] | None:
+    """Page lookup of binding page alignment: unit name → index of the first page that holds the first paragraph of the unit (from 0 over the whole document). Based on the rhwp page layout.
+    None when the page layout output is unavailable or a paragraph has no page"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None or any(position not in placed for position in positions.values()):
+        return None
+    return {key: placed[position][0] for key, position in positions.items()}
+
+
 def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     """Page of the bookmark of each citation index (0 up to count) in a docx that holds the page-reading bookmarks. None for a citation whose bookmark was not found.
     LibreOffice exports the bookmarks as PDF destinations and poppler lists the page of each destination. None instead of the list when the conversion or the listing is not possible"""
@@ -2815,7 +2961,7 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     pages = toc_refs.dest_pages(listing)
-    return toc_refs.body_page_numbers(names, pages) if pages else None
+    return toc_refs.body_page_numbers(names, pages, odd_start=toc_refs.docx_has_odd_sections(path)) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

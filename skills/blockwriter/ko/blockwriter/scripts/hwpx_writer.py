@@ -118,6 +118,10 @@ class Builder(M.TocMarks):
         self.cell_break = False
         self.notes = M.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리 (build --footnote-merge, --footnote-page-dedupe)
         self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). build가 저장 전에 기록
+        self.binding = False        # 제본용 쪽 맞춤 (build --binding): 표지, 목차, 본문, 장을 홀수 쪽에서 시작하고 사이의 짝수 쪽은 빈 쪽
+        self.binding_plan = None    # 쪽 배치 조회로 정한 빈 쪽의 자리 (M.BindingPlan). 조회 전의 조판은 None
+        self.binding_starts: list = []   # 새 쪽에서 시작하는 장의 첫 문단 요소
+        self.binding_pages: tuple[int, list[tuple[int, int]]] = (0, [])   # (본문 구역 순번, 장 첫 문단의 (구역 순번, 문단 순번)). build가 저장 전에 기록
 
     def _manual_symbols(self) -> dict[str, str]:
         """스타일의 heading이 BULLET이면 한/글이 기호를 그리고, 아니면 본문에 기호를 넣는다."""
@@ -360,6 +364,21 @@ class Builder(M.TocMarks):
         p.add_run(text, char_pr_id_ref=str(r["char_pr_id_ref"]))
         return p
 
+    def _blank_page(self, p=None):
+        """머리말, 꼬리말, 쪽번호를 감춘 빈 쪽 (제본용 쪽 맞춤). 쪽 나눔 문단 하나가 쪽 전체를 차지하며 쪽 수에는 포함.
+        p를 주면 그 문단을 빈 쪽의 문단으로 삼음"""
+        if p is None:
+            p = self.doc.add_paragraph("", **self.refs("body"))
+        p.page_break = True
+        p.add_page_hiding(header=True, footer=True, page_num=True)
+        return p
+
+    def _binding_positions(self) -> tuple[int, list[tuple[int, int]]]:
+        """(본문 구역 순번, 새 쪽에서 시작하는 장의 첫 문단마다 (구역 순번, 구역 안 문단 순번)). 렌더러의 쪽 배치 출력과 대조"""
+        where = {pe: (si, pi) for si, section in enumerate(self.doc.sections)
+                 for pi, pe in enumerate(section.element.findall(f"{HP}p"))}
+        return len(self.doc.sections) - 1, [where[pe] for pe in self.binding_starts]
+
     def _take_break(self) -> bool:
         """대기 중인 '---' 쪽 나눔을 꺼낸다. 호출한 쪽이 다음 문단 또는 표·그림을 담은 문단의 page_break에 적용"""
         pending, self.pending_break = self.pending_break, False
@@ -516,6 +535,8 @@ class Builder(M.TocMarks):
                 front()
             if cover.get("org"):
                 front(cover["org"], self._cover_char(C.COVER_ORG_PT, True))
+            if self.binding:   # 표지 뒤의 짝수 쪽
+                self._blank_page(front())
         if self.toc:
             ch = self.refs("chapter")
             indent_pp: dict[int, str] = {}   # 왼쪽 여백 → 목차 절 스타일에서 파생한 문단 모양
@@ -545,6 +566,8 @@ class Builder(M.TocMarks):
                         toc_page_ref(ref_run, it["name"], value)
                     else:
                         ET.SubElement(ref_run, f"{HP}t").text = value
+        if self.binding_plan and self.binding_plan.front_pad:   # 앞 구역이 홀수 쪽에서 끝나는 문서: 본문을 홀수 쪽에서 시작
+            self._blank_page(front())
 
     def set_header(self, spec: str | None):
         """머리말 (기본 OFF). "텍스트;align=LEFT|CENTER|RIGHT". 본문 구역에만 적용.
@@ -721,9 +744,14 @@ class Builder(M.TocMarks):
         role = ("chapter", "section", "subsection", "ganada")[level - 1]
         if self.numbering.advance(level):
             self.pending_break = True
+        aligned = self.binding and level == 1 and self.pending_break   # 제본용 쪽 맞춤: 새 쪽에서 시작하는 장
+        if aligned and self.binding_plan and len(self.binding_starts) + 1 in self.binding_plan.chapters:
+            self._blank_page()   # 앞 장이 홀수 쪽에서 끝나는 장: 빈 쪽 뒤의 홀수 쪽에서 시작
         label = M.heading_label(self.p, self.numbering.n, level, text)
         manual = self.p["numbering"] == "manual"
         p = self.para(role, label, no_heading=manual and level in (2, 3))
+        if aligned:
+            self.binding_starts.append(p.element)
         self.toc_mark(role, label, p)
         if level == 1 and self.p.get("caption_prefix"):   # 장별 <표 N-1>부터 재시작
             p.add_number_restart(kind="TABLE", number=1)
@@ -1022,6 +1050,7 @@ class Builder(M.TocMarks):
             for it in list(issues)[:5]:
                 print("   ", it)
         self.note_positions = self._note_positions()   # 표지와 목차가 구역을 나눈 뒤의 최종 위치
+        self.binding_pages = self._binding_positions()
         save_hwpx(self.doc, out)
         self.doc.close()
 
@@ -1149,6 +1178,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.cell_break = a.cell_break
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
+    b.binding, b.binding_plan = a.binding, a.binding_plan
     b.build(elems, footnotes, out)
     fixed = repair_manifest(out)
     if fixed:

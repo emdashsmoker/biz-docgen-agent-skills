@@ -152,6 +152,19 @@ COVER_SUB_PT = 1600             # 부제 16pt
 COVER_DATE_PT = 1400            # 일자 14pt
 COVER_ORG_PT = 1600             # 기관 16pt
 COVER_GAP_LINES = 14            # 일자와 기관 사이 빈 줄 수
+# 제출문 (build --letter): 표지와 목차 사이의 한 쪽. 제목, 수신인, 제출 문장, 일자, 기관, 참여 인력 표 순서
+LETTER_TOP_LINES = 3            # 제출문 제목 위 빈 줄 수
+LETTER_GAP_LINES = 3            # 제목, 수신인, 제출 문장, 일자, 참여 인력 표 사이 빈 줄 수
+LETTER_TITLE_PT = 2000          # 제출문 제목 20pt
+LETTER_TO_PT = 1500             # 수신인 15pt
+LETTER_BODY_PT = 1400           # 제출 문장 14pt
+LETTER_DATE_PT = 1400           # 일자 14pt
+LETTER_ORG_PT = 1600            # 기관 16pt
+LETTER_REP_PT = 1300            # 대표자 13pt. 기관명보다 작은 보통 굵기
+LETTER_PEOPLE_PT = 1300         # 참여 인력 13pt
+LETTER_PEOPLE_WIDTHS = (0.26, 0.22, 0.34)   # 참여 인력 표의 열 폭(구분, 성명, 직급). 본문 폭에 대한 비율
+LETTER_PEOPLE_ROW_H = 2600      # 참여 인력 표의 행 높이
+BINDING_CHAPTER_KEY = "chapter{n}"   # 제본용 쪽 맞춤에서 새 쪽에서 시작하는 장의 이름 (n은 장 번호). 앞부분 단위의 이름은 letter, toc, body
 HEADER_ALIGNS = ("LEFT", "CENTER", "RIGHT")   # 머리말 정렬값 (build --header의 align)
 TOC_TAB_POS = 48100             # 목차 스타일의 오른쪽 점선 탭 위치 (스켈레톤 tabPr 값)
 TOC_SUB_INDENT = 3000           # 목차 소절 들여쓰기 (절 1500의 2배, 정책보고서 관행 값)
@@ -193,6 +206,8 @@ NOTE_PROBE_ID_BASE = 2000000    # 판별용 책갈피 id 시작값. 목차 책�
 # 설치된 버전에서 판별 생략 알림이 나오면 같은 기능의 옵션과 명령을 찾아 값만 교체
 SOFFICE_PDF_EXPORT = "pdf:writer_pdf_Export"
 SOFFICE_PDF_EXPORT_DESTS = 'pdf:writer_pdf_Export:{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}'
+# 홀수 쪽 구역 나눔(build --binding의 docx)으로 생긴 빈 쪽을 PDF에 포함하는 내보내기 옵션. 내보내기 옵션 묶음에 더함
+SOFFICE_PDF_KEEP_BLANK = '"IsSkipEmptyPages":{"type":"boolean","value":"false"}'
 PDF_DESTS_COMMAND = ("pdfinfo", "-dests")
 PDF_TEXT_COMMAND = ("pdftotext",)   # PDF 글자를 쪽 구분 문자와 함께 출력하는 poppler 명령. 목차 쪽번호 방식이 hwpx 조회용 사본의 표식 글자를 찾는 데 사용
 PDF_PAGE_SEPARATOR = "\f"           # PDF_TEXT_COMMAND 출력의 쪽 구분 문자
@@ -206,6 +221,7 @@ LABEL_DEFAULTS = {
     "formats": {"chapter": None, "chapter_label": None, "section": None, "subsection": None, "item": None},
     "letters": {"items": "가나다라마바사아자차카타파하", "format": "{x}."},   # 가나다 계위의 글자 순서와 표기. 서식의 {g}
     "toc": {"title": "목  차", "tables": "표 목차", "figures": "그림 목차"},
+    "letter": {"title": "제 출 문"},   # 제출문 제목 (build --letter). 제출문 파일의 title이 덮어씀
     # 캡션: 번호 캡션 <표 1-1>의 낱말(label)과 괄호(open, close), Word 번호 필드 이름(seq, None이면 label)
     "caption": {"table": {"label": "표", "open": "<", "close": ">", "seq": None},
                 "figure": {"label": "그림", "open": "[", "close": "]", "seq": None}},
@@ -1121,13 +1137,42 @@ class TocMarks:
             self.toc_mark("table" if kind == "TABLE" else "figure", label["text"], host)
 
 
+def letter_items(letter: dict, page_break: bool) -> list[dict]:
+    """제출문 한 쪽의 문단 순서: 제목, 수신인, 제출 문장, 일자, 기관, 대표자, 참여 인력 표. letter는 제출문 파일의 내용(proposal.load_letter)
+    title을 생략하면 라벨의 제목을 쓰고 빈 문자열이면 제목 줄을 싣지 않음"""
+    def text(value: str, pt: int, bold: bool, align: str = "CENTER") -> dict:
+        return {"kind": "letter", "text": value, "pt": pt, "bold": bold, "align": align}
+    gap = [{"kind": "blank"}] * LETTER_GAP_LINES
+    items = [{"kind": "blank", "page_break": page_break}] + [{"kind": "blank"}] * (LETTER_TOP_LINES - 1)
+    title = letter.get("title", label("letter.title"))
+    if title:
+        items += [text(title, LETTER_TITLE_PT, True)] + gap
+    items += [text(letter["to"], LETTER_TO_PT, True, "LEFT")] + gap
+    items += [text(line, LETTER_BODY_PT, False) for line in letter["body"]] + gap
+    if letter.get("date"):
+        items.append(text(letter["date"], LETTER_DATE_PT, False))
+    signer = [text(letter[key], pt, bold) for key, pt, bold in (("org", LETTER_ORG_PT, True), ("rep", LETTER_REP_PT, False)) if letter.get(key)]
+    if signer:
+        items += [{"kind": "blank"}] + signer
+    if letter.get("people"):
+        rows = [[person.get("role", ""), person["name"], person.get("rank", "")] for person in letter["people"]]
+        items += gap + [{"kind": "people", "rows": rows, "pt": LETTER_PEOPLE_PT}]
+    return items + [{"kind": "blank"}]
+
+
 def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str, str, str | None]],
-                       toc_pages: list[int] | None = None) -> list[dict]:
-    """표지와 목차(표 목차, 그림 목차 포함)의 문단 순서. 작성기는 이 목록을 순서대로 기록만 함
-    kind: blank, cover(text, pt, bold), toc_title(text, page_break), toc_entry(item, text, name, page), list_entry(text, name, page)
+                       toc_pages: list[int] | None = None, letter: dict | None = None, binding: bool = False) -> list[dict]:
+    """표지, 제출문, 목차(표 목차, 그림 목차 포함)의 문단 순서. 작성기는 이 목록을 순서대로 기록만 함
+    kind: blank(page_break), cover(text, pt, bold), letter(text, pt, bold, align), people(rows, pt), toc_title(text, page_break),
+    toc_entry(item, text, name, page), list_entry(text, name, page), odd_start(key, after_single)
     item은 수록 항목의 종류, name은 쪽 참조가 가리킬 책갈피 이름(쪽번호 없는 목차는 None)
-    page는 일반 글자로 기록할 렌더러 쪽번호이며 책갈피 방식은 None"""
+    page는 일반 글자로 기록할 렌더러 쪽번호이며 책갈피 방식은 None
+    odd_start는 제본용 쪽 맞춤의 표지: 다음 단위(key: 제출문, 목차, 본문)가 홀수 쪽에서 시작. after_single은 앞 단위가 한 쪽인지"""
     items: list[dict] = []
+
+    def unit_start(key: str, after_single: bool):
+        if binding and items:   # 문서의 첫 단위는 1쪽에서 시작하므로 표지 없이 둠
+            items.append({"kind": "odd_start", "key": key, "after_single": after_single})
     if cover:
         items += [{"kind": "blank"}] * COVER_TOP_LINES
         items.append({"kind": "cover", "text": cover.get("title", ""), "pt": COVER_TITLE_PT, "bold": True})
@@ -1139,7 +1184,11 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
         items += [{"kind": "blank"}] * COVER_GAP_LINES
         if cover.get("org"):
             items.append({"kind": "cover", "text": cover["org"], "pt": COVER_ORG_PT, "bold": True})
+    if letter:
+        unit_start("letter", True)
+        items += letter_items(letter, page_break=bool(cover))
     if toc:
+        unit_start("toc", True)
         # 항목 없는 목차는 싣지 않음. 수록 범위가 표와 그림뿐이면 목차 제목만 있는 빈 쪽이 생기므로 첫 목차가 첫 쪽을 씀.
         # 수록 항목이 하나도 없으면 목차 제목만 남겨 앞부분 구역을 유지
         rows = [(kind, text, name, page) for (kind, text, name), page in zip(toc_items, toc_pages or [None] * len(toc_items))]
@@ -1149,9 +1198,21 @@ def front_matter_items(cover: dict | None, toc: bool, toc_items: list[tuple[str,
                                for kind, text, name, page in rows if kind == list_kind])
                   for list_kind, title_key in TOC_LIST_KINDS.items()]
         for n, (title_key, entries) in enumerate([x for x in lists if x[1]] or lists[:1]):
-            items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover)})
+            items.append({"kind": "toc_title", "text": label(title_key), "page_break": n > 0 or bool(cover or letter)})
             items += entries
+    unit_start("body", not toc)
     return items
+
+
+def binding_blanks(pages: dict[str, int]) -> frozenset:
+    """제본용 쪽 맞춤에서 앞에 빈 쪽을 둘 단위의 이름. pages는 빈 쪽을 두기 전의 문서에서 단위마다 첫 쪽의 순번(문서 전체에서 0부터)
+    Why 누적: 앞에 둔 빈 쪽이 뒤 단위를 한 쪽씩 밀기 때문에 앞 단위부터 차례로 정함"""
+    blanks, shift = set(), 0
+    for key, page in sorted(pages.items(), key=lambda kv: kv[1]):
+        if (page + shift) % 2:   # 순번이 홀수인 쪽은 짝수 쪽
+            blanks.add(key)
+            shift += 1
+    return frozenset(blanks)
 
 
 def prepare_image(e: Element) -> tuple[bytes, str, float, float] | None:
@@ -1436,6 +1497,12 @@ class Builder(TocMarks):
         self.after_block = False
         self.notes = NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리. 조판 명령이 옵션에 맞는 기록으로 교체
         self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). 저장 전에 기록
+        self.letter = None            # 제출문 (build --letter). 표지와 목차 사이의 한 쪽
+        self.binding = False          # 제본용 쪽 맞춤 (build --binding): 제출문, 목차, 본문, 장을 홀수 쪽에서 시작하고 사이의 짝수 쪽은 빈 쪽
+        self.binding_blanks: frozenset | None = frozenset()   # 쪽 배치 조회로 정한 단위(앞에 빈 쪽을 둘 단위의 이름). None은 조회하지 못한 문서
+        self.binding_anchors: dict = {}                       # 단위 이름 → 단위의 첫 문단 요소
+        self.binding_positions: dict[str, tuple[int, int]] = {}   # 단위 이름 → (구역 순번, 문단 순번). 저장 전에 기록
+        self.binding_blank_count = 0                          # 삽입한 빈 쪽 수
 
     def _manual_symbols(self) -> dict[str, str]:
         """스타일의 heading이 BULLET이면 한/글이 기호를 그리고, NONE이면 본문에 기호를 넣어야 한다."""
@@ -1542,6 +1609,26 @@ class Builder(TocMarks):
         """대기 중인 쪽 나눔을 꺼낸다. 호출한 쪽이 다음 문단의 page_break에 적용"""
         pending, self.pending_break = self.pending_break, False
         return pending
+
+    def _blank_page(self, p=None):
+        """머리말, 꼬리말, 쪽번호를 감춘 빈 쪽 (제본용 쪽 맞춤). 쪽 나눔 문단 하나가 쪽 전체를 차지하며 쪽 수에는 포함.
+        p를 주면 그 문단을 빈 쪽의 문단으로 삼음"""
+        if p is None:
+            p = self.doc.add_paragraph("", **self.refs("body"))
+        p.page_break = True
+        p.add_page_hiding(header=True, footer=True, page_num=True)
+        self.binding_blank_count += 1
+        return p
+
+    def _binding_blank(self, key: str, after_single: bool = False) -> bool:
+        """단위 앞에 빈 쪽을 둘지. 쪽 배치를 조회한 문서는 조회 결과, 조회하지 못한 문서는 앞 단위가 한 쪽인 자리만"""
+        return key in self.binding_blanks if self.binding_blanks is not None else after_single
+
+    def find_binding_positions(self) -> dict[str, tuple[int, int]]:
+        """홀수 쪽에 두는 단위마다 첫 문단의 (구역 순번, 구역 안 문단 순번). 렌더러의 쪽 배치 출력과 대조. 저장 직전에 호출"""
+        where = {pe: (si, pi) for si, section in enumerate(self.doc.sections)
+                 for pi, pe in enumerate(section.element.findall(f"{HP}p"))}
+        return {key: where[pe] for key, pe in self.binding_anchors.items()}
 
     def add_bookmark(self, p, text: str) -> str:
         """책갈피를 문단 첫 run의 첫 컨트롤로 기록하고 이름을 돌려줌. 표를 담은 문단에서는 표보다 앞에 놓임
@@ -1756,8 +1843,37 @@ class Builder(TocMarks):
             predicate=lambda e: e.get("height") == str(height) and e.find(f"{HH}fontRef").get("hangul") == font
             and (e.find(f"{HH}bold") is not None) == bold, modifier=mod, base_char_pr_id=base).get("id")
 
+    def _people_table(self, rows: list[list[str]], pt: int):
+        """제출문의 참여 인력 표: 테두리 없는 3열(구분, 성명, 직급). 표를 담은 가운데 정렬 문단을 돌려줌
+        Why 표: 탭이나 빈칸으로 맞춘 열은 글꼴과 렌더러에 따라 어긋남"""
+        body_ref = self.refs("body")
+        p = self.doc.add_paragraph("", **body_ref)
+        p.element.set("paraPrIDRef", self._aligned_pp(str(body_ref["para_pr_id_ref"]), "CENTER"))
+        widths = [round(self.body_w * ratio) for ratio in LETTER_PEOPLE_WIDTHS]
+        t = p.add_table(len(rows), len(widths), width=sum(widths))
+        t.element.set("numberingType", "NONE")   # 표 번호 집계에서 제외
+        t.set_column_widths(widths)
+        no_border = self._border_fill([])
+        cp = self._cover_char(pt, False)
+        left = self._aligned_pp(str(body_ref["para_pr_id_ref"]), "LEFT")
+        for ri, row in enumerate(rows):
+            for ci, value in enumerate(row):
+                t.set_cell_text(ri, ci, value)
+                cell = t.cell(ri, ci)
+                for pe in cell.element.iter(f"{HP}p"):
+                    pe.set("paraPrIDRef", left)
+                    pe.set("styleIDRef", str(body_ref["style"]))
+                    for run in pe.iter(f"{HP}run"):
+                        run.set("charPrIDRef", cp)
+                cell.element.set("borderFillIDRef", no_border)
+                cell.set_size(height=LETTER_PEOPLE_ROW_H)
+        pos = t.element.find(f"{HP}pos")
+        if pos is not None:
+            pos.set("horzAlign", "CENTER")
+        return p
+
     def _front_matter(self, cover: dict | None):
-        """표지와 목차를 앞부분 구역(section0)에 두고 본문을 새 구역으로 옮긴다. 본문 쪽번호는 1부터 시작."""
+        """표지, 제출문, 목차를 앞부분 구역(section0)에 두고 본문을 새 구역으로 옮긴다. 본문 쪽번호는 1부터 시작."""
         import copy
         import lxml.etree as ET
         s0 = self.doc.sections[0]
@@ -1783,16 +1899,28 @@ class Builder(TocMarks):
             s0.element.append(p.element)  # add_paragraph는 마지막 구역에 붙이므로 앞부분 구역으로 이동
             return p
         indent_pp: dict[int, str] = {}   # 왼쪽 여백 → 목차 절 스타일에서 파생한 문단 모양
-        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
+        starting = None   # 제본용 쪽 맞춤: 다음 문단에서 시작하는 단위의 이름
+        for it in front_matter_items(cover, self.toc, self.toc_items, self.toc_pages, self.letter, self.binding):
             kind = it["kind"]
+            if kind == "odd_start":   # 다음 단위를 홀수 쪽에서 시작. 빈 쪽이 필요한 자리는 쪽 배치 조회가 정함
+                if self._binding_blank(it["key"], it["after_single"]):
+                    self._blank_page(front())
+                starting = it["key"]
+                continue
             if kind == "blank":
-                front()
+                p = front(page_break=it.get("page_break", False))
             elif kind == "cover":
-                front(it["text"], self._cover_char(it["pt"], it["bold"]))
+                p = front(it["text"], self._cover_char(it["pt"], it["bold"]))
+            elif kind == "letter":
+                p = front(it["text"], self._cover_char(it["pt"], it["bold"]),
+                          self._aligned_pp(str(body_ref["para_pr_id_ref"]), it["align"]))
+            elif kind == "people":
+                p = self._people_table(it["rows"], it["pt"])
+                s0.element.append(p.element)
             elif kind == "toc_title":
                 ch = self.refs("chapter")
-                front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
-                      page_break=bool(it["page_break"]))
+                p = front(it["text"], str(ch["char_pr_id_ref"]), self._aligned_pp(str(ch["para_pr_id_ref"]), "CENTER"),
+                          page_break=bool(it["page_break"]))
             else:  # toc_entry, list_entry
                 item = it.get("item")
                 text = it["text"]
@@ -1818,6 +1946,10 @@ class Builder(TocMarks):
                         toc_page_ref(ref_run, it["name"], value)
                     else:
                         ET.SubElement(ref_run, f"{HP}t").text = value
+            if starting:
+                self.binding_anchors[starting], starting = p.element, None
+        if starting:   # 본문: 본문 구역의 첫 문단
+            self.binding_anchors[starting] = s1.paragraphs[0].element
 
     def set_header(self, spec: str | None):
         """머리말 (기본 OFF). "텍스트;align=LEFT|CENTER|RIGHT". 본문 구역에만 적용.
@@ -2558,6 +2690,10 @@ def to_pdf(src: str, pdf: str, engine: str, rhwp_opt: str | None, png_mode: bool
         env = {**os.environ, "LANG": os.environ.get("LANG") or "C.UTF-8"}
         # 호출마다 별도 프로필 사용: 고정 프로필은 동시 실행되는 다른 조판 세션과 잠금이 충돌
         profile = tempfile.mkdtemp(prefix="lo-profile-")
+        if src.lower().endswith(".docx") and toc_refs.docx_has_odd_sections(src):
+            # 홀수 쪽에서 시작하는 구역 앞의 빈 쪽을 PDF에 포함. Why: LibreOffice의 기본 내보내기는 자동으로 삽입한 빈 쪽을 생략
+            soffice_export = (f"{soffice_export[:-1]},{SOFFICE_PDF_KEEP_BLANK}}}" if soffice_export.endswith("}")
+                              else f"{soffice_export}:{{{SOFFICE_PDF_KEEP_BLANK}}}")
         cmd = [soffice, f"-env:UserInstallation={pathlib.Path(profile).as_uri()}", "--headless",
                "--convert-to", soffice_export, "--outdir", outdir, src]
         try:
@@ -2713,6 +2849,16 @@ def hwpx_note_pages(path: str, positions: list[tuple[int, int, bool]]) -> list[i
     return pages
 
 
+def hwpx_binding_pages(path: str, positions: dict[str, tuple[int, int]]) -> dict[str, int] | None:
+    """제본용 쪽 맞춤의 쪽 조회: 단위 이름 → 단위의 첫 문단이 놓인 첫 쪽의 순번(문서 전체에서 0부터). rhwp의 쪽 배치 기준.
+    쪽 배치 출력을 쓸 수 없거나 쪽을 찾지 못한 문단이 있으면 None"""
+    rhwp = find_rhwp()
+    placed = hwpx_paragraph_pages(path, rhwp) if rhwp else None
+    if placed is None or any(position not in placed for position in positions.values()):
+        return None
+    return {key: placed[position][0] for key, position in positions.items()}
+
+
 def docx_note_pages(path: str, count: int) -> list[int | None] | None:
     """판별용 책갈피를 둔 docx에서 인용 순번(0부터 count 미만)마다 책갈피가 놓인 쪽. 책갈피를 찾지 못한 인용은 None.
     LibreOffice가 책갈피를 PDF 목적지로 내보내고 poppler가 목적지의 쪽을 조회. 변환이나 조회를 할 수 없으면 목록 대신 None"""
@@ -2815,7 +2961,7 @@ def docx_toc_pages(path: str) -> dict[str, int] | None:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     pages = toc_refs.dest_pages(listing)
-    return toc_refs.body_page_numbers(names, pages) if pages else None
+    return toc_refs.body_page_numbers(names, pages, odd_start=toc_refs.docx_has_odd_sections(path)) if pages else None
 
 
 def table_break_warnings(path: str, rhwp: str) -> list[str]:

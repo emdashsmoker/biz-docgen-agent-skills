@@ -68,6 +68,8 @@ SPACE_SPLIT_RE = __import__("re").compile(r"( +)")
 SECTPR_ORDER = ("headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar", "paperSrc",
                 "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign", "noEndnote", "titlePg",
                 "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings")
+SECTION_NEXT = "nextPage"                 # w:type value of a section that starts on the next page
+SECTION_ODD = toc_refs.DOCX_ODD_SECTION   # w:type value of a section that starts on an odd page (binding page alignment). Word inserts a blank page when the previous section ends on an odd page
 
 
 def seq_name(kind: str) -> str:
@@ -133,6 +135,14 @@ class DocxBuilder(lib.TocMarks):
         self._warned: set[str] = set()
         self._footnotes: list[tuple[int, str]] = []
         self.notes = lib.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
+        self.letter = None            # submission letter (build --letter). One page between the cover and the TOC
+        self.binding = False          # binding page alignment (build --binding): the submission letter, TOC, body and chapters start as odd-page sections
+        self.binding_sections = 0     # number of sections that start on an odd page
+        self._section_start = SECTION_NEXT   # how the open body section starts (_front_matter sets it for the first body section)
+        self._section_divider = False        # whether the open body section starts with a divider page (different first page)
+        self._section_fresh = False          # right after a section break. The section break replaces the page break of the next paragraph
+        self._body_closed = 0                # number of closed body sections
+        self._front_sections = 0             # number of front sections (cover, submission letter, TOC)
         page = spec["page"]
         self.body_w = page["width"] - page["left"] - page["right"]
         self.table_max_w = self.body_w - lib.TABLE_INDENT_MARGIN
@@ -312,8 +322,9 @@ class DocxBuilder(lib.TocMarks):
         if align:
             p.paragraph_format.alignment = JC[align]
         if self.pending_break:
-            p.paragraph_format.page_break_before = True
-            self.pending_break = False
+            if not self._section_fresh:
+                p.paragraph_format.page_break_before = True
+            self.pending_break = self._section_fresh = False
         return p
 
     def _run(self, p, text: str, role: str, pt: float | None = None, bold: bool | None = None,
@@ -774,21 +785,61 @@ class DocxBuilder(lib.TocMarks):
         """Number counting is handled while recording captions"""
 
     # ── Front matter (cover, TOC), headers, page numbers ─────────────────────────────────
+    def _people_table(self, rows: list[list[str]], pt: float):
+        """People table of the submission letter: three borderless columns (role, name, rank). Returns the table element"""
+        t = self._new_table(len(rows), [round(self.body_w * ratio) for ratio in lib.LETTER_PEOPLE_WIDTHS])
+        for row, values in zip(t.rows, rows):
+            self._row_height(row, lib.LETTER_PEOPLE_ROW_H)
+            for cell, value in zip(row.cells, values):
+                p = self._cell_para(cell, "", "body", "LEFT")
+                if value:
+                    self._run(p, value, "body", pt=pt, bold=False, font_key=self._row("chapter")[2])
+                self._tc_style(cell._tc, [], None, None)
+        return t._tbl
+
     def _front_matter(self, cover: dict | None):
-        """Put the cover and TOC in a front section and start page numbers of the body section from 1. Paragraph order is lib.front_matter_items"""
+        """Put the cover, submission letter and TOC in front sections and start page numbers of the body section from 1. Paragraph order is lib.front_matter_items
+        Binding page alignment starts the submission letter, TOC and body as odd-page sections. Word inserts a blank page when the previous unit ends on an odd page"""
         body = self.doc.element.body
         anchor = body[0]
+        body_sect = self.doc.sections[0]._sectPr   # first body section (with divider pages the body has several sections)
         made = [self._new_para("body")._p]   # empty 바탕글 line at the start of the front section (same as the first paragraph of an hwpx section)
-        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages):
+        front_start = None         # how the open front section starts. None for the first section of the document
+        body_start = SECTION_NEXT
+        section_first = False      # the paragraph right after a section break. The section break replaces its page break
+
+        def close_front(next_start: str | None):
+            """Close the open front section at the last paragraph"""
+            nonlocal front_start
+            sect = copy.deepcopy(self._sect_template())
+            if front_start:
+                _insert_ordered(sect, _w("type", val=front_start), SECTPR_ORDER)
+            made[-1].get_or_add_pPr().append(sect)
+            front_start = next_start
+            self._front_sections += 1
+        for it in lib.front_matter_items(cover, self.toc, self.toc_items, self.toc_pages, self.letter, self.binding):
             kind = it["kind"]
-            if kind in ("blank", "cover"):
-                p = self._new_para("body", "CENTER")
-                if kind == "cover":
+            if kind == "odd_start":
+                self.binding_sections += 1
+                if it["key"] == "body":
+                    body_start = SECTION_ODD
+                else:
+                    close_front(SECTION_ODD)
+                    section_first = True
+                continue
+            page_break, section_first = bool(it.get("page_break")) and not section_first, False
+            if kind in ("blank", "cover", "letter"):
+                p = self._new_para("body", it.get("align", "CENTER"))
+                p.paragraph_format.page_break_before = page_break or None
+                if kind != "blank":
                     self._run(p, it["text"], "body", pt=it["pt"] / HU_PER_PT, bold=it["bold"],
                               font_key=self._row("chapter")[2])
+            elif kind == "people":
+                made.append(self._people_table(it["rows"], it["pt"] / HU_PER_PT))
+                continue
             elif kind == "toc_title":
                 p = self._new_para("chapter", "CENTER")
-                p.paragraph_format.page_break_before = it["page_break"]
+                p.paragraph_format.page_break_before = page_break
                 self._text(p, it["text"], self._row("chapter")[3])
             else:  # toc_entry, list_entry
                 item = it.get("item")
@@ -807,12 +858,9 @@ class DocxBuilder(lib.TocMarks):
             made.append(p._p)
         for el in made:
             anchor.addprevious(el)
-        body_sect = self.doc.sections[0]._sectPr   # first body section (with divider pages the body has several sections)
-        front_sect = copy.deepcopy(self._sect_template())
-        made[-1].get_or_add_pPr().append(front_sect)
-        _insert_ordered(body_sect, _w("type", val="nextPage"), SECTPR_ORDER)
+        close_front(None)
+        _insert_ordered(body_sect, _w("type", val=body_start), SECTPR_ORDER)
         _insert_ordered(body_sect, _w("pgNumType", start=1), SECTPR_ORDER)
-        self._front_done = True
 
     def _sect_template(self):
         """Copy of section settings without header and footer references, page number start, and first page distinction (page size, margins, columns)"""
@@ -824,19 +872,53 @@ class DocxBuilder(lib.TocMarks):
 
     def _first_body_section(self):
         """The first body section that defines headers and footers. Later sections inherit the previous section's definitions by Word's rules"""
-        return self.doc.sections[1 if getattr(self, "_front_done", False) else 0]
+        return self.doc.sections[self._front_sections]
+
+    def _end_section(self, next_start: str):
+        """Close the open body section at the preceding paragraph and set how the next section starts. The start type and the different first page of the closed section are the values set when it was opened"""
+        body = self.doc.element.body
+        last = body[-2] if body[-1].tag == qn("w:sectPr") else body[-1]
+        if last.tag != qn("w:p") or last.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+            self.pending_break = False   # no paragraph can hold the section settings here: an empty body line holds them
+            last = self._new_para("body")._p
+        sect = self._sect_template()
+        if self._section_divider:
+            _insert_ordered(sect, _w("titlePg"), SECTPR_ORDER)
+        _insert_ordered(sect, _w("type", val=self._section_start), SECTPR_ORDER)
+        last.get_or_add_pPr().append(sect)
+        self._section_start, self._section_divider = next_start, False
+        self._body_closed += 1
+        self.binding_sections += next_start == SECTION_ODD
+
+    def binding_chapter_start(self):
+        """Binding page alignment: a chapter that starts a new page starts as an odd-page section"""
+        self._end_section(SECTION_ODD)
+        self.pending_break = self._section_fresh = True   # first paragraph of a page. The section break replaces the page break
+
+    def binding_divider_end(self):
+        """Binding page alignment: close the divider section and start the chapter body as an odd-page section. Word leaves the even page after the divider blank"""
+        self.binding_chapter_start()
+
+    def binding_anchor(self, p):
+        """The first paragraph of a chapter is recorded for the hwpx page layout lookup. In docx the section break makes the odd-page start"""
+
+    def _finish_sections(self):
+        """Match the settings of the last section to the state of the open section (binding page alignment). The chapter body after a divider is a section of its own, so the last section does not start with a divider"""
+        if not self.binding:
+            return
+        final = self.doc.element.body.sectPr
+        for title in final.findall(qn("w:titlePg")):
+            if not self._section_divider:
+                final.remove(title)
+        if self._body_closed:   # _front_matter sets how the first body section starts
+            _insert_ordered(final, _w("type", val=self._section_start), SECTPR_ORDER)
 
     def divider_emit(self, spec: dict, new_page: bool):
         """Divider page: a divider band after an empty 바탕글 line. A divider page is the first page of a new section and hides the page number with an empty first-page header and footer
         Why a section: Word has no per-page hide feature, so a section's 'different first page' produces the same result as 한/글's hide feature"""
         body = self.doc.element.body
-        if new_page:  # close the previous section at the preceding paragraph. The new section starts on the next page
-            last = body[-2] if body[-1].tag == qn("w:sectPr") else body[-1]
-            sect = self._sect_template()
-            if getattr(self, "_section_divider", False):
-                _insert_ordered(sect, _w("titlePg"), SECTPR_ORDER)
-            _insert_ordered(sect, _w("type", val="nextPage"), SECTPR_ORDER)
-            last.get_or_add_pPr().append(sect)
+        if new_page:  # close the previous section at the preceding paragraph. The new section starts on the next page (on an odd page with binding page alignment)
+            self._end_section(SECTION_ODD if self.binding else SECTION_NEXT)
         self._section_divider = True
         final = body.sectPr
         _insert_ordered(final, _w("titlePg"), SECTPR_ORDER)   # keep the first page distinction if the last section also starts with a divider page
@@ -921,6 +1003,7 @@ class DocxBuilder(lib.TocMarks):
                 section.first_page_footer.is_linked_to_previous = False
 
     def save(self, out: str):
+        self._finish_sections()
         self._blank_divider_pages()
         self._write_footnotes()
         self.doc.save(os.path.abspath(out))

@@ -35,12 +35,14 @@ Changelog rules
 - Added an `INFO: [Large document]` line of `render` for a render of more than 50 pages (points to references/segment-review.md, threshold `PART_REVIEW_PAGES` in scripts/config.py) (#234)
 - Changed the SKILL.md description to a short statement of purpose and use with every reference file listed (the lists of features and request phrases removed) (#234)
 - Fixed the doubled spacing before and after an HWPX figure (the cell paragraph that holds the picture in the transparent figure table takes the body style with zero paragraph margins, the figure position style applies only to the paragraph that holds the table, the figure cell height is the picture height plus the top and bottom cell margins, criteria in the Figure layout section of references/layout.md) (#235)
+- Added binding page alignment to `build` (`--binding`, default off, asked in step 1: the cover, TOC, body and chapters that start on a new page begin on odd pages and the even pages between them are blank pages without a page header, footer or page number, HWPX places the blank pages by the rhwp page layout and DOCX uses odd-page section breaks, `--toc-pages rhwp` and `soffice` count the blank pages, `--page-break none` stops the build with an ERROR, criteria in references/layout.md) (#236)
 
 * `build`에 대형 문서 검수용 구간 조판 추가 (`--part list`는 새 쪽에서 시작하는 원고 범위인 구간의 목록을 출력, `--part N` 또는 `--part N-M`은 그 구간만 조판한 검수용 파일을 산출, 제목 번호와 각주 시작 번호는 전체 문서와 같고 구간 앞뒤에 안내 쪽 배치, 표지와 목차는 생략) (#234)
 * 4단계 검수에 첫 렌더가 50쪽을 넘는 문서의 구간 검수 추가 (구간마다 조판, 렌더, 검수를 수행하고 마지막에 전체 문서를 한 번 렌더하여 열람, 유저가 다른 기준이나 미적용을 지정 가능, 절차는 신규 references/segment-review.md에 수록, 쪽 채움 강도 엄격의 수정 후 재판정 범위는 references/page-fill-strict.md에서 고친 구간의 쪽으로 한정) (#234)
 * `render`에 50쪽을 넘는 렌더를 알리는 `INFO: [대형 문서]` 줄 추가 (references/segment-review.md 열람을 안내, 기준은 scripts/config.py의 `PART_REVIEW_PAGES`) (#234)
 * SKILL.md 디스크립션을 용도 설명과 전체 참조 파일 목록으로 변경 (기능 나열과 요청 문구 목록 삭제) (#234)
 * HWPX 그림 앞뒤 간격의 중복 적용 수정 (투명 그림 표에서 그림을 담은 셀 문단을 문단 여백 0의 바탕글 스타일로 조판, 그림 위치 스타일은 표를 담은 문단에만 적용, 그림 셀 높이는 그림 높이와 위아래 셀 여백의 합, 기준은 references/layout.md의 그림 배치 절에 수록) (#235)
+* `build`에 제본용 쪽 맞춤 추가 (`--binding`, 기본 OFF, 1단계에서 질의, 표지, 목차, 본문, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작하고 그 사이의 짝수 쪽은 머리말, 꼬리말, 쪽번호가 없는 빈 쪽으로 배치, HWPX는 rhwp 쪽 배치로 빈 쪽의 자리를 정하고 DOCX는 홀수 쪽 구역 나눔을 사용, `--toc-pages rhwp`와 `soffice`는 빈 쪽을 쪽 수에 포함, `--page-break none`과 함께 지정하면 ERROR로 중단, 기준은 references/layout.md에 수록) (#236)
 
 ### juja-builder
 - Added a part build to `build` for the review of large documents (`--part list` prints the parts, the manuscript ranges that start on a new page, and `--part N` or `--part N-M` typesets only those parts into a review file under the `_구간조판` folder of the workspace with the heading numbers, the table width groups and the footnote start number of the full document, guide pages before and after the part, and no cover or table of contents, the delivery record in state.json left as it is) (#234)
@@ -48,12 +50,18 @@ Changelog rules
 - Added an `INFO: [Large document]` line of `render` for a render of more than 50 pages (points to references/segment-review.md, threshold `PART_REVIEW_PAGES` in scripts/hwpx_report.py) (#234)
 - Changed the SKILL.md description to a short statement of purpose and use with every reference file and template file listed (the lists of engagement types and request phrases removed) (#234)
 - Fixed the doubled spacing before and after a figure in hwpx and docx (the cell paragraph that holds the picture in the transparent figure table takes the body style with zero paragraph margins, the figure position style applies only outside the table, the figure cell height is the picture height plus the top and bottom cell margins, criteria in the Typesetting section of SKILL.md) (#235)
+- Added binding page alignment as an extra feature of `build` (`--binding`, default off, asked in the kickoff questions: the cover, submission letter, TOC, body, divider pages and chapters that start on a new page begin on odd pages, a blank page follows every divider page, and the even pages between the units are blank pages without a header, footer or page number, hwpx places the blank pages by the rhwp page layout and docx uses odd-page section breaks, `--toc-pages rhwp` and `soffice` count the blank pages, `--page-break none` stops the build, criteria in the new Binding Page Alignment section of references/extras.md) (#236)
+- Added a submission letter as an extra feature of `build` (`--letter file.json`, inserted only when the user asks: a one-page letter between the cover and the TOC with the title `제 출 문`, the addressee, the submission sentence, the date, the submitting organization, its representative and a table of participants with the principal investigator first, file format and wording standards in the new Submission Letter section of references/extras.md) (#236)
+- Added a note on the default cover to the Typesetting section of SKILL.md (the cover is inserted with `--cover` only on request, and the look of the cover and of the submission letter may be changed in the scripts when the user asks) (#236)
 
 * `build`에 대형 문서 검수용 구간 조판 추가 (`--part list`는 새 쪽에서 시작하는 원고 범위인 구간의 목록을 출력, `--part N` 또는 `--part N-M`은 그 구간만 조판한 검수용 파일을 작업폴더의 `_구간조판` 폴더에 산출, 제목 번호, 표 폭 그룹, 각주 시작 번호는 전체 문서와 같고 구간 앞뒤에 안내 쪽 배치, 표지와 목차는 생략, state.json의 납품 기록은 유지) (#234)
 * 렌더링 검수에 첫 렌더가 50쪽을 넘는 문서의 구간 검수 추가 (구간마다 조판, 렌더, 검수를 수행하고 마지막에 전체 문서를 한 번 렌더하여 열람, 유저가 다른 기준이나 미적용을 지정 가능, 절차는 신규 references/segment-review.md에 수록, 쪽 채움 강도 엄격의 수정 후 재판정 범위는 references/page-fill-strict.md에서 고친 구간의 쪽으로 한정) (#234)
 * `render`에 50쪽을 넘는 렌더를 알리는 `INFO: [대형 문서]` 줄 추가 (references/segment-review.md 열람을 안내, 기준은 scripts/hwpx_report.py의 `PART_REVIEW_PAGES`) (#234)
 * SKILL.md 디스크립션을 용도 설명과 전체 참조 파일 및 양식 파일 목록으로 변경 (과업 유형 나열과 요청 문구 목록 삭제) (#234)
 * hwpx와 docx 그림 앞뒤 간격의 중복 적용 수정 (투명 그림 표에서 그림을 담은 셀 문단을 문단 여백 0의 바탕글 스타일로 조판, 그림 위치 스타일은 표 바깥에만 적용, 그림 셀 높이는 그림 높이와 위아래 셀 여백의 합, 기준은 SKILL.md의 조판 절에 수록) (#235)
+* `build`의 부가 기능으로 제본용 쪽 맞춤 추가 (`--binding`, 기본 OFF, 착수 질의에서 질의, 표지, 제출문, 목차, 본문, 간지, 새 쪽에서 시작하는 장을 홀수 쪽에서 시작, 간지 뒤에는 빈 쪽을 배치, 단위 사이의 짝수 쪽은 머리말, 꼬리말, 쪽번호가 없는 빈 쪽으로 배치, hwpx는 rhwp 쪽 배치로 빈 쪽의 자리를 정하고 docx는 홀수 쪽 구역 나눔을 사용, `--toc-pages rhwp`와 `soffice`는 빈 쪽을 쪽 수에 포함, `--page-break none`과 함께 지정하면 조판 중단, 기준은 references/extras.md의 신규 제본용 쪽 맞춤 절에 수록) (#236)
+* `build`의 부가 기능으로 제출문 추가 (`--letter 파일.json`, 유저가 요청한 문서에만 삽입, 표지와 목차 사이의 한 쪽에 제목 `제 출 문`, 수신인, 제출 문장, 일자, 제출 기관, 대표자, 연구책임자를 첫 행에 둔 참여 인력 표를 조판, 파일 형식과 문구 기준은 references/extras.md의 신규 제출문 절에 수록) (#236)
+* SKILL.md 조판 절에 기본 표지 안내 추가 (표지는 유저가 요청한 문서에만 `--cover`로 삽입, 유저가 요청하면 스크립트에서 표지와 제출문의 모양 변경 허용) (#236)
 
 ## 2026-12-17
 
