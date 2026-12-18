@@ -259,7 +259,7 @@
     + End each direction (draft) slide headline with (안) ("(draft)" in an English deck)
     + Slides without a hypothesis (engagement overview and so on) use the topic patterns or base patterns of `references/headline-patterns.md`
 - Write the one-line storyline and chapter messages as sentences that end with the expected outcome for the contracting agency
-- In the hero element column of the contents design table, write for each slide the one body element that directly holds the conclusion of the headline, and write the hero slides (1-3 or so for a deck of 30-50 body slides) in the One-line storyline section (criteria in the Hero elements section of SKILL.md)
+- In the hero element column of the contents design table, write for each slide the one body element that directly holds the conclusion of the headline, and write the hero slides (1-3 or so for a deck of 10-30 slides) in the One-line storyline section (criteria in the Hero elements section of SKILL.md)
     + Hero slide candidates in a pre-diagnosis report include the diagnosis result of the key hypothesis and the direction (draft) slide that answers the key question
 - Before presenting, self-check the items below and fix the rows that fail
     + Every diagnosis question has a slide that answers it in the contents design table
@@ -270,7 +270,7 @@
     + No chapter loses its basis in the reverse check
     + Every design principle of the use design has a reflecting section in the contents design table
     + The contents design table has a direction (draft) slide that answers the key question
-    + Every row of the contents design table has a hero element and hero slides are set in a number that fits the volume of the deck (1-3 or so for a deck of 30-50 body slides)
+    + Every row of the contents design table has a hero element and hero slides are set in a number that fits the volume of the deck (1-3 or so for a deck of 10-30 slides)
 - Present everything in one turn
     + The files to deliver are 00_diagnosis.md and 00_storyline.md (delivery follows the file delivery rules in the SKILL.md Procedure section)
     + Keep confirmation requests to 3 or fewer

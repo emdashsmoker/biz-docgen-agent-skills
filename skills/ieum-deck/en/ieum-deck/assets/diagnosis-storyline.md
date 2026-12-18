@@ -11,7 +11,7 @@
 
 - (Frame) The flow of the whole report. SCR for diagnosis and improvement, SCQA for a report that asks the contracting agency for a decision [확인]
 - One sentence that runs from the agency's problem through the diagnosis results and solution direction to the expected outcome. The material is the problem statement and expected outcome in 00_diagnosis.md [확인]
-- (Hero slides) The slide IDs and selection reasons of the slides that directly hold the conclusion of the one-line storyline (1-3 or so for a deck of 30-50 body slides). Criteria in the Hero elements section of SKILL.md [확인]
+- (Hero slides) The slide IDs and selection reasons of the slides that directly hold the conclusion of the one-line storyline (1-3 or so for a deck of 10-30 slides). Criteria in the Hero elements section of SKILL.md [확인]
 - (Emphasis criterion) Write only for decks with headline keyword emphasis. List the emphasis phrases of each slide under this item with the slide ID [확인]
 
 ## Chapter messages
