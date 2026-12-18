@@ -27,10 +27,20 @@
 - (Direction (draft) headline) A draft of a strategy or task (ends with (안), or "(draft)" in an English deck)
 - (Writing type) One of diagnosis, preliminary diagnosis or direction (draft). Definitions in the Slide writing section of `references/diagnosis.md`
 - (Output) Included or excluded. Marks the scope of a partial output
+- (Hero element) One per slide. Write the target and the typesetting means together. Criteria in the SKILL.md Hero design section
 
-| Chapter | Section | Slide ID | Headline | Hypothesis | Requirement ID | Writing type | Output |
-|---|---|---|---|---|---|---|---|
-| [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] |
+| Chapter | Section | Slide ID | Headline | Hero element | Hypothesis | Requirement ID | Writing type | Output |
+|---|---|---|---|---|---|---|---|---|
+| [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] |
+
+## Hero slides
+
+- 1-3 for the whole report. Chosen from the slides that carry the answer to the key question or the conclusion of the one-line storyline
+- In the link column, write the matching item among the conclusion of the one-line storyline and the answer to the key question
+
+| Hero slide | Message | Link |
+|---|---|---|
+| [확인] | [확인] | [확인] |
 
 ## Field research design
 

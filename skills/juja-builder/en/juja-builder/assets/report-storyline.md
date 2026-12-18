@@ -28,6 +28,16 @@
 |---|---|---|---|---|---|---|
 | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] |
 
+## Hero Elements
+
+- 1-3 for the whole report. Judgment statements, tables, or figures that are seen first on a shrunk page and remembered after reading. Criteria in the SKILL.md Hero Design section
+- Choose from the direction (draft) sections that carry the answer to the key question and the diagnosis sections that prove the conclusion of the one-line storyline. Write a figure only when the user asked for figure insertion
+- The placement is the section number of the table of contents design table. The link column is the conclusion of the one-line storyline or the answer to the key question
+
+| Order | Form | Placement | Hero element | Message | Link |
+|---|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] | [확인] |
+
 ## Field Research Design
 
 - The hypotheses the preliminary diagnosis sections will verify and the survey methods. The source of the survey plan table in the manuscripts

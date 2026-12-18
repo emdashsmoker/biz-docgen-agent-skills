@@ -114,6 +114,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | engagement purpose (과업 목적) | The higher-level state or direction the client aims to reach through the engagement's results. The answer to "why do it". Sentence pattern, limits on figures, and examples are in the content-models.md Proposal Scope section |
 | engagement objective (과업 목표) | The results the engagement sets out to achieve. The usual objective of research and planning engagements is to develop and derive plans, strategies, and measures by the end of the engagement. The answer to "what, and how far" |
 | judgment statement (판단문) | A one-line message ending in a nominal form, used as the □ heading of an argument section |
+| hero element | An element seen first when a page is shrunk or blurred and remembered after reading. 1-3 per document. The form is a judgment statement, a table, or a figure. Criteria in the Hero Design section of Framework Design |
+| squint check | A review that views the rendered page PNGs shrunk and checks that the element seen first is the designated hero element |
 | work products (산출물) | Documents and materials the engagement submits to the client. Includes Task-level lists, analysis tables, criteria tables, drafts, and final results |
 | final results (결과물) | All final work products the client receives at the end of the engagement. Final report, plan, operation results, and so on |
 | design language (설계 언어) | Vocabulary the author and user use in design files and checks and never carry into manuscripts. Framework stage names and abbreviations (S, C, Q, A, SCQA, WWH), framework language ("과업의 답", "전제조건", and so on), skill-operation vocabulary (통제배점, 섹션대장, 밀도, stream names, and so on), thinking framework names (MECE, pyramid, and so on). Replacements for manuscripts are in the lexicon.md replacement table |
@@ -393,6 +395,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 - At step 3, read lexicon.md and then complete the files one at a time. For each file, read the matching section of content-models.md first. The order is Background and Necessity (31), Proposal Scope (32), Implementation Strategy (33), Features and Strengths (34), implementation structure (51, when set as a separate section), module execution plans (52 onward)
     + Proposal Scope (32) consists of the engagement purpose and objective □ followed by the engagement scope □. Definitions, sentence patterns, and limits on figures for the two □ are in the content-models.md Proposal Scope section
     + The □ headings of argument sections (31, 33, 34) use the approved judgment statements of 02_스토리라인.md in order. Module introductions and the (목적) of Tasks expand from the one line in the execution part table
+    + Write the elements of the hero element table of 02_스토리라인.md in the section of the placement column and in the form of the form column (criteria in the Hero Design section)
     + Run `check volume --file` for each file. Resolve FAIL by adding composition units
 - At step 4, substitute the `[확인]` in 원고/41, 61, 62 with values from 회사자료.md. For track records, select only engagements that meet the RFP's recognition requirements
 - At step 6, apply the Typesetting and Render Review sections. Use the renderer secured at the start. If `render` fails because the renderer is missing, reapply the Preparation procedure without skipping. Rerun render after confirming `selftest` PASS
@@ -640,6 +643,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Section messages) One message line for each original section of the section ledger. Attributed points are shown alongside. The user judges weight with these values as well
     + (Point judgment statements) All □ judgment statements of the argument sections Background and Necessity, Implementation Strategy, and Features and Strengths. Background shows the stage (S, C, Q, A) and supporting material names alongside. Implementation Strategy shows the risk factor it resolves and the value it secures. Features and Strengths shows the differentiation point and its grounds
     + (Execution part) One line for each Module and Task. The order is target, action, results of work products and activities, and point of use. Definitions and sentence patterns are in the Purpose of Modules and Tasks section under Common Standards in methods.md. Show the underlying need or differentiation point it answers alongside
+    + (Hero elements) 1-3 hero elements for the whole document and their placement. Form and criteria are in the Hero Design section
 - The deep depth adds to the basic composition all □ headings of all original sections (including Proposal Scope and the implementation structure), 2-3 ❍ claim gists per □, and the tables or figures to place. For Tasks without □, write the gist per label and the tables to place
     + The depth follows the kickoff answer. Even after presenting the basic depth, if the user asks to deepen only specific sections or modules, add just that range to the deep table
     + Each time you present it, end the reply with a one-line option asking "whether to go further down to the □ heading and ❍ gist level for a specific section or module"
@@ -669,6 +673,8 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + After removing RFP task content and institutional duties from implementation strategy judgment statements, a specialized measure remains
     + The section message table includes every row of original sections in the section ledger. Module and Task names are identical to the module overview table
     + Every Module and Task name ends with an action word (naming rule in the Module Overview Table section)
+    + There are 1-3 hero elements and every row has the link column filled. The placement of a hero element was considered for each differentiation point
+    + Figure-form hero elements appear only when the user asked for figure insertion
 - Present in one turn. Deliver 02_섹션대장.md, 02_모듈총괄표.md, and 02_스토리라인.md through the file delivery feature (Chat Replies section). The user reviews the files and instructs revisions
     + Also state in the same turn the long-table handling applied to the module overview table. If the user picks another handling, replace the directive line
     + State at most three items for confirmation. These items narrow what the user reviews. For example, "whether to see the second point of Background C as an audit finding or as a new system"
@@ -680,6 +686,48 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Notation polishing with the same meaning, such as fitting character limits or replacing vocabulary flagged by `check tone`, is discretionary. Reflect it in 02_스토리라인.md with the same notation. Mention it in one line in the completion report of that step
     + Renaming Modules and Tasks after approval changes the source of the tone verdict whitelist. Run `check tone --reset-whitelist` only on the user's instruction
 - The (Underlying need response) and (Section boundary) items of the in-depth review are checked by comparing the manuscripts with 02_스토리라인.md
+
+### Hero Design
+
+- Give each document 1-3 hero elements that are seen first even at a squint and remembered after reading
+    + (Why) Proposals and reports persuade readers in writing. Evaluators and report audiences flip through the pages before reading the body
+    + (Why this number) Without a hero element every page passes at the same intensity and no argument stays in memory. With four or more the intensity is spread thin and no element is seen first
+- Decide the hero elements together with the judgment statements at the storyline finalization step and record them in the hero element table of the design file. Proposals and pre-diagnosis reports use 02_스토리라인.md, planning reports use 00_기획설계.md
+    + (Why at this step) The hero element is the criterion for the □ structure and the table design of its section. A hero element decided after the manuscripts are complete leads to rewriting □ and tables
+- Write hero elements with the means that the manuscript hierarchy and the typesetter support. Apply the Manuscript Hierarchy and Typesetting sections as they are
+
+| Form | Use | Means |
+|---|---|---|
+| Judgment statement | A place that makes the conclusion or the differentiation of the document memorable in one sentence | A □ judgment statement. In a document with summary boxes, the conclusion line of the summary box that carries the same conclusion |
+| Table | A place where comparison, before and after, a system, or a schedule is the message | A diagram-type table (strategy system table, comparison matrix, roadmap, and so on) or a comparison table that shows the conclusion through the arrangement and merging of cells |
+| Figure | A place where real objects, sites, or output screens are the message | Source images and deck diagram captures the user adopted (Reusing Source Images section) |
+
+- Use the figure form in documents where the user asked for figure insertion. The source of figures follows the Premises section
+- (Placement) Put hero elements where the reader's judgment divides
+    + (Proposal) Sections that carry the differentiation points of the proposal strategy file and sections with large attributed points. Consider first placing one hero element for each differentiation point
+    + (Pre-diagnosis report) The direction (draft) section that carries the answer to the key question and the diagnosis section that proves the conclusion of the one-line storyline
+    + (Planning report) The chapter that carries the persuasive grounds for the decision items of 00_기획설계.md
+    + With two or more hero elements, place them in different chapters or sections
+- (Judgment statement criteria) Write a judgment-statement hero element as a conclusion sentence that stays in memory after reading
+    + A judgment statement that names the target, region, technology, or agency of the engagement
+    + (Swap check) A sentence that no longer holds when moved to another proposal with only the agency name changed
+    + A sentence within the □ limit of the line-limit table in content-models.md. Keep the evidence in the ❍ and tables right below it
+    + (Position) Place it as the first □ of the section so that it is read first when the page turns. If a table on the same page is seen first in the squint check, move that table after the next □ or suggest the summary box to the user
+    + Apply the criteria of the Style of □ Headings, Sentence Discipline, and Reader-Perspective Writing sections as they are (including the criteria on number declarations, superlatives, and exaggerating modifiers)
+- (Table criteria) A table-form hero element is a table whose single table shows the conclusion of the section
+    + The structure of the table shows the conclusion. For example, contrast columns of current and target states, hierarchical merging of strategies and initiatives, rows of the milestones reached per stage
+    + Write it as a table that fills the body width so that its structure remains visible on a shrunk page
+    + Place it after the ❍ of the □ judgment statement it proves (a table right after □ is a `check volume` FAIL)
+- (Visual hierarchy) On the page that holds a hero element, make the hero element the first thing seen. Keep other tables on the same page smaller than the hero table or move them to another page
+- (Recording format) Write the hero element table in the format below
+    + The placement column holds the section ID for a proposal, the section number for a pre-diagnosis report, and the chapter and section for a planning report
+    + In the link column, write the matching item among a differentiation point, the conclusion of the one-line storyline, the answer to the key question, and the grounds for a decision item. The link column is design language and is not carried into the manuscripts
+
+| Order | Form | Placement | Hero element | Message | Link |
+|---|---|---|---|---|---|
+| 1 | Table | Ⅰ-3 | [table caption or judgment statement] | [one-line message] | [differentiation point 1] |
+
+- Changes after approval follow the same rules as judgment statements (change rules after approval in the Storyline Finalization section)
 
 ## Writing Norms
 
@@ -1145,6 +1193,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Bracketed subheadings) Check for bracketed subheadings attached to argument groups, bracketed subheadings that repeat words of the text, and enumeration groups with bracketed subheadings on only some items. The criteria are in the Bracketed Subheadings section
     + (□ headings) Check that each □ heading uses only the symbols and numbers it needs and states the higher concept that covers all its sub-items. Check for a level directly below a □ that repeats the content of the □ heading. The criteria are in the Style of □ Headings section
     + (Sentence repetition) Check whether adjacent sentences start with the same word or end with the same word. The criteria are in the Sentence Discipline section
+    + (Hero elements) Check that the elements of the hero element table of 02_스토리라인.md appear in the manuscripts at their placement in their form. Check that a hero judgment statement passes the swap check and that a hero table shows the conclusion of its section on its own. The criteria are in the Hero Design section
 - Rerun `check all` after fixing manuscript defects. Rerun it after bulk style fixes as well
 
 ## Reusing Source Images
@@ -1359,6 +1408,10 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps the margin the user chose in the kickoff questions (Typesetting section)
     + In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages (Typesetting section)
     + In a job where the user chose strict for the page fill level in the kickoff questions, review all the items above and then write the per-page verdict table with the Review Pass Criteria of references/page-fill-strict.md. Every judged page passing is the completion condition of the typesetting and review step, and the verdict table goes into the final report
+- (Squint check) After the item review, view the pages that hold hero elements shrunk
+    + (Method) Place the page PNG with its facing page shrunk in one image, or render again with a low `--dpi` value
+    + (What to check) Leaving out fixed elements such as chapter, Module and Task bands and page numbers, check that the element seen first on the page is the hero element set in 02_스토리라인.md (00_기획설계.md for a planning report)
+    + (Fix) Reduce competing elements on the same page or move them to another page, and adjust the width and position of the hero table. Render again after adjusting and check
 - After the item review, do one free review without a list. Look together at left alignment lines across levels, the balance between table width and body width, consistency of margins, visual weight within a page, and differences in font size and weight across levels
 - If the cause is the manuscript, fix the manuscript. If the cause is a norm, fix the settings part of proposal.py. With three or more defects of the same kind, stop individual fixes and adjust the norm in the settings part of proposal.py
 
@@ -1425,6 +1478,8 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 - (Reposting in replies) Printing manuscripts in chat replies. Output only as files
 - (Bypassing the typesetter) Assembling a new document by calling the python-hwpx or python-docx API directly. Resolve script errors in the settings part of proposal.py or in the manuscripts (fixing call sites for API changes is in the Preparation section)
 - (Generating figures) Inserting diagrams and charts drawn with code. Out of scope. Rebuild them as tables or adopt from source images
+- (No hero) Every □ and table follows at the same intensity, so nothing is seen first on a shrunk page. Designate 1-3 hero elements at the storyline finalization step and reduce competing elements on their pages
+- (Too many heroes) Designating four or more hero elements or placing diagram-type tables in every section. The intensity is spread thin and no element is seen first. Keep only the elements linked to differentiation points and the conclusion of the one-line storyline
 
 ## Format Notice
 

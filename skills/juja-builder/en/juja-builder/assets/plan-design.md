@@ -68,3 +68,13 @@
 | Chapter | Section | □ judgment statement | Key tables | Expected pages |
 |---|---|---|---|---|
 | [확인] | [확인] | [확인] | [확인] | [확인] |
+
+## Hero Elements
+
+- 1-3 for the whole document. Judgment statements, tables, or figures that are seen first on a shrunk page and remembered after reading. Criteria in the SKILL.md Hero Design section
+- Choose from the chapters that carry the persuasive grounds for the decision items. Write a figure only when the user asked for figure insertion
+- The placement is the chapter and section of the table of contents table. The link column is a ground for a decision item or the conclusion of the one-line storyline
+
+| Order | Form | Placement | Hero element | Message | Link |
+|---|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] | [확인] |

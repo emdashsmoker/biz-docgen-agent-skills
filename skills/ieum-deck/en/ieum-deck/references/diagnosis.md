@@ -246,7 +246,8 @@
 ## Storyline confirmation
 
 - Write 00_storyline.md in the `assets/diagnosis-storyline.md` format
-- 00_storyline.md consists of the frame, one-line storyline, chapter messages, contents design table and field research design
+- 00_storyline.md consists of the frame, one-line storyline, chapter messages, contents design table, hero slides and field research design
+- Write the hero element column of the contents design table and the hero slide table by the criteria of the SKILL.md Hero design section
 - The frame is the flow of the whole report
     + SCR (situation, complication, resolution) for a report with diagnosis and improvement
     + SCQA (situation, complication, question, answer) for a report that asks the contracting agency for a decision
@@ -268,6 +269,7 @@
     + No chapter loses its basis in the reverse check
     + Every design principle of the use design has a reflecting section in the contents design table
     + The contents design table has a direction (draft) slide that answers the key question
+    + Every slide has one hero element recorded and there are 1-3 hero slides (check before presenting in the SKILL.md Hero design section)
 - Present everything in one turn
     + The files to deliver are 00_diagnosis.md and 00_storyline.md (delivery follows the file delivery rules in the SKILL.md Procedure section)
     + Keep confirmation requests to 3 or fewer

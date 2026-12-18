@@ -16,7 +16,7 @@
 
 | Category | SKILL.md sections |
 |---|---|
-| Applied as is | Usage Notice, Chat Replies, Preparation, Background Framework, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
+| Applied as is | Usage Notice, Chat Replies, Preparation, Background Framework, Hero Design, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
 | Replaced by planning.md | Procedure, Proposal Strategy and Storyline Finalization (planning design), Chapter Structure, Volume Units, check targets |
 | Not applied | RFP Dissection, section ledger, Common Part, Task Description Standard, the attributed-points criterion of In-Depth Review |
 
@@ -171,7 +171,7 @@
 ## Planning Design
 
 - 00_기획설계.md corresponds to the proposal strategy file and storyline of the proposal path and to the diagnosis file and storyline of the pre-diagnosis report path
-- The writing order is decisions, problem statement, stream, competitive landscape, framework, storyline, table of contents
+- The writing order is decisions, problem statement, stream, competitive landscape, framework, storyline, table of contents, hero elements
 - (Decisions) The decisions the report recipient will make after reading the document and the grounds those decisions need. These grounds set the chapter structure and key tables
 - (Problem statement) Apply the problem statement rule of the references/report.md Diagnosis Design section
 - (Stream) Choose one of goal-setting, gap analysis, and combination by the criteria of the Design Streams section. Give one line of grounds for the verdict alongside
@@ -186,12 +186,14 @@
 - (Table of contents) The chapter order follows the thinking order of the judged stream. If the planning type examples include the same type, use its chapter structure as the draft. The chapter order per stream is in the references/report.md Chapter Order section
     + The table of contents table has one row per section. Each row holds one representative □ judgment statement, key tables, and expected pages
     + For a section or subsection written in the initiative card format, write one sentence of the initiative goal in the □ judgment statement column. After approval this sentence is used as the (목표) ❍ of the initiative overview □
+- (Hero elements) 1-3 for the whole document. Choose them from the chapters that carry the persuasive grounds for the decision items and write them in the hero element table. Form and criteria are in the SKILL.md Hero Design section
 - Judgment statements carry over unchanged as □ headings of the manuscripts. Apply the writing norms of the SKILL.md Storyline Finalization section (style of □ headings, short sentences with nominal endings, line limits)
 - Before presenting, self-check the items below. Fix rows that deviate before presenting
     + The chapter order matches the thinking order of the judged stream
     + Each chapter message is confirmed to serve as a ground of the one-line storyline
     + For each persuasion ground in the decisions, a chapter or key table that holds it exists
     + No chapter breaks the grounds in the reverse-order check
+    + There are 1-3 hero elements placed in chapters that carry the persuasive grounds for the decision items. Figure-form hero elements appear only when the user asked for figure insertion
 - Deliver 00_기획설계.md through the file delivery feature. At most three items for confirmation
 - When the user approves, write the date and scope on the `(Approval)` line at the top of 00_기획설계.md. Approved judgment statements are used as the first □ heading of their sections. The other □ of the same section are written while writing manuscripts within the argument of the judgment statement. Changing the meaning of a judgment statement or adding sections needs user reconfirmation
 

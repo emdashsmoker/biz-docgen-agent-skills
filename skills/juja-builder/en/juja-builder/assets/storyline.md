@@ -57,6 +57,16 @@
 | [확인] | | [확인] | [확인] |
 | [확인] | [확인] | [확인] | [확인] |
 
+## Hero Elements
+
+- 1-3 for the whole document. Judgment statements, tables, or figures that are seen first on a shrunk page and remembered after reading. Criteria in the SKILL.md Hero Design section
+- Consider first placing one hero element for each differentiation point. Write a figure only when the user asked for figure insertion
+- The placement is the section ID of 02_섹션대장.md. The link column is a differentiation point or the conclusion of the one-line storyline
+
+| Order | Form | Placement | Hero element | Message | Link |
+|---|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] | [확인] |
+
 ## Deep Depth
 
 - Write only when the depth is deep. For basic, delete this section

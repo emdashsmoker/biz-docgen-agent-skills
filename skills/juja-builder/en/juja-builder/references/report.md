@@ -14,7 +14,7 @@
 
 | Category | SKILL.md sections |
 |---|---|
-| Applied as is | Usage Notice, Chat Replies, Preparation, the requirement table of RFP Dissection, Module Frameworks by Engagement Type, Module Overview Table, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
+| Applied as is | Usage Notice, Chat Replies, Preparation, the requirement table of RFP Dissection, Module Frameworks by Engagement Type, Module Overview Table, Hero Design, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
 | Replaced by report.md | Procedure, Proposal Strategy (diagnosis file), Chapter Structure, Storyline Finalization, Volume Units, check targets, defaults for table of contents and page numbers |
 | Not applied | Scoring table, section ledger, Common Part, Task Description Standard, Placement of the Implementation Structure, the attributed-points criterion of In-Depth Review |
 
@@ -174,7 +174,8 @@
 
 ## Storyline Finalization
 
-- Write 02_스토리라인.md with the assets/report-storyline.md template. It consists of the framework, the one-line storyline, chapter messages, the table of contents design table, and the field research design
+- Write 02_스토리라인.md with the assets/report-storyline.md template. It consists of the framework, the one-line storyline, chapter messages, the table of contents design table, the hero element table, and the field research design
+- Write the hero element table by the criteria of the SKILL.md Hero Design section. The placement is the section number of the table of contents design table
 - The framework is the flow of the whole report. If it holds diagnosis and improvement, SCR (situation, complication, resolution). If it asks the client for a decision, SCQA (situation, complication, question, answer). Map chapters to the framework with the stage column of the chapter message table
 - Judgment statements carry over unchanged as □ headings of the manuscripts. Apply the writing norms of the SKILL.md Storyline Finalization section (style of □ headings, short sentences with nominal endings, line limits, design language only in side columns)
 - Judgment statements of diagnosis sections and preliminary diagnosis sections are expected conclusions derived from hypotheses. Their endings are verdict sentence endings (-으로 나타남, -인 상황, and so on). For □ headings of sections without hypotheses, apply the □ heading rule of the Manuscript Writing section
@@ -186,6 +187,7 @@
     + The chapter order matches the flow of the Chapter Order section. No chapter breaks the grounds in the reverse-order check
     + For each design principle of the utilization design, a reflecting section exists in the table of contents design table
     + Module and Task names are identical to 02_모듈총괄표.md
+    + There are 1-3 hero elements and every row has the link column filled. Figure-form hero elements appear only when the user asked for figure insertion
 - Present in one turn. Deliver 00_진단서.md, 02_모듈총괄표.md, and 02_스토리라인.md through the file delivery feature
     + At most three items for confirmation. If there is an RFP adjustment log, include it among the confirmation items
 - When the user approves, write the date and scope on the `(Approval)` line at the top of 02_스토리라인.md. The condition for starting step 3 is the approval record
