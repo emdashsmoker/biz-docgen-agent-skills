@@ -694,12 +694,15 @@ class DocxBuilder(lib.TocMarks):
             # round the table width up to a twip. If rounding makes the inner cell width narrower than the figure, the fixed-width table cuts the right side of the figure
             t = self._new_table(1 + len(sources), [math.ceil(table_w / HU_PER_TWIP) * HU_PER_TWIP])
             cell = t.cell(0, 0)
-            p = self._cell_para(cell, "", "fig_pos", "CENTER")
+            # the figure cell paragraph takes the body style with no paragraph margins. The blank paragraphs before and after the table (_spacer) give the spacing around the figure
+            p = self._cell_para(cell, "", "body", "CENTER")
+            p.paragraph_format.space_before = p.paragraph_format.space_after = Twips(0)
             p.paragraph_format.line_spacing = 1.0
             zero_picture_distance(p.add_run().add_picture(io.BytesIO(data), width=Emu(w_hu * EMU_PER_HU), height=Emu(h_hu * EMU_PER_HU)))
             # write the left and right margins used for the table width into the cell (top and bottom keep the table default margins)
             self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], TABLE_IN_MARGIN[2], TABLE_IN_MARGIN[3]))
-            self._row_height(t.rows[0], h_hu + 2 * lib.ROW_LINE_H, cant_split=True)
+            # the minimum row height is the figure height + the top and bottom cell margins. The cell margins give the room inside the cell
+            self._row_height(t.rows[0], h_hu + TABLE_IN_MARGIN[2] + TABLE_IN_MARGIN[3], cant_split=True)
             for k, src in enumerate(sources):
                 self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit)
             cap_below = bool(e.text) and lib.FIG_CAPTION_SIDE != "TOP"

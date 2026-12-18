@@ -1641,12 +1641,12 @@ class Builder(TocMarks):
         return self._align_pp[key]
 
     def _flush_pp(self, base_pp: str) -> str:
-        """좌우 여백과 첫 줄 들여쓰기가 0인 문단 모양. 그림을 담는 셀 문단용.
-        발주처 양식의 그림위치 스타일에 여백이 있으면 그 폭만큼 줄이 좁아져 그림이 잘림"""
+        """좌우와 위아래 여백, 첫 줄 들여쓰기가 0인 문단 모양. 그림을 담는 셀 문단용.
+        발주처 양식의 바탕글 스타일에 좌우 여백이 있으면 그 폭만큼 줄이 좁아져 그림이 잘림. 위아래 여백이 있으면 셀 안에 간격이 생김"""
         key = (str(base_pp), "FLUSH")
         if key not in self._align_pp:
             self._align_pp[key] = self.doc.styles.ensure_paragraph_format(
-                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0})
+                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0, "prev": 0, "next": 0})
         return self._align_pp[key]
 
     def _centered_refs(self, role: str) -> dict:
@@ -2093,14 +2093,16 @@ class Builder(TocMarks):
         t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
         item = self.doc.media.add_image(data, fmt)
         cell = t.cell(0, 0)
-        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
+        # 그림 셀 문단은 바탕글 스타일. 그림 앞뒤 간격은 표를 담은 문단의 그림 위치 스타일 여백이 담당하므로 셀 안에는 문단 여백을 두지 않음
+        inner = self._centered_refs("body")
+        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=inner["char_pr_id_ref"])
         img = next((el for el in pic.element.iter() if el.tag.endswith("}img")), None)
         if img is None or not img.get("binaryItemIDRef"):
             sys.exit(f"ERROR: 그림 바이너리 참조 누락 ({e.data['path']}). python-hwpx media.add_image 반환값 확인 필요")
         pic.element.set("numberingType", "NONE")
         for pe in cell.element.iter(f"{HP}p"):
-            pe.set("paraPrIDRef", self._flush_pp(str(r["para_pr_id_ref"])))
-            pe.set("styleIDRef", str(r["style"]))
+            pe.set("paraPrIDRef", self._flush_pp(str(inner["para_pr_id_ref"])))
+            pe.set("styleIDRef", str(inner["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
         # 표 폭 산정에 쓴 좌우 여백을 셀에 직접 기록. 라이브러리의 표 기본 여백이 바뀌어도 그림 폭과 셀 안 폭이 같음
         cell.element.set("hasMargin", "1")
@@ -2108,7 +2110,10 @@ class Builder(TocMarks):
         if cm is not None:
             cm.set("left", str(CELL_MARGIN[0]))
             cm.set("right", str(CELL_MARGIN[1]))
-        cell.set_size(height=h_hu + 2 * ROW_LINE_H)
+        # 행의 최소 높이는 그림 높이 + 셀 위아래 여백. 위아래 여백은 표 기본값을 유지. 셀 안의 여유는 이 여백이 담당
+        margin_tb = sum(int(cm.get(side, "0")) for side in ("top", "bottom")) if cm is not None else 0
+        cell_h = h_hu + margin_tb
+        cell.set_size(height=cell_h)
         for k, src in enumerate(sources):
             self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
@@ -2117,7 +2122,7 @@ class Builder(TocMarks):
             pos.set("horzAlign", "CENTER")
         sz = t.element.find(f"{HP}sz")
         if sz is not None:
-            sz.set("height", str(h_hu + 2 * ROW_LINE_H + sum(map(self._source_row_h, sources))))
+            sz.set("height", str(cell_h + sum(map(self._source_row_h, sources))))
         if e.text:
             self.attach_caption(t, "PICTURE", e.text, FIG_CAPTION_SIDE, table_w)
         self.after_block = True
