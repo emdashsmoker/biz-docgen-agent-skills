@@ -48,12 +48,12 @@ Changelog rules
 - Added hero elements to the storyline step (one hero element for each slide and 1-3 hero slides for a deck, set from the content of each slide and approved with the storyline, the emphasis means of the design system assigned to the hero element, checked by a squint check on the rendered slides, criteria in the new Hero Elements section of SKILL.md) (#237)
 - Added the table cell object to references/templates.md (`{"text", "bold", "fill"}`, used on the one column or row that holds the conclusion of a table set as a hero element) (#237)
 - Added a lint FAIL for the design terms in slide text (히어로, 흐린 눈, and in the English edition also hero element, hero slide, squint check) (#237)
-- Changed the number of hero slides to a guide that follows the volume of the deck (1-3 or so for a deck of 30-50 body slides, set to fit the volume and the chapter structure for another volume) (#238)
+- Changed the number of hero slides to a guide that follows the volume of the deck (1-3 or so for a deck of 10-30 slides, set to fit the volume and the chapter structure for another volume) (#238, #239)
 
 * 스토리라인 단계에 히어로 요소 지정 추가 (슬라이드마다 히어로 요소 1개와 덱마다 히어로 슬라이드 1-3장을 슬라이드의 내용에서 지정하여 스토리라인과 함께 유저 승인, 디자인 시스템의 강조 수단을 히어로 요소에 배정, 렌더한 슬라이드의 흐린 눈 확인으로 검수, 기준은 SKILL.md의 새 히어로 요소 절) (#237)
 * references/templates.md에 표 셀 객체 표기 추가 (`{"text", "bold", "fill"}`, 히어로 요소로 지정한 표에서 결론을 담은 열이나 행 하나에 사용) (#237)
 * 슬라이드 문구의 설계 용어를 색출하는 lint FAIL 추가 (히어로, 흐린 눈, 영어판은 hero element, hero slide, squint check 포함) (#237)
-* 히어로 슬라이드의 수를 덱 분량에 맞춰 정하는 기준으로 변경 (본문 슬라이드 30-50장 기준 1-3장 등, 분량이 다른 덱은 분량과 장 구성에 맞춰 지정) (#238)
+* 히어로 슬라이드의 수를 덱 분량에 맞춰 정하는 기준으로 변경 (슬라이드 10-30장 분량 기준 1-3장 등, 분량이 다른 덱은 분량과 장 구성에 맞춰 지정) (#238, #239)
 
 ### juja-builder
 - Added a part build to `build` for the review of large documents (`--part list` prints the parts, the manuscript ranges that start on a new page, and `--part N` or `--part N-M` typesets only those parts into a review file under the `_구간조판` folder of the workspace with the heading numbers, the table width groups and the footnote start number of the full document, guide pages before and after the part, and no cover or table of contents, the delivery record in state.json left as it is) (#234)

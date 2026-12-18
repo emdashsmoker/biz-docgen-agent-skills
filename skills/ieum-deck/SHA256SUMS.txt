@@ -1,2 +1,2 @@
-c31d4b0c4955a27013033515e6f63c3be0c609b20c6a50dd4124e6f4e27d502f  ieum-deck-en.skill
-7c985af5eea0f29d99087822f0ba6e403da7f0fe3bb549d3310a29cfc463f161  ieum-deck-ko.skill
+b87e8519bfab4a821b74c7f2414da83bd2387fc0d64ffa87e4af2c9c3e8d09cc  ieum-deck-en.skill
+aca083b3fa04c2794d3fb530ebcdecae9b2853127585ce492933ff27bb38673b  ieum-deck-ko.skill
