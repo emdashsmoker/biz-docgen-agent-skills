@@ -246,7 +246,7 @@
 ## Storyline confirmation
 
 - Write 00_storyline.md in the `assets/diagnosis-storyline.md` format
-- 00_storyline.md consists of the frame, one-line storyline, chapter messages, contents design table and field research design
+- 00_storyline.md consists of the frame, one-line storyline, hero slides, chapter messages, contents design table and field research design
 - The frame is the flow of the whole report
     + SCR (situation, complication, resolution) for a report with diagnosis and improvement
     + SCQA (situation, complication, question, answer) for a report that asks the contracting agency for a decision
@@ -259,6 +259,8 @@
     + End each direction (draft) slide headline with (안) ("(draft)" in an English deck)
     + Slides without a hypothesis (engagement overview and so on) use the topic patterns or base patterns of `references/headline-patterns.md`
 - Write the one-line storyline and chapter messages as sentences that end with the expected outcome for the contracting agency
+- In the hero element column of the contents design table, write for each slide the one body element that directly holds the conclusion of the headline, and write the 1-3 hero slides in the One-line storyline section (criteria in the Hero elements section of SKILL.md)
+    + Hero slide candidates in a pre-diagnosis report include the diagnosis result of the key hypothesis and the direction (draft) slide that answers the key question
 - Before presenting, self-check the items below and fix the rows that fail
     + Every diagnosis question has a slide that answers it in the contents design table
     + Every hypothesis has a support condition, a refutation condition and an analysis method
@@ -268,6 +270,7 @@
     + No chapter loses its basis in the reverse check
     + Every design principle of the use design has a reflecting section in the contents design table
     + The contents design table has a direction (draft) slide that answers the key question
+    + Every row of the contents design table has a hero element and 1-3 hero slides are set
 - Present everything in one turn
     + The files to deliver are 00_diagnosis.md and 00_storyline.md (delivery follows the file delivery rules in the SKILL.md Procedure section)
     + Keep confirmation requests to 3 or fewer

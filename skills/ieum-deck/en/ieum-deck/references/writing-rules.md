@@ -113,6 +113,7 @@
     + (Wording check) Use string matching in code to confirm that the key terms the citing sentence relies on (the party, requirement, effect, figure, and so on) appear in the original text of that provision
     + (Mismatch handling) Correct a citation that does not match so that it follows the original. Do not write a provision whose original text cannot be obtained or any statement that rests only on that provision
 - 3-4 or fewer components support the message
+- Among the components, make the one that directly holds the conclusion of the headline the hero element and build the others as its grounds or conditions (selection criteria and the assignment of emphasis are in the Hero elements section of SKILL.md)
 - Resolve department-store listing by splitting slides
 - The message of a Task bundle slide is one module-level sentence
 - On a Task bundle slide, Tasks are components of the message

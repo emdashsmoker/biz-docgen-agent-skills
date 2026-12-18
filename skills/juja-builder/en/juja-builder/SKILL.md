@@ -144,6 +144,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | whitelist | The list of proper terms masked in the tone verdict of `check tone`. Sources are the key wording dictionary, the `RFP 용어` table of the diagnosis file, and the Module and Task names in the module overview table |
 | citation entry | The notation of a cited work written as `organization or author (year), material name` in a source line or a footnote definition. It keeps the published wording and is masked from the tone, vocabulary, and figure-notation checks. Defined in the Checks section |
 | `[확인]` | The marker for a place whose value is not yet confirmed. Never left in a delivered file |
+| hero element (히어로 요소) | An element designed to be seen first when a reader skims the document and to be remembered after reading. It directly holds the conclusion of the one-line storyline. Its form is a sentence, table, or figure. 1-3 per document. Defined in the Hero Elements section under framework design |
+| squint check (흐린 눈 확인) | A review that views the page PNGs small or blurred and checks that the hero elements are seen first. Defined in the Render Review section |
 | approximate renderer (근사 렌더러) | rhwp and LibreOffice (H2Orestart), which draw hwpx as PDF without Hancom Office (한/글), and LibreOffice, which draws docx without Word. Some displays differ from the screen display of 한/글 and Word |
 | PNG mode (PNG 모드) | The hwpx render method that writes a PDF holding the page PNG output of rhwp in page order. Off (default) or on. Defined in the Preparation section |
 | mandatory ISP | An informatization strategy plan that a system such as a law or budget guideline requires before an information system is built |
@@ -640,6 +642,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Section messages) One message line for each original section of the section ledger. Attributed points are shown alongside. The user judges weight with these values as well
     + (Point judgment statements) All □ judgment statements of the argument sections Background and Necessity, Implementation Strategy, and Features and Strengths. Background shows the stage (S, C, Q, A) and supporting material names alongside. Implementation Strategy shows the risk factor it resolves and the value it secures. Features and Strengths shows the differentiation point and its grounds
     + (Execution part) One line for each Module and Task. The order is target, action, results of work products and activities, and point of use. Definitions and sentence patterns are in the Purpose of Modules and Tasks section under Common Standards in methods.md. Show the underlying need or differentiation point it answers alongside
+    + (Hero elements) The 1-3 elements a reader should see first and remember when skimming the document. Write the form, location, message held, and typesetting means. Criteria in the Hero Elements section
 - The deep depth adds to the basic composition all □ headings of all original sections (including Proposal Scope and the implementation structure), 2-3 ❍ claim gists per □, and the tables or figures to place. For Tasks without □, write the gist per label and the tables to place
     + The depth follows the kickoff answer. Even after presenting the basic depth, if the user asks to deepen only specific sections or modules, add just that range to the deep table
     + Each time you present it, end the reply with a one-line option asking "whether to go further down to the □ heading and ❍ gist level for a specific section or module"
@@ -669,6 +672,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + After removing RFP task content and institutional duties from implementation strategy judgment statements, a specialized measure remains
     + The section message table includes every row of original sections in the section ledger. Module and Task names are identical to the module overview table
     + Every Module and Task name ends with an action word (naming rule in the Module Overview Table section)
+    + 1-3 hero elements are set. Each holds one span of the one-line storyline and does not hold in a document with another institution name and engagement name
 - Present in one turn. Deliver 02_섹션대장.md, 02_모듈총괄표.md, and 02_스토리라인.md through the file delivery feature (Chat Replies section). The user reviews the files and instructs revisions
     + Also state in the same turn the long-table handling applied to the module overview table. If the user picks another handling, replace the directive line
     + State at most three items for confirmation. These items narrow what the user reviews. For example, "whether to see the second point of Background C as an audit finding or as a new system"
@@ -680,6 +684,29 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + Notation polishing with the same meaning, such as fitting character limits or replacing vocabulary flagged by `check tone`, is discretionary. Reflect it in 02_스토리라인.md with the same notation. Mention it in one line in the completion report of that step
     + Renaming Modules and Tasks after approval changes the source of the tone verdict whitelist. Run `check tone --reset-whitelist` only on the user's instruction
 - The (Underlying need response) and (Section boundary) items of the in-depth review are checked by comparing the manuscripts with 02_스토리라인.md
+
+### Hero Elements
+
+- A hero element is an element designed to be seen first when a reader skims the document and to be remembered after reading. A document is a communication tool that persuades readers in writing. In a document where every statement has the same weight, readers have to find the place that holds the conclusion themselves
+- Set 1-3 per document at the storyline finalization stage. Write them in the hero element table of 02_스토리라인.md (00_기획설계.md for a planning report) and get the user's approval in the same turn as the storyline. With four or more, the difference in weight between the elements disappears
+- Choose hero elements from the content the manuscript will hold. Make no diagram or decorative element only for a hero element
+    + (Sentence) A □ judgment statement that holds the conclusion of the one-line storyline. Examples are the judgment statement of the last stage of the background, a strategy judgment statement, a direction (draft) judgment statement and so on
+    + (Table) A filled table or diagram-like table that shows the conclusion of the document or the proposer's practical understanding in one table. Examples are a preliminary survey result table, an option comparison matrix, a strategy system table, a roadmap and so on
+    + (Figure) Choose a figure in work where the user asked for figures or adopted source images. Targets and the insertion procedure are in the Reusing Source Images section
+- The selection criteria are message, specificity to the engagement, and location
+    + (Message) An element that directly holds one span of the one-line storyline among the problem, the solution, and the outcome
+    + (Specificity to the engagement) Replace an element that would still hold in another document after the institution name and engagement name are swapped with an element that holds real names, measured values, or the conclusion of this engagement. Method sample tables and generic procedure tables are not set as hero elements
+    + (Location) For a proposal, select first from original sections with high attributed points. For a pre-diagnosis report and a planning report, select first from the chapter or section that answers the key question
+- The columns of the hero element table are order, form, location (section ID or section name with the □ judgment statement or table title), message held, and typesetting means
+- Decide the typesetting means among the elements the typesetter provides
+    + (Placement) Put the hero element near the start of the section or □ and adjust the volume and order of the surrounding statements so that it sits whole on one page. The standards for page fill and page-end headings are in the Typesetting section
+    + (Sentence) Place it as the first □ judgment statement of the section. In work with the summary box on, put the same conclusion in the summary lines of that chapter or section
+    + (Boxed sentence) A summary box stays visible on a reduced page. In work with the summary box off, ask whether to typeset the hero sentence as a summary box as one of the confirmation items in the turn that presents the storyline. When the user approves, read the Summary Box section of extras.md and write a one-line conclusion box with the user-specified placement
+    + (Table) Put the statement that holds the conclusion of the table right before the table and typeset the table at the body width. Split a table longer than one page into logical units and place the table that holds the conclusion first
+    + (Figure) Put the ❍ that holds the gist of the figure before the figure and place the figure at the size of the typesetter's figure rules
+- Secure real names, measured values, and sources for the □, table, or figure that holds a hero element before the other places, so that it has the fullest grounds in the manuscript. Put any `[확인]` left in a hero element at the front of the list of questions to the user
+- "Hero element" is design language. Do not write it in manuscripts
+- The squint check of the render review confirms the result (Render Review section). After approval, replacing a hero element or changing the number of hero elements needs the user's confirmation again
 
 ## Writing Norms
 
@@ -711,7 +738,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | `(장표: engine)` or `(장표: split N)` | Long-table directive | Between caption and table. How to handle a table that runs past one page. Written after the user chooses |
 | `(쪽 경계: 셀 단위 나눔)`, `(쪽 경계: 나눔)`, or `(쪽 경계: 나누지 않음)` | Page boundary directive | Between caption and table. How that table is divided at a page boundary (split by cell, split, no split). Written only for a target table of semi-automatic cell fitting or a table whose division the user asked for separately |
 | `(조판 조정: 장평 -3)`, or `(조판 조정 시작: 줄 간격 -10)` with `(조판 조정 끝)` | Typesetting adjustment directive | Changes the ratio, letter spacing and line spacing of the next element or range. Written only when the user chose the ratio and letter spacing adjustment level or the line spacing adjustment in the kickoff questions, or for a target table of semi-automatic cell fitting |
-| `(요약 상자: sentence)` | Summary box (◇ summary lines in bold inside a pale shaded box) | The summary of a chapter or section. One summary sentence per directive line. Consecutive directive lines are typeset as one box. Write them only in work where the user chose on for the summary box in the kickoff questions. The writing standards are in the Summary Box section of extras.md |
+| `(요약 상자: sentence)` | Summary box (◇ summary lines in bold inside a pale shaded box) | The summary of a chapter or section. One summary sentence per directive line. Consecutive directive lines are typeset as one box. Write them only in work where the user chose on for the summary box in the kickoff questions and in work where the user approved a boxed hero sentence. The writing standards are in the Summary Box section of extras.md |
 
 - SKILL.md and the reference files call levels by their manuscript notation (□, ❍, hyphen, ․, ※). The symbols in the typeset result are set by the bullet definitions of the skeleton
 - build assigns heading numbers. Manuscript headings hold only the title
@@ -1314,7 +1341,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + When the user asks to change the look of the cover, edit the cover values in hwpx_report.py (the blank line counts and font sizes that start with COVER_) and the cover paragraphs in `front_matter_items` to fit the request. The hwpx and docx writers record the same paragraph list, so the cover changes in both formats
 - Binding page alignment is an extra feature that starts the cover, submission letter, table of contents, body, divider pages, and chapters that start a new page on odd pages. Set `--binding` only when the user chose on in the kickoff questions. The blank pages, the build output checks, and the review are in the Binding Page Alignment section of extras.md
 - The submission letter (제출문) is a one-page letter placed between the cover and the table of contents. Insert it with `--letter` only when the user asks for it. It is not part of the kickoff questions. The file format, the wording standards, and the review are in the Submission Letter section of extras.md
-- The summary box is an extra feature that typesets the summary lines of a chapter or section as a pale shaded box. Write `(요약 상자: sentence)` directive lines in the manuscript only when the user chose on in the kickoff questions. The settings, writing standards, and checks are in the Summary Box section of extras.md
+- The summary box is an extra feature that typesets the summary lines of a chapter or section as a pale shaded box. Write `(요약 상자: sentence)` directive lines in the manuscript only when the user chose on in the kickoff questions or approved a boxed hero sentence (Hero Elements section). The settings, writing standards, and checks are in the Summary Box section of extras.md
 - Table of contents static conversion is post-processing performed only when the user asks for it after the files are delivered. It is not part of the kickoff questions. The steps are in the Table of Contents Static Conversion section of extras.md
 - Memo insertion is hwpx post-processing performed only when the user asks for it. It is not part of the kickoff questions. Insert only the memos the user specified, at the places the user specified. The steps are in the Memo Insertion section of extras.md
 - Extract a client template with `skeleton template.hwpx skeleton.hwpx`. Fill style names into the null roles of the draft profile, then run `build --profile profile.json --skeleton skeleton.hwpx`
@@ -1356,6 +1383,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + For a table divided at a page boundary, check for a page that holds only header rows with no body row and a page that holds only source rows. For hwpx, also check the `WARN:` lines of `render` (Typesetting section)
     + For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Manuscript Hierarchy section)
     + The page fill of two facing pages (Typesetting section)
+    + Squint check. Gather all page PNGs small on one screen or blur them, and check that the pages holding hero elements stand apart from the other pages and that the hero element is seen first on its page. When another element is seen first or a hero element splits at a page boundary, adjust with the typesetting means of the Hero Elements section and typeset again. Give the pages that hold the hero elements and the check result in one line of the final report
     + For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps the margin the user chose in the kickoff questions (Typesetting section)
     + In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages (Typesetting section)
     + In a job where the user chose strict for the page fill level in the kickoff questions, review all the items above and then write the per-page verdict table with the Review Pass Criteria of references/page-fill-strict.md. Every judged page passing is the completion condition of the typesetting and review step, and the verdict table goes into the final report
@@ -1394,6 +1422,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 - (Late renderer) Trying to secure a renderer for the first time at step 6. Context pressure shrinks or skips the procedure. Secure `selftest` PASS in the start sequence of the Preparation section before the kickoff questions
 - (Starting without storyline approval) Entering step 3 with only the module framework settled. Argument revisions come after the manuscripts are complete, and rewrites repeat. Start after checking the `(Approval)` line of 02_스토리라인.md
 - (Arbitrary judgment statement changes) Writing new □ judgment statements or reordering them while writing manuscripts. The delivered file diverges from the argument the user approved. For changes in meaning, reconfirm and revise from the storyline
+- (No hero element set) A manuscript in which every □ and table has the same weight. No element stays in the reader's memory after skimming. Set 1-3 hero elements at the storyline finalization stage and assign grounds and typesetting means to them first
 - (Lone □) A table or the next □ comes under □ without ❍. Place at least one ❍ or delete the □
 - (Stretching sentences) Filling a volume shortfall with connective endings and modifiers. The fix is to add composition units (evidence lines, ※, tables, □ splits)
 - (Deepening only named parts) Expanding only the sections the user asked about while other sections with the same points stay at framework level. Check with the attributed points of the section ledger

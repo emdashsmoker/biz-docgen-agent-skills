@@ -11,6 +11,16 @@
 - (Framework) The flow of the whole report. SCR if it holds diagnosis and improvement, SCQA if it asks the client for a decision [확인]
 - One sentence in which the client's problem leads through the diagnosis results and solution direction to the expected outcomes. The materials are the problem statement and expected outcomes of 00_진단서.md [확인]
 
+## Hero Elements
+
+- The 1-3 elements a reader should see first when skimming the document and remember after reading. Criteria in the Hero Elements section of SKILL.md
+- The form is one of sentence, table, and figure. Write a figure only in work where the user asked for figures or adopted source images
+- The location is the chapter and section with the □ judgment statement or table title. Typesetting means include placement, summary box, table width, and so on
+
+| Order | Form | Location | Message held (span of the one-line storyline) | Typesetting means |
+|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] |
+
 ## Chapter Messages
 
 | Chapter | Framework stage | One-line message | Question answered |

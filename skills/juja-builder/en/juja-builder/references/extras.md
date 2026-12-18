@@ -11,6 +11,7 @@
 
 - A summary box is an Executive Summary that holds the key content of a chapter or section as summary lines, typeset as a pale shaded box. The reader grasps the conclusion and the gist of the grounds of that chapter or section from the summary box alone
 - (When to apply) Write summary boxes in the manuscript only in work where the user chose on in the kickoff questions. The default is off. If the user asks for summary boxes during the work, ask only the settings below that the request leaves out
+- (Boxed hero sentence) In work with the summary box off, when the user approves a boxed hero sentence in the turn that presents the storyline, write a summary box only in the chapter or section that holds that sentence (Hero Elements section of SKILL.md). The settings are the user-specified placement, the front position, and one conclusion line. Work with the summary box on keeps the kickoff settings and puts the conclusion of the hero sentence in the summary lines of that chapter or section
 - (Settings) Ask the items below in the kickoff questions together with on or off. Apply the default to an item the user does not answer
     + (Unit) The range one summary box summarizes. Chapter (default), section, or another level the user names (subsection, Module and so on)
     + (Placement scope) Where summary boxes are placed. All (default, every chapter or section of the unit), model judgment (the model selects the chapters or sections that need a summary), or user selection (the user names the chapters or sections)

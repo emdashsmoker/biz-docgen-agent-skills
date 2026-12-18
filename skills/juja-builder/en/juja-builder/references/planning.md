@@ -171,7 +171,7 @@
 ## Planning Design
 
 - 00_기획설계.md corresponds to the proposal strategy file and storyline of the proposal path and to the diagnosis file and storyline of the pre-diagnosis report path
-- The writing order is decisions, problem statement, stream, competitive landscape, framework, storyline, table of contents
+- The writing order is decisions, problem statement, stream, competitive landscape, framework, storyline, hero elements, table of contents
 - (Decisions) The decisions the report recipient will make after reading the document and the grounds those decisions need. These grounds set the chapter structure and key tables
 - (Problem statement) Apply the problem statement rule of the references/report.md Diagnosis Design section
 - (Stream) Choose one of goal-setting, gap analysis, and combination by the criteria of the Design Streams section. Give one line of grounds for the verdict alongside
@@ -183,6 +183,7 @@
     + Strategic planning and business planning are SCQA or WWH according to the decisions section. Briefing material is SCQA
 - (One-line storyline) One sentence answering the key question
 - (Chapter messages) One line per chapter. A chapter message is a ground of the one-line storyline. Sibling chapters are arranged in one of time order, structural order, or order of importance
+- (Hero elements) Set 1-3 by the criteria of the Hero Elements section of SKILL.md. Candidates in a planning report include the judgment statement that holds the answer to a decision and the key table that holds what the report recipient will judge. Set one for a document of one or two pages such as a task card or an issue report
 - (Table of contents) The chapter order follows the thinking order of the judged stream. If the planning type examples include the same type, use its chapter structure as the draft. The chapter order per stream is in the references/report.md Chapter Order section
     + The table of contents table has one row per section. Each row holds one representative □ judgment statement, key tables, and expected pages
     + For a section or subsection written in the initiative card format, write one sentence of the initiative goal in the □ judgment statement column. After approval this sentence is used as the (목표) ❍ of the initiative overview □
@@ -192,6 +193,7 @@
     + Each chapter message is confirmed to serve as a ground of the one-line storyline
     + For each persuasion ground in the decisions, a chapter or key table that holds it exists
     + No chapter breaks the grounds in the reverse-order check
+    + 1-3 hero elements are set and each holds the one-line storyline or the answer to a decision
 - Deliver 00_기획설계.md through the file delivery feature. At most three items for confirmation
 - When the user approves, write the date and scope on the `(Approval)` line at the top of 00_기획설계.md. Approved judgment statements are used as the first □ heading of their sections. The other □ of the same section are written while writing manuscripts within the argument of the judgment statement. Changing the meaning of a judgment statement or adding sections needs user reconfirmation
 

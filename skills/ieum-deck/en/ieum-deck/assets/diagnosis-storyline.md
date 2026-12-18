@@ -11,6 +11,7 @@
 
 - (Frame) The flow of the whole report. SCR for diagnosis and improvement, SCQA for a report that asks the contracting agency for a decision [확인]
 - One sentence that runs from the agency's problem through the diagnosis results and solution direction to the expected outcome. The material is the problem statement and expected outcome in 00_diagnosis.md [확인]
+- (Hero slides) The slide IDs and selection reasons of the 1-3 slides that directly hold the conclusion of the one-line storyline. Criteria in the Hero elements section of SKILL.md [확인]
 - (Emphasis criterion) Write only for decks with headline keyword emphasis. List the emphasis phrases of each slide under this item with the slide ID [확인]
 
 ## Chapter messages
@@ -26,11 +27,12 @@
 - (Headline) Diagnosis slides and preliminary diagnosis slides carry expected conclusions derived from the hypotheses
 - (Direction (draft) headline) A draft of a strategy or task (ends with (안), or "(draft)" in an English deck)
 - (Writing type) One of diagnosis, preliminary diagnosis or direction (draft). Definitions in the Slide writing section of `references/diagnosis.md`
+- (Hero element) The one body element that directly holds the conclusion of the headline and should be seen first on the slide
 - (Output) Included or excluded. Marks the scope of a partial output
 
-| Chapter | Section | Slide ID | Headline | Hypothesis | Requirement ID | Writing type | Output |
-|---|---|---|---|---|---|---|---|
-| [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] |
+| Chapter | Section | Slide ID | Headline | Hero element | Hypothesis | Requirement ID | Writing type | Output |
+|---|---|---|---|---|---|---|---|---|
+| [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] | [확인] |
 
 ## Field research design
 
