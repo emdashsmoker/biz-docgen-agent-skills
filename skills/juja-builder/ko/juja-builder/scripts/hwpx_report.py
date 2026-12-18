@@ -160,7 +160,7 @@ LETTER_TO_PT = 1500             # 수신인 15pt
 LETTER_BODY_PT = 1400           # 제출 문장 14pt
 LETTER_DATE_PT = 1400           # 일자 14pt
 LETTER_ORG_PT = 1600            # 기관 16pt
-LETTER_REP_PT = 1500            # 대표자 15pt
+LETTER_REP_PT = 1300            # 대표자 13pt. 기관명보다 작은 보통 굵기
 LETTER_PEOPLE_PT = 1300         # 참여 인력 13pt
 LETTER_PEOPLE_WIDTHS = (0.26, 0.22, 0.34)   # 참여 인력 표의 열 폭(구분, 성명, 직급). 본문 폭에 대한 비율
 LETTER_PEOPLE_ROW_H = 2600      # 참여 인력 표의 행 높이
@@ -1151,7 +1151,7 @@ def letter_items(letter: dict, page_break: bool) -> list[dict]:
     items += [text(line, LETTER_BODY_PT, False) for line in letter["body"]] + gap
     if letter.get("date"):
         items.append(text(letter["date"], LETTER_DATE_PT, False))
-    signer = [text(letter[key], pt, True) for key, pt in (("org", LETTER_ORG_PT), ("rep", LETTER_REP_PT)) if letter.get(key)]
+    signer = [text(letter[key], pt, bold) for key, pt, bold in (("org", LETTER_ORG_PT, True), ("rep", LETTER_REP_PT, False)) if letter.get(key)]
     if signer:
         items += [{"kind": "blank"}] + signer
     if letter.get("people"):

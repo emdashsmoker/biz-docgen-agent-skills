@@ -153,7 +153,7 @@ LETTER_TO_PT = 1500             # addressee 15pt
 LETTER_BODY_PT = 1400           # submission sentence 14pt
 LETTER_DATE_PT = 1400           # date 14pt
 LETTER_ORG_PT = 1600            # organization 16pt
-LETTER_REP_PT = 1500            # representative 15pt
+LETTER_REP_PT = 1300            # representative 13pt. Regular weight, smaller than the organization name
 LETTER_PEOPLE_PT = 1300         # people 13pt
 LETTER_PEOPLE_WIDTHS = (0.26, 0.22, 0.34)   # column widths of the people table (role, name, rank) as ratios of the body width
 LETTER_PEOPLE_ROW_H = 2600      # row height of the people table
@@ -1147,7 +1147,7 @@ def letter_items(letter: dict, page_break: bool) -> list[dict]:
     items += [text(line, LETTER_BODY_PT, False) for line in letter["body"]] + gap
     if letter.get("date"):
         items.append(text(letter["date"], LETTER_DATE_PT, False))
-    signer = [text(letter[key], pt, True) for key, pt in (("org", LETTER_ORG_PT), ("rep", LETTER_REP_PT)) if letter.get(key)]
+    signer = [text(letter[key], pt, bold) for key, pt, bold in (("org", LETTER_ORG_PT, True), ("rep", LETTER_REP_PT, False)) if letter.get(key)]
     if signer:
         items += [{"kind": "blank"}] + signer
     if letter.get("people"):

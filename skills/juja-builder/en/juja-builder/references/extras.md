@@ -150,7 +150,7 @@
     + (`body`) Required. The submission sentence. One string, or a list with one string per paragraph
     + (`date`) Optional. The submission date
     + (`org`) Optional. The submitting organization
-    + (`rep`) Optional. The position and name of the representative of the submitting organization. Typeset on the line below the organization
+    + (`rep`) Optional. The position and name of the representative of the submitting organization. Typeset on the line below the organization in regular weight, smaller than the organization name
     + (`people`) Optional. The list of participants. Each entry has `role`, `name` (required), and `rank`. Put the principal investigator (연구책임자) first and the other participants after. Write `role` only on the first entry of each role and leave it an empty string on the entries that continue the same role
     + (`title`) Optional. The letter title. `제 출 문` when omitted, and no title line when it is an empty string
 - (Addressee) Address the letter to the head of the client organization. Take the organization name and position from the client notation in the RFP and the materials the user provided (○○○진흥원장, ○○시장, ○○공사 사장, 대표이사, and so on). The form of address (귀하, 님, and so on) follows the user's request, and `귀하` applies when the request does not say
@@ -162,7 +162,7 @@
 - (Representative) Give the submitting organization together with its representative. Take the position (대표이사, 원장, 소장, and so on) and name of the representative from 회사자료.md and the user's answers, and ask the user for a value that cannot be confirmed
     + Add a seal mark (`(인)` and so on) at the end of the `rep` value when the user asks for it
 - (Participants) Take the names and ranks from the kickoff answers and 회사자료.md. Ask the user for a value that cannot be confirmed and leave guessed values out
-- (Typeset result) The title (20pt bold), addressee (15pt bold, left aligned), submission sentence (14pt), date (14pt), submitting organization (16pt bold), representative (15pt bold), and participant table (13pt) come in this order, centered. The participant table has three borderless columns (role, name, rank). The font is the chapter title font, as on the cover
+- (Typeset result) The title (20pt bold), addressee (15pt bold, left aligned), submission sentence (14pt), date (14pt), submitting organization (16pt bold), representative (13pt), and participant table (13pt) come in this order, centered. The participant table has three borderless columns (role, name, rank). The font is the chapter title font, as on the cover
     + The letter page belongs to the front section like the cover, so it has no header or page number. It is not listed in the table of contents and is outside the page fill judgment
     + With binding page alignment the letter sits on an odd page and the even page after it is blank
     + When the user asks to change the look, edit the letter values in hwpx_report.py (the blank line counts, font sizes, and column widths that start with LETTER_) and the paragraphs in `letter_items` to fit the request
