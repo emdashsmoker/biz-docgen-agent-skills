@@ -74,7 +74,7 @@
     + (Typesetting of the symbol) The symbol is written as body text at the head of the sentence, and a tab after the symbol with a hanging indent starts the sentence of the first line and the second line at the same position. The bullet feature of 한/글 takes one character
     + (Fill) A summary box has a theme color fill with lines above and below, and an emphasis sentence has a gray fill without lines. The fill value is EMPHASIS_FILL in hwpx_report.py, the same as emphasis cells
     + (Client templates) In a client template without the emphasis style, the sentence is typeset in bold in the ❍ claim style and the symbol is written the same way
-    + (Count) Use an emphasis sentence only on a sentence set as a hero element. When a document has more than three, build prints a `LINT: [Emphasis sentence]` line
+    + (Count) Use an emphasis sentence only on a sentence set as a hero element. When a document has more than three, build prints the count in a `LINT: [Emphasis sentence]` line. Compare that count with the number of sentences in the hero element table
 - Emphasis cells are the cells of the one column or row that holds the conclusion in a diagram-like table set as a hero element, typeset with a pale gray fill and bold text. Write the directive line `(강조: 열 N)` (column) or `(강조: 행 N)` (row) between the caption and the table in the manuscript
     + (Numbering) N starts at 1. Count columns from the left column of the table and rows from the first body row after the header rows. One directive line per table
     + (Typeset result) The body cells of the given column or row are typeset with a pale gray fill and bold text. The fill value is EMPHASIS_FILL in hwpx_report.py
