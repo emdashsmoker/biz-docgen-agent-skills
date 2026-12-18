@@ -315,12 +315,12 @@ class Builder(M.TocMarks):
         return self._pp_cache[key]
 
     def _flush_pp(self, base_pp: str) -> str:
-        """Paragraph shape with zero left and right margins and zero first-line indent, for the cell paragraph that holds a figure.
-        When the figure position style of a user form has margins, the line narrows by that amount and the figure is cut"""
+        """Paragraph shape with zero left, right, top and bottom margins and zero first-line indent, for the cell paragraph that holds a figure.
+        When the body style of a user form has left or right margins, the line narrows by that amount and the figure is cut. Top or bottom margins add spacing inside the cell"""
         key = (str(base_pp), "FLUSH")
         if key not in self._pp_cache:
             self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(
-                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0})
+                base_para_pr_id_ref=base_pp, margins={"left": 0, "right": 0, "intent": 0, "prev": 0, "next": 0})
         return self._pp_cache[key]
     def _inline_runs(self, pe, base_cp: str):
         """Splits inline format markup (bold, italic, super/subscript) in a cell paragraph into runs with different character shapes.
@@ -937,22 +937,27 @@ class Builder(M.TocMarks):
         self._object_paragraph().page_break = self._take_break()
         item = self.doc.media.add_image(data, fmt)
         cell = t.cell(0, 0)
-        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=r["char_pr_id_ref"])
+        # the figure cell paragraph takes the body style. The figure position style of the paragraph that holds the table gives the spacing before and after the figure, so the cell carries no paragraph margins
+        inner = self._centered_refs("body")
+        pic = cell.paragraphs[0].add_picture(item, width=w_hu, height=h_hu, char_pr_id_ref=inner["char_pr_id_ref"])
         img = next((el for el in pic.element.iter() if el.tag.endswith("}img")), None)
         if img is None or not img.get("binaryItemIDRef"):
             sys.exit(msg("err_image_ref", path=e.data["path"]))
         pic.element.set("numberingType", "NONE")
         for pe in cell.element.iter(f"{HP}p"):
-            pe.set("paraPrIDRef", self._flush_pp(str(r["para_pr_id_ref"])))
-            pe.set("styleIDRef", str(r["style"]))
+            pe.set("paraPrIDRef", self._flush_pp(str(inner["para_pr_id_ref"])))
+            pe.set("styleIDRef", str(inner["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
-        # write the left and right margins used for the table width into the cell. The figure width equals the inner cell width even if the library's default table margins change
+        # write the margins used for the table width and the cell height into the cell. The figure size equals the inner cell size even if the library's default table margins change
         cell.element.set("hasMargin", "1")
         cm = cell.element.find(f"{HP}cellMargin")
         if cm is not None:
             cm.set("left", str(C.CELL_MARGIN_LR))
             cm.set("right", str(C.CELL_MARGIN_LR))
-        cell.set_size(height=h_hu + 2 * C.ROW_LINE_H)
+            cm.set("top", str(C.CELL_MARGIN_TB))
+            cm.set("bottom", str(C.CELL_MARGIN_TB))
+        cell_h = h_hu + 2 * C.CELL_MARGIN_TB   # figure height + top and bottom cell margins. The cell margins give the room inside the cell
+        cell.set_size(height=cell_h)
         for k, src in enumerate(sources):
             self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
         t.element.set("numberingType", "PICTURE")
@@ -961,7 +966,7 @@ class Builder(M.TocMarks):
             pos.set("horzAlign", "CENTER")
         sz = t.element.find(f"{HP}sz")
         if sz is not None:
-            sz.set("height", str(h_hu + 2 * C.ROW_LINE_H + sum(map(self._source_row_h, sources))))
+            sz.set("height", str(cell_h + sum(map(self._source_row_h, sources))))
         if e.text:
             self.attach_caption(t, "PICTURE", e.text, "BOTTOM", table_w)
         self._mark_pending_caption()

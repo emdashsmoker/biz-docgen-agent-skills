@@ -693,12 +693,15 @@ class DocxBuilder(lib.TocMarks):
             # 표 폭은 twip 단위로 올림. 반올림으로 셀 안 폭이 그림 폭보다 좁아지면 고정 폭 표가 그림 오른쪽을 자름
             t = self._new_table(1 + len(sources), [math.ceil(table_w / HU_PER_TWIP) * HU_PER_TWIP])
             cell = t.cell(0, 0)
-            p = self._cell_para(cell, "", "fig_pos", "CENTER")
+            # 그림 셀 문단은 바탕글 스타일이며 문단 여백 없음. 그림 앞뒤 간격은 표 앞뒤의 빈 문단(_spacer)이 담당
+            p = self._cell_para(cell, "", "body", "CENTER")
+            p.paragraph_format.space_before = p.paragraph_format.space_after = Twips(0)
             p.paragraph_format.line_spacing = 1.0
             zero_picture_distance(p.add_run().add_picture(io.BytesIO(data), width=Emu(w_hu * EMU_PER_HU), height=Emu(h_hu * EMU_PER_HU)))
             # 표 폭 산정에 쓴 좌우 여백을 셀에 직접 기록 (위아래는 표 기본 여백 유지)
             self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], TABLE_IN_MARGIN[2], TABLE_IN_MARGIN[3]))
-            self._row_height(t.rows[0], h_hu + 2 * lib.ROW_LINE_H, cant_split=True)
+            # 행의 최소 높이는 그림 높이 + 셀 위아래 여백. 셀 안의 여유는 셀 여백이 담당
+            self._row_height(t.rows[0], h_hu + TABLE_IN_MARGIN[2] + TABLE_IN_MARGIN[3], cant_split=True)
             for k, src in enumerate(sources):
                 self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit)
             cap_below = bool(e.text) and lib.FIG_CAPTION_SIDE != "TOP"
