@@ -374,7 +374,7 @@ def _hwpx_add_mark(para, n: int, char_id: str):
 
 def hwpx_probe_copy(src: str, out: str) -> list[str]:
     """Writes a lookup copy with marker text to out. Returns: names of the bookmarks that got a marker (marker order, numbers from 1).
-    The base marker (PROBE_BASE) goes into the last paragraph with text of the front section (cover and TOC).
+    The base marker (PROBE_BASE) goes into the last paragraph with text of the front section (cover and TOC), or into the last blank page paragraph when one follows it.
     The page of that paragraph is the page count before the body"""
     sections, _ = _hwpx_parts(src)
     with zipfile.ZipFile(src) as z:
@@ -390,9 +390,10 @@ def hwpx_probe_copy(src: str, out: str) -> list[str]:
     targets = _hwpx_page_targets(list(roots.values()))
     names = []
     for si, root in enumerate(roots.values()):
-        front_text = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip()] if si == 0 else []
-        if front_text:
-            _hwpx_add_mark(front_text[-1], PROBE_BASE, tiny.get("id"))
+        # a blank page paragraph (no text, starts with a page break) is a page that binding page alignment puts at the end of the front section. It counts toward the pages before the body
+        front_end = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip() or p.get("pageBreak") == "1"] if si == 0 else []
+        if front_end:
+            _hwpx_add_mark(front_end[-1], PROBE_BASE, tiny.get("id"))
         for mark in root.iter(f"{HP}bookmark"):
             host = _hwpx_mark_host(mark) if mark.get("name") in targets else None
             if host is not None:

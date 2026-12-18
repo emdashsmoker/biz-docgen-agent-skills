@@ -372,7 +372,7 @@ def _hwpx_add_mark(para, n: int, char_id: str):
 
 def hwpx_probe_copy(src: str, out: str) -> list[str]:
     """표식 글자를 넣은 조회용 사본을 out에 기록. 반환: 표식을 넣은 책갈피 이름 (순번 1부터의 표식 순서).
-    기준 표식(PROBE_BASE)은 앞 구역(표지와 목차)의 마지막 글자 문단에 넣음. 그 문단이 놓인 쪽이 본문 앞의 쪽 수"""
+    기준 표식(PROBE_BASE)은 앞 구역(표지와 목차)의 마지막 글자 문단에 넣음. 그 뒤에 빈 쪽 문단이 있으면 마지막 빈 쪽 문단에 넣음. 그 문단이 놓인 쪽이 본문 앞의 쪽 수"""
     sections, _ = _hwpx_parts(src)
     with zipfile.ZipFile(src) as z:
         header_data = z.read(HWPX_HEADER)
@@ -387,9 +387,10 @@ def hwpx_probe_copy(src: str, out: str) -> list[str]:
     targets = _hwpx_page_targets(list(roots.values()))
     names = []
     for si, root in enumerate(roots.values()):
-        front_text = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip()] if si == 0 else []
-        if front_text:
-            _hwpx_add_mark(front_text[-1], PROBE_BASE, tiny.get("id"))
+        # 빈 쪽 문단(글자 없이 쪽 나눔으로 시작하는 문단)은 제본용 쪽 맞춤이 앞 구역의 끝에 둔 쪽. 본문 앞의 쪽 수에 포함
+        front_end = [p for p in root.findall(f"{HP}p") if _hwpx_para_text(p).strip() or p.get("pageBreak") == "1"] if si == 0 else []
+        if front_end:
+            _hwpx_add_mark(front_end[-1], PROBE_BASE, tiny.get("id"))
         for mark in root.iter(f"{HP}bookmark"):
             host = _hwpx_mark_host(mark) if mark.get("name") in targets else None
             if host is not None:
