@@ -761,6 +761,10 @@ class DocxBuilder(lib.TocMarks):
         cell = row.cells[0]
         for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
             self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+        if spec.get("bullet"):   # 강조 문장: ❍ 스타일의 위아래 문단 여백을 0으로 두어 글줄을 상자의 세로 가운데에 둠
+            for p in cell.paragraphs:
+                p.paragraph_format.space_before = p.paragraph_format.space_after = Twips(0)
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # 상자 선은 표 괘선과 다른 색과 굵기 (밴드 테두리와 같은 값)
             if b.get(qn("w:val")) != "nil":

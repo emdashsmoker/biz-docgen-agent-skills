@@ -70,6 +70,7 @@
     + An exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific
 - Meta narration (본 절에서는, 앞서 제시한, 앞에서 살펴본, 다음 슬라이드에서)
 - Internal evaluation vocabulary (배점, 채점, 방어 논리, 결정 장소, 귀속)
+- Internal skill vocabulary (히어로, 흐린 눈, hero element, hero slide, squint check)
 - Coverage declarations ("누락 없이 반영", "빠짐없이 반영")
 - Connectives (그리고, 그러나, 하지만, 그러므로, 그렇기 때문에, 이는)
 - Noun forms with the predicate cut off ("수립하는 것을 목적")

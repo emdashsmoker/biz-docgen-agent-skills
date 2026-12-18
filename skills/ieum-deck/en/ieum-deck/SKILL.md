@@ -652,6 +652,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Focus) Outside the hero element, use tint fill and bold text only where they mark a content attribute (when several elements are emphasized, the hero element is not seen first)
 - The storyboard writing step implements what 00_storyline.md sets, and the squint check of the step 8 visual review confirms the result (Review system section)
     + After approval, replacing a hero slide or changing the number of hero slides needs the user's confirmation again
+- "Hero element", "hero slide" and "squint check" are terms of the design stage. Do not write them in slide text (lint reports 히어로, 흐린 눈 and the English terms as FAIL)
 
 ## Writing rules
 

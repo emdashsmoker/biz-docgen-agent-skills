@@ -227,6 +227,8 @@ TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
 EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # 강조 지시 줄: (강조: 열 3) 본문 열 하나, (강조: 행 2) 본문 행 하나. 히어로 요소로 지정한 도식형 표에만 기입
+EMPHASIS_SENTENCE = "문장"        # 강조 문장 지시 줄의 값. (강조: 문장) 바로 다음의 ❍ 주장 하나를 옅은 회색 상자에 조판
+EMPHASIS_SENTENCE_MAX = 3        # 문서 1건의 강조 문장 상한. 히어로 요소가 문서 1건에 1-3개이기 때문
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
@@ -331,7 +333,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(제안요청서|RFP)(에|의|가|는)[^.\n]{0,15}(더하여|보완하여|미비|흠결|불명확)", "RFP 교정"),
              # 역산(?!업): "지역산업연관표", "지역산업진흥원" 같은 합성어의 부분 일치 제외
              (r"(역산(?!업)|채점|평가위원|통제 ?배점|배점 귀속|완결조건|섹션 ?대장|적대적|채움본|미배치)", "내부 로직 어휘 노출 (심사와 작성 과정의 어휘. 그 자리에 들어갈 실제 내용을 서술. 역산은 일정 문맥에서도 체계적 일정 수립, 효율적 일정 편성으로 표현)"),
-             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트)", "지시 어휘 유출 (스킬 지침의 용어. 그 자리에 들어갈 실제 내용을 서술. references/lexicon.md 대체표)"),
+             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트|히어로|흐린 눈)", "지시 어휘 유출 (스킬 지침의 용어. 그 자리에 들어갈 실제 내용을 서술. references/lexicon.md 대체표)"),
              (r"(작업분해도|WBS|마일스톤|임계경로|워크 ?패키지|이터레이션|페인포인트|딜리버리|인사이트|온보딩)", "관리 외래어"),
              (r"(?<![가-힣])(포인트|세팅|케이스|니즈|픽스|컨펌|어필|메리트)(?=[\s,.)을를은는이가의로와과에별도]|$)", "준구어 어휘 (references/lexicon.md 대체표의 격식어로 교체)"),
              (r"(입력값|출력값|인계|게이트|관문|입력(이|으로|되| ?자료)|출력(이|으로|물)|연결을 확보|매핑|인터페이스|파이프라인|연계 구조|산출물 연계)", "소프트웨어 설계 어투 (아키텍처 설명이 아닌 수행계획에서는 '활용 자료', '~에 활용', '대응표'로 전환)"),
@@ -429,7 +431,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
-        if (m := EMPHASIS_LINE_RE.match(st)):
+        if (m := EMPHASIS_LINE_RE.match(st)) and m.group(1) != EMPHASIS_SENTENCE:
             emphs[table_idx] = m.group(1)
             continue
         is_row = st.startswith("|")
@@ -461,7 +463,27 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
             e.data["kind"] = "module" if m.group(1).lower() == "module" else "task"
-    return merge_summary_lines(elems), footnotes
+    return mark_emphasis_sentences(merge_summary_lines(elems)), footnotes
+
+
+def mark_emphasis_sentences(elems: list[Element]) -> list[Element]:
+    """`(강조: 문장)` 지시 줄을 걷어내고 바로 다음 ❍ 요소에 강조 문장 표시를 남긴다. 다음 요소가 ❍가 아니면 린트 문구를 남김.
+    Why ❍: □는 제목에 해당하는 계위이므로 상자에 담지 않고 그 아래의 주장 계위를 강조
+    Why 파서 뒤 전환: lib 파서는 이 지시 줄을 ○ 서술로 읽으므로 요약 상자 지시 줄과 같이 이 계층에서 처리"""
+    out: list[Element] = []
+    pending = False
+    for e in elems:
+        if e.kind == "circle" and (m := EMPHASIS_LINE_RE.match(e.text.strip())) and m.group(1) == EMPHASIS_SENTENCE:
+            pending = True
+            continue
+        if pending:
+            pending = False
+            if e.kind == "circle":
+                e.data["emphasis_sentence"] = True
+            else:
+                e.data.setdefault("fit_issues", []).append("[강조 값] (강조: 문장) 지시 줄 다음에 ❍ 줄이 없음. 지시 줄은 강조할 ❍ 주장 바로 위에 기입 (□는 제목 계위이므로 대상에서 제외)")
+        out.append(e)
+    return out
 
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
@@ -591,6 +613,13 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     for e in elems:
         if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
             out.append(f"[요약 상자 각주] '{e.text[:24]}' 상자의 각주 인용 {dropped}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재")
+    strong = [e for e in elems if e.kind == "circle" and e.data.get("emphasis_sentence")]
+    for e in strong:
+        out.append("[강조 문장] '{text}'에 강조 적용. 강조 문장은 히어로 요소로 지정한 ❍ 주장에만 사용".format(text=e.text[:24]))
+        if (dropped := summary_plain(e.text)[1]):
+            out.append("[강조 문장 각주] '{text}'의 각주 인용 {n}건은 조판에서 제외. 출처는 아래 근거 줄에 기재".format(text=e.text[:24], n=dropped))
+    if len(strong) > EMPHASIS_SENTENCE_MAX:
+        out.append("[강조 문장] 강조 문장 {n}개. 히어로 요소는 문서 1건에 1-3개이므로 강조 문장을 {limit}개 이하로 조정".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
@@ -805,6 +834,13 @@ class ProposalLayout:
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
+    def emphasis_sentence(self, e: Element):
+        """강조 문장: ❍ 주장 하나를 옅은 회색 상자에 ❍ 계위 그대로 조판. 요약 상자와 같은 1행 1칸 표를 쓰고 글머리, 채움, 선을 달리하여 요약 상자와 구분"""
+        spec = {"width": self.table_max_w, "lines": [summary_plain(e.text)[0]], "role": "circle", "fits": [e.data.get("fit")],
+                "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN, "bullet": True}
+        self.summary_emit(spec)
+        self.after_block = True
+
     def summary(self, e: Element):
         """이어진 요약 줄을 1행 1칸 상자에 배치"""
         self.summary_emit(self.summary_spec(e))
@@ -970,6 +1006,9 @@ class ProposalLayout:
             elif e.kind == "summary":
                 self.summary(e)
                 self.last_para = None   # 상자 뒤 출처 줄이 상자 앞 문단의 각주로 붙지 않게 연결을 끊음
+            elif e.kind == "circle" and e.data.get("emphasis_sentence"):
+                self.emphasis_sentence(e)
+                self.last_para = None
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
             elif e.kind == "unit":
@@ -1119,8 +1158,10 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         cell = t.cell(0, 0)
         ref = self.refs(spec["role"])
         pp = str(ref["para_pr_id_ref"])
-        if spec["role"] != SUMMARY_ROLE:   # 대신 쓰는 스타일의 글머리는 끔. 요약 줄 기호는 summary_spec이 본문 글자로 넣음
+        if spec["role"] != SUMMARY_ROLE and not spec.get("bullet"):   # 대신 쓰는 스타일의 글머리는 끔. 요약 줄 기호는 summary_spec이 본문 글자로 넣음
             pp = self._no_bullet_pp(pp)
+        if spec.get("bullet"):   # 강조 문장: ❍ 스타일의 위아래 문단 여백을 0으로 두어 글줄을 상자의 세로 가운데에 둠
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"prev": 0, "next": 0})
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
             pe.set("paraPrIDRef", self._fit_pp(pp, fit))

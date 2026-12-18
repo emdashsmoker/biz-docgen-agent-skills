@@ -15,7 +15,7 @@
 
 - The 1-3 elements a reader should see first when skimming the document and remember after reading. Criteria in the Hero Elements section of SKILL.md
 - The form is one of sentence, table, and figure. Write a figure only in work where the user asked for figures or adopted source images
-- The location is the chapter and section with the □ judgment statement or table title. Typesetting means include placement, summary box, table width, and so on
+- The location is the chapter and section with the □ judgment statement or table title. Typesetting means include placement, emphasis sentence, emphasis cells, table width, and so on
 
 | Order | Form | Location | Message held (span of the one-line storyline) | Typesetting means |
 |---|---|---|---|---|

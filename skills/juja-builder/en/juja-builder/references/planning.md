@@ -183,7 +183,7 @@
     + Strategic planning and business planning are SCQA or WWH according to the decisions section. Briefing material is SCQA
 - (One-line storyline) One sentence answering the key question
 - (Chapter messages) One line per chapter. A chapter message is a ground of the one-line storyline. Sibling chapters are arranged in one of time order, structural order, or order of importance
-- (Hero elements) Set 1-3 by the criteria of the Hero Elements section of SKILL.md. Candidates in a planning report include the judgment statement that holds the answer to a decision and the key table that holds what the report recipient will judge. Set one for a document of one or two pages such as a task card or an issue report
+- (Hero elements) Set 1-3 by the criteria of the Hero Elements section of SKILL.md. Candidates in a planning report include the sentence that holds the answer to a decision and the key table that holds what the report recipient will judge. Set one for a document of one or two pages such as a task card or an issue report
 - (Table of contents) The chapter order follows the thinking order of the judged stream. If the planning type examples include the same type, use its chapter structure as the draft. The chapter order per stream is in the references/report.md Chapter Order section
     + The table of contents table has one row per section. Each row holds one representative □ judgment statement, key tables, and expected pages
     + For a section or subsection written in the initiative card format, write one sentence of the initiative goal in the □ judgment statement column. After approval this sentence is used as the (목표) ❍ of the initiative overview □

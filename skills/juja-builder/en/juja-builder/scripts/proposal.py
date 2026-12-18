@@ -216,6 +216,8 @@ TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
 EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # emphasis directive line: (강조: 열 3) one body column, (강조: 행 2) one body row. Write it only in a diagram-like table set as a hero element
+EMPHASIS_SENTENCE = "문장"        # value of the emphasis sentence directive line. The one ❍ claim right after (강조: 문장) is typeset in a pale gray box
+EMPHASIS_SENTENCE_MAX = 3        # cap on emphasis sentences per document, because a document has 1-3 hero elements
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
@@ -320,7 +322,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(제안요청서|RFP)(에|의|가|는)[^.\n]{0,15}(더하여|보완하여|미비|흠결|불명확)", "correcting the RFP"),
              # 역산(?!업): excludes partial matches in compounds such as "지역산업연관표" and "지역산업진흥원"
              (r"(역산(?!업)|채점|평가위원|통제 ?배점|배점 귀속|완결조건|섹션 ?대장|적대적|채움본|미배치)", "internal logic vocabulary exposed (vocabulary of the evaluation and writing process. State the actual content that belongs there. Even in schedule contexts express 역산 as 체계적 일정 수립 or 효율적 일정 편성)"),
-             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트)", "instruction vocabulary leak (terms of the skill's instructions. Describe the actual content that belongs there. references/lexicon.md replacement table)"),
+             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트|히어로|흐린 눈)", "instruction vocabulary leak (terms of the skill's instructions. Describe the actual content that belongs there. references/lexicon.md replacement table)"),
              (r"(작업분해도|WBS|마일스톤|임계경로|워크 ?패키지|이터레이션|페인포인트|딜리버리|인사이트|온보딩)", "management loanwords"),
              (r"(?<![가-힣])(포인트|세팅|케이스|니즈|픽스|컨펌|어필|메리트)(?=[\s,.)을를은는이가의로와과에별도]|$)", "semi-colloquial vocabulary (replace with the formal words of the references/lexicon.md replacement table)"),
              (r"(입력값|출력값|인계|게이트|관문|입력(이|으로|되| ?자료)|출력(이|으로|물)|연결을 확보|매핑|인터페이스|파이프라인|연계 구조|산출물 연계)", "software design phrasing (in execution plans outside architecture descriptions, convert to '활용 자료', '~에 활용', '대응표')"),
@@ -418,7 +420,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
-        if (m := EMPHASIS_LINE_RE.match(st)):
+        if (m := EMPHASIS_LINE_RE.match(st)) and m.group(1) != EMPHASIS_SENTENCE:
             emphs[table_idx] = m.group(1)
             continue
         is_row = st.startswith("|")
@@ -450,7 +452,27 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
             e.data["kind"] = "module" if m.group(1).lower() == "module" else "task"
-    return merge_summary_lines(elems), footnotes
+    return mark_emphasis_sentences(merge_summary_lines(elems)), footnotes
+
+
+def mark_emphasis_sentences(elems: list[Element]) -> list[Element]:
+    """Strip `(강조: 문장)` directive lines and mark the ❍ element right after each as an emphasis sentence. When the next element is not ❍, leave a lint line.
+    Why ❍: □ is a heading tier, so it is not boxed and the claim tier under it is emphasized
+    Why after the parser: the lib parser reads this directive line as a ○ statement, so it is handled at this layer like the summary box directive line"""
+    out: list[Element] = []
+    pending = False
+    for e in elems:
+        if e.kind == "circle" and (m := EMPHASIS_LINE_RE.match(e.text.strip())) and m.group(1) == EMPHASIS_SENTENCE:
+            pending = True
+            continue
+        if pending:
+            pending = False
+            if e.kind == "circle":
+                e.data["emphasis_sentence"] = True
+            else:
+                e.data.setdefault("fit_issues", []).append("[Emphasis value] no ❍ line follows the (강조: 문장) directive line. Write the directive line right above the ❍ claim to emphasize (□ is a heading tier and is not a target)")
+        out.append(e)
+    return out
 
 
 def merge_summary_lines(elems: list[Element]) -> list[Element]:
@@ -580,6 +602,13 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     for e in elems:
         if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
             out.append(f"[summary box footnote] {dropped} footnote citation(s) in the box '{e.text[:24]}' are left out of typesetting. Put the source on the evidence paragraph of the summarized body text")
+    strong = [e for e in elems if e.kind == "circle" and e.data.get("emphasis_sentence")]
+    for e in strong:
+        out.append("[Emphasis sentence] emphasis applied to '{text}'. Use an emphasis sentence only on a ❍ claim set as a hero element".format(text=e.text[:24]))
+        if (dropped := summary_plain(e.text)[1]):
+            out.append("[Emphasis sentence footnote] {n} footnote citation(s) in '{text}' are left out of typesetting. Write the source in the grounds lines below".format(text=e.text[:24], n=dropped))
+    if len(strong) > EMPHASIS_SENTENCE_MAX:
+        out.append("[Emphasis sentence] {n} emphasis sentences. A document has 1-3 hero elements, so reduce the emphasis sentences to {limit} or fewer".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
@@ -794,6 +823,13 @@ class ProposalLayout:
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
+    def emphasis_sentence(self, e: Element):
+        """Emphasis sentence: one ❍ claim typeset in a pale gray box at its own ❍ tier. It uses the same one-row one-cell table as the summary box, with a different bullet, fill, and lines so that it reads apart from the summary box"""
+        spec = {"width": self.table_max_w, "lines": [summary_plain(e.text)[0]], "role": "circle", "fits": [e.data.get("fit")],
+                "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN, "bullet": True}
+        self.summary_emit(spec)
+        self.after_block = True
+
     def summary(self, e: Element):
         """Place consecutive summary lines in a one-row, one-cell box"""
         self.summary_emit(self.summary_spec(e))
@@ -959,6 +995,9 @@ class ProposalLayout:
             elif e.kind == "summary":
                 self.summary(e)
                 self.last_para = None   # break the link so a source line after the box does not attach as a footnote to the paragraph before the box
+            elif e.kind == "circle" and e.data.get("emphasis_sentence"):
+                self.emphasis_sentence(e)
+                self.last_para = None
             elif e.kind in ("square", "circle", "dash", "dot", "note"):
                 self.last_para = self.para(e.kind, e.text, footnotes)
             elif e.kind == "unit":
@@ -1108,8 +1147,10 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         cell = t.cell(0, 0)
         ref = self.refs(spec["role"])
         pp = str(ref["para_pr_id_ref"])
-        if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
+        if spec["role"] != SUMMARY_ROLE and not spec.get("bullet"):   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
             pp = self._no_bullet_pp(pp)
+        if spec.get("bullet"):   # emphasis sentence: zero the paragraph spacing above and below of the ❍ style so that the line sits at the vertical center of the box
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"prev": 0, "next": 0})
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
             pe.set("paraPrIDRef", self._fit_pp(pp, fit))

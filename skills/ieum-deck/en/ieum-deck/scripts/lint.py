@@ -568,6 +568,7 @@ FAIL_PATTERNS = [
     (r"획기적|혁신적인|압도적|매우 |매우$|탁월한", "exaggerating modifier"),
     (r"본 절에서는|앞서 제시한|앞에서 살펴본|다음 슬라이드에서", "meta narration"),
     (r"배점|채점|방어 논리|결정 장소|귀속", "internal evaluation vocabulary"),
+    (r"(?<![가-힣])히어로|흐린 눈|\bhero (element|slide)s?\b|\bsquint check\b", "internal skill vocabulary (terms of the design stage. State the actual content that belongs there)"),
     (r"누락 없이 반영|빠짐없이 반영", "coverage declaration"),
     (r"그리고 |그러나 |하지만 |그러므로 |그렇기 때문에|(?:^|\s)이는 ", "connective"),  # endings such as "줄이는 ", "높이는 " are excluded
     (r"(하는|되는|인) 것을 목적$|것을 목표$|것으로 함$", "noun form with the predicate cut off (grammar error. Rewrite in the '수립을 목적으로 추진' form)"),

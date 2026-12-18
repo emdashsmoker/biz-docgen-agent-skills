@@ -179,7 +179,7 @@
 - Judgment statements carry over unchanged as □ headings of the manuscripts. Apply the writing norms of the SKILL.md Storyline Finalization section (style of □ headings, short sentences with nominal endings, line limits, design language only in side columns)
 - Judgment statements of diagnosis sections and preliminary diagnosis sections are expected conclusions derived from hypotheses. Their endings are verdict sentence endings (-으로 나타남, -인 상황, and so on). For □ headings of sections without hypotheses, apply the □ heading rule of the Manuscript Writing section
 - The one-line storyline and chapter messages are sentences that end with the client's expected outcomes
-- Set 1-3 hero elements by the criteria of the Hero Elements section of SKILL.md. Candidates in a pre-diagnosis report include the judgment statement and table that hold the diagnosis result of the key hypothesis and the direction (draft) judgment statement that answers the key question
+- Set 1-3 hero elements by the criteria of the Hero Elements section of SKILL.md. Candidates in a pre-diagnosis report include the sentence and table that hold the diagnosis result of the key hypothesis and the direction (draft) sentence that answers the key question
 - Before presenting, self-check the items below. Fix rows that deviate before presenting
     + For each diagnostic question, a section that answers it exists in the table of contents design table
     + Each hypothesis has a support condition, a refutation condition, and an analysis method
