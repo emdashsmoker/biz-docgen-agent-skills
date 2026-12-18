@@ -762,10 +762,6 @@ class DocxBuilder(lib.TocMarks):
         cell = row.cells[0]
         for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
             self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
-        if spec.get("bullet"):   # emphasis sentence: zero the paragraph spacing above and below of the ❍ style so that the line sits at the vertical center of the box
-            for p in cell.paragraphs:
-                p.paragraph_format.space_before = p.paragraph_format.space_after = Twips(0)
-            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # the box rules use a color and weight different from table rules (the same values as band borders)
             if b.get(qn("w:val")) != "nil":
