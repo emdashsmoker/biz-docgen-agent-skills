@@ -215,6 +215,7 @@ lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
+EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # emphasis directive line: (강조: 열 3) one body column, (강조: 행 2) one body row. Write it only in a diagram-like table set as a hero element
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
@@ -401,11 +402,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
-    - `(폭: ...)`, `(장표: ...)`, and `(쪽 경계: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, and `(강조: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
     - `(요약 상자: sentence)` directive lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
+    kept, specs, longs, splits, emphs, table_idx, in_table = [], {}, {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -417,13 +418,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
+        if (m := EMPHASIS_LINE_RE.match(st)):
+            emphs[table_idx] = m.group(1)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
+    if specs or longs or splits or emphs:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -440,6 +444,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["long_spec"] = longs[ti]
             if ti in splits:
                 e.data["pagesplit"] = splits[ti]
+            if ti in emphs:
+                e.data["emphasis"] = emphs[ti]
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"

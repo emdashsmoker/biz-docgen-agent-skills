@@ -638,7 +638,6 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Choose the hero element from the body elements that directly hold the conclusion of the headline
     + (Examples) The recommended option column of an option comparison table, the bar a chart message points to, the result column of a flow, a goal box, the conclusion strip of a synthesis box, a key figure, a conclusion sentence and so on
     + (Form) A sentence, table, chart, diagram or picture, whichever fits the slide content
-    + (Existing layouts) Choose among the elements that templates and recipes provide (add no diagram or decorative shape only for the hero element)
     + (Pictures) Choose a picture only in a deck where the user asked for pictures or adopted source images
     + (Specific to the engagement) Replace an element that would still hold in another deck after the engagement name is swapped with an element that holds real names, measured values or the conclusion of this engagement
     + (Text slides) The hero element is one conclusion sentence. Place it in an existing element that holds a sentence, such as a conclusion band, the conclusion strip of a synthesis box, a goal box or a Key Point band that gives a selection reason or judgment criterion

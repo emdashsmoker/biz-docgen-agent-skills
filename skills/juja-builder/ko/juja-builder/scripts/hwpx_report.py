@@ -128,6 +128,11 @@ HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
 # 장표(engine)에 기록해 온 나눔 방식. 쪽 경계 지시 줄과 --cell-break가 없는 장표의 산출물을 그대로 유지하기 위한 값
 LONG_TABLE_PAGE_SPLIT = PAGE_SPLIT_LINE
 HEADER_FILL = "#D9D9D9"         # 표 머리글 배경 (정책보고서 관행 값)
+# 강조 셀: 표의 (강조: 열 N) 또는 (강조: 행 N) 지시 줄이 지정한 본문 열이나 본문 행 하나. 옅은 회색 채움과 굵은 글자로 조판
+# Why 열이나 행 하나: 강조한 셀이 많으면 강조 효과가 사라지므로 표마다 결론을 담은 열이나 행 하나로 제한
+EMPHASIS_FILL = "#F2F2F2"       # 강조 셀 채움 (표 머리글보다 옅은 회색)
+EMPHASIS_AXES = {"열": "col", "행": "row"}   # 강조 지시 줄의 값: 열 N 또는 행 N (N은 1부터. 행은 머리글 행을 뺀 본문 행 번호)
+EMPHASIS_VALUE_RE = re.compile(r"^(열|행)\s*(\d+)$")
 BORDER_WIDTH_MM = 0.15          # 셀 선 굵기 (정책보고서 관행 값)
 BORDER_COLOR = "#000000"
 # Why: 표 좌우 바깥선을 비우는 것이 정책보고서 관행. 좌측 끝 셀은 왼선, 우측 끝 셀은 오른선 없음
@@ -713,6 +718,8 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                 issues.append(f"[장표 HITL] {len(e.data['rows'])}행 표: 유저에게 --long-table engine|split 택일을 질의")
         if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
             issues.append(f"[쪽 경계 값] '{e.data['pagesplit'][:30]}'를 읽지 못함. 값은 '셀 단위 나눔', '나눔', '나누지 않음' 중 하나로 기재")
+        if e.kind == "table" and e.data.get("emphasis"):
+            issues.append(emphasis_lint(e))
         if e.kind == "table" and not e.text:
             issues.append("[표 캡션 없음] 표 앞 줄에 '<표> 제목' 형식 캡션 권장")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
@@ -1060,12 +1067,42 @@ def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
     return LONG_TABLE_PAGE_SPLIT if long else None
 
 
+def parse_emphasis(spec: str | None) -> tuple[str, int] | None:
+    """강조 지시 줄의 값을 (축, 번호)로 읽는다. 축은 col 또는 row. 읽지 못한 값은 None"""
+    m = EMPHASIS_VALUE_RE.match((spec or "").strip())
+    return (EMPHASIS_AXES[m.group(1)], int(m.group(2))) if m else None
+
+
+def emphasis_cells(e: Element, nrow: int, ncol: int, hdr: int) -> set[tuple[int, int]]:
+    """강조 셀의 (행, 열) 집합. 행은 rows 순번(머리글 포함), 열은 0부터. 범위 밖 번호는 빈 집합.
+    물리 분할한 표는 emphasis_offset(앞 청크의 본문 행 수)으로 행 번호를 청크 안의 순번으로 옮긴다"""
+    target = parse_emphasis(e.data.get("emphasis"))
+    if not target:
+        return set()
+    axis, n = target
+    if axis == "col":
+        return {(ri, n - 1) for ri in range(hdr, nrow)} if 1 <= n <= ncol else set()
+    ri = hdr + n - 1 - e.data.get("emphasis_offset", 0)
+    return {(ri, ci) for ci in range(ncol)} if hdr <= ri < nrow else set()
+
+
+def emphasis_lint(e: Element) -> str:
+    """강조 지시 줄의 린트 문구. 읽지 못한 값과 범위 밖 번호는 값 오류, 그 밖에는 적용 대상의 확인 안내"""
+    rows, spec = e.data["rows"], e.data["emphasis"]
+    ncol, body = max(len(r) for r in rows), len(rows) - header_rows(rows)
+    target = parse_emphasis(spec)
+    if not target or not 1 <= target[1] <= {"col": ncol, "row": body}[target[0]]:
+        return "[강조 값] '{spec}'를 적용하지 못함. 값은 '열 N' 또는 '행 N' 하나로 기재 (N은 1부터. 열은 {ncol} 이하, 행은 머리글 행을 뺀 본문 행 {body} 이하)".format(spec=spec[:30], ncol=ncol, body=body)
+    return "[강조 셀] 표 '{title}'의 {spec}에 강조 적용. 강조 셀은 히어로 요소로 지정한 도식형 표에서 결론을 담은 열이나 행 하나에만 사용".format(spec=spec, title=e.text[:30])
+
+
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:
     """장표 물리 분할. 청크마다 제목행을 다시 붙이고 캡션에 (순번)을 덧붙임.
     widths는 분할 전 표 전체로 산정한 열 폭. 청크마다 다시 산정하면 청크 사이의 열 경계가 어긋나므로 모든 청크가 공유"""
     chunks = [rows[i:i + LONG_TABLE_ROWS - 1] for i in range(1, len(rows), LONG_TABLE_ROWS - 1)]
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths})
+                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths,
+                          "emphasis_offset": (k - 1) * (LONG_TABLE_ROWS - 1)})
             for k, chunk in enumerate(chunks, 1)]
 
 
@@ -2093,6 +2130,7 @@ class Builder(TocMarks):
         widths = e.data.get("split_widths") or calc_col_widths(rows, self.table_max_w)
         aligns = col_aligns(rows, e.data["aligns"])
         hdr = header_rows(rows)
+        strong_cells = emphasis_cells(e, nrow, ncol, hdr)
         table_w = sum(widths)
         if nrow > LONG_TABLE_ROWS and self.long_table_mode == "split":  # 물리 분할: 청크마다 제목행 재부착
             for sub in split_table(e, rows, widths):
@@ -2135,6 +2173,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
+                strong = (ri, ci) in strong_cells
                 role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
@@ -2147,7 +2186,10 @@ class Builder(TocMarks):
                     pe.set("paraPrIDRef", self._fit_pp(str(bref["para_pr_id_ref"]) if bref else pp, fit))
                     pe.set("styleIDRef", str(bref["style"] if bref else ref["style"]))
                     for run in pe.iter(f"{HP}run"):
-                        run.set("charPrIDRef", self._fit_cp(str(bref["char_pr_id_ref"]) if bref else cp, fit))
+                        run_cp = str(bref["char_pr_id_ref"]) if bref else cp
+                        if strong:
+                            run_cp = self._run_style(run_cp, bold=True)
+                        run.set("charPrIDRef", self._fit_cp(run_cp, fit))
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
                 cm = cell.element.find(f"{HP}cellMargin")
@@ -2182,7 +2224,8 @@ class Builder(TocMarks):
             if r0 < head or r0 >= head + nrow:
                 continue  # 단위 행과 출처 행은 투명 (nrow는 머리글 포함 행 수)
             is_head = r0 < head + hdr
-            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), HEADER_FILL if is_head else None))
+            fill = HEADER_FILL if is_head else EMPHASIS_FILL if (r0 - head, c0) in strong_cells else None
+            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), fill))
         if page_split:  # 글자취급 해제, 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])

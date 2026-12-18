@@ -226,6 +226,7 @@ lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # 장표 지시 줄: (장표: engine) 글자취급 해제와 엔진 분할, (장표: split 10) 10행 단위 물리 분할
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
+EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # 강조 지시 줄: (강조: 열 3) 본문 열 하나, (강조: 행 2) 본문 행 하나. 히어로 요소로 지정한 도식형 표에만 기입
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
@@ -412,11 +413,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
     - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
+    kept, specs, longs, splits, emphs, table_idx, in_table = [], {}, {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -428,13 +429,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
+        if (m := EMPHASIS_LINE_RE.match(st)):
+            emphs[table_idx] = m.group(1)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits or emphs:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -451,6 +455,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["long_spec"] = longs[ti]
             if ti in splits:
                 e.data["pagesplit"] = splits[ti]
+            if ti in emphs:
+                e.data["emphasis"] = emphs[ti]
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
