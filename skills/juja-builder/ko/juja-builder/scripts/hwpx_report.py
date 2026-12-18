@@ -248,6 +248,7 @@ _labels: dict = json.loads(json.dumps(LABEL_DEFAULTS))   # 현재 라벨 (기본
 # rhwp 렌더러
 RHWP_RELEASE_PAGE = "https://github.com/edwardkim/rhwp/releases/latest"
 RENDER_DPI = 80
+PART_REVIEW_PAGES = 50   # render가 구간 검수 안내 줄을 출력하는 쪽 수 기준 (이 값을 넘는 렌더)
 
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
 HH = "{http://www.hancom.co.kr/hwpml/2011/head}"
@@ -2970,6 +2971,9 @@ def cmd_render(a):
         subprocess.run(["pdftoppm", "-png", "-r", str(a.dpi), pdf, os.path.join(outdir, "p")], check=True)
         n_png = len([f for f in os.listdir(outdir) if PAGE_PNG_RE.fullmatch(f)])
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)")
+        if n_png > PART_REVIEW_PAGES:
+            print(f"INFO: [대형 문서] 렌더 {n_png}쪽이 구간 검수의 기준 {PART_REVIEW_PAGES}쪽을 넘음. 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행 "
+                  "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행)")
     else:
         print(f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
     for line in breaks:

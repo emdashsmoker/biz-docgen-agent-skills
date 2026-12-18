@@ -1,6 +1,6 @@
 ---
 name: "juja-builder"
-description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서(전략기획, 사업기획, 타당성 조사, 성과분석, 수요조사, 동향 조사분석 등)와 기획보고서(전략기획, 사업기획, 행사기획, 과제카드, 요약보고서, 이슈리포트, 브리핑자료, 가이드라인 등)도 작성. 대상 과업은 정책연구, 전략기획, 기본계획 수립, 사업기획, 성과분석, 경영평가 대응, 조사분석, 정보화계획, 지원사업 운영. 시스템 구축 사업(SI), 국가연구개발과제 연구개발계획서, 공모사업 사업계획서는 범위 밖. 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 유저가 '제안서', '정성제안서', 'RFP', '제안요청서', '입찰', '과업지시서', '용역 제안', '제안서 한글 파일', 'Word 제안서', '발표자료를 제안서로', 'PPT를 한글 제안서로', '사전진단보고서', 'RFP로 보고서', '연구보고서 초안', '기획보고서', '추진계획(안)', '행사 기획안', '과제카드', '요약보고서', '이슈리포트', '브리핑자료', '가이드라인'을 언급하거나 RFP 파일이나 발표자료를 첨부해 제안서 작성과 검토를 요청하면 반드시 사용. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), labels.md(라벨), extras.md(부가 기능), segment-review.md(구간 검수). 양식 파일은 assets/strategy.md, storyline.md, company.md, diagnosis.md, report-storyline.md, plan-design.md(기획 설계), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
+description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서와 기획보고서도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 시스템 구축 사업(SI), 국가연구개발과제 연구개발계획서, 공모사업 사업계획서는 범위 밖. 제안서와 보고서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -1311,7 +1311,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 
 ## 렌더링 검수
 
-- (대형 문서) 첫 전체 `render`가 출력한 쪽 수가 50쪽을 넘으면 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행. 구간마다 `build --part`로 만든 구간 문서를 렌더하여 검수하고 모든 구간이 통과한 뒤 전체 문서를 한 번 렌더하여 모든 쪽을 열람. 아래 검수 항목은 구간 문서와 전체 문서의 쪽 PNG에 그대로 적용
+- (대형 문서) 첫 전체 `render`가 출력한 쪽 수가 50쪽을 넘으면 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행. `render`는 50쪽을 넘는 렌더마다 `INFO: [대형 문서]` 줄로 이 조건을 알림(기준 쪽 수는 hwpx_report.py의 PART_REVIEW_PAGES 값). 구간마다 `build --part`로 만든 구간 문서를 렌더하여 검수하고 모든 구간이 통과한 뒤 전체 문서를 한 번 렌더하여 모든 쪽을 열람. 아래 검수 항목은 구간 문서와 전체 문서의 쪽 PNG에 그대로 적용
     + (이유) 전체 조판, 전체 렌더, 모든 쪽 PNG의 열람을 수정마다 반복하면 소요 시간과 컨텍스트 사용량이 쪽 수에 비례하여 늘고 검수 품질이 떨어짐. 구간은 새 쪽에서 시작하므로 한 구간의 수정은 다른 구간의 쪽 배치를 바꾸지 않음
     + (유저 지정) 유저가 다른 기준 쪽 수나 적용 여부를 지정하면 그 지정을 따름
 - 렌더링 후 페이지 PNG 전부에서 아래 항목을 검수

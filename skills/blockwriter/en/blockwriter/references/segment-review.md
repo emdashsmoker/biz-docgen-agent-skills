@@ -11,7 +11,7 @@ This is the procedure that limits the typesetting, rendering and page reading of
 
 ## When to apply
 
-- (Threshold) Apply to a document whose first full render in step 4 prints more than 50 pages. Review a document of 50 pages or fewer by the existing procedure of step 4 in SKILL.md
+- (Threshold) Apply to a document whose first full render in step 4 prints more than 50 pages. render prints an `INFO: [Large document]` line for every render of more than 50 pages. Review a document of 50 pages or fewer by the existing procedure of step 4 in SKILL.md
 - (User choice) When the user gives another page threshold or says whether to apply it, follow the user
 - (Why it holds) A part starts on a new page, so a fix in one part does not change the page layout of the other parts. What changes in the later parts is the page numbers and the pairing of facing pages
 - (Formats and renderers) The same procedure applies to HWPX and DOCX, and to rhwp and LibreOffice (H2Orestart included). A part file is typeset and rendered with the same build options and the same render command as the full document

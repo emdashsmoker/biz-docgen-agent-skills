@@ -127,6 +127,7 @@ SPACE_EM_DOCX = 0.28            # Word space width. The space glyph width of Nan
 DEFAULT_PAGE_BREAK = "chapter"  # new-page unit for a build without --page-break
 PART_LIST = "list"              # the build --part value that prints the part list
 PART_TITLE_CHARS = 40           # character cap of the first element text shown in the part list
+PART_REVIEW_PAGES = 50          # page threshold above which render prints the part review notice
 DEFAULT_LONG_TABLE = "engine"   # long-table handling for a build without --long-table
 HEADER_FILL = "#D9D9D9"         # table header background
 BORDER_WIDTH_MM = 0.15          # cell border width
@@ -602,6 +603,11 @@ MESSAGES = {
         "ko": "ERROR: 렌더러 없음: rhwp 또는 LibreOffice(+H2Orestart) 확보 후 재실행 (references/renderers.md)",
         "en": "ERROR: no renderer: obtain rhwp or LibreOffice (+H2Orestart) and retry (references/renderers.md)"},
     "render_ok": {"ko": "OK[{engine}]: {pdf} → {outdir}/ ({n}쪽)", "en": "OK[{engine}]: {pdf} -> {outdir}/ ({n} pages)"},
+    "info_part_review": {
+        "ko": "INFO: [대형 문서] 렌더 {n}쪽이 구간 검수의 기준 {limit}쪽을 넘음. 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행 "
+              "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행)",
+        "en": "INFO: [Large document] The render has {n} pages, more than the part review threshold of {limit}. Read references/segment-review.md "
+              "before opening the page PNGs and go on with the part review (when the part review is already in progress, continue its current step)"},
     "render_pdf_only": {
         "ko": "OK[{engine}]: {pdf} (pdftoppm 부재로 PNG 생략)", "en": "OK[{engine}]: {pdf} (pdftoppm missing, PNG skipped)"},
     "check_images": {

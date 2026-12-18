@@ -125,6 +125,7 @@ Use this when obtaining rhwp failed or when Permission denial handling points to
 ## How render works
 
 - (Outputs) `document.pdf` and `document_pages/p-N.png` next to the source (80dpi by default, change with `--dpi`). If the source folder is read-only, they are saved in the current working folder
+- (Large document notice) When there are more than 50 page PNGs, an `INFO: [Large document]` line says that the document is subject to the part review. The page threshold is the PART_REVIEW_PAGES value in scripts/config.py. The procedure is in references/segment-review.md
 - (Page PNG names) N is the page number, padded with leading zeros to the digit count of the page total (p-01.png for 10 or more pages)
 - (Output folder) With `--outdir`, the PDF and page PNGs (p-N.png) are saved directly in that folder, with no subfolder. The copy used for rendering (the HWPX review copy, or a plain copy of a DOCX) and the LibreOffice conversion folder are also made in that folder and removed afterwards. Use it when rendering a document in the delivery folder so review files do not mix into the delivery folder. render deletes only the existing page PNGs in that folder before saving
 - (Name clash) The PDF and the PNG folder use the original's name. Rendering the same document with two engines, or rendering an HWPX and a DOCX with the same name, overwrites the earlier result, so give each render a different `--outdir`

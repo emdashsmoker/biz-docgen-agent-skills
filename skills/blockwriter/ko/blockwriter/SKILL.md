@@ -1,6 +1,6 @@
 ---
 name: blockwriter
-description: "정책, 연구, 기획 보고서를 Markdown 원고 하나에서 HWPX(한/글) 또는 DOCX(Word) 파일로 조판하고 렌더링으로 검수하는 스킬. 코드로 생성하는 두 양식(chapter는 제N장 체계, flat은 장 없는 N. 체계) 위에 장, 절, 소절, 가나다, □, ○, -, ㆍ, ※ 계위와 표(캡션 자동번호, 단위 행, 출처 행, 머리글 배경, 열 단위 정렬, 셀 병합, 장표 처리), 그림, 요약 상자, 각주, 첨자, 표지, 목차, 머리말, 쪽번호를 배치한다. 유저 HWPX 양식 추출과 빈칸 채우기, 유저가 요청한 위치의 HWPX 메모 삽입, DOCX, XLSX, HWPX 문서의 원고화도 지원한다. 유저가 'hwpx', 'HWPX', '한글 문서', '한글 파일', '한글로 작성', '보고서 hwpx', '보고서 docx', 'Word 보고서', '보고서 만들어줘', '보고서 양식', 'md를 hwpx로', 'md를 docx로', 'docx를 hwpx로', 'hwpx 양식 추출', 'hwpx 렌더링', 'hwpx를 md로', 'hwpx 메모' 등을 언급하거나 .hwpx 또는 보고서형 .docx의 산출, 편집, 추출을 요청할 때 사용한다. 원고 표기와 작성 규칙은 references/manuscript.md에 있다. 양식 수치, 조판 규범, DOCX 대응, 목차, 유저 양식, 검수 항목은 references/layout.md에 있다. 렌더러 확보, 렌더러 한계, 글꼴은 references/renderers.md에 있다. 쪽 수가 많은 문서의 구간 검수는 references/segment-review.md에 있다."
+description: "정책, 연구, 기획 보고서를 Markdown 원고 하나에서 HWPX(한/글) 또는 DOCX(Word) 파일로 조판하고 렌더링으로 검수하는 스킬. 유저 HWPX 양식 추출과 빈칸 채우기, 유저가 요청한 위치의 HWPX 메모 삽입, DOCX, XLSX, HWPX 문서의 원고화도 지원한다. hwpx와 docx 보고서를 작성하거나 편집할 때 사용한다. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽는다. 원고 표기와 작성 규칙은 references/manuscript.md에 있다. 양식 수치, 조판 규범, DOCX 대응, 목차, 유저 양식, 검수 항목은 references/layout.md에 있다. 렌더러 확보, 렌더러 한계, 글꼴은 references/renderers.md에 있다. 유저가 쪽 채움 강도의 엄격을 고른 작업의 추가 기준은 references/page-fill-strict.md에 있다. 검수 렌더가 50쪽을 넘는 문서의 구간 검수는 references/segment-review.md에 있다."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -250,7 +250,7 @@ check의 `--expect` 값은 rhwp verify의 기대 조건 인자로 그대로 전�
     - (목차 쪽번호 방식) 1단계에서 유저가 렌더러 쪽번호를 고른 경우 모든 build에 `--toc-pages rhwp` 또는 `--toc-pages soffice`를 지정. build 출력의 `목차 항목 N건, 렌더러 쪽번호 N건` 줄에서 형식과 렌더러를 확인. `INFO: [목차 쪽번호 방식]` 줄은 build가 쪽을 조회하지 못해 문서 전체를 책갈피 방식으로 조판했다는 알림. 사유가 조회 수단의 부재이면 references/renderers.md에 따라 수단을 확보한 뒤 재조판. 수단을 확보하지 못한 경우와 쪽을 찾지 못한 항목이 있는 경우에는 책갈피 방식으로 진행하고 그 사실과 사유를 5단계 보고에 기재
 4. (검수) check로 구조를 검증하고 render로 만든 쪽 PNG를 열람하여 references/layout.md의 검수 항목 점검과 자유 검수 수행. 검수 PDF와 PNG는 `--outdir`로 납품 폴더 밖에 저장
     - (렌더러) 착수 시점에 확보한 렌더러를 사용. 실행 환경이 바뀌어 render가 렌더러 부재로 실패하면 준비 절의 착수 순서 2-5번을 다시 수행한 뒤 render를 재실행
-    - (대형 문서) 첫 render가 출력한 쪽 수가 50쪽을 넘으면 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행. 구간마다 `build --part`로 만든 구간 문서를 render하여 검수하고 모든 구간이 통과한 뒤 전체 문서를 한 번 render하여 모든 쪽을 열람. 이 항목의 아래 검수 항목은 구간 문서와 전체 문서의 쪽 PNG에 그대로 적용
+    - (대형 문서) 첫 render가 출력한 쪽 수가 50쪽을 넘으면 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행. render는 50쪽을 넘는 렌더마다 `INFO: [대형 문서]` 줄로 이 조건을 알림. 구간마다 `build --part`로 만든 구간 문서를 render하여 검수하고 모든 구간이 통과한 뒤 전체 문서를 한 번 render하여 모든 쪽을 열람. 이 항목의 아래 검수 항목은 구간 문서와 전체 문서의 쪽 PNG에 그대로 적용
         - (이유) 전체 조판, 전체 렌더, 모든 쪽 PNG의 열람을 수정마다 반복하면 소요 시간과 작업 문맥(컨텍스트) 사용량이 쪽 수에 비례하여 늘고 검수 품질이 떨어짐. 구간은 새 쪽에서 시작하므로 한 구간의 수정은 다른 구간의 쪽 배치를 바꾸지 않음
         - (유저 지정) 유저가 다른 기준 쪽 수나 적용 여부를 지정하면 그 지정을 따름
     - (열 폭 결함) 자동 산정 열 폭의 결함을 렌더 PNG에서 확인한 표만 원고에 열 폭 줄을 추가하여 재조판. 결함 점검은 references/layout.md 검수 항목 기준. 값은 build `INFO:` 줄의 수치로 references/manuscript.md 표 절의 열 폭 결함 수정 순서에 따라 정함. 첫 조판은 열 폭 줄 없이 수행

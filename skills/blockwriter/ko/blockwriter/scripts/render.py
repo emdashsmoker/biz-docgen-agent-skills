@@ -246,7 +246,10 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         os.remove(os.path.join(outdir, f))
     if shutil.which("pdftoppm"):
         subprocess.run(["pdftoppm", "-png", "-r", str(dpi), pdf, os.path.join(outdir, "p")], check=True)
-        print(msg("render_ok", engine=used, pdf=pdf, outdir=outdir, n=len(page_pngs(outdir))))
+        pages = len(page_pngs(outdir))
+        print(msg("render_ok", engine=used, pdf=pdf, outdir=outdir, n=pages))
+        if pages > C.PART_REVIEW_PAGES:
+            print(msg("info_part_review", n=pages, limit=C.PART_REVIEW_PAGES))
     else:
         print(msg("render_pdf_only", engine=used, pdf=pdf))
     for line in breaks:
