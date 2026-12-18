@@ -227,7 +227,7 @@ LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
 EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # emphasis directive line: (강조: 열 3) one body column, (강조: 행 2) one body row. Write it only in a diagram-like table set as a hero element
 EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
-EMPHASIS_SENTENCE_MAX = 3        # cap on emphasis sentences per document, because a document has 1-3 hero elements
+EMPHASIS_SENTENCE_NOTICE = 3        # count above which build reports the emphasis sentences, because hero elements number 1-3 or so for a document of 30-50 pages
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
@@ -601,8 +601,8 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     strong = [e for e in elems if e.kind == "summary" and e.data.get("emphasis")]
     for e in strong:
         out.append("[Emphasis sentence] emphasis sentence applied: '{text}'. Use an emphasis sentence only in work where the user chose it in the kickoff questions, on a sentence set as a hero element".format(text=e.text[:24]))
-    if len(strong) > EMPHASIS_SENTENCE_MAX:
-        out.append("[Emphasis sentence] {n} emphasis sentences. A document has 1-3 hero elements, so reduce the emphasis sentences to {limit} or fewer".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
+    if len(strong) > EMPHASIS_SENTENCE_NOTICE:
+        out.append("[Emphasis sentence] {n} emphasis sentences. Compare with the hero element table whether the count fits the number of hero elements (1-3 or so for a document of 30-50 pages) and the volume of the document".format(n=len(strong)))
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue

@@ -184,7 +184,7 @@
     + Strategic planning and business planning are SCQA or WWH according to the decisions section. Briefing material is SCQA
 - (One-line storyline) One sentence answering the key question
 - (Chapter messages) One line per chapter. A chapter message is a ground of the one-line storyline. Sibling chapters are arranged in one of time order, structural order, or order of importance
-- (Hero elements) Set 1-3 by the criteria of the Hero Elements section of SKILL.md. Candidates in a planning report include the sentence that holds the answer to a decision and the key table that holds what the report recipient will judge. Set one for a document of one or two pages such as a task card or an issue report
+- (Hero elements) Set a number that fits the volume of the document (1-3 or so for a document of 30-50 pages) by the criteria of the Hero Elements section of SKILL.md. Candidates in a planning report include the sentence that holds the answer to a decision and the key table that holds what the report recipient will judge. Set one for a document of one or two pages such as a task card or an issue report
 - (Table of contents) The chapter order follows the thinking order of the judged stream. If the planning type examples include the same type, use its chapter structure as the draft. The chapter order per stream is in the references/report.md Chapter Order section
     + The table of contents table has one row per section. Each row holds one representative □ judgment statement, key tables, and expected pages
     + For a section or subsection written in the initiative card format, write one sentence of the initiative goal in the □ judgment statement column. After approval this sentence is used as the (목표) ❍ of the initiative overview □
@@ -194,7 +194,7 @@
     + Each chapter message is confirmed to serve as a ground of the one-line storyline
     + For each persuasion ground in the decisions, a chapter or key table that holds it exists
     + No chapter breaks the grounds in the reverse-order check
-    + 1-3 hero elements are set and each holds the one-line storyline or the answer to a decision
+    + Hero elements are set in a number that fits the volume of the document (1-3 or so for a document of 30-50 pages) and each holds the one-line storyline or the answer to a decision
 - Deliver 00_기획설계.md through the file delivery feature. At most three items for confirmation
 - When the user approves, write the date and scope on the `(Approval)` line at the top of 00_기획설계.md. Approved judgment statements are used as the first □ heading of their sections. The other □ of the same section are written while writing manuscripts within the argument of the judgment statement. Changing the meaning of a judgment statement or adding sections needs user reconfirmation
 

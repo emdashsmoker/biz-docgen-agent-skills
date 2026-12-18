@@ -238,7 +238,7 @@ LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # 쪽 경계 지시 줄: (쪽 경계: 셀 단위 나눔), (쪽 경계: 나눔), (쪽 경계: 나누지 않음)
 EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # 강조 지시 줄: (강조: 열 3) 본문 열 하나, (강조: 행 2) 본문 행 하나. 히어로 요소로 지정한 도식형 표에만 기입
 EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
-EMPHASIS_SENTENCE_MAX = 3        # 문서 1건의 강조 문장 상한. 히어로 요소가 문서 1건에 1-3개이기 때문
+EMPHASIS_SENTENCE_NOTICE = 3        # 강조 문장 개수를 알리는 기준. 히어로 요소의 수가 30-50쪽 분량 기준 1-3개 등이기 때문
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
@@ -612,8 +612,8 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     strong = [e for e in elems if e.kind == "summary" and e.data.get("emphasis")]
     for e in strong:
         out.append("[강조 문장] '{text}' 강조 문장 적용. 강조 문장은 착수 질의에서 유저가 고른 작업에서 히어로 요소로 지정한 문장에만 사용".format(text=e.text[:24]))
-    if len(strong) > EMPHASIS_SENTENCE_MAX:
-        out.append("[강조 문장] 강조 문장 {n}개. 히어로 요소는 문서 1건에 1-3개이므로 강조 문장을 {limit}개 이하로 조정".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
+    if len(strong) > EMPHASIS_SENTENCE_NOTICE:
+        out.append("[강조 문장] 강조 문장 {n}개. 히어로 요소의 수(30-50쪽 분량 기준 1-3개 등)와 문서 분량에 맞는지 히어로 요소 표와 대조".format(n=len(strong)))
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue

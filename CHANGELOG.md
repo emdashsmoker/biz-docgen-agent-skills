@@ -48,10 +48,12 @@ Changelog rules
 - Added hero elements to the storyline step (one hero element for each slide and 1-3 hero slides for a deck, set from the content of each slide and approved with the storyline, the emphasis means of the design system assigned to the hero element, checked by a squint check on the rendered slides, criteria in the new Hero Elements section of SKILL.md) (#237)
 - Added the table cell object to references/templates.md (`{"text", "bold", "fill"}`, used on the one column or row that holds the conclusion of a table set as a hero element) (#237)
 - Added a lint FAIL for the design terms in slide text (히어로, 흐린 눈, and in the English edition also hero element, hero slide, squint check) (#237)
+- Changed the number of hero slides to a guide that follows the volume of the deck (1-3 or so for a deck of 30-50 body slides, set to fit the volume and the chapter structure for another volume) (#238)
 
 * 스토리라인 단계에 히어로 요소 지정 추가 (슬라이드마다 히어로 요소 1개와 덱마다 히어로 슬라이드 1-3장을 슬라이드의 내용에서 지정하여 스토리라인과 함께 유저 승인, 디자인 시스템의 강조 수단을 히어로 요소에 배정, 렌더한 슬라이드의 흐린 눈 확인으로 검수, 기준은 SKILL.md의 새 히어로 요소 절) (#237)
 * references/templates.md에 표 셀 객체 표기 추가 (`{"text", "bold", "fill"}`, 히어로 요소로 지정한 표에서 결론을 담은 열이나 행 하나에 사용) (#237)
 * 슬라이드 문구의 설계 용어를 색출하는 lint FAIL 추가 (히어로, 흐린 눈, 영어판은 hero element, hero slide, squint check 포함) (#237)
+* 히어로 슬라이드의 수를 덱 분량에 맞춰 정하는 기준으로 변경 (본문 슬라이드 30-50장 기준 1-3장 등, 분량이 다른 덱은 분량과 장 구성에 맞춰 지정) (#238)
 
 ### juja-builder
 - Added a part build to `build` for the review of large documents (`--part list` prints the parts, the manuscript ranges that start on a new page, and `--part N` or `--part N-M` typesets only those parts into a review file under the `_구간조판` folder of the workspace with the heading numbers, the table width groups and the footnote start number of the full document, guide pages before and after the part, and no cover or table of contents, the delivery record in state.json left as it is) (#234)
@@ -65,6 +67,7 @@ Changelog rules
 - Added hero elements to the storyline step (1-3 for each document as a sentence, a table, or a figure when the user asked for figures, written in the hero element table of the storyline file and approved with the storyline, built with placement and table width by default, checked by a squint check on the page PNGs in the render review, criteria in the new Hero Elements section of SKILL.md) (#237)
 - Added emphasis typesetting as an extra feature (asked in the kickoff questions, default off, choices are emphasis sentence, emphasis cells or both: the directive line `(강조 문장: sentence)` typesets one conclusion sentence in a pale gray box with the symbol ▷▷▷ and bold text, the directive line `(강조: 열 N)` or `(강조: 행 N)` typesets one column or row of a diagram-like table with a pale gray fill and bold text, both apply only to hero elements, build prints a `LINT:` line for each use, criteria in the new Emphasis Typesetting section of references/extras.md) (#237)
 - Added a `check tone` FAIL for the design terms 히어로 and 흐린 눈 in a manuscript (#237)
+- Changed the number of hero elements to a guide that follows the volume of the document (1-3 or so for a document of 30-50 pages, set to fit the volume and the chapter structure for another volume, the `LINT: [Emphasis sentence]` line for more than three emphasis sentences reports the count for comparison with the hero element table) (#238)
 
 * `build`에 대형 문서 검수용 구간 조판 추가 (`--part list`는 새 쪽에서 시작하는 원고 범위인 구간의 목록을 출력, `--part N` 또는 `--part N-M`은 그 구간만 조판한 검수용 파일을 작업폴더의 `_구간조판` 폴더에 산출, 제목 번호, 표 폭 그룹, 각주 시작 번호는 전체 문서와 같고 구간 앞뒤에 안내 쪽 배치, 표지와 목차는 생략, state.json의 납품 기록은 유지) (#234)
 * 렌더링 검수에 첫 렌더가 50쪽을 넘는 문서의 구간 검수 추가 (구간마다 조판, 렌더, 검수를 수행하고 마지막에 전체 문서를 한 번 렌더하여 열람, 유저가 다른 기준이나 미적용을 지정 가능, 절차는 신규 references/segment-review.md에 수록, 쪽 채움 강도 엄격의 수정 후 재판정 범위는 references/page-fill-strict.md에서 고친 구간의 쪽으로 한정) (#234)
@@ -77,6 +80,7 @@ Changelog rules
 * 스토리라인 단계에 히어로 요소 지정 추가 (문서마다 문장, 표, 유저가 그림 삽입을 요청한 문서의 그림 가운데 1-3개를 스토리라인 파일의 히어로 요소 표에 기입하여 스토리라인과 함께 유저 승인, 기본 조판 수단은 배치와 표 폭, 렌더링 검수의 쪽 PNG 흐린 눈 확인으로 검수, 기준은 SKILL.md의 새 히어로 요소 절) (#237)
 * 부가 기능으로 강조 조판 추가 (착수 질의에서 질의, 기본 미적용, 선택지는 강조 문장, 강조 셀, 모두 적용, 지시 줄 `(강조 문장: 문장)`은 결론 한 문장을 ▷▷▷ 기호와 굵은 글자로 옅은 회색 상자에 조판, 지시 줄 `(강조: 열 N)` 또는 `(강조: 행 N)`은 도식형 표의 열이나 행 하나를 옅은 회색 채움과 굵은 글자로 조판, 두 항목은 히어로 요소에만 적용, build가 사용한 자리마다 `LINT:` 줄을 출력, 기준은 references/extras.md의 새 강조 조판 절) (#237)
 * 원고의 설계 용어 히어로와 흐린 눈을 색출하는 `check tone` FAIL 추가 (#237)
+* 히어로 요소의 수를 문서 분량에 맞춰 정하는 기준으로 변경 (30-50쪽 분량 기준 1-3개 등, 분량이 다른 문서는 분량과 장 구성에 맞춰 지정, 강조 문장이 3개를 넘는 문서의 `LINT: [강조 문장]` 줄은 히어로 요소 표와 대조할 개수를 출력) (#238)
 
 ## 2026-12-17
 

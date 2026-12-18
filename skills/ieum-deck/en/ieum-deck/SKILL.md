@@ -78,7 +78,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | Synthesis box | The composite `summary` block, which holds a one-sentence conclusion strip and matching items in one border. Used as the box that synthesizes analysis results to the right of analysis cells |
 | Wording track | The scope of institutional terms. rnd, mgmt or general in `meta.track` |
 | Hero element | The one body element on a body slide that directly holds the conclusion of the headline and is designed to catch the reader's eye first. Its form is a sentence, table, chart, diagram or picture |
-| Hero slide | A body slide that directly holds the conclusion of the one-line storyline and is designed to stay in the reader's memory after the presentation. 1-3 slides per deck |
+| Hero slide | A body slide that directly holds the conclusion of the one-line storyline and is designed to stay in the reader's memory after the presentation. The number is 1-3 or so for a deck of 30-50 body slides and follows the volume of the deck |
 | Squint check | A visual review that views the review images small or blurred and checks that the element seen first is the hero element |
 
 ## Scope
@@ -145,7 +145,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Reading scope) The Application rules, Type judgment and Common norms sections, plus the section for the engagement type
     + (Manuscripts that already have a structure) Read the same scope even when the manuscript already has a module and Task structure, as in a proposal deck conversion (carrying that structure over still applies how the skeleton is used and the Common norms criteria for names, module overviews and Task items)
 - The basic items of 00_storyline.md are the one-line storyline, chapter messages, per-slide headlines, per-slide hero elements and hero slides
-    + (Hero elements and hero slides) Add one line for the hero element to the headline of every body slide and add the selection reason to the 1-3 hero slides (criteria in the Hero elements section)
+    + (Hero elements and hero slides) Add one line for the hero element to the headline of every body slide and add the selection reason to the hero slides (criteria in the Hero elements section)
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
 - Responses contain only file paths, progress status and items that need confirmation
@@ -632,7 +632,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 - A deck is a communication tool that persuades readers, so set at the storyline step the elements readers should remember after skimming
     + (Reason) On a slide where every element has the same weight, readers have to find the element that holds the conclusion themselves
-    + (Scope) One hero element on every body slide and 1-3 hero slides in the whole deck
+    + (Scope) One hero element on every body slide and hero slides in the whole deck (1-3 or so for a deck of 30-50 body slides)
     + (Timing) Set them with the headlines at the storyline step and write them in 00_storyline.md (the user approves them at the step 3 structure confirmation)
     + (Format) Add the hero element in one line to each headline in the per-slide headline list and add the selection reason to each hero slide
 - Choose the hero element from the body elements that directly hold the conclusion of the headline
@@ -643,7 +643,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Text slides) The hero element is one conclusion sentence. Place it in an existing element that holds a sentence, such as a conclusion band, the conclusion strip of a synthesis box, a goal box or a Key Point band that gives a selection reason or judgment criterion
 - Select hero slides from the body slides that directly hold the conclusion of the one-line storyline
     + (Examples) The key problem, the strategy, the recommendation, a measured sample that grounds the differentiation, the expected outcome and so on
-    + (Number) 1-3 slides (with four or more, the difference in weight between slides disappears)
+    + (Number) 1-3 or so for a deck of 30-50 body slides. For a deck whose volume differs from this guide, set the number to fit the volume and the chapter structure (the more hero slides there are, the smaller the difference in weight between slides)
     + (Layout) Choose a template or recipe in which the hero element takes half or more of the body. Build the other elements as the grounds or conditions of the hero element
     + (Content) Secure real names, measured values and sources for these slides before the other slides, so that they have the fullest grounds in the deck
 - Assign emphasis to the hero element first
