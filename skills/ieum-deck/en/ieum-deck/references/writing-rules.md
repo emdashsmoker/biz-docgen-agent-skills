@@ -70,6 +70,7 @@
     + An exaggerating modifier can answer "So what does it mean?" and "Why can you say that?" only after the content is made more specific
 - Meta narration (본 절에서는, 앞서 제시한, 앞에서 살펴본, 다음 슬라이드에서)
 - Internal evaluation vocabulary (배점, 채점, 방어 논리, 결정 장소, 귀속)
+- Internal skill vocabulary (히어로, 흐린 눈, hero element, hero slide, squint check)
 - Coverage declarations ("누락 없이 반영", "빠짐없이 반영")
 - Connectives (그리고, 그러나, 하지만, 그러므로, 그렇기 때문에, 이는)
 - Noun forms with the predicate cut off ("수립하는 것을 목적")
@@ -113,6 +114,7 @@
     + (Wording check) Use string matching in code to confirm that the key terms the citing sentence relies on (the party, requirement, effect, figure, and so on) appear in the original text of that provision
     + (Mismatch handling) Correct a citation that does not match so that it follows the original. Do not write a provision whose original text cannot be obtained or any statement that rests only on that provision
 - 3-4 or fewer components support the message
+- Among the components, make the one that directly holds the conclusion of the headline the hero element and build the others as its grounds or conditions (selection criteria and the assignment of emphasis are in the Hero elements section of SKILL.md)
 - Resolve department-store listing by splitting slides
 - The message of a Task bundle slide is one module-level sentence
 - On a Task bundle slide, Tasks are components of the message

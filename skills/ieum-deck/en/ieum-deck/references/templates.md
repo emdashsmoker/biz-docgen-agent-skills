@@ -43,6 +43,10 @@
     + `bulletRows` leaves out the cells of `labelCols` (array of label column numbers, `[0]` when omitted). A table without a label column uses `"labelCols": []`
     + The builder applies bullets and left alignment to single-item cells in the given lines (empty cells, cells hidden by merging and Harvey ball cells excluded)
     + Example: `"head": ["구분", "A안", "B안", "C안"], "rows": [["장점", ["구축 비용 절감", "기존 체계 연계"], ["확장 용이", "유지보수 단순"], "도입 기간 단축"]], "bulletRows": [0]`
+- For bold text and a fill in a cell, write the cell value as the object `{"text": text, "bold": true, "fill": color code}` (write only the keys needed among `bold` and `fill`)
+    + (Scope of use) Use them conservatively, only on the one column or row that holds the conclusion in a table set as a hero element (the more bold text and fills there are, the weaker the emphasis)
+    + (Other tables) Use them only on the emphasis targets that the color item of the design system defines, such as a summary row, and typeset the other cells in the default format
+    + `fill` is a tint color code of the current theme (the tintHead and tintNavy values of THEMES in `scripts/tokens.js`. Tint values differ by theme, so write the values of the deck theme)
 - The cell typesetting rules are common to every template that uses tables (table, task, illustrative, and the table block of free and composite)
 - Column widths are computed automatically from the one-line width of the longest cell text in each column
     + Data columns are number columns, Harvey ball columns and symbol columns of two characters or less (role codes, etc.)

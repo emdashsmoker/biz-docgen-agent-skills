@@ -111,6 +111,16 @@ SKELETON_GLYPH_EM = {"□": 0.892, "○": 0.892, "-": 0.583, "·": 0.446, "※":
 # Space width (em). The skeleton character shape turns off 'space suited to the font' (useFontSpace=0), so 한/글 fixes spaces at half the font size
 # docx adds character spacing to spaces to match the same width
 SKELETON_SPACE_EM = 0.5
+# emphasis sentence: a dedicated style that holds one ❍ claim in a gray box. The symbol is three ▷, which overlaps neither the existing tiers (□, ○, -, ·, ※) nor the summary line (◇)
+# Why body text and a tab: the bullet feature of 한/글 takes one character, so the symbol is written as body text at the head of the sentence. A tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+# (the same way as source rows. The two lines start at the same position whatever the glyph widths of the font and renderer)
+EMPHASIS_MARK = "▷▷▷"            # symbol written at the head of an emphasis sentence, followed by a tab
+EMPHASIS_ROLE = "emphasis"       # style role of an emphasis sentence. A client template whose profile lacks this role writes the symbol in the SUMMARY_FALLBACK_ROLE style
+EMPHASIS_PT = 12.0               # font size of an emphasis sentence (same as the summary line)
+EMPHASIS_GLYPH_EM = 1.0          # upper bound of one symbol width (full width, multiple of the font size). The bound keeps the symbol short of the tab position whatever width a renderer gives it
+EMPHASIS_GAP_EM = 0.4            # gap between the symbol and the sentence (multiple of the font size)
+EMPHASIS_HANG = round((len(EMPHASIS_MARK) * EMPHASIS_GLYPH_EM + EMPHASIS_GAP_EM) * EMPHASIS_PT * 100)   # hanging indent width (HWPUNIT). The upper bound of the symbol width plus the gap
+SKELETON_STYLES.append(("강조", EMPHASIS_ROLE, "body", EMPHASIS_PT, True, "LEFT", 0, 0, 250, 250, 150, None, 0, 0))
 # lib.Builder validates every profile value as a style name, so keys that are not style names are removed before passing to the typesetter (including keys ending in _pt)
 PROFILE_EXTRA_KEYS = ("item_format", "chapter_label", "chapter_band")
 
@@ -215,6 +225,9 @@ lib.MANUAL_SYMBOLS = {**lib.MANUAL_SYMBOLS, "dot": "· ", "note": "※ "}
 TASK_BAND_RE = re.compile(r"^(Module|Task|Step)\s*([\d\-.]+)[.\s]+(.*)$", re.I)
 LONG_SPEC_RE = re.compile(r"^\(\s*장표\s*[:：]\s*(engine|split)(?:\s+(\d+))?\s*\)$")   # long-table directive line: (장표: engine) treat-as-character off and engine split, (장표: split 10) physical split every 10 rows
 PAGE_SPLIT_SPEC_RE = re.compile(r"^\(\s*쪽\s*경계\s*[:：]\s*(.+?)\s*\)$")   # page boundary directive line: (쪽 경계: 셀 단위 나눔) split by cell, (쪽 경계: 나눔) split, (쪽 경계: 나누지 않음) no split
+EMPHASIS_LINE_RE = re.compile(r"^\(\s*강조\s*[:：]\s*(.+?)\s*\)$")   # emphasis directive line: (강조: 열 3) one body column, (강조: 행 2) one body row. Write it only in a diagram-like table set as a hero element
+EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
+EMPHASIS_SENTENCE_MAX = 3        # cap on emphasis sentences per document, because a document has 1-3 hero elements
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
@@ -319,7 +332,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"(제안요청서|RFP)(에|의|가|는)[^.\n]{0,15}(더하여|보완하여|미비|흠결|불명확)", "correcting the RFP"),
              # 역산(?!업): excludes partial matches in compounds such as "지역산업연관표" and "지역산업진흥원"
              (r"(역산(?!업)|채점|평가위원|통제 ?배점|배점 귀속|완결조건|섹션 ?대장|적대적|채움본|미배치)", "internal logic vocabulary exposed (vocabulary of the evaluation and writing process. State the actual content that belongs there. Even in schedule contexts express 역산 as 체계적 일정 수립 or 효율적 일정 편성)"),
-             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트)", "instruction vocabulary leak (terms of the skill's instructions. Describe the actual content that belongs there. references/lexicon.md replacement table)"),
+             (r"(?<![가-힣])(이면 ?니즈|표면 ?니즈|표면 ?목적|판단문|문형|구성 ?단위|변별력|결정 ?장소|지시 ?어휘|조판|치환|오리지널 ?파트|공통 ?파트|히어로|흐린 눈)", "instruction vocabulary leak (terms of the skill's instructions. Describe the actual content that belongs there. references/lexicon.md replacement table)"),
              (r"(작업분해도|WBS|마일스톤|임계경로|워크 ?패키지|이터레이션|페인포인트|딜리버리|인사이트|온보딩)", "management loanwords"),
              (r"(?<![가-힣])(포인트|세팅|케이스|니즈|픽스|컨펌|어필|메리트)(?=[\s,.)을를은는이가의로와과에별도]|$)", "semi-colloquial vocabulary (replace with the formal words of the references/lexicon.md replacement table)"),
              (r"(입력값|출력값|인계|게이트|관문|입력(이|으로|되| ?자료)|출력(이|으로|물)|연결을 확보|매핑|인터페이스|파이프라인|연계 구조|산출물 연계)", "software design phrasing (in execution plans outside architecture descriptions, convert to '활용 자료', '~에 활용', '대응표')"),
@@ -401,11 +414,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
-    - `(폭: ...)`, `(장표: ...)`, and `(쪽 경계: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, and `(강조: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
     - `(요약 상자: sentence)` directive lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, table_idx, in_table = [], {}, {}, {}, 0, False
+    kept, specs, longs, splits, emphs, table_idx, in_table = [], {}, {}, {}, {}, 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -417,13 +430,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := PAGE_SPLIT_SPEC_RE.match(st)):
             splits[table_idx] = m.group(1)
             continue
+        if (m := EMPHASIS_LINE_RE.match(st)):
+            emphs[table_idx] = m.group(1)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
+    if specs or longs or splits or emphs:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -440,6 +456,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["long_spec"] = longs[ti]
             if ti in splits:
                 e.data["pagesplit"] = splits[ti]
+            if ti in emphs:
+                e.data["emphasis"] = emphs[ti]
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -453,11 +471,17 @@ def merge_summary_lines(elems: list[Element]) -> list[Element]:
     Why after the parser: the lib parser reads this directive line as a ○ statement, so the element kind is changed at this layer, as with bands"""
     out: list[Element] = []
     for e in elems:
+        if e.kind == "circle" and (m := EMPHASIS_SENTENCE_RE.match(e.text)):   # an emphasis sentence directive line is one box that holds one sentence. It is not merged with adjacent summary lines
+            if m.group(1):
+                e.kind, e.text = "summary", m.group(1)
+                e.data["lines"], e.data["fits"], e.data["emphasis"] = [m.group(1)], [e.data.get("fit")], True
+                out.append(e)
+            continue
         if e.kind == "circle" and (m := SUMMARY_LINE_RE.match(e.text)):
             line = m.group(1)
             if not line:
                 continue
-            if out and out[-1].kind == "summary":
+            if out and out[-1].kind == "summary" and not out[-1].data.get("emphasis"):
                 out[-1].data["lines"].append(line)
                 out[-1].data["fits"].append(e.data.get("fit"))
                 if e.data.get("fit_issues"):
@@ -574,6 +598,11 @@ def lint(elems: list[Element], long_table: str | None = None, cell_break: bool =
     for e in elems:
         if e.kind == "summary" and (dropped := sum(summary_plain(ln)[1] for ln in e.data["lines"])):
             out.append(f"[summary box footnote] {dropped} footnote citation(s) in the box '{e.text[:24]}' are left out of typesetting. Put the source on the evidence paragraph of the summarized body text")
+    strong = [e for e in elems if e.kind == "summary" and e.data.get("emphasis")]
+    for e in strong:
+        out.append("[Emphasis sentence] emphasis sentence applied: '{text}'. Use an emphasis sentence only in work where the user chose it in the kickoff questions, on a sentence set as a hero element".format(text=e.text[:24]))
+    if len(strong) > EMPHASIS_SENTENCE_MAX:
+        out.append("[Emphasis sentence] {n} emphasis sentences. A document has 1-3 hero elements, so reduce the emphasis sentences to {limit} or fewer".format(n=len(strong), limit=EMPHASIS_SENTENCE_MAX))
     for idx, e in enumerate(elems):
         if e.kind != "table" or e.data.get("long_spec"):
             continue
@@ -788,9 +817,16 @@ class ProposalLayout:
                 "fill": theme[SUMMARY_STYLE["fill"]], "border": theme[SUMMARY_STYLE["border"]],
                 "sides": list(SUMMARY_STYLE["sides"]), "margin": SUMMARY_CELL_MARGIN}
 
+    def emphasis_spec(self, e: Element) -> dict:
+        """Emphasis sentence box: one conclusion sentence typeset with a dedicated symbol and bold text in a pale gray box. It uses the same one-row one-cell table as the summary box, with a different symbol, fill, and lines so that it reads apart from the summary box"""
+        role = EMPHASIS_ROLE if self.p.get(EMPHASIS_ROLE) else SUMMARY_FALLBACK_ROLE
+        return {"width": self.table_max_w, "lines": [EMPHASIS_MARK + "\t" + summary_plain(ln)[0] for ln in e.data["lines"]], "role": role,
+                "fits": e.data["fits"], "fill": lib.EMPHASIS_FILL, "border": lib.EMPHASIS_FILL, "sides": [], "margin": SUMMARY_CELL_MARGIN,
+                "hang": EMPHASIS_HANG}
+
     def summary(self, e: Element):
         """Place consecutive summary lines in a one-row, one-cell box"""
-        self.summary_emit(self.summary_spec(e))
+        self.summary_emit(self.emphasis_spec(e) if e.data.get("emphasis") else self.summary_spec(e))
         self.after_block = True
 
     def caption_label(self, kind: str, text: str) -> dict:
@@ -1102,8 +1138,10 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         cell = t.cell(0, 0)
         ref = self.refs(spec["role"])
         pp = str(ref["para_pr_id_ref"])
-        if spec["role"] != SUMMARY_ROLE:   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
+        if spec["role"] not in (SUMMARY_ROLE, EMPHASIS_ROLE):   # turn off the bullet of the substitute style. summary_spec puts the summary line symbol in as body text
             pp = self._no_bullet_pp(pp)
+        if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+            pp = self._hanging_pp(pp, spec["hang"])
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
         for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
             pe.set("paraPrIDRef", self._fit_pp(pp, fit))
@@ -2294,7 +2332,7 @@ def citation_hint(start: int | None) -> str:
 def period_check_text(raw: str, cite_start: int | None) -> str | None:
     """Text for the period check. A summary box directive line gives the summary sentence inside the parentheses, a level line gives the line with citation entries masked, and any other line gives None.
     Why citation entries are masked: periods in a citation entry (p. 12, op. cit.) are bibliographic notation. Commentary on the same line is checked as is"""
-    if (m := SUMMARY_LINE_RE.match(raw.strip())):
+    if (m := SUMMARY_LINE_RE.match(raw.strip()) or EMPHASIS_SENTENCE_RE.match(raw.strip())):
         return m.group(1)
     if HIER_LINE_RE.match(raw) and not PERIOD_EXEMPT_RE.match(raw):
         return mask_citation_entries(raw, cite_start)

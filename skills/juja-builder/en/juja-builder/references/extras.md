@@ -2,6 +2,7 @@
 
 - Features performed in addition to the basic procedure
     + The summary box is performed only in work where the user chose on in the kickoff questions
+    + Emphasis typesetting is performed only in work where the user chose the emphasis sentence or emphasis cells in the kickoff questions
     + The TOC Page Number Method section applies only to work where the user chose renderer page numbers in the kickoff questions
     + Binding page alignment is performed only in work where the user chose on in the kickoff questions
     + The submission letter, table of contents static conversion, and memo insertion are performed only when the user asks for them and are not part of the kickoff questions
@@ -56,6 +57,31 @@
     + In the render review, check the fill of the box, the top and bottom rules, the ◇ bullets, and the start position of the second line of a summary line that wraps to two lines. Check that a top box sits on the same page as the heading or band and that a bottom box sits on the same page as the last statement of the target. In a document with divider pages, the normal position of the top box of a chapter is the start of the page after the divider. Handle a box left alone on another page with the line spacing adjustment in work where it is on, and otherwise with the Discretionary Adjustment of Defects Outside the Rules in the Render Review section of SKILL.md
     + State the number of summary boxes and the chapters or sections that hold them in one line of the final report
 
+## Emphasis Typesetting
+
+- Emphasis typesetting is an extra feature that adds emphasis formats outside the basic typesetting to hero elements (Hero Elements section of SKILL.md). Its items are the emphasis sentence and emphasis cells
+- (Application condition) Write only the items the user chose in the kickoff questions into the manuscript. The default is off. The basic typesetting uses bold text and fills in fixed places such as table headers and bands, and builds hero elements with placement and table width. If the user asks for it during the work, apply the items asked for
+- (Targets) The sentences and diagram-like tables set as hero elements in the storyline confirmation step. The emphasis sentence is used for a hero element in sentence form, and emphasis cells are used for a hero element in diagram-like table form. Write the items to use in the typesetting means column of the hero element table and get user approval in the same turn as the storyline
+- (Volume note) With the emphasis sentence choice in the kickoff questions, state that emphasis sentence boxes count toward the page count of the document
+- (Record) Record the chosen items in the design file. For the proposal, the writing rules row of basic project conditions in 00_제안전략서.md. For the pre-diagnosis report, the basic report information table of 00_진단서.md. For the planning report, the basic information table of 00_기획설계.md
+- (Restraint) The more bold text and fills there are, the weaker the emphasis and the lower the uniformity of document formats. Use emphasis typesetting only on hero elements and typeset the other sentences and tables in the default format
+- An emphasis sentence is a standalone element that typesets the one conclusion sentence set as a hero element with the dedicated symbol ▷▷▷ in a pale gray box with bold text. Write it in the manuscript as the directive line `(강조 문장: sentence)`
+    + (Nature) A box in the same form as the summary box. A summary box summarizes a whole chapter or section, and an emphasis sentence holds the one conclusion sentence of its place. It does not replace tier lines (□, ❍, hyphens and so on); the body is written in the existing tiers as usual
+    + (Position) Right under the section heading or □ judgment statement that deals with the conclusion. One directive line makes one box
+    + (Relation to the body) The emphasis sentence holds the conclusion of its place, and the □ judgment statements and ❍ claims below it state the grounds of the conclusion. Write the facts, figures, and judgments of the emphasis sentence from content in the body of the same section. Footnote citations are left out of the box, so write sources in the grounds lines of the body
+    + (Writing standards) One sentence with a noun ending. The length is within two typeset lines (within 70 characters including spaces). The Sentence Discipline, Reader-Perspective Writing, and Self-Contained Writing sections of SKILL.md apply as in the body
+    + (Dedicated symbol) ▷▷▷, three ▷ written together, overlaps neither the existing tier symbols (□, ○, -, ·, ※) nor the ◇ of the summary box. The symbol value is EMPHASIS_MARK in the settings of proposal.py
+    + (Typesetting of the symbol) The symbol is written as body text at the head of the sentence, and a tab after the symbol with a hanging indent starts the sentence of the first line and the second line at the same position. The bullet feature of 한/글 takes one character
+    + (Fill) A summary box has a theme color fill with lines above and below, and an emphasis sentence has a gray fill without lines. The fill value is EMPHASIS_FILL in hwpx_report.py, the same as emphasis cells
+    + (Client templates) In a client template without the emphasis style, the sentence is typeset in bold in the ❍ claim style and the symbol is written the same way
+    + (Count) Use an emphasis sentence only on a sentence set as a hero element. When a document has more than three, build prints a `LINT: [Emphasis sentence]` line
+- Emphasis cells are the cells of the one column or row that holds the conclusion in a diagram-like table set as a hero element, typeset with a pale gray fill and bold text. Write the directive line `(강조: 열 N)` (column) or `(강조: 행 N)` (row) between the caption and the table in the manuscript
+    + (Numbering) N starts at 1. Count columns from the left column of the table and rows from the first body row after the header rows. One directive line per table
+    + (Typeset result) The body cells of the given column or row are typeset with a pale gray fill and bold text. The fill value is EMPHASIS_FILL in hwpx_report.py
+    + (Target tables) Use them in a diagram-like table whose emphasis target is clear, such as a recommended option column or a total row. Typeset the other tables in the default format
+- (Checks) build prints a `LINT: [Emphasis sentence]` line for each emphasis sentence and a `LINT: [Emphasis cells]` line for each table with emphasis cells. Compare the printed sentences and tables with the hero element table. An emphasis cell value that cannot be applied is reported by a `LINT: [Emphasis value]` line
+    + In the render review, for an emphasis sentence check the fill of the box, the ▷▷▷ symbol, the start position of the second line, and that the box and the body below it sit on the same page. For emphasis cells check that the emphasized column or row matches the conclusion written in the hero element table
+    + In the final report, state the number and places of the emphasis sentences and emphasis cells applied in one line
 ## TOC Page Number Method
 
 - The TOC page number method is how the page numbers of the table of contents are recorded. bookmark (default) attaches a bookmark to every listed item and records each page number as a page reference field (SKILL.md Typesetting section). Renderer page numbers records, as plain text without bookmarks and page reference fields, the page numbers calculated from a renderer's page layout

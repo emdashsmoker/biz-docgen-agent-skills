@@ -10,6 +10,16 @@
 
 - One sentence in which the problem recognition of the Background leads through the implementation strategy and modules to the client's outcomes. The materials for outcomes are the procurement circumstances and persuasion targets of the underlying-need hypotheses in 00_제안전략서.md [확인]
 
+## Hero Elements
+
+- The 1-3 elements a reader should see first when skimming the document and remember after reading. Criteria in the Hero Elements section of SKILL.md
+- The form is one of sentence, table, and figure. Write a figure only in work where the user asked for figures or adopted source images
+- The location is the section ID with the □ judgment statement or table title. Typesetting means include placement, table width, and so on. In work where emphasis typesetting was chosen in the kickoff questions, also write the chosen items (emphasis sentence, emphasis cells)
+
+| Order | Form | Location | Message held (span of the one-line storyline) | Typesetting means |
+|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] |
+
 ## Section Messages
 
 - Enter every row of original sections from 02_섹션대장.md. For common sections, enter only sections newly written for RFP-specific items

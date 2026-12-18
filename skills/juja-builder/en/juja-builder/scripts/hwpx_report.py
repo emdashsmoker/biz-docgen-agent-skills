@@ -121,6 +121,11 @@ HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
 # Division that long tables (engine) have been given. It keeps the output of a long table that has no page boundary directive line and no --cell-break unchanged
 LONG_TABLE_PAGE_SPLIT = PAGE_SPLIT_LINE
 HEADER_FILL = "#D9D9D9"         # table header background (conventional value in policy reports)
+# emphasis cells: the one body column or body row that the (강조: 열 N) or (강조: 행 N) directive line of a table sets. Typeset with a pale gray fill and bold text
+# Why one column or row: when many cells are emphasized the emphasis disappears, so each table is limited to the one column or row that holds the conclusion
+EMPHASIS_FILL = "#F2F2F2"       # emphasis cell fill (a paler gray than the table header)
+EMPHASIS_AXES = {"열": "col", "행": "row"}   # value of the emphasis directive line: 열 N (column) or 행 N (row). N starts at 1. Row numbers count body rows without the header rows
+EMPHASIS_VALUE_RE = re.compile(r"^(열|행)\s*(\d+)$")
 BORDER_WIDTH_MM = 0.15          # cell rule width (conventional value in policy reports)
 BORDER_COLOR = "#000000"
 # Why: leaving the outer left and right table rules empty is the policy report convention. The leftmost cell has no left rule and the rightmost cell no right rule
@@ -246,6 +251,7 @@ FIT_RE = re.compile(r"^\(\s*조판\s*조정\s*(시작|끝|begin|end)?\s*(?:[:：
 DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized directive line ((단위: ), (폭: ), (장표: ), (삽입: ) and so on): one pair of parentheses around the whole line with a colon inside
 # Summary box directive line '(요약 상자: sentence)'. The closing parenthesis is the last character of the line. The summary sentence can contain parentheses, so it is matched apart from DIRECTIVE_LINE_RE. proposal.py turns the line into a summary box element
 SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
+EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # emphasis sentence directive line '(강조 문장: sentence)'. A standalone element in the same form as the summary box directive line; it holds one conclusion sentence in a gray box
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
@@ -523,7 +529,7 @@ def _is_source_tail(line: str) -> bool:
     s = line.strip().lstrip("> ").strip()
     if not s or s == "---" or s.startswith(("|", "#", "!")) or BULLET_RE.match(line):
         return False
-    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s):
+    if DIRECTIVE_LINE_RE.match(s) or FIT_RE.match(s) or SUMMARY_LINE_RE.match(s) or EMPHASIS_SENTENCE_RE.match(s):
         return False
     if _strip_marker(s, SQUARE_MARK + CIRCLE_MARK + NOTE_MARK) is not None:
         return False
@@ -695,7 +701,7 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                 issues.append(f"[heading skipped] '{e.text[:30]}' (#{prev_level} followed by #{e.level})")
             prev_level = e.level
         if e.kind == "square":
-            nxt = elems[idx + 1].kind if idx + 1 < len(elems) else None
+            nxt = next((x.kind for x in elems[idx + 1:] if x.kind != "summary"), None)   # summary boxes and emphasis sentence boxes are not tier lines, so skip them and look at the next element
             if nxt not in ("circle", "dash", "dot", "note"):
                 issues.append(f"[lone □] no ○ or - text under '{e.text[:30]}'")
         # A table whose method is set by a (장표: ) directive line (long_spec in proposal.py) is not asked again
@@ -707,6 +713,8 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
                 issues.append(f"[long table HITL] table of {len(e.data['rows'])} rows: ask the user to choose --long-table engine|split")
         if e.kind == "table" and e.data.get("pagesplit") and page_split_word(e.data["pagesplit"]) is None:
             issues.append(f"[page boundary value] cannot read '{e.data['pagesplit'][:30]}'. Write one of '셀 단위 나눔' (cell), '나눔' (line) and '나누지 않음' (none)")
+        if e.kind == "table" and e.data.get("emphasis"):
+            issues.append(emphasis_lint(e))
         if e.kind == "table" and not e.text:
             issues.append("[table caption missing] a caption of the form '<표> title' on the line before the table is recommended")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
@@ -1055,13 +1063,43 @@ def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
     return LONG_TABLE_PAGE_SPLIT if long else None
 
 
+def parse_emphasis(spec: str | None) -> tuple[str, int] | None:
+    """Read the value of the emphasis directive line as (axis, number). The axis is col or row. An unreadable value gives None"""
+    m = EMPHASIS_VALUE_RE.match((spec or "").strip())
+    return (EMPHASIS_AXES[m.group(1)], int(m.group(2))) if m else None
+
+
+def emphasis_cells(e: Element, nrow: int, ncol: int, hdr: int) -> set[tuple[int, int]]:
+    """Set of (row, column) emphasis cells. Rows are indexes into rows (header included), columns start at 0. A number out of range gives an empty set.
+    For a physically split table, emphasis_offset (the body rows of the earlier chunks) moves the row number to the index inside the chunk"""
+    target = parse_emphasis(e.data.get("emphasis"))
+    if not target:
+        return set()
+    axis, n = target
+    if axis == "col":
+        return {(ri, n - 1) for ri in range(hdr, nrow)} if 1 <= n <= ncol else set()
+    ri = hdr + n - 1 - e.data.get("emphasis_offset", 0)
+    return {(ri, ci) for ci in range(ncol)} if hdr <= ri < nrow else set()
+
+
+def emphasis_lint(e: Element) -> str:
+    """Lint line for the emphasis directive line. An unreadable value or a number out of range is a value error; otherwise a reminder to check the target"""
+    rows, spec = e.data["rows"], e.data["emphasis"]
+    ncol, body = max(len(r) for r in rows), len(rows) - header_rows(rows)
+    target = parse_emphasis(spec)
+    if not target or not 1 <= target[1] <= {"col": ncol, "row": body}[target[0]]:
+        return "[Emphasis value] cannot apply '{spec}'. Write one of '열 N' (column) or '행 N' (row). N starts at 1, columns up to {ncol}, body rows without the header rows up to {body}".format(spec=spec[:30], ncol=ncol, body=body)
+    return "[Emphasis cells] emphasis applied to {spec} of table '{title}'. Use emphasis cells only in work where the user chose them in the kickoff questions, on the one column or row that holds the conclusion in a diagram-like table set as a hero element".format(spec=spec, title=e.text[:30])
+
+
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:
     """Physical split of a long table. Reattach the header row to each chunk and append (sequence) to the caption.
     widths are the column widths sized from the whole table before the split. Every chunk shares them,
     because sizing each chunk on its own would misalign the column borders between chunks"""
     chunks = [rows[i:i + LONG_TABLE_ROWS - 1] for i in range(1, len(rows), LONG_TABLE_ROWS - 1)]
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths})
+                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths,
+                          "emphasis_offset": (k - 1) * (LONG_TABLE_ROWS - 1)})
             for k, chunk in enumerate(chunks, 1)]
 
 
@@ -2090,6 +2128,7 @@ class Builder(TocMarks):
         widths = e.data.get("split_widths") or calc_col_widths(rows, self.table_max_w)
         aligns = col_aligns(rows, e.data["aligns"])
         hdr = header_rows(rows)
+        strong_cells = emphasis_cells(e, nrow, ncol, hdr)
         table_w = sum(widths)
         if nrow > LONG_TABLE_ROWS and self.long_table_mode == "split":  # physical split: reattach the header row to each chunk
             for sub in split_table(e, rows, widths):
@@ -2132,6 +2171,7 @@ class Builder(TocMarks):
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
                 is_head = ri < hdr
+                strong = (ri, ci) in strong_cells
                 role, align = cell_role(cell_align(aligns[ci], val), is_head)
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
@@ -2144,7 +2184,10 @@ class Builder(TocMarks):
                     pe.set("paraPrIDRef", self._fit_pp(str(bref["para_pr_id_ref"]) if bref else pp, fit))
                     pe.set("styleIDRef", str(bref["style"] if bref else ref["style"]))
                     for run in pe.iter(f"{HP}run"):
-                        run.set("charPrIDRef", self._fit_cp(str(bref["char_pr_id_ref"]) if bref else cp, fit))
+                        run_cp = str(bref["char_pr_id_ref"]) if bref else cp
+                        if strong:
+                            run_cp = self._run_style(run_cp, bold=True)
+                        run.set("charPrIDRef", self._fit_cp(run_cp, fit))
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # needed for cellMargin values to apply
                 cm = cell.element.find(f"{HP}cellMargin")
@@ -2179,7 +2222,8 @@ class Builder(TocMarks):
             if r0 < head or r0 >= head + nrow:
                 continue  # unit rows and source rows are transparent (nrow counts rows including the header)
             is_head = r0 < head + hdr
-            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), HEADER_FILL if is_head else None))
+            fill = HEADER_FILL if is_head else EMPHASIS_FILL if (r0 - head, c0) in strong_cells else None
+            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), fill))
         if page_split:  # treat-as-character off, 한/글 divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])

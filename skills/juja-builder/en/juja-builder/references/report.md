@@ -49,6 +49,7 @@
     + The line tidying level (no tidying by default, shorten the wording, ratio and letter spacing adjustment), the line tidying margin (base by default, +1 character, +2 characters, +3 characters, +4 characters, free input), whether to apply the line spacing adjustment (off by default), and the cell fitting level (off by default, semi-automatic, fully automatic). Defined in the SKILL.md Typesetting section
     + The page fill level (standard by default, strict) and, when the user chooses strict, the page bottom margin (base by default, +1 line, +2 lines, +3 lines, +4 lines, free input) and the use of the page bottom margin (allow by default, reserve). The choice descriptions and the notices for the strict choice are in the kickoff question list of the SKILL.md Procedure section. When the user chooses strict, read references/page-fill-strict.md right after the answers arrive
     + The summary box (off by default, on). Together with the on choice, ask the unit (chapter by default, section, or another level the user names), the placement scope (all by default, model judgment, user selection), and the position (top by default, bottom). The choice descriptions are in the kickoff question list of the SKILL.md Procedure section. With the on choice, present the volume note of the Summary Box section of extras.md. The definition and writing standards are in the Summary Box section of extras.md
+    + Emphasis typesetting (off by default, emphasis sentence, emphasis cells, both). The choices are described in the kickoff question list of the Procedure section of SKILL.md. With the emphasis sentence choice, give the volume note of the Emphasis Typesetting section of extras.md. The definition and writing standards are in the Emphasis Typesetting section of extras.md
     + The judged report type and engagement type. Judge with the identification signals column of the TOC example table in the Table of Contents Design section and the identification signals column of the SKILL.md Module Frameworks by Engagement Type section. Write only the type names in the question. The chapter structure example column of the TOC example table is used in the step 2 omission check
 - Step 1 applies the requirement transfer rules of the SKILL.md RFP Dissection section. In a pre-diagnosis report workspace, `rfp` places only the requirement table (no scoring table). After the transfer, fill 00_진단서.md according to the Diagnosis Design section
 - Step 2 writes 02_모듈총괄표.md (SKILL.md Module Overview Table section) and 02_스토리라인.md. For 02_스토리라인.md, copy `<SKILL>/assets/report-storyline.md` into the workspace and fill it
@@ -174,11 +175,12 @@
 
 ## Storyline Finalization
 
-- Write 02_스토리라인.md with the assets/report-storyline.md template. It consists of the framework, the one-line storyline, chapter messages, the table of contents design table, and the field research design
+- Write 02_스토리라인.md with the assets/report-storyline.md template. It consists of the framework, the one-line storyline, hero elements, chapter messages, the table of contents design table, and the field research design
 - The framework is the flow of the whole report. If it holds diagnosis and improvement, SCR (situation, complication, resolution). If it asks the client for a decision, SCQA (situation, complication, question, answer). Map chapters to the framework with the stage column of the chapter message table
 - Judgment statements carry over unchanged as □ headings of the manuscripts. Apply the writing norms of the SKILL.md Storyline Finalization section (style of □ headings, short sentences with nominal endings, line limits, design language only in side columns)
 - Judgment statements of diagnosis sections and preliminary diagnosis sections are expected conclusions derived from hypotheses. Their endings are verdict sentence endings (-으로 나타남, -인 상황, and so on). For □ headings of sections without hypotheses, apply the □ heading rule of the Manuscript Writing section
 - The one-line storyline and chapter messages are sentences that end with the client's expected outcomes
+- Set 1-3 hero elements by the criteria of the Hero Elements section of SKILL.md. Candidates in a pre-diagnosis report include the sentence and table that hold the diagnosis result of the key hypothesis and the direction (draft) sentence that answers the key question
 - Before presenting, self-check the items below. Fix rows that deviate before presenting
     + For each diagnostic question, a section that answers it exists in the table of contents design table
     + Each hypothesis has a support condition, a refutation condition, and an analysis method
@@ -186,6 +188,7 @@
     + The chapter order matches the flow of the Chapter Order section. No chapter breaks the grounds in the reverse-order check
     + For each design principle of the utilization design, a reflecting section exists in the table of contents design table
     + Module and Task names are identical to 02_모듈총괄표.md
+    + 1-3 hero elements are set and each holds one span of the one-line storyline
 - Present in one turn. Deliver 00_진단서.md, 02_모듈총괄표.md, and 02_스토리라인.md through the file delivery feature
     + At most three items for confirmation. If there is an RFP adjustment log, include it among the confirmation items
 - When the user approves, write the date and scope on the `(Approval)` line at the top of 02_스토리라인.md. The condition for starting step 3 is the approval record

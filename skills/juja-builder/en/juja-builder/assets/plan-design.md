@@ -25,6 +25,7 @@
 | Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
 | Page fill | Standard or strict. For strict, add the page bottom margin (base, +1 line, +2 lines, +3 lines, +4 lines, free input), the use of the page bottom margin (allow, reserve), the line tidying margin, how the items applied by default are applied, and the items that differ from the user's answers [확인] |
 | Summary box | Off or on. For on, add the unit (chapter, section and so on), the placement scope (all, model judgment, user selection), the position (top, bottom), and the fixed target list [확인] |
+| Emphasis typesetting | One of off, emphasis sentence, emphasis cells, or both [확인] |
 | Document composition | Items to insert among table of contents, page numbers, cover, and divider pages [확인] |
 | Web search | Allowed or not allowed [확인] |
 | Document actor | The actor that pursues the program. Manuscript notation (real name or `[기업명]`) [확인] |
@@ -62,6 +63,16 @@
 | Chapter | Framework stage | One-line message |
 |---|---|---|
 | [확인] | [확인] | [확인] |
+
+## Hero Elements
+
+- The 1-3 elements a reader should see first when skimming the document and remember after reading. Criteria in the Hero Elements section of SKILL.md
+- The form is one of sentence, table, and figure. Write a figure only in work where the user asked for figures or adopted source images
+- The location is the chapter and section with the □ judgment statement or key table title. Typesetting means include placement, table width, and so on. In work where emphasis typesetting was chosen in the kickoff questions, also write the chosen items (emphasis sentence, emphasis cells)
+
+| Order | Form | Location | Message held (span of the one-line storyline) | Typesetting means |
+|---|---|---|---|---|
+| 1 | [확인] | [확인] | [확인] | [확인] |
 
 ## Table of Contents
 

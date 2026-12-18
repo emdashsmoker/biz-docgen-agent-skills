@@ -603,6 +603,7 @@ class DocxBuilder(lib.TocMarks):
         widths = e.data.get("split_widths") or lib.calc_col_widths(rows, self.table_max_w)
         aligns = lib.col_aligns(rows, e.data["aligns"])
         hdr = lib.header_rows(rows)
+        strong_cells = lib.emphasis_cells(e, nrow, ncol, hdr)
         if nrow > lib.LONG_TABLE_ROWS and self.long_table_mode == "split":
             for sub in lib.split_table(e, rows, widths):
                 self.table(sub)
@@ -645,16 +646,17 @@ class DocxBuilder(lib.TocMarks):
                 if (ri, ci) in covered:
                     continue
                 cell = t.cell(head + ri, ci)
+                strong = (ri, ci) in strong_cells
                 fill = self.special_cell(raw)
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
                 role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
-                    self._cell_para(cell, line, br or role, None if br else align, True if is_head else None, first=li == 0,
+                    self._cell_para(cell, line, br or role, None if br else align, True if is_head or strong else None, first=li == 0,
                                     fit=self.fit)
                 r1, c1 = anchors.get((ri, ci), (ri, ci))
                 sides = lib.edge_sides(ci, c1, ncol)  # shaded cells also follow the table's outer left and right rule (same rules as hwpx)
-                style_fill = fill or (lib.HEADER_FILL if is_head else None)
+                style_fill = fill or (lib.HEADER_FILL if is_head else lib.EMPHASIS_FILL if strong else None)
                 for rr in range(ri, r1 + 1):  # the same rules and fill for continued cells of a vertical merge
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
                     self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
@@ -759,7 +761,11 @@ class DocxBuilder(lib.TocMarks):
         self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
         cell = row.cells[0]
         for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
-            self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+            p = self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
+            if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
+                p.paragraph_format.alignment = JC["LEFT"]
+                p.paragraph_format.left_indent = Twips(tw(self._row(spec["role"])[6]) + tw(spec["hang"]))
+                p.paragraph_format.first_line_indent = Twips(-tw(spec["hang"]))
         self._tc_style(cell._tc, spec["sides"], spec["fill"], spec["margin"])
         for b in cell._tc.tcPr.find(qn("w:tcBorders")):   # the box rules use a color and weight different from table rules (the same values as band borders)
             if b.get(qn("w:val")) != "nil":
