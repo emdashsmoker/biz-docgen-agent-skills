@@ -2341,14 +2341,17 @@ class Builder(TocMarks):
         if pos is not None:  # 글자취급 표는 문단 정렬을 따르므로 pos 정렬도 CENTER로 맞춰 해석 충돌 제거
             pos.set("horzAlign", "CENTER")
         regions = merge_regions(vspans, hspans, hdr)
+        # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
+        kept = kept_columns(regions, nrow, ncol)
+        if len(kept) < ncol:
+            # 열이 지워지면 그 오른쪽 칸의 열 번호가 당겨지므로 오른쪽 영역부터 병합하여 남은 영역의 열 번호를 유지
+            regions = sorted(regions, key=lambda reg: -reg[1])
         for r0, c0, r1, c1 in regions:  # 세로 병합(연속 동일 라벨, '^' 지시), 가로 병합('<' 지시), 두 방향이 겹친 직사각형 병합
             for rr in range(r0, r1 + 1):
                 for cc in range(c0, c1 + 1):
                     if (rr, cc) != (r0, c0):
                         t.set_cell_text(head + rr, cc, "")
             t.merge_cells(head + r0, c0, head + r1, c1)
-        # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
-        kept = kept_columns(regions, nrow, ncol)
         if len(kept) != t.column_count:   # 라이브러리의 격자 정리 방식이 달라진 경우. 원고 열 번호를 그대로 사용
             kept = list(range(ncol))
         elif len(kept) < ncol:
