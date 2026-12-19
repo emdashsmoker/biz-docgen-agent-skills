@@ -1,6 +1,6 @@
 ---
 name: "juja-builder"
-description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서, 기획보고서, 연구개발계획서(국가연구개발과제 신청용과 협약용, 연구기획과제 등 기획형 과제, 같은 양식의 사업계획서, 같은 양식을 변형한 과제 보고서 등)도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 제안서, 보고서, 연구개발계획서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), rnd-plan.md(연구개발계획서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), rnd-design.md(과제설계서), rnd-example/(연구개발계획서 예시 서식 원고), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
+description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서, 기획보고서, 연구개발계획서(국가연구개발과제 신청용과 협약용, 연구기획과 조사분석 등 컨설팅 성격의 비기술개발 과제, 같은 양식의 사업계획서, 같은 양식을 변형한 과제 보고서 등)도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 제안서, 보고서, 연구개발계획서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), rnd-plan.md(연구개발계획서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), rnd-design.md(과제설계서), rnd-example/(연구개발계획서 예시 서식 원고), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -30,7 +30,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | deck-conversion.md | 발표자료 변환 경로의 파싱, 원문 읽기, 이관, RFP 대조, 그림 선별과 도식 캡처 | 제안 발표자료(pptx, pdf)가 입력에 있을 때 0단계 전에 전체 |
 | report.md | 사전진단보고서의 절차, 진단 설계, RFP 우선 원칙, 목차 도출과 목차 사례, 스토리라인 확정, 자료 조사, 원고 작성, 점검 대상, 조판 옵션 | 산출 유형이 사전진단보고서일 때 `init` 직후 전체 |
 | planning.md | 기획보고서의 설계 계통, 기획 유형 예시, 간단한 형식 예시, 과제카드 형식, 절차, 기획 설계, 점검 대상, 조판 옵션 | 산출 유형이 기획보고서일 때 `init` 직후 전체 |
-| rnd-plan.md | 연구개발계획서의 적용 범위, 기준 자료와 고지문, 용어 규범, 절차, 공고 해부, 과제 설계, 본문의 내용 모델, 지표 설계, 연구개발비, 부속 서식, 양식 준용 경로, 기획형 과제, 범용 사용, 파생 문서, 점검 대상, 조판 옵션. 예시 서식 원고는 assets/rnd-example/ | 산출 유형이 연구개발계획서일 때와 연구개발계획서 서식으로 제출하는 기획형 과제일 때 `init` 직후 전체 |
+| rnd-plan.md | 연구개발계획서의 적용 범위, 기준 자료와 고지문, 용어 규범, 절차, 공고 해부, 과제 설계, 본문의 내용 모델, 지표 설계, 연구개발비, 부속 서식, 양식 준용 경로, 컨설팅형 과제, 범용 사용, 파생 문서, 점검 대상, 조판 옵션. 예시 서식 원고는 assets/rnd-example/ | 산출 유형이 연구개발계획서일 때와 연구개발계획서 서식으로 제출하는 컨설팅형 과제일 때 `init` 직후 전체 |
 | labels.md | 문서 라벨의 지정 방법, 키 표와 기본값, 영어 예시, 다른 언어 원고의 진행 | 착수 질의 답변의 문서 언어가 한국어가 아닐 때 첫 check 전에 전체 |
 | extras.md | 기본 절차에 더하여 수행하는 부가 기능(요약 상자, 강조 조판, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입) | 착수 질의에서 유저가 요약 상자의 적용을 고른 경우 답변을 받은 직후 요약 상자 절. 착수 질의에서 유저가 강조 조판의 강조 문장이나 강조 셀을 고른 경우 답변을 받은 직후 강조 조판 절. 착수 질의에서 유저가 목차 쪽번호 방식의 렌더러 쪽번호를 고른 경우 답변을 받은 직후 목차 쪽번호 방식 절. 착수 질의에서 유저가 제본용 쪽 맞춤의 적용을 고른 경우 답변을 받은 직후 제본용 쪽 맞춤 절. 유저가 제출문, 목차 정적화, 메모 삽입을 요청했을 때 해당 절 |
 | page-fill-strict.md | 쪽 채움 강도 엄격의 추가 기준(기본 적용 항목, 수단, 검수 통과 기준, 쪽별 판정표) | 착수 질의에서 유저가 쪽 채움 강도의 엄격을 고른 경우 답변을 받은 직후 전체 |
@@ -51,7 +51,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (기획보고서) 결과물을 이용할 사람의 필요에서 출발하여 무엇을 어떻게 할지 실행 전에 정하는 문서. 이슈리포트, 가이드라인 등 간단한 형식은 기획의 판단 재료나 결과를 전달하는 문서
     + (연구개발계획서) 선정평가에서 평가위원이 과제 1건의 목표, 수행 계획, 역량, 활용 가능성을 평가하는 문서. 선정 뒤에는 협약과 단계평가, 최종평가의 기준 문서
 - (유형의 경계) 사업기획 용역의 제안서는 제안서 유형, 사업기획의 결과 문서는 사전진단보고서나 기획보고서, 사업 아래 과제 1건의 신청 문서는 연구개발계획서
-    + 연구개발 예산으로 공고된 연구기획과제처럼 조사, 분석, 기획이 수행 내용인 과제는 제안서 유형으로 작성. Module과 Task의 설계와 서술은 이 문서를 따르고 서식과 제도가 정한 부분은 references/rnd-plan.md 기획형 과제 절을 적용
+    + 연구개발 예산으로 공고되었으나 기술개발 없이 조사, 분석, 기획으로 수행하는 컨설팅 성격의 과제(연구기획, 전략 수립, 동향조사와 분석, 실태조사와 문제 해결, 성과분석, 운영 지원 등)는 제안서 유형으로 작성. Module과 Task의 설계와 서술은 이 문서를 따르고 서식과 제도가 정한 부분은 references/rnd-plan.md 컨설팅형 과제 절을 적용
 - 요청 문구로 유형이 정해지지 않으면 착수 질의에서 확인
 - 산출 유형은 state.json에 기록. build와 check all은 기록된 유형으로 동작
 - 모든 유형에 이용 안내, 대화 응답, 준비, 작성 규범의 계위와 문장 규율, 조판, 렌더링 검수를 적용. 사전진단보고서, 기획보고서, 연구개발계획서가 따르는 SKILL.md의 절과 생략하는 절은 각 참조 파일의 적용 범위 표가 정함
