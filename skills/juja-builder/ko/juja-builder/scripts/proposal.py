@@ -372,7 +372,8 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"본 (과업|연구|제안|사업|용역|제안서)", "본 과업 선언 (자기 지시 없이 내용으로 진입. 지칭이 필요하면 '과업' 또는 사업명 실명)"),
              (r"(발주처|주관기관|주관부처)[^.\n]{0,20}(협조|제공|지원)[^.\n]{0,12}(전제|조건)|(을|를)\s*전제로|(확보|제공)(되어야|돼야)\s*(수행|추진|착수)", "전제 서술 (발주처에 조건을 제시하는 문장. 자료 확보 방법을 제안사의 절차로 서술)"),
              (r"(범위|과업|연구)(에|에서)\s*(포함하지|포함되지|다루지)\s*않|제외\s*범위", "제외 선언 (발주처가 묻지 않은 제외 범위를 선언하지 않음. RFP 명시 제외만 범위 표에 반영)"),
-             (r"(RFP|제안요청서|과업지시서)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP 주어 서술 (RFP를 문장 주어로 두지 않음. 제시된 내용 자체를 서술)"),
+             (r"(RFP|제안요청서|과업지시서|공고문?|작성요령)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP 주어 서술 (RFP와 공고를 문장 주어로 두지 않음. 제시된 내용 자체를 서술)"),
+             (r"(RFP|제안요청서|공고문?)의\s*[^.\n|]{0,14}(을|를)\s*(모두\s*)?(승계|상회|충족|준수|반영|수용)", "RFP 대응 선언 (공고의 요구를 따랐다는 서술. 요구한 내용 자체를 목표와 수치로 서술하고 요구 수준과의 비교는 표의 열로 제시)"),
              (r"(아래|위|다음|상기|하기|해당)\s*(표|그림|도표)(는|은|에서|와 같이|과 같이)", "표 지시 메타 서술 (표가 말하는 바를 ❍로 서술하고 표를 배치. '아래 표는'을 삭제)"),
              (r"(첫째|둘째|셋째|넷째|다섯째|여섯째|첫\s*번째|두\s*번째|세\s*번째|네\s*번째|다섯\s*번째|하나는|다른 하나는|마지막으로)", "순서 열거 서술 (첫째 둘째로 잇지 않음. 항목마다 ❍를 두거나 표로 전환)"),
              (r"(제안요청서|RFP|과업지시서|요구사항|요구항목|평가항목|평가기준)(의|에|에서)?\s*(요구|내용|취지|목적|기준)?(에|을|를|과|와)?\s*(대응|부합|충실|준수|맞추|맞게|따라|반영하여|고려하여)", "RFP 대응 선언 (요구항목 원문을 Task 명칭과 서술에 직접 사용)"),
@@ -403,7 +404,8 @@ CLIENT_SLOT_RE = re.compile(r"\[기관명\]")
 CLIENT_SUBJECT_LABEL = "발주처 주어 서술 (주어를 지운 뒤 서술부에 대상과 상태를 기입. 지칭이 필요하면 00_제안전략서.md 기관 호칭 절의 실명)"
 CLIENT_TERM_LABEL = "'발주처' 호칭 잔여. 기관 실명으로 기입 (00_제안전략서.md 기관 호칭 절)"
 CLIENT_SLOT_LABEL = "기관 호칭 자리 잔여 (00_제안전략서.md 기관 호칭 절의 표기로 바꿔 씀)"
-SUM_LABEL_RE = re.compile(r"^\s*(합\s*계|계|총\s*계|소\s*계|합계)\s*$")
+SUM_LABEL_RE = re.compile(r"^\s*(합\s*계|계|총\s*계|소\s*계)\s*$")
+SUM_SUFFIX_RE = re.compile(r"^.*\s(합\s*계|계|총\s*계|소\s*계)\s*$")   # "1차년도 계", "단계 소계"처럼 앞말이 붙은 합계 이름. "자본 총계" 같은 항목 이름일 수 있어 불일치는 경고로 처리
 NUM_CELL_RE = re.compile(r"^[\d,]+(\.\d+)?%?$")
 # 비율 열의 머리글(도입률, 증가율, 구성비 등). Why: 합계 행의 비율은 합계 기준으로 다시 계산한 값이므로 항목 합과 비교하지 않음
 RATIO_HEADER_RE = re.compile(r"(비율|비중|구성비|점유율|[률율]\s*(\(|$)|%)")
@@ -2524,8 +2526,53 @@ def _table_blocks(lines: list[str]) -> list[tuple[int, list[list[str]]]]:
     return blocks
 
 
+def _is_value_cell(cell: str) -> bool:
+    text = cell.replace(" ", "")
+    return bool(NUM_CELL_RE.match(text)) or text in ("-", "–")
+
+
+def _resolved_labels(rows: list[list[str]]) -> list[list[str]]:
+    """행마다 이름 칸의 목록. 병합 지시('^'는 위 칸, '<'는 왼쪽 칸)는 가리키는 칸의 글자로 바꾼다.
+    이름 칸의 범위는 합계 이름이 있는 행에서 첫 값 칸 앞까지. 단계와 연차를 숫자로 적은 이름 칸을 값으로 읽지 않기 위함"""
+    width = 0
+    for r in rows:
+        first_value = next((ci for ci, cell in enumerate(r) if _is_value_cell(cell)), len(r))
+        if any(SUM_LABEL_RE.match(cell) or SUM_SUFFIX_RE.match(cell) for cell in r[:first_value]):
+            width = max(width, first_value)
+    out: list[list[str]] = []
+    for r in rows:
+        labels = []
+        for ci, cell in enumerate(r[:width]):
+            if cell == "^" and out and ci < len(out[-1]):
+                cell = out[-1][ci]
+            elif cell == "<" and labels:
+                cell = labels[-1]
+            labels.append(cell)
+        out.append(labels)
+    return out
+
+
+def _cell_number(row: list[str], c: int) -> float | None:
+    """합산에 쓰는 칸의 값. 숫자가 아닌 칸은 None"""
+    if c >= len(row):
+        return None
+    text = row[c].replace(" ", "")
+    return float(text.replace(",", "").rstrip("%")) if NUM_CELL_RE.match(text) else None
+
+
+def _sum_tolerance(vals: list[float], shown: float) -> float:
+    """합계 대조의 허용 오차. 정수만 있는 열은 반올림 누적분(값 1개당 0.5)만 허용하고 소수가 있는 열은 기존 기준(0.5%)을 유지.
+    Why: 천원 단위 금액 표에 비율 기준을 쓰면 수십만 단위의 차이가 통과한다."""
+    if all(float(v).is_integer() for v in [*vals, shown]):
+        return 0.5 * len(vals)
+    return max(0.05, abs(sum(vals)) * 0.005)
+
+
 def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
-    """표의 합계 행과 구성비 열을 재계산한다. 모델의 암산을 대체하는 자리."""
+    """표의 합계 행과 구성비 열을 재계산한다. 모델의 암산을 대체하는 자리.
+    Why 구간 대조: 연차 계, 단계 소계, 총계처럼 합계 행이 여러 층인 표는 합계 행마다 더하는 범위가 다르다.
+    합계 행의 값은 앞선 합계 행(또는 표의 처음) 뒤부터 그 행 앞까지의 세부 행 합 가운데 하나와 일치하면 통과로 본다.
+    '총계 | 현금'처럼 합계 이름 옆에 구분 이름이 있는 행은 같은 구분 이름을 가진 세부 행의 합과도 대조한다."""
     fails, warns = [], []
     for f in manuscript_files(work):
         name = os.path.basename(f)
@@ -2533,24 +2580,35 @@ def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
         for start, rows in _table_blocks(lines):
             if len(rows) < 3:
                 continue
-            body = [r for r in rows[1:] if not SUM_LABEL_RE.match(r[0])]
-            total_rows = [r for r in rows[1:] if SUM_LABEL_RE.match(r[0])]
-            for tr in total_rows:
-                for c in range(1, min(len(tr), len(rows[0]))):
-                    if not NUM_CELL_RE.match(tr[c].replace(" ", "")):
-                        continue
-                    if RATIO_HEADER_RE.search(rows[0][c]) or tr[c].rstrip().endswith("%"):
+            data = rows[1:]
+            labels = _resolved_labels(data)
+            exact = [any(SUM_LABEL_RE.match(cell) for cell in ls) for ls in labels]
+            is_sum = [e or any(SUM_SUFFIX_RE.match(cell) for cell in ls) for e, ls in zip(exact, labels)]
+            body = [r for r, s in zip(data, is_sum) if not s]
+            bounds = [0] + [i + 1 for i, s in enumerate(is_sum) if s]   # 합산 구간이 시작할 수 있는 자리
+            for i, tr in enumerate(data):
+                if not is_sum[i]:
+                    continue
+                qualifiers = [cell for cell in labels[i] if cell and not SUM_LABEL_RE.match(cell) and not SUM_SUFFIX_RE.match(cell)]
+                for c in range(len(labels[i]), min(len(tr), len(rows[0]))):
+                    shown = _cell_number(tr, c)
+                    if shown is None or RATIO_HEADER_RE.search(rows[0][c]) or tr[c].rstrip().endswith("%"):
                         continue   # 비율 열. 구성비 합계는 아래 구성비 경고가 확인
-                    vals = []
-                    for r in body:
-                        if c < len(r) and NUM_CELL_RE.match(r[c].replace(" ", "")):
-                            vals.append(float(r[c].replace(",", "").rstrip("%")))
-                    if len(vals) < 2:
+                    candidates = []
+                    for b in (x for x in bounds if x < i):
+                        window = [k for k in range(b, i) if not is_sum[k]]
+                        groups = [window] + [[k for k in window if q in labels[k]] for q in qualifiers]
+                        for group in groups:
+                            vals = [v for k in group if (v := _cell_number(data[k], c)) is not None]
+                            if vals:
+                                candidates.append((sum(vals), _sum_tolerance(vals, shown)))
+                    if not candidates:
                         continue
-                    shown = float(tr[c].replace(",", "").replace(" ", "").rstrip("%"))
-                    calc = sum(vals)
-                    if abs(shown - calc) > max(0.05, abs(calc) * 0.005):
-                        fails.append(f"합계 불일치 {name}:{start} 열 '{rows[0][c]}' 표기 {shown:g} 계산 {calc:g}")
+                    nearest, tolerance = min(candidates, key=lambda x: abs(x[0] - shown) - x[1])
+                    if abs(shown - nearest) > tolerance:
+                        row_name = " ".join(dict.fromkeys(x for x in labels[i] if x and x != "^"))
+                        msg = f"합계 불일치 {name}:{start} 행 '{row_name}' 열 '{rows[0][c]}' 표기 {shown:,.10g} 계산 {nearest:,.10g}"
+                        (fails if exact[i] else warns).append(msg if exact[i] else msg + " (합계 행으로 추정한 행. 항목 이름이면 조치 없음)")
             for c in range(1, len(rows[0])):
                 if not re.search(r"(비율|비중|구성비|점유율|%)", rows[0][c]):
                     continue
