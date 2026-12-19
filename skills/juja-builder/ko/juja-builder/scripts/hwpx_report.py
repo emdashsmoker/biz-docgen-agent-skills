@@ -266,7 +266,7 @@ FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio"
             "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin"}   # 글자 크기와 칸 여백은 표의 칸에만 적용
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # 한/글이 받는 값의 범위 (%)
-              "size": (6, 20), "margin": (10, 200)}   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
+              "size": (7, 20), "margin": (10, 200)}   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
 LINE_PERCENT_FALLBACK = 100     # 줄 간격이 글자 크기 대비 %가 아닌 스타일의 줄 높이 추정에 쓰는 값 (%)
 SOURCE_PAREN_EXCLUDE = ("주",)   # 괄호형 출처 표지에서 뺄 표기. (주)는 주식회사 약칭이므로 출처 줄로 보지 않음
 LANG_TAG_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")

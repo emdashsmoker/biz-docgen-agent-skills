@@ -334,6 +334,7 @@ VOLUME_MIN_BLOCK_PER_TASK = 1   # Task 1개당 표 또는 그림 하한
 VOLUME_TASK_MIN_CHARS = 900     # Task 1개 본문 글자 수 하한 (약 1.5쪽). 통상 Task는 2-5쪽
 VOLUME_SQUARE_MIN_CHARS = 350   # □ 1개 글자 수 하한 (약 0.5쪽)
 # 계위 개수 상한 (SKILL.md 분량 구성 단위 절). 초과는 check volume 경고이며 결과에 반영하지 않음
+YEAR_UNIT_RE = re.compile(r"\d+\s*(차\s*년도|년차)")   # 연구개발계획서의 연차 단위 제목("1단계 1년차", "2차년도" 등)
 SQUARE_PER_SECTION_MAX = 4       # 절(##)이나 항(###) 안의 □. 5개 이상이면 항으로 묶음
 CIRCLE_PER_SQUARE_MAX = 4        # □ 아래 ❍
 DASH_PER_CIRCLE_MAX = 3          # ❍ 아래 하이픈. 4개 이상이면 표로 전환
@@ -2630,13 +2631,19 @@ def count_warnings(elems: list[Element]) -> list[str]:
     out: list[str] = []
     squares = circles = dashes = 0
     sec_name = sq_name = ci_name = ""
+    year_level = None   # 연차 단위 제목의 수준. 그 아래는 기관별 □를 연차마다 나열하는 구성이므로 □ 개수 경고에서 제외
     for e in elems:
         if e.kind in ("heading", "band"):
             squares = circles = dashes = 0
             sec_name, sq_name, ci_name = e.text[:24], "", ""
+            if e.kind == "heading":
+                if YEAR_UNIT_RE.search(e.text):
+                    year_level = e.level
+                elif year_level is not None and e.level <= year_level:
+                    year_level = None
         elif e.kind == "square":
             squares += 1
-            if squares == SQUARE_PER_SECTION_MAX + 1:
+            if squares == SQUARE_PER_SECTION_MAX + 1 and year_level is None:
                 out.append(f"[계위 개수] '{sec_name}' 안의 □ {squares}개 이상 (상한 {SQUARE_PER_SECTION_MAX}). 항(###)으로 묶음")
             circles = dashes = 0
             sq_name, ci_name = e.text[:24], ""
