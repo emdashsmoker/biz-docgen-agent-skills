@@ -1,6 +1,6 @@
 ---
 name: "juja-builder"
-description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서, 기획보고서, 연구개발계획서(국가연구개발과제 신청용과 협약용, 같은 양식의 사업계획서)도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 제안서, 보고서, 연구개발계획서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), rnd-plan.md(연구개발계획서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), rnd-design.md(과제설계서), rnd-example/(연구개발계획서 예시 서식 원고), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
+description: "연구용역과 정책연구용역 제안서를 RFP 입력에서 hwpx와 docx 납품본까지 작성하는 스킬. 같은 방법론과 조판으로 RFP 기반 사전진단보고서, 기획보고서, 연구개발계획서(국가연구개발과제 신청용과 협약용, 같은 양식의 사업계획서, 같은 양식을 변형한 과제 보고서 등)도 작성하고 제안 발표자료(pptx, pdf)의 hwpx 제안서 변환도 지원. 제안서, 보고서, 연구개발계획서를 작성하거나 검토할 때 사용. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽음. 참조 파일은 references/methods.md(과업 유형별 모듈 골격), content-models.md(절별 내용 모델), lexicon.md(관행 어휘), deck-conversion.md(발표자료 변환), report.md(사전진단보고서), planning.md(기획보고서), rnd-plan.md(연구개발계획서), labels.md(문서 라벨), extras.md(요약 상자, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입), page-fill-strict.md(쪽 채움 강도 엄격의 추가 기준), segment-review.md(검수 렌더가 50쪽을 넘는 문서의 구간 검수). 양식 파일은 assets/strategy.md(제안전략서), storyline.md(스토리라인), company.md(회사자료), diagnosis.md(진단서), report-storyline.md(보고서 스토리라인), plan-design.md(기획 설계), rnd-design.md(과제설계서), rnd-example/(연구개발계획서 예시 서식 원고), assets/common/overview.md, organization.md, management.md(공통 파트 원고)."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -30,7 +30,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | deck-conversion.md | 발표자료 변환 경로의 파싱, 원문 읽기, 이관, RFP 대조, 그림 선별과 도식 캡처 | 제안 발표자료(pptx, pdf)가 입력에 있을 때 0단계 전에 전체 |
 | report.md | 사전진단보고서의 절차, 진단 설계, RFP 우선 원칙, 목차 도출과 목차 사례, 스토리라인 확정, 자료 조사, 원고 작성, 점검 대상, 조판 옵션 | 산출 유형이 사전진단보고서일 때 `init` 직후 전체 |
 | planning.md | 기획보고서의 설계 계통, 기획 유형 예시, 간단한 형식 예시, 과제카드 형식, 절차, 기획 설계, 점검 대상, 조판 옵션 | 산출 유형이 기획보고서일 때 `init` 직후 전체 |
-| rnd-plan.md | 연구개발계획서의 적용 범위, 기준 자료와 고지문, 용어 규범, 절차, 공고 해부, 과제 설계, 본문의 내용 모델, 지표 설계, 연구개발비, 부속 서식, 양식 준용 경로, 범용 사용, 점검 대상, 조판 옵션. 예시 서식 원고는 assets/rnd-example/ | 산출 유형이 연구개발계획서일 때 `init` 직후 전체 |
+| rnd-plan.md | 연구개발계획서의 적용 범위, 기준 자료와 고지문, 용어 규범, 절차, 공고 해부, 과제 설계, 본문의 내용 모델, 지표 설계, 연구개발비, 부속 서식, 양식 준용 경로, 범용 사용, 파생 문서, 점검 대상, 조판 옵션. 예시 서식 원고는 assets/rnd-example/ | 산출 유형이 연구개발계획서일 때 `init` 직후 전체 |
 | labels.md | 문서 라벨의 지정 방법, 키 표와 기본값, 영어 예시, 다른 언어 원고의 진행 | 착수 질의 답변의 문서 언어가 한국어가 아닐 때 첫 check 전에 전체 |
 | extras.md | 기본 절차에 더하여 수행하는 부가 기능(요약 상자, 강조 조판, 목차 쪽번호 방식, 제본용 쪽 맞춤, 제출문, 목차 정적화, 메모 삽입) | 착수 질의에서 유저가 요약 상자의 적용을 고른 경우 답변을 받은 직후 요약 상자 절. 착수 질의에서 유저가 강조 조판의 강조 문장이나 강조 셀을 고른 경우 답변을 받은 직후 강조 조판 절. 착수 질의에서 유저가 목차 쪽번호 방식의 렌더러 쪽번호를 고른 경우 답변을 받은 직후 목차 쪽번호 방식 절. 착수 질의에서 유저가 제본용 쪽 맞춤의 적용을 고른 경우 답변을 받은 직후 제본용 쪽 맞춤 절. 유저가 제출문, 목차 정적화, 메모 삽입을 요청했을 때 해당 절 |
 | page-fill-strict.md | 쪽 채움 강도 엄격의 추가 기준(기본 적용 항목, 수단, 검수 통과 기준, 쪽별 판정표) | 착수 질의에서 유저가 쪽 채움 강도의 엄격을 고른 경우 답변을 받은 직후 전체 |
@@ -43,7 +43,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | 제안서 (기본) | 제안서, 정성제안서, 입찰, 제안요청서 | `init 작업폴더` | SKILL.md 절차 절 | Ⅰ. 1. 가. 1), 무번호 캡션 |
 | 사전진단보고서 | 사전진단보고서, RFP로 보고서, 연구보고서 초안(전략기획, 사업기획, 타당성 조사, 성과분석, R&D 성과평가, 정보화계획, 수요조사, 동향 조사분석 등), 착수 전 진단 | `init 작업폴더 --kind report` | references/report.md | 제1장 1.1 1.1.1 가., 장별 번호 캡션, 표 목차와 그림 목차, 간지 |
 | 기획보고서 | 기획보고서, 기획안, 추진계획(안), 행사 기획, 과제카드, 요약보고서, 이슈리포트, 브리핑자료, 가이드라인, 매뉴얼 등 | `init 작업폴더 --kind plan` | references/planning.md | 제안서와 같은 계위, 문서 제목 |
-| 연구개발계획서 | 연구개발계획서, 연구계획서, 국가연구개발과제 신청, 과제 공고 대응, RFP 대응 계획서, 협약용 수정 계획서, 연구개발계획서 양식의 사업계획서 등 | `init 작업폴더 --kind rnd` | references/rnd-plan.md | 1. 1) (1) 가., 무번호 캡션. 지정 서식 준용은 서식의 번호 체계 |
+| 연구개발계획서 | 연구개발계획서, 연구계획서, 국가연구개발과제 신청, 과제 공고 대응, RFP 대응 계획서, 협약용 수정 계획서, 연구개발계획서 양식의 사업계획서, 연구개발계획서 양식을 변형한 과제 문서(연차보고서, 최종보고서 등) 등 | `init 작업폴더 --kind rnd` | references/rnd-plan.md | 1. 1) (1) 가., 무번호 캡션. 지정 서식 준용은 서식의 번호 체계 |
 
 - (유형별 목적) 유형마다 독자가 문서로 하는 일이 다름
     + (제안서) 협상에 의한 계약에서 심사위원이 발주처 사정의 이해도와 과업 수행 역량을 비교하여 수행 기관을 고르는 문서
