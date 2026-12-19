@@ -181,11 +181,11 @@ PROFILES["report"] = {
     "caption_prefix": "{c}-",
     "chapter_band": {"label_w": 7600, "label_pt": 1800},   # "제10장"까지 한 줄. 폭은 Module 밴드와 같아 제목 시작선이 맞음
 }
-# 연구개발계획서: 연구개발계획서 서식의 본문 번호 관행(1., 1), 가., (1))과 무번호 캡션. 지정 서식의 번호 체계가 다르면 라벨 파일의 formats로 지정
+# 연구개발계획서: 연구개발계획서 서식의 본문 번호 관행(1., 1), (1), 가.)과 무번호 캡션. 지정 서식의 번호 체계가 다르면 라벨 파일의 formats로 지정
 PROFILES["rnd"] = {
     **PROFILES["proposal"],
     "chapter_format": "{n}. {t}", "chapter_label": "{n}",
-    "section_format": "{s}) {t}", "subsection_format": "{g} {t}", "item_format": "({i}) {t}",
+    "section_format": "{s}) {t}", "subsection_format": "({ss}) {t}", "item_format": "{g} {t}",
     # Why 작은 장 밴드: 서식의 대항목 제목이 길어 제안서의 장 제목 크기에서는 두 줄로 넘어감. 쪽 수 제한이 있는 문서이므로 밴드 높이도 함께 줄임
     # 밴드 글자 크기는 절과 항의 제목 크기(section_pt, subsection_pt)와 다른 값으로 둠. 같은 값이면 절 제목이 번호 칸의 흰 글자 모양을 함께 사용하게 됨
     "chapter_band": {"label_pt": 1700, "title_pt": 1700, "rows": 1.9},
