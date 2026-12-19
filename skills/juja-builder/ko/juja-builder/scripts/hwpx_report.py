@@ -1767,6 +1767,12 @@ class Builder(TocMarks):
         pending, self.pending_break = self.pending_break, False
         return pending
 
+    def _break_before_block(self, host):
+        """대기 중인 쪽 나눔을 표나 그림을 담은 문단에 적용.
+        Why: 표와 그림은 para()를 거치지 않으므로 쪽 나눔 줄 바로 뒤의 표와 그림에서 쪽 나눔이 빠졌음"""
+        if self.pending_break:
+            host.page_break = self._take_break()
+
     def _blank_page(self, p=None):
         """머리말, 꼬리말, 쪽번호를 감춘 빈 쪽 (제본용 쪽 맞춤). 쪽 나눔 문단 하나가 쪽 전체를 차지하며 쪽 수에는 포함.
         p를 주면 그 문단을 빈 쪽의 문단으로 삼음"""
@@ -2276,6 +2282,7 @@ class Builder(TocMarks):
         if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         if e.text:
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
@@ -2398,9 +2405,9 @@ class Builder(TocMarks):
         self.after_block = True
 
     def _long_table_gap(self):
-        """글자취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단"""
+        """글자취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단. 대기 중인 쪽 나눔은 첫 빈 문단에 적용하여 빈 문단과 표가 함께 새 쪽에서 시작"""
         for _ in range(LONG_TABLE_GAP_LINES):
-            self.doc.add_paragraph("", **self.refs("body"))
+            self._break_before_block(self.doc.add_paragraph("", **self.refs("body")))
 
     # ── 그림 ────────────────────────────────────────────────────────────
     def image(self, e: Element):
@@ -2422,6 +2429,7 @@ class Builder(TocMarks):
             return
         # 투명 1열 표에 그림을 넣고 표를 그림 번호 유형으로 지정. 내부 그림은 번호 집계에서 제외
         t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         item = self.doc.media.add_image(data, fmt)
         cell = t.cell(0, 0)
         # 그림 셀 문단은 바탕글 스타일. 그림 앞뒤 간격은 표를 담은 문단의 그림 위치 스타일 여백이 담당하므로 셀 안에는 문단 여백을 두지 않음
