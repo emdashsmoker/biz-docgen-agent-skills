@@ -1893,14 +1893,14 @@ SCORE_TABLE_HEADER = ["평가항목", "세부평가항목", "평가기준 원문
 # 요구항목표의 배치 섹션 열에 기입할 값의 안내 (유형별 대조 원천. 기획보고서는 rfp 점검 대상 밖)
 RFP_PLACE_GUIDE = {"proposal": "02_섹션대장.md의 섹션 ID",
                    "report": "02_스토리라인.md 목차 설계 표의 절 번호(예시로 2.1)",
-                   "rnd": f"{F_RND_DESIGN} 분량 배분 표의 절 번호(예시로 2-1)"}
+                   "rnd": f"{F_RND_DESIGN} 절 구성 표의 절 번호(예시로 2-1)"}
 # 연구개발계획서의 요구항목표와 배점표 안내. 이관 규칙의 원천은 references/rnd-plan.md 공고 해부 절
 RND_REQ_HEAD = "- 01_RFP원문.md와 공고 자료(공고문, 지정 서식의 작성요령)를 읽고 요구사항의 최하위 항목을 행 단위로 원문 그대로 이관. 요약과 재서술 금지"
 RND_REQ_GUIDE = "- 이관 대상은 RFP의 목표, 연구내용, 성과지표, 특기사항의 최하위 항목과 지정 서식 작성요령의 지시 문장"
 RND_SCORE_TABLE_HEADER = ["평가항목", "세부 평가항목 또는 평가표 문항", "평가기준 원문", "배점", "답하는 절"]
 RND_SCORE_GUIDE = ["- 공고문, RFP, 평가표의 선정평가 평가항목과 배점을 원문 그대로 이관. 배점 열은 숫자만. 배점을 밝히지 않은 공고는 배점 열을 비우고 평가항목의 순서를 유지",
-                   f"- 답하는 절 열에 {F_RND_DESIGN} 분량 배분 표의 절 번호를 기입 (복수는 쉼표)"]
-RND_SECTION_KEY = "절 이름"   # 과제설계서 분량 배분 표에만 있는 머리글 낱말. 이 표의 첫 열(절 번호)이 요구항목 배치의 대조 원천
+                   f"- 답하는 절 열에 {F_RND_DESIGN} 절 구성 표의 절 번호를 기입 (복수는 쉼표)"]
+RND_SECTION_KEY = "절 이름"   # 과제설계서 절 구성 표에만 있는 머리글 낱말. 이 표의 첫 열(절 번호)이 요구항목 배치의 대조 원천
 
 
 def _md_table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -2083,7 +2083,7 @@ SECTION_NO_RE = re.compile(r"\d+\.\d+")
 
 
 def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
-    """배치 섹션 열의 대조 원천. 제안서는 섹션대장의 섹션 ID, 사전진단보고서는 스토리라인 목차 설계 표의 절 번호, 연구개발계획서는 과제설계서 분량 배분 표의 절 번호
+    """배치 섹션 열의 대조 원천. 제안서는 섹션대장의 섹션 ID, 사전진단보고서는 스토리라인 목차 설계 표의 절 번호, 연구개발계획서는 과제설계서 절 구성 표의 절 번호
     반환: (유효 값 집합, 원천 이름, 원천 부재 시 안내 문구)"""
     kind = load_state(work).get("kind") or "proposal"
     if kind == "report":
@@ -2095,7 +2095,7 @@ def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
         path = os.path.join(work, F_RND_DESIGN)
         rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), RND_SECTION_KEY) if os.path.exists(path) else []
         ids = {r[0] for r in rows if r and r[0] and "[확인]" not in r[0]}
-        return ids, "과제설계서 분량 배분 표", f"{F_RND_DESIGN} 분량 배분 표의 절 번호 부재."
+        return ids, "과제설계서 절 구성 표", f"{F_RND_DESIGN} 절 구성 표의 절 번호 부재."
     path = os.path.join(work, F_LEDGER)
     ledger = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(path) else []
     return {r[0] for r in ledger if r and r[0]}, "섹션대장", f"{F_LEDGER} 부재(2단계 ledger 전)."
