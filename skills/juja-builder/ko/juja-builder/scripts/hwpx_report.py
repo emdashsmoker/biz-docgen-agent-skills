@@ -3323,7 +3323,7 @@ def cmd_render(a):
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)")
         if n_png > PART_REVIEW_PAGES:
             print(f"INFO: [대형 문서] 렌더 {n_png}쪽이 구간 검수의 기준 {PART_REVIEW_PAGES}쪽을 넘음. 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행 "
-                  "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행)")
+                  "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행. 지정 서식의 사본은 절 단위 렌더링 확인으로 수행)")
     else:
         print(f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
     for line in breaks:
