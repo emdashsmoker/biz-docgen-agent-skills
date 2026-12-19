@@ -638,7 +638,6 @@ class DocxBuilder(lib.TocMarks):
         line_scale = lib.fit_line_scale(self._row("table_cell")[10], self.fit)
         heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
         for ri, row in enumerate(rows):
-            is_head = ri < hdr
             self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # 나눔만 행 안의 줄 사이에서 나뉨
                              header=bool(page_split) and ri < hdr)
             for ci, raw in enumerate(row):
@@ -648,7 +647,11 @@ class DocxBuilder(lib.TocMarks):
                 strong = (ri, ci) in strong_cells
                 fill = self.special_cell(raw)
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
+                kind = lib.diagram_cell_kind(e, ri, ci, raw, hdr)
+                is_head = ri < hdr if kind is None else kind == "title"   # 상자 도식 표는 제목 칸마다 머리글 모양
                 role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
+                if kind == "gap":
+                    align = "CENTER"
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
                     self._cell_para(cell, line, br or role, None if br else align, True if is_head or strong else None, first=li == 0,
@@ -656,6 +659,8 @@ class DocxBuilder(lib.TocMarks):
                 r1, c1 = anchors.get((ri, ci), (ri, ci))
                 sides = lib.edge_sides(ci, c1, ncol)  # 음영 셀도 표 좌우 바깥선 규칙을 따름 (hwpx와 같은 괘선)
                 style_fill = fill or (lib.HEADER_FILL if is_head else lib.EMPHASIS_FILL if strong else None)
+                if kind:   # 상자 도식 표: 상자 칸은 사방 테두리, 빈 칸과 진행 기호 칸은 테두리와 채움 없음
+                    sides, style_fill = ([], None) if kind == "gap" else (lib.DIAGRAM_SIDES, style_fill)
                 for rr in range(ri, r1 + 1):  # 세로 병합의 이어진 칸에도 같은 괘선과 채움
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
                     self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)

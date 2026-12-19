@@ -20,11 +20,11 @@
 
 | 키 | 의미 | 기본값 | 영어 예시 |
 |---|---|---|---|
-| `formats.chapter` | 장 제목 서식 (목차 항목, 목차 책갈피 이름) | 활성 프로파일 값. 제안서와 기획보고서 `{r}. {t}`, 사전진단보고서 `제{n}장 {t}` | `Chapter {n}. {t}` |
-| `formats.chapter_label` | 장 밴드와 간지의 번호 칸 | 제안서와 기획보고서 `{r}`, 사전진단보고서 `제{n}장` | `Chapter {n}` |
-| `formats.section` | 절 제목 서식 | 제안서와 기획보고서 `{s}. {t}`, 사전진단보고서 `{c}.{s} {t}` | 기본값 유지 |
-| `formats.subsection` | 항 제목 서식 | 제안서와 기획보고서 `{g} {t}`, 사전진단보고서 `{c}.{s}.{ss} {t}` | 기본값 유지 |
-| `formats.item` | 목 제목 서식 | 제안서와 기획보고서 `{i}) {t}`, 사전진단보고서 `{g} {t}` | 기본값 유지 |
+| `formats.chapter` | 장 제목 서식 (목차 항목, 목차 책갈피 이름) | 활성 프로파일 값. 제안서와 기획보고서 `{r}. {t}`, 사전진단보고서 `제{n}장 {t}`, 연구개발계획서 `{n}. {t}` | `Chapter {n}. {t}` |
+| `formats.chapter_label` | 장 밴드와 간지의 번호 칸 | 제안서와 기획보고서 `{r}`, 사전진단보고서 `제{n}장`, 연구개발계획서 `{n}` | `Chapter {n}` |
+| `formats.section` | 절 제목 서식 | 제안서와 기획보고서 `{s}. {t}`, 사전진단보고서 `{c}.{s} {t}`, 연구개발계획서 `{s}) {t}` | 기본값 유지 |
+| `formats.subsection` | 항 제목 서식 | 제안서, 기획보고서, 연구개발계획서 `{g} {t}`, 사전진단보고서 `{c}.{s}.{ss} {t}` | 기본값 유지 |
+| `formats.item` | 목 제목 서식 | 제안서와 기획보고서 `{i}) {t}`, 사전진단보고서 `{g} {t}`, 연구개발계획서 `({i}) {t}` | 기본값 유지 |
 | `letters.items` | 가나다 계위의 글자 순서 (문자열 또는 문자열 목록) | `가나다라마바사아자차카타파하` | `abcdefghijklmnopqrstuvwxyz` |
 | `letters.format` | 가나다 계위의 글자 표기. 서식의 `{g}` | `{x}.` | `({x})` |
 | `toc.title` | 목차 제목 | `목  차` | `Contents` |
@@ -45,6 +45,7 @@
 | `output.proposal` | 제안서 납품 파일명 | `제안서` | `proposal` |
 | `output.report` | 사전진단보고서 납품 파일명 | `사전진단보고서` | `pre-diagnosis-report` |
 | `output.plan` | 기획보고서 납품 파일명 | `기획보고서` | `planning-report` |
+| `output.rnd` | 연구개발계획서 납품 파일명 | `연구개발계획서` | `rnd-plan` |
 
 - 서식의 자리 표시는 `{n}` 장 번호, `{r}` 로마자 장 번호, `{c}` 장, `{s}` 절, `{ss}` 항, `{g}` 가나다 글자(letters.format 적용), `{i}` 목 번호, `{t}` 제목
     + 키마다 쓸 수 있는 자리 표시: chapter `{n}` `{r}` `{t}`, chapter_label `{n}` `{r}`, section `{c}` `{s}` `{t}`, subsection `{c}` `{s}` `{ss}` `{g}` `{t}`, item `{i}` `{g}` `{t}`

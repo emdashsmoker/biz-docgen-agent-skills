@@ -5,10 +5,10 @@
   rfp       RFP(hwpx|pdf|docx|md) → 01_RFP원문.md(변환 텍스트), 01_요구항목표.md와 01_배점표.md 빈 표 (모델이 원문을 읽고 채움)
   deck      제안 발표자료(pptx|pdf) → 발표자료/(기준본 PDF, 원문.md, 쪽 PNG, 축소판 모음, 내장 이미지)
   figure    발표자료의 쪽 전체 또는 일부를 삽입용 도식 PNG로 캡처 (--grid는 자르기 값을 읽는 눈금 PNG)
-  init      작업폴더 생성 (--kind proposal|report|plan. state.json, _양식/proposal.hwpx 기본 스켈레톤. 제안서는 00_제안전략서.md, 회사자료.md, 원고/41 61 62 공통 파트 템플릿 추가. 사전진단보고서는 00_진단서.md, 기획보고서는 00_기획설계.md 추가)
+  init      작업폴더 생성 (--kind proposal|report|plan|rnd. state.json, _양식/proposal.hwpx 기본 스켈레톤. 제안서는 00_제안전략서.md, 회사자료.md, 원고/41 61 62 공통 파트 템플릿 추가. 사전진단보고서는 00_진단서.md, 기획보고서는 00_기획설계.md, 연구개발계획서는 00_과제설계.md 추가)
   ledger    01_배점표.md의 결정 섹션을 집계하여 02_섹션대장.md의 통제배점과 상태 갱신
   check     rfp | density | wording | tone | numbers | fill | volume | all (all은 산출 유형별 점검 목록. --skip은 지정 점검 생략)
-  build     원고/*.md 합본 → 납품/{제안서|사전진단보고서|기획보고서}.hwpx, .docx (--format hwpx|docx|both. 스켈레톤은 실행마다 재생성.
+  build     원고/*.md 합본 → 납품/{제안서|사전진단보고서|기획보고서|연구개발계획서}.hwpx, .docx (--format hwpx|docx|both. 스켈레톤은 실행마다 재생성.
             --labels는 문서 라벨 파일. 기본 라벨은 한국어)
   render    hwpx 또는 docx → PDF + 페이지 PNG (hwpx는 rhwp 우선, 부재 시 LibreOffice와 H2Orestart. docx는 LibreOffice)
   selftest  표본 원고 조판과 렌더링으로 렌더 경로 점검 (착수 관문. 결과는 state.json checks.render)
@@ -181,12 +181,22 @@ PROFILES["report"] = {
     "caption_prefix": "{c}-",
     "chapter_band": {"label_w": 7600, "label_pt": 1800},   # "제10장"까지 한 줄. 폭은 Module 밴드와 같아 제목 시작선이 맞음
 }
+# 연구개발계획서: 연구개발계획서 서식의 본문 번호 관행(1., 1), 가., (1))과 무번호 캡션. 지정 서식의 번호 체계가 다르면 라벨 파일의 formats로 지정
+PROFILES["rnd"] = {
+    **PROFILES["proposal"],
+    "chapter_format": "{n}. {t}", "chapter_label": "{n}",
+    "section_format": "{s}) {t}", "subsection_format": "{g} {t}", "item_format": "({i}) {t}",
+    # Why 작은 장 밴드: 서식의 대항목 제목이 길어 제안서의 장 제목 크기에서는 두 줄로 넘어감. 쪽 수 제한이 있는 문서이므로 밴드 높이도 함께 줄임
+    # 밴드 글자 크기는 절과 항의 제목 크기(section_pt, subsection_pt)와 다른 값으로 둠. 같은 값이면 절 제목이 번호 칸의 흰 글자 모양을 함께 사용하게 됨
+    "chapter_band": {"label_pt": 1700, "title_pt": 1700, "rows": 1.9},
+}
 # 기본 프로파일의 제목 스타일 이름에 번호 표기를 붙임. 번호 형식을 모두 정한 뒤에 적용
 PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
 # 산출 유형: init --kind로 state.json에 기록. build의 기본 프로파일을 정함. 납품 파일명은 라벨 output.<유형> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
-         "plan": {"profile": "plan"}}
+         "plan": {"profile": "plan"},
+         "rnd": {"profile": "rnd"}}
 # 색 테마: 밴드와 요약 상자에만 적용. build --theme으로 선택. base는 장 번호 칸 채움, tint는 Module 라벨 칸 채움,
 # dark는 라벨 글자, Task 라벨 테두리, 요약 상자의 위아래 선. pale은 요약 상자 채움
 THEMES = {
@@ -241,6 +251,7 @@ EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
 EMPHASIS_SENTENCE_NOTICE = 3        # 강조 문장 개수를 알리는 기준. 히어로 요소의 수가 30-50쪽 분량 기준 1-3개 등이기 때문
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
+DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # 상자 도식 지시 줄: (도식: 상자). 상자 제목 칸은 `# 제목`, 진행 기호 칸과 빈 칸은 테두리 없이 조판
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # 열 폭 값의 구분 (쉼표나 빈칸)
 WIDTH_VALUE_RE = re.compile(r"\d+(?:\.\d+)?%?")   # 열 폭 값 하나. 끝에 %를 붙인 값은 이전 비율 표기의 표 폭이며 WARN 대상
@@ -256,8 +267,12 @@ F_STATE = "state.json"
 F_STRATEGY = "00_제안전략서.md"
 F_DIAGNOSIS = "00_진단서.md"   # 사전진단보고서의 설계 문서 (제안전략서에 대응)
 F_PLAN_DESIGN = "00_기획설계.md"   # 기획보고서의 설계 문서
+F_RND_DESIGN = "00_과제설계.md"    # 연구개발계획서의 설계 문서 (과제설계서)
 # 산출 유형별 설계 문서 양식: 유형 → (assets 양식, 작업폴더 파일명). 제안서는 cmd_init의 전용 분기
-DESIGN_TEMPLATES = {"report": ("diagnosis.md", F_DIAGNOSIS), "plan": ("plan-design.md", F_PLAN_DESIGN)}
+DESIGN_TEMPLATES = {"report": ("diagnosis.md", F_DIAGNOSIS), "plan": ("plan-design.md", F_PLAN_DESIGN),
+                    "rnd": ("rnd-design.md", F_RND_DESIGN)}
+# 유형별 안내 참조 파일 (init 완료 안내). 제안서의 절차 원천은 SKILL.md
+KIND_GUIDES = {"report": "references/report.md", "plan": "references/planning.md", "rnd": "references/rnd-plan.md"}
 F_COMPANY = "회사자료.md"
 F_RFP_TEXT = "01_RFP원문.md"
 F_REQ = "01_요구항목표.md"
@@ -396,7 +411,9 @@ CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill")
 # 유형별 check all 대상. 밀도(Task 단위)와 공통 파트 치환은 제안서 전용. 워딩은 제안전략서의 핵심 워딩 사전이 원천
 CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "numbers", "fill"),
                   "report": ("rfp", "volume", "tone", "numbers", "fill"),
-                  "plan": ("volume", "tone", "numbers", "fill")}   # 보고서와 기획서의 fill은 [확인] 잔여 경고만
+                  "plan": ("volume", "tone", "numbers", "fill"),
+                  # 연구개발계획서: 요구항목 배치는 과제설계서의 절 번호와 대조. 분량은 기획보고서 방식(목표와 일정 절이 표 중심). 워딩과 어조는 과제설계서의 핵심 워딩 사전이 원천
+                  "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # 제안서 밖 유형의 fill은 [확인] 잔여 경고만
 # check tone 화이트리스트 원천. 핵심 워딩 사전(00_제안전략서.md)과 모듈총괄표(02_모듈총괄표.md)의 Module·Task 명칭.
 # RFP 원문 용어와 유저가 확정한 골격 명칭은 어조 점검 대상이 아님. 최초 check tone 시 state.json에 고정하여 이후 임의 추가를 차단
 # 모듈총괄표는 02_섹션대장, 02_스토리라인과 같은 2단계 설계 산출물이므로 작업폴더 루트에 둔다.
@@ -425,11 +442,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
     - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, table_idx, in_table = [], {}, {}, {}, {}, 0, False
+    kept, specs, longs, splits, emphs, diagrams, table_idx, in_table = [], {}, {}, {}, {}, set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -444,13 +461,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := EMPHASIS_LINE_RE.match(st)):
             emphs[table_idx] = m.group(1)
             continue
+        if DIAGRAM_SPEC_RE.match(st):
+            diagrams.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits or emphs or diagrams:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -469,6 +489,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["pagesplit"] = splits[ti]
             if ti in emphs:
                 e.data["emphasis"] = emphs[ti]
+            if ti in diagrams:
+                lib.mark_diagram(e)
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -1713,7 +1735,7 @@ def cmd_init(a):
             if not os.path.exists(target):
                 shutil.copy(os.path.join(ASSET_DIR, "common", src), target)
                 made.append(f"{D_MANUSCRIPT}/{dst}")
-    elif kind in DESIGN_TEMPLATES:  # 보고서의 진단서, 기획서의 기획 설계
+    elif kind in DESIGN_TEMPLATES:  # 보고서의 진단서, 기획서의 기획 설계, 연구개발계획서의 과제설계서
         src, dst = DESIGN_TEMPLATES[kind]
         target = os.path.join(work, dst)
         if not os.path.exists(target):
@@ -1728,8 +1750,7 @@ def cmd_init(a):
     if kind == "proposal":
         print("다음: `selftest`로 렌더 경로 PASS 확인 후 `rfp` 실행과 착수 질의. 00_제안전략서.md와 회사자료.md의 [확인] 항목은 유저 답변으로 채움")
     else:
-        guide = "references/report.md" if kind == "report" else "references/planning.md"
-        print(f"다음: `selftest`로 렌더 경로 PASS 확인 후 {guide}의 절차로 진행")
+        print(f"다음: `selftest`로 렌더 경로 PASS 확인 후 {KIND_GUIDES[kind]}의 절차로 진행")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1835,6 +1856,17 @@ def read_document(path: str) -> str:
 
 REQ_TABLE_HEADER = ["번호", "상위 항목", "요구항목 원문", "배치 섹션", "비고"]
 SCORE_TABLE_HEADER = ["평가항목", "세부평가항목", "평가기준 원문", "배점", "결정 섹션"]
+# 요구항목표의 배치 섹션 열에 기입할 값의 안내 (유형별 대조 원천. 기획보고서는 rfp 점검 대상 밖)
+RFP_PLACE_GUIDE = {"proposal": "02_섹션대장.md의 섹션 ID",
+                   "report": "02_스토리라인.md 목차 설계 표의 절 번호(예시로 2.1)",
+                   "rnd": f"{F_RND_DESIGN} 분량 배분 표의 절 번호(예시로 2-1)"}
+# 연구개발계획서의 요구항목표와 배점표 안내. 이관 규칙의 원천은 references/rnd-plan.md 공고 해부 절
+RND_REQ_HEAD = "- 01_RFP원문.md와 공고 자료(공고문, 지정 서식의 작성요령)를 읽고 요구사항의 최하위 항목을 행 단위로 원문 그대로 이관. 요약과 재서술 금지"
+RND_REQ_GUIDE = "- 이관 대상은 RFP의 목표, 연구내용, 성과지표, 특기사항의 최하위 항목과 지정 서식 작성요령의 지시 문장"
+RND_SCORE_TABLE_HEADER = ["평가항목", "세부 평가항목 또는 평가표 문항", "평가기준 원문", "배점", "답하는 절"]
+RND_SCORE_GUIDE = ["- 공고문, RFP, 평가표의 선정평가 평가항목과 배점을 원문 그대로 이관. 배점 열은 숫자만. 배점을 밝히지 않은 공고는 배점 열을 비우고 평가항목의 순서를 유지",
+                   f"- 답하는 절 열에 {F_RND_DESIGN} 분량 배분 표의 절 번호를 기입 (복수는 쉼표)"]
+RND_SECTION_KEY = "절 이름"   # 과제설계서 분량 배분 표에만 있는 머리글 낱말. 이 표의 첫 열(절 번호)이 요구항목 배치의 대조 원천
 
 
 def _md_table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -1858,12 +1890,14 @@ def cmd_rfp(a):
     pathlib.Path(os.path.join(work, F_RFP_TEXT)).write_text("\n".join(head), encoding="utf-8")
 
     kind = load_state(work).get("kind") or "proposal"
-    place = ("02_섹션대장.md의 섹션 ID" if kind == "proposal" else "02_스토리라인.md 목차 설계 표의 절 번호(예시로 2.1)")
+    place = RFP_PLACE_GUIDE.get(kind, RFP_PLACE_GUIDE["report"])
     req = ["# 요구항목 전수 추출표",
+           RND_REQ_HEAD if kind == "rnd" else
            "- 01_RFP원문.md의 과업 내용(세부 수행내용, 과업 범위) 절을 읽고 최하위 항목을 행 단위로 원문 그대로 이관. 요약과 재서술 금지",
            "- 상위 항목 열에는 그 항목이 속한 상위 제목(예: 1. 현황 분석 > 가. 정책 동향)을 기입. 배치 섹션 판단의 근거",
            f"- 배치 섹션 열에 {place}를 기입 (복수는 쉼표). 전 행 기입 후 `check rfp`",
-           "- 원문의 표 안 항목도 행으로 이관. 셀 안의 `|`는 `/`로 치환. 원문 표의 `^`는 위 셀, `<`는 왼쪽 셀과 병합된 칸", "",
+           "- 원문의 표 안 항목도 행으로 이관. 셀 안의 `|`는 `/`로 치환. 원문 표의 `^`는 위 셀, `<`는 왼쪽 셀과 병합된 칸",
+           *([RND_REQ_GUIDE] if kind == "rnd" else []), "",
            *_md_table(REQ_TABLE_HEADER, [["R1", "", "", "", ""]])]
     pathlib.Path(os.path.join(work, F_REQ)).write_text("\n".join(req) + "\n", encoding="utf-8")
 
@@ -1872,8 +1906,11 @@ def cmd_rfp(a):
           "- 결정 섹션은 그 점수를 읽고 매기는 섹션 ID (복수는 쉼표, 균등 분할). 정량 항목(신용등급 등 별지 서식)은 `정량`",
           "- 사업 기본조건(사업명, 기간, 예산, 참가자격, 제출기한)과 작성 규정(모호 표현 금지, 계량화, 분량 상한, 참조표, 약어)은 원문에서 확인하여 00_제안전략서.md에 기입", "",
           "## 전개표", "", *_md_table(SCORE_TABLE_HEADER, [["", "", "", "", ""]])]
-    if kind == "proposal":  # 배점표와 ledger는 제안서 전용. 보고서의 배치 섹션은 절 번호
+    if kind == "proposal":  # ledger가 읽는 배점표는 제안서 전용. 보고서의 배치 섹션은 절 번호
         pathlib.Path(os.path.join(work, F_SCORE)).write_text("\n".join(sc) + "\n", encoding="utf-8")
+    elif kind == "rnd":  # 연구개발계획서의 배점표는 선정평가 항목의 원문 보관용. 절별 귀속 배점은 과제설계서에서 정리
+        rnd_sc = ["# 배점표", *RND_SCORE_GUIDE, "", "## 전개표", "", *_md_table(RND_SCORE_TABLE_HEADER, [["", "", "", "", ""]])]
+        pathlib.Path(os.path.join(work, F_SCORE)).write_text("\n".join(rnd_sc) + "\n", encoding="utf-8")
 
     st = load_state(work)
     st["stages"]["rfp"] = datetime.now().isoformat(timespec="seconds")
@@ -1882,6 +1919,9 @@ def cmd_rfp(a):
     if kind == "proposal":
         print(f"OK: {F_RFP_TEXT} ({len(text)}자), {F_REQ}와 {F_SCORE} 빈 표 배치")
         print("다음: 01_RFP원문.md를 읽고 01_요구항목표.md와 01_배점표.md 전개표를 채운 뒤 `ledger`")
+    elif kind == "rnd":
+        print(f"OK: {F_RFP_TEXT} ({len(text)}자), {F_REQ}와 {F_SCORE} 빈 표 배치")
+        print(f"다음: 01_RFP원문.md와 공고 자료를 읽고 두 표와 {F_RND_DESIGN}의 요건 표를 작성 ({KIND_GUIDES['rnd']} 공고 해부 절)")
     else:
         print(f"OK: {F_RFP_TEXT} ({len(text)}자), {F_REQ} 빈 표 배치")
         print("다음: 01_RFP원문.md를 읽고 01_요구항목표.md를 채움. 배치 섹션 열은 2단계 목차의 절 번호")
@@ -2009,7 +2049,7 @@ SECTION_NO_RE = re.compile(r"\d+\.\d+")
 
 
 def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
-    """배치 섹션 열의 대조 원천. 제안서는 섹션대장의 섹션 ID, 사전진단보고서는 스토리라인 목차 설계 표의 절 번호
+    """배치 섹션 열의 대조 원천. 제안서는 섹션대장의 섹션 ID, 사전진단보고서는 스토리라인 목차 설계 표의 절 번호, 연구개발계획서는 과제설계서 분량 배분 표의 절 번호
     반환: (유효 값 집합, 원천 이름, 원천 부재 시 안내 문구)"""
     kind = load_state(work).get("kind") or "proposal"
     if kind == "report":
@@ -2017,6 +2057,11 @@ def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
         rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "작성 방식") if os.path.exists(path) else []
         ids = {m.group() for r in rows if len(r) > 1 for m in SECTION_NO_RE.finditer(r[1])}
         return ids, "스토리라인 목차 설계 표", f"{F_STORYLINE} 목차 설계 표의 절 번호 부재."
+    if kind == "rnd":   # 번호 표기는 서식마다 다르므로 형식을 검사하지 않고 표에 기입한 표기를 그대로 대조
+        path = os.path.join(work, F_RND_DESIGN)
+        rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), RND_SECTION_KEY) if os.path.exists(path) else []
+        ids = {r[0] for r in rows if r and r[0] and "[확인]" not in r[0]}
+        return ids, "과제설계서 분량 배분 표", f"{F_RND_DESIGN} 분량 배분 표의 절 번호 부재."
     path = os.path.join(work, F_LEDGER)
     ledger = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(path) else []
     return {r[0] for r in ledger if r and r[0]}, "섹션대장", f"{F_LEDGER} 부재(2단계 ledger 전)."
@@ -2097,9 +2142,27 @@ def check_density(path: str) -> tuple[bool, list[str], list[str]]:
     return not fails, fails, warns
 
 
+# 핵심 워딩 사전의 원천: (설계 파일, 사전 표의 머리글 낱말). 제안서는 제안전략서, 연구개발계획서는 과제설계서
+WORDING_SOURCES = ((F_STRATEGY, "RFP 용어"), (F_RND_DESIGN, "공고 용어"))
+APPROVAL_LINE_RE = re.compile(r"^\s*[-+*]\s*\(승인\)\s*(.*)$", re.M)   # 설계 파일 상단의 승인 줄
+
+
+def design_approved(path: str) -> bool:
+    """설계 파일의 (승인) 줄에 승인 기록이 있는지 반환. 확인 표지가 남은 줄은 미승인"""
+    if not os.path.exists(path):
+        return False
+    m = APPROVAL_LINE_RE.search(pathlib.Path(path).read_text(encoding="utf-8"))
+    return bool(m and m.group(1).strip() and "[확인]" not in m.group(1))
+
+
 def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
-    md = pathlib.Path(os.path.join(work, F_STRATEGY)).read_text(encoding="utf-8")
-    terms = parse_table_rows(md, "RFP 용어")
+    """핵심 워딩 사전의 행과 금지 표현 목록. 사전을 둔 설계 파일이 없는 작업폴더는 빈 목록"""
+    source = next(((os.path.join(work, name), key) for name, key in WORDING_SOURCES
+                   if os.path.exists(os.path.join(work, name))), None)
+    if source is None:
+        return [], []
+    md = pathlib.Path(source[0]).read_text(encoding="utf-8")
+    terms = parse_table_rows(md, source[1])
     forbidden = []
     m = re.search(r"^#+\s*금지 표현.*?$(.*?)(?=^#+\s|\Z)", md, re.S | re.M)
     if m:
@@ -2223,15 +2286,19 @@ def check_fill(work: str) -> tuple[bool, list[str], list[str]]:
     return not fails, fails, warns
 
 
+# 화이트리스트를 고정하는 유형과 미고정 안내. 고정 조건은 _whitelist_ready
+WHITELIST_PENDING = {
+    "proposal": "화이트리스트 미고정 (모듈총괄표 부재 또는 핵심 워딩 사전에 [확인] 잔여). 2단계 완료 후 첫 check tone에서 고정",
+    "rnd": "화이트리스트 미고정 (과제설계서 미승인 또는 핵심 워딩 사전에 [확인] 잔여). 과제설계서 승인 후 첫 check tone에서 고정",
+}
 ACRONYM_RE = re.compile(r"[A-Z][A-Z0-9&]+")   # 영문 대문자 약어(RFP, ISP)는 짧아도 화이트리스트에 넣음. 한글 짧은 명사는 다른 점검을 가리므로 제외
 
 
 def _whitelist_terms(work: str) -> list[str]:
-    """핵심 워딩 사전(제안서)이나 진단서 RFP 용어 표(사전진단보고서)의 용어, 모듈총괄표의 Module·Task 명칭을 수집한다."""
+    """핵심 워딩 사전(제안서, 연구개발계획서)이나 진단서 RFP 용어 표(사전진단보고서)의 용어, 모듈총괄표의 Module·Task 명칭을 수집한다."""
     terms: list[str] = []
-    if os.path.exists(os.path.join(work, F_STRATEGY)):
-        for r in _strategy_wording(work)[0]:
-            terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
+    for r in _strategy_wording(work)[0]:
+        terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
     diag = os.path.join(work, F_DIAGNOSIS)
     if os.path.exists(diag):  # 사전진단보고서: 진단서 RFP 용어 표의 원문 용어와 원고 표기 (R&D 평가 과업의 '평가위원' 같은 도메인 용어)
         for r in parse_table_rows(pathlib.Path(diag).read_text(encoding="utf-8"), "RFP 용어"):
@@ -2250,10 +2317,14 @@ def _whitelist_terms(work: str) -> list[str]:
 
 def _whitelist_ready(work: str) -> bool:
     """고정 시점은 2단계 완료 이후. 모듈총괄표가 있고 핵심 워딩 사전에 [확인]이 남지 않은 상태.
+    연구개발계획서는 모듈총괄표가 없으므로 과제설계서의 승인 기록을 조건으로 삼는다.
     Why: 골격 확정 전에 고정하면 정상적인 사전 채움과 모듈명 확정이 원천 변경 FAIL로 오판된다."""
-    if not os.path.exists(module_table_path(work)):
+    if work_kind(work) == "rnd":
+        if not design_approved(os.path.join(work, F_RND_DESIGN)):
+            return False
+    elif not os.path.exists(module_table_path(work)):
         return False
-    rows = _strategy_wording(work)[0] if os.path.exists(os.path.join(work, F_STRATEGY)) else []
+    rows = _strategy_wording(work)[0]
     return bool(rows) and not any("[확인]" in c for r in rows for c in r[:2])
 
 
@@ -2263,7 +2334,7 @@ def _lock_whitelist(work: str, terms: list[str], reset: bool) -> tuple[str | Non
     st = load_state(work)
     locked = st.get("whitelist")
     if locked is None and not reset and not _whitelist_ready(work):
-        return None, "화이트리스트 미고정 (모듈총괄표 부재 또는 핵심 워딩 사전에 [확인] 잔여). 2단계 완료 후 첫 check tone에서 고정"
+        return None, WHITELIST_PENDING[work_kind(work)]
     if locked is None or reset:
         st["whitelist"] = {"terms": terms, "locked_at": datetime.now().isoformat(timespec="seconds")}
         save_state(work, st)
@@ -2367,8 +2438,8 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
-    # 화이트리스트 고정은 제안서 전용 (핵심 워딩 사전이 제안전략서에 있음). 보고서와 기획서는 모듈총괄표 명칭만 점검 대상에서 제외
-    lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind == "proposal" else (None, None)
+    # 화이트리스트 고정은 핵심 워딩 사전을 둔 유형(제안서, 연구개발계획서)에 적용. 보고서와 기획서는 수집한 용어의 점검 제외만 적용
+    lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind in WHITELIST_PENDING else (None, None)
     if lock_fail:
         fails.append(lock_fail)
     if lock_warn:
@@ -3328,7 +3399,7 @@ def main():
 
     p = sub.add_parser("init", help="작업폴더 생성")
     p.add_argument("work")
-    p.add_argument("--kind", default="proposal", choices=sorted(KINDS), help="산출 유형: proposal(제안서, 기본), report(사전진단보고서), plan(기획보고서)")
+    p.add_argument("--kind", default="proposal", choices=sorted(KINDS), help="산출 유형: proposal(제안서, 기본), report(사전진단보고서), plan(기획보고서), rnd(연구개발계획서)")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("rfp", help="RFP(hwpx|pdf|docx|md) → 01_RFP원문.md와 요구항목표, 배점표 빈 표")
@@ -3373,7 +3444,7 @@ def main():
     p.add_argument("--format", default="hwpx", choices=["hwpx", "docx", "both"], help="산출 형식 (착수 질의 답변). 두 형식은 같은 원고와 같은 양식 정의로 조판")
     p.add_argument("--title", help="본문 첫 줄 문서 제목 (기획보고서. --divider on이면 생략)")
     p.add_argument("--chapter-start", type=int, default=1, help="첫 장 번호 (전체 목차 중 일부 장만 산출할 때 전체 기준 번호)")
-    p.add_argument("--divider", choices=["on", "off"], default=None, help="장 간지 (기본: 사전진단보고서 on, 제안서와 기획보고서 off)")
+    p.add_argument("--divider", choices=["on", "off"], default=None, help="장 간지 (기본: 사전진단보고서 on, 그 밖의 유형 off)")
     p.add_argument("--skeleton", help="스켈레톤 hwpx (기본은 작업폴더/_양식/proposal.hwpx를 실행마다 생성)")
     p.add_argument("--page-break", default="chapter", choices=["chapter", "section", "none"])
     p.add_argument("--long-table", default=None, choices=["engine", "split"], help="긴 표의 기본 처리(착수 질의 답변). split=청크별 표로 분할하고 제목행 반복, engine=한/글 엔진 분할. 장표 대상 표가 있는데 미지정이면 build 중단")

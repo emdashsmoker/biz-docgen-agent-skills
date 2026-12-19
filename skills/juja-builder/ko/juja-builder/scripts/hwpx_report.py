@@ -131,6 +131,9 @@ HEADER_FILL = "#D9D9D9"         # 표 머리글 배경 (정책보고서 관행 �
 # 강조 셀: 표의 (강조: 열 N) 또는 (강조: 행 N) 지시 줄이 지정한 본문 열이나 본문 행 하나. 옅은 회색 채움과 굵은 글자로 조판
 # Why 열이나 행 하나: 강조한 셀이 많으면 강조 효과가 사라지므로 표마다 결론을 담은 열이나 행 하나로 제한
 EMPHASIS_FILL = "#F2F2F2"       # 강조 셀 채움 (표 머리글보다 옅은 회색)
+DIAGRAM_TITLE_MARK = "# "       # 상자 도식 표에서 상자 제목 칸의 첫머리에 기입하는 표기
+DIAGRAM_FLOW_SYMBOLS = "▶◀▲▼"   # 상자 사이의 진행 기호. 이 기호만 있는 칸과 빈 칸은 테두리 없이 조판
+DIAGRAM_SIDES = ["top", "bottom", "left", "right"]   # 상자 칸은 표 바깥선 규칙과 관계없이 사방 테두리
 EMPHASIS_AXES = {"열": "col", "행": "row"}   # 강조 지시 줄의 값: 열 N 또는 행 N (N은 1부터. 행은 머리글 행을 뺀 본문 행 번호)
 EMPHASIS_VALUE_RE = re.compile(r"^(열|행)\s*(\d+)$")
 BORDER_WIDTH_MM = 0.15          # 셀 선 굵기 (정책보고서 관행 값)
@@ -234,7 +237,7 @@ LABEL_DEFAULTS = {
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"]},
     # docx 기본 글자 언어 (w:lang). 라틴 ko-KR은 LibreOffice가 영문 낱말과 숫자 중간(3,|456)에서 줄을 바꾸므로 en-US
     "language": {"latin": "en-US", "east_asia": "ko-KR"},
-    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서"},   # 산출 유형별 납품 파일명
+    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서", "rnd": "연구개발계획서"},   # 산출 유형별 납품 파일명
 }
 FORMAT_PROFILE_KEYS = {"chapter": "chapter_format", "chapter_label": "chapter_label", "section": "section_format",
                        "subsection": "subsection_format", "item": "item_format"}
@@ -848,7 +851,27 @@ def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[in
                     new_bounds.append((start, i - 1))
                     start = i
         parent_bounds = new_bounds
-    return spans
+    return _with_explicit_spans(spans, body)
+
+
+def _with_explicit_spans(spans: list[tuple[int, int, int]], body: list[list[str]]) -> list[tuple[int, int, int]]:
+    """'^' 지시를 상위 열의 병합 구간과 관계없이 위 셀과 병합한 구간으로 보강.
+    Why: 상위 열 구간 제한은 같은 값의 자동 병합에 적용하는 규칙. 작성자가 기입한 지시에 같은 제한을 적용하면 지시가 알림 없이 빈 칸으로 조판됨"""
+    joined = {(c, r) for c, r0, r1 in spans if r0 >= 0 for r in range(r0 + 1, r1 + 1)}   # (열, 위 행과 병합되는 행)
+    joined |= {(c, r) for r in range(1, len(body)) for c, v in enumerate(body[r]) if v.strip() == "^"}
+    out = [s for s in spans if s[1] < 0]   # 머리글 구간은 그대로
+    for c in sorted({c for c, _ in joined}):
+        r = 1
+        while r < len(body):
+            if (c, r) in joined:
+                end = r
+                while (c, end + 1) in joined:
+                    end += 1
+                out.append((c, r - 1, end))
+                r = end + 1
+            else:
+                r += 1
+    return out
 
 
 def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
@@ -1066,6 +1089,29 @@ def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
     if cell_break:
         return PAGE_SPLIT_CELL
     return LONG_TABLE_PAGE_SPLIT if long else None
+
+
+def mark_diagram(e: Element):
+    """상자 도식 지시 줄 '(도식: 상자)'를 둔 표의 제목 칸 표기를 걷어내고 칸 위치를 기록한다.
+    Why: 도식형 표는 상자마다 제목 칸이 있어 첫 행만 머리글로 조판하면 나머지 상자의 제목이 내용 칸과 같은 모양이 됨"""
+    titles = set()
+    for ri, row in enumerate(e.data["rows"]):
+        for ci, val in enumerate(row):
+            if val.strip().startswith(DIAGRAM_TITLE_MARK):
+                row[ci] = val.strip()[len(DIAGRAM_TITLE_MARK):].strip()
+                titles.add((ri, ci))
+    e.data["diagram_titles"] = titles
+
+
+def diagram_cell_kind(e: Element, ri: int, ci: int, raw: str, hdr: int) -> str | None:
+    """상자 도식 표의 칸 종류. gap은 빈 칸과 진행 기호 칸, title은 상자 제목 칸, box는 상자 내용 칸. 상자 도식 표가 아니면 None"""
+    titles = e.data.get("diagram_titles")
+    if titles is None:
+        return None
+    text = raw.strip()
+    if not text or all(ch in DIAGRAM_FLOW_SYMBOLS for ch in text):
+        return "gap"
+    return "title" if ri < hdr or (ri, ci) in titles else "box"
 
 
 def parse_emphasis(spec: str | None) -> tuple[str, int] | None:
@@ -2173,9 +2219,12 @@ class Builder(TocMarks):
                 t.set_cell_text(ri + head, ci, val, split_paragraphs=True)
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
-                is_head = ri < hdr
+                kind = diagram_cell_kind(e, ri, ci, val, hdr)
+                is_head = ri < hdr if kind is None else kind == "title"   # 상자 도식 표는 제목 칸마다 머리글 모양
                 strong = (ri, ci) in strong_cells
                 role, align = cell_role(cell_align(aligns[ci], val), is_head)
+                if kind == "gap":
+                    align = "CENTER"
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:
@@ -2197,7 +2246,7 @@ class Builder(TocMarks):
                 if cm is not None:
                     for side, mv in zip(("left", "right", "top", "bottom"), CELL_MARGIN):
                         cm.set(side, str(mv))
-                if is_head:
+                if ri < hdr:
                     cell.element.set("header", "1")
         sz = t.element.find(f"{HP}sz")
         if sz is not None:  # 표 높이가 행 높이 합보다 크면 렌더러가 마지막 행을 늘여 그린다
@@ -2226,7 +2275,11 @@ class Builder(TocMarks):
                 continue  # 단위 행과 출처 행은 투명 (nrow는 머리글 포함 행 수)
             is_head = r0 < head + hdr
             fill = HEADER_FILL if is_head else EMPHASIS_FILL if (r0 - head, c0) in strong_cells else None
-            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), fill))
+            sides = edge_sides(c0, c1, ncol)
+            kind = diagram_cell_kind(e, r0 - head, c0, rows[r0 - head][c0], hdr)
+            if kind:   # 상자 도식 표: 상자 칸은 사방 테두리, 빈 칸과 진행 기호 칸은 테두리와 채움 없음
+                sides, fill = ([], None) if kind == "gap" else (DIAGRAM_SIDES, HEADER_FILL if kind == "title" else None)
+            tc.set("borderFillIDRef", self._border_fill(sides, fill))
         if page_split:  # 글자취급 해제, 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
