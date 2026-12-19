@@ -251,6 +251,7 @@ EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
 EMPHASIS_SENTENCE_NOTICE = 3        # 강조 문장 개수를 알리는 기준. 히어로 요소의 수가 30-50쪽 분량 기준 1-3개 등이기 때문
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
+HEADLESS_SPEC_RE = re.compile(r"^\(\s*머리글\s*[:：]\s*없음\s*\)$")   # 머리글 없는 표 지시 줄: (머리글: 없음). 첫 행도 본문 칸으로 조판하고 `# `로 시작하는 칸만 머리글 모양
 DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # 상자 도식 지시 줄: (도식: 상자). 상자 제목 칸은 `# 제목`, 진행 기호 칸과 빈 칸은 테두리 없이 조판
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # 열 폭 값의 구분 (쉼표나 빈칸)
@@ -442,11 +443,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
     - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, diagrams, table_idx, in_table = [], {}, {}, {}, {}, set(), 0, False
+    kept, specs, longs, splits, emphs, diagrams, headless, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -464,13 +465,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if DIAGRAM_SPEC_RE.match(st):
             diagrams.add(table_idx)
             continue
+        if HEADLESS_SPEC_RE.match(st):
+            headless.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs or diagrams:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits or emphs or diagrams or headless:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -491,6 +495,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["emphasis"] = emphs[ti]
             if ti in diagrams:
                 lib.mark_diagram(e)
+            if ti in headless:
+                lib.mark_headless(e)
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -561,7 +567,31 @@ def pct_text(values: list[float]) -> str:
     return ", ".join(f"{v:.{WIDTH_PCT_DIGITS}f}" for v in values)
 
 
-def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print) -> list[int] | None:
+def one_char_width(fit: dict | None) -> int:
+    """한글 1자가 담기는 칸 폭. 조판 조정의 글자 크기, 장평, 칸 여백을 둔 표는 그 값을 반영"""
+    margin = lib.fit_cell_margin(fit)
+    return round(margin[0] + margin[1] + 2 * lib.CELL_UNIT_W * lib.fit_char_scale(fit) * lib.fit_size_scale(10.0, fit))
+
+
+def narrow_cell_pct(values: list[float], rows: list[list[str]], max_w: int, min_w: int = WIDTH_ONE_CHAR_W) -> float | None:
+    """한글 1자가 담기는 폭보다 좁은 칸의 폭(%). 병합 칸은 합친 폭으로 본다. 없으면 None.
+    Why: 서식을 옮긴 표는 칸의 경계를 맞추는 좁은 열을 두며 그 열은 병합 칸의 일부로만 사용됨. 열마다 검사하면 그런 표의 폭 지시를 읽지 못함"""
+    for row in rows:
+        c = 0
+        while c < len(values):
+            end = c
+            while end + 1 < len(values) and end + 1 < len(row) and row[end + 1].strip() == "<":
+                end += 1
+            if not (c < len(row) and row[c].strip() == "^" and end > c):   # 직사각형 병합의 아래 행은 앵커 행에서 검사
+                pct = sum(values[c:end + 1])
+                if max_w * pct / WIDTH_PCT_MAX < min_w:
+                    return pct
+            c = end + 1
+    return None
+
+
+def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print, rows: list[list[str]] | None = None,
+                    fit: dict | None = None) -> list[int] | None:
     """열 폭 값 지시((폭: 15, 20, 25))를 열 폭으로 바꾼다. 값 하나가 열 하나의 폭(표 폭 상한 대비 %)이고 값의 합계가 표 폭.
     Why: 지정한 값이 그대로 열의 크기가 되어야 같은 값을 쓴 열이 표가 달라도 같은 폭으로 조판된다. 표 폭 하한과 관계없이 지정한 값을 그대로 쓴다.
     값이 맞지 않으면 report로 WARN을 알리고 None을 돌려 표마다 산정으로 조판"""
@@ -573,7 +603,8 @@ def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=
     if len(values) != ncol:
         report(f"WARN: 표 '{title}' 열 폭 값 {len(values)}개가 열 수 {ncol}개와 달라 표마다 산정으로 조판")
         return None
-    narrow = [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
+    narrow_pct = narrow_cell_pct(values, rows, max_w, one_char_width(fit)) if rows else None
+    narrow = [narrow_pct] if narrow_pct is not None else [] if rows else [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
     if narrow:
         report(f"WARN: 표 '{title}' 열 폭 값 {narrow[0]:g}%가 한글 1자가 담기는 폭 {pct_text([width_pct(WIDTH_ONE_CHAR_W, max_w)])}%보다 좁아 "
                "표마다 산정으로 조판. 값은 열 하나의 폭(표 폭 상한 대비 %)이며 값의 합계가 표 폭")
@@ -894,7 +925,7 @@ class ProposalLayout:
             parts = width_spec_values(spec)
             if parts:
                 ncol = max(len(r) for r in e.data["rows"])
-                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report)
+                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report, e.data["rows"], e.data.get("fit"))
                 if widths:
                     e.data["col_widths"] = widths
             else:

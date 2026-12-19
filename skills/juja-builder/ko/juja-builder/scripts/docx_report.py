@@ -575,8 +575,12 @@ class DocxBuilder(lib.TocMarks):
         if align:
             p.paragraph_format.alignment = JC[align]
         self._fit_line(p, role, fit)
+        row = self._row(role)
+        pt = lib.fit_value("size", row[3], fit) if (fit or {}).get("size") else row[3]   # 조판 조정의 글자 크기는 표의 칸에만 적용
+        if pt != row[3]:
+            p.paragraph_format.line_spacing = Twips(round(self._style_line(row, pt) * lib.fit_line_scale(row[10], fit)))
         if text:
-            self._text(p, text, self._row(role)[3], bold=bold, fit=fit)
+            self._text(p, text, pt, bold=bold, fit=fit, size=pt if pt != row[3] else None)
         return p
 
     def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
@@ -601,7 +605,7 @@ class DocxBuilder(lib.TocMarks):
         nrow, ncol = len(rows), len(rows[0])
         widths = e.data.get("split_widths") or lib.calc_col_widths(rows, self.table_max_w)
         aligns = lib.col_aligns(rows, e.data["aligns"])
-        hdr = lib.header_rows(rows)
+        hdr = lib.table_header_rows(e, rows)
         strong_cells = lib.emphasis_cells(e, nrow, ncol, hdr)
         if nrow > lib.LONG_TABLE_ROWS and self.long_table_mode == "split":
             for sub in lib.split_table(e, rows, widths):
@@ -622,13 +626,9 @@ class DocxBuilder(lib.TocMarks):
         # 병합 영역: 앵커(행, 열) → (끝 행, 끝 열). 행은 머리글 포함 원고 행 기준
         anchors: dict[tuple[int, int], tuple[int, int]] = {}
         covered: set[tuple[int, int]] = set()
-        for c, r0, r1 in vspans:
-            a, b = hdr + r0, hdr + r1
-            anchors[(a, c)] = (b, c)
-            covered |= {(r, c) for r in range(a + 1, b + 1)}
-        for ri, c0, c1 in hspans:
-            anchors[(ri, c0)] = (ri, c1)
-            covered |= {(ri, c) for c in range(c0 + 1, c1 + 1)}
+        for r0, c0, r1, c1 in lib.merge_regions(vspans, hspans, hdr):   # 세로, 가로, 직사각형 병합
+            anchors[(r0, c0)] = (r1, c1)
+            covered |= {(r, c) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)} - {(r0, c0)}
         for (r0, c0), (r1, c1) in anchors.items():
             t.cell(head + r0, c0).merge(t.cell(head + r1, c1)).width = Twips(tw(sum(widths[c0:c1 + 1])))
         if unit:
@@ -636,7 +636,10 @@ class DocxBuilder(lib.TocMarks):
         for k, src in enumerate(sources):
             self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", self.fit)
         line_scale = lib.fit_line_scale(self._row("table_cell")[10], self.fit)
-        heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
+        size_scale = lib.fit_size_scale(self._row("table_cell")[3], self.fit)
+        height_scale = line_scale * size_scale
+        heights = [round(h * height_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit) * size_scale,
+                                                                     lib.fit_cell_margin(self.fit), lib.fit_row_pad_scale(self.fit, height_scale))]
         for ri, row in enumerate(rows):
             self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # 나눔만 행 안의 줄 사이에서 나뉨
                              header=bool(page_split) and ri < hdr)
@@ -649,6 +652,7 @@ class DocxBuilder(lib.TocMarks):
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
                 kind = lib.diagram_cell_kind(e, ri, ci, raw, hdr)
                 is_head = ri < hdr if kind is None else kind == "title"   # 상자 도식 표는 제목 칸마다 머리글 모양
+                is_head = is_head or (ri, ci) in e.data.get("label_cells", set())   # 머리글 없는 표의 항목 이름 칸
                 role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
                 if kind == "gap":
                     align = "CENTER"
@@ -663,7 +667,7 @@ class DocxBuilder(lib.TocMarks):
                     sides, style_fill = ([], None) if kind == "gap" else (lib.DIAGRAM_SIDES, style_fill)
                 for rr in range(ri, r1 + 1):  # 세로 병합의 이어진 칸에도 같은 괘선과 채움
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
-                    self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
+                    self._tc_style(tc, sides, style_fill, lib.fit_cell_margin(self.fit))
         if page_split and head:  # Word는 표 첫 행부터 이어진 행만 반복하므로 단위 행도 반복 대상에 넣음
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
         if page_split:  # 나누는 표: 단위 행과 머리글 행은 첫 본문 행과, 마지막 본문 행은 출처 행과 같은 쪽에 둠
