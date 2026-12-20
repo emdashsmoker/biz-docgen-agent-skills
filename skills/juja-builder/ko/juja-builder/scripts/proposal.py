@@ -2672,6 +2672,9 @@ def check_volume(path: str, original: bool | None = None, style: bool | None = N
     if style is None:  # □ 제목 줄 상한과 계위 개수 경고. 기획보고서는 하한 없이 이 경고만 적용
         style = original
     for e in elems:
+        if e.data.get("plain"):   # Why: 계위 기호 없는 줄은 조판기가 ❍ 문단으로 조판하므로 작성 도구의 표기나 남은 메모가 그대로 납품본에 실림
+            warns.append(f"[계위 기호 없는 줄] '{e.text[:24]}' 줄이 계위 기호 없이 시작하여 ❍ 문단으로 조판됨. 의도한 문장이면 계위 기호를 붙이고 "
+                         "의도하지 않은 줄(작성 도구의 표기, 남은 메모, 출처 줄의 이어진 줄 등)은 삭제하거나 앞 줄에 합침")
         if e.kind == "band" and e.data.get("kind") == "task":
             cur_task = {"name": e.text[:30], "blocks": 0, "chars": 0}
             tasks.append(cur_task)
