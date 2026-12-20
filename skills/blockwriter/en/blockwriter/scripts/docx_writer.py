@@ -944,8 +944,10 @@ class DocxBuilder(M.TocMarks):
             tcpr = sub(tc, "w:tcPr")
             sub(tcpr, "w:tcW", w__w=tw(cell_w), w__type="dxa")
             self._cell_borders(tcpr, [])
-            mar = sub(tcpr, "w:tcMar")   # write the left and right margins used for the table width into the cell
+            mar = sub(tcpr, "w:tcMar")   # write the left and right margins used for the table width and the top and bottom figure cell margins into the cell (same values as the HWPX figure cell)
+            sub(mar, "w:top", w__w=tw(C.FIGURE_CELL_MARGIN_TB), w__type="dxa")
             sub(mar, "w:left", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
+            sub(mar, "w:bottom", w__w=tw(C.FIGURE_CELL_MARGIN_TB), w__type="dxa")
             sub(mar, "w:right", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
             tc.append(pic_p)
             attached = M.one_line_attached(self.fit)   # kinds of attached rows that get the one-line setting

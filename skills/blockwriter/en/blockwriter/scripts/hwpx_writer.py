@@ -1063,9 +1063,9 @@ class Builder(M.TocMarks):
         if cm is not None:
             cm.set("left", str(C.CELL_MARGIN_LR))
             cm.set("right", str(C.CELL_MARGIN_LR))
-            cm.set("top", str(C.CELL_MARGIN_TB))
-            cm.set("bottom", str(C.CELL_MARGIN_TB))
-        cell_h = h_hu + 2 * C.CELL_MARGIN_TB   # figure height + top and bottom cell margins. The cell margins give the room inside the cell
+            cm.set("top", str(C.FIGURE_CELL_MARGIN_TB))
+            cm.set("bottom", str(C.FIGURE_CELL_MARGIN_TB))
+        cell_h = h_hu + 2 * C.FIGURE_CELL_MARGIN_TB   # figure height + top and bottom figure cell margins. The cell margins give the room inside the cell
         cell.set_size(height=cell_h)
         attached = M.one_line_attached(e.data.get("fit"))   # kinds of attached rows that get the one-line setting
         for k, src in enumerate(sources):

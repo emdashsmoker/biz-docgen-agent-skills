@@ -43,6 +43,7 @@ Changelog rules
 - Added step 1 questions for footnote spacing, the one-line setting, keep with next, and widow and orphan control (#242)
 - Changed the sub-options (line tidying margin, page bottom margin and its use) to be asked together with their parent question (#242)
 - Added guidance to check the formatting around a place and its role before filling a form or applying the formatting of another document (#242)
+- Changed the top and bottom cell margins of the transparent table that holds a figure to the same value as its left and right margins (about 1.8mm, earlier about 0.5mm) in HWPX and DOCX output (#243)
 
 * HWPX와 DOCX 조판의 표 병합(상위 라벨 열 구간 밖의 `^` 칸, 여러 행과 열에 걸친 병합, 병합으로 열이 사라지는 표) 수정 (#241)
 * DOCX 조판의 외톨이줄 보호를 HWPX 조판과 같은 꺼짐으로 변경 (#241)
@@ -57,6 +58,7 @@ Changelog rules
 * 1단계 질문에 각주 띄어쓰기, 한 줄로 입력, 다음 문단과 함께, 외톨이줄 보호 추가 (#242)
 * 하위 선택지(줄 정리 여유, 쪽 아래 여유와 그 적용)의 질문 시점을 상위 질문과 같은 시점으로 변경 (#242)
 * 양식의 빈칸 채우기와 다른 문서의 서식 적용 전에 앞뒤 서식과 자리의 역할을 확인하는 지침 추가 (#242)
+* HWPX와 DOCX 조판에서 그림을 담는 투명 표의 그림 셀 위아래 여백을 좌우 여백과 같은 값(약 1.8mm, 기존 약 0.5mm)으로 변경 (#243)
 
 ### juja-builder
 - Added the R&D plan document type to the ko skill (`init --kind rnd`, references/rnd-plan.md, the design file assets/rnd-design.md and the example forms in assets/rnd-example; consulting-type R&D tasks are written with the proposal type) (#240)
@@ -81,6 +83,7 @@ Changelog rules
 - Added kickoff questions for footnote spacing, the one-line setting, keep with next, and widow and orphan control (#242)
 - Changed the sub-options (line tidying margin, page bottom margin and its use) to be asked together with their parent question (#242)
 - Added guidance to check the formatting around a place and its role before filling a client template or a designated form (#242)
+- Changed the top and bottom cell margins of the transparent table that holds a figure to the same value as its left and right margins (about 1.8mm, earlier about 0.5mm) in HWPX and DOCX output (#243)
 
 * ko 스킬에 연구개발계획서 유형 추가 (`init --kind rnd`, references/rnd-plan.md, 과제설계서 양식 assets/rnd-design.md, 예시 서식 assets/rnd-example, 컨설팅형 연구개발과제의 제안서 유형 작성) (#240)
 * 연구개발계획서의 단위 제목 표기, 기관 라벨과 순서, 세부과제와 단일 기관 전개, 대안 검토의 긍정형 추진전략, RFP 기준치 준수 목표치 규칙 추가 (#240)
@@ -104,6 +107,7 @@ Changelog rules
 * 착수 질의에 각주 띄어쓰기, 한 줄로 입력, 다음 문단과 함께, 외톨이줄 보호 추가 (#242)
 * 하위 선택지(줄 정리 여유, 쪽 아래 여유와 그 적용)의 질의 시점을 상위 질의와 같은 시점으로 변경 (#242)
 * 발주처 양식과 지정 서식의 칸을 채우기 전에 앞뒤 서식과 자리의 역할을 확인하는 지침 추가 (#242)
+* HWPX와 DOCX 조판에서 그림을 담는 투명 표의 그림 셀 위아래 여백을 좌우 여백과 같은 값(약 1.8mm, 기존 약 0.5mm)으로 변경 (#243)
 
 ## 2026-12-18
 

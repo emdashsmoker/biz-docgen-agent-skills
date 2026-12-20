@@ -112,6 +112,7 @@ COL_UNIT_W = 500                # 가중 1단위(반각 1자) 폭, 표 글자 10
 COL_PAD_W = 1800                # 열별 좌우 여백 + 글리프 오차 여유
 COL_SEARCH_STEPS = 40           # 열 폭 기준선 이분 탐색 횟수 (HWPUNIT 1 미만까지 수렴)
 CELL_MARGIN = (510, 510, 141, 141)  # 셀 안쪽 여백 좌, 우, 위, 아래 (HWPUNIT)
+FIGURE_CELL_MARGIN_TB = 510     # 그림 셀 안쪽 위아래 여백 (HWPUNIT). 좌우 여백과 같은 값. 그림과 출처 행 사이의 간격을 확보하도록 표 기본값보다 넓게 둠
 CELL_UNIT_W = 500               # 행 높이 추정용 가중 1단위 폭 (표 글자 10pt)
 FIG_CAPTION_SIDE = "BOTTOM"    # 그림 캡션 위치 (TOP | BOTTOM)
 MERGE_LABEL_COLS = 2            # 선행 라벨 열 중 세로 병합 대상 최대 열 수 (연속 동일값 병합 관행)
@@ -2764,15 +2765,15 @@ class Builder(TocMarks):
             pe.set("paraPrIDRef", self._flush_pp(str(inner["para_pr_id_ref"])))
             pe.set("styleIDRef", str(inner["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
-        # 표 폭 산정에 쓴 좌우 여백을 셀에 직접 기록. 라이브러리의 표 기본 여백이 바뀌어도 그림 폭과 셀 안 폭이 같음
+        # 표 폭과 셀 높이 산정에 쓴 여백을 셀에 직접 기록. 라이브러리의 표 기본 여백이 바뀌어도 그림 크기와 셀 안 크기가 같음
         cell.element.set("hasMargin", "1")
         cm = cell.element.find(f"{HP}cellMargin")
         if cm is not None:
             cm.set("left", str(CELL_MARGIN[0]))
             cm.set("right", str(CELL_MARGIN[1]))
-        # 행의 최소 높이는 그림 높이 + 셀 위아래 여백. 위아래 여백은 표 기본값을 유지. 셀 안의 여유는 이 여백이 담당
-        margin_tb = sum(int(cm.get(side, "0")) for side in ("top", "bottom")) if cm is not None else 0
-        cell_h = h_hu + margin_tb
+            cm.set("top", str(FIGURE_CELL_MARGIN_TB))
+            cm.set("bottom", str(FIGURE_CELL_MARGIN_TB))
+        cell_h = h_hu + 2 * FIGURE_CELL_MARGIN_TB   # 행의 최소 높이는 그림 높이 + 그림 셀 위아래 여백. 셀 안의 여유는 셀 여백이 담당
         cell.set_size(height=cell_h)
         attached = one_line_attached(e.data.get("fit"))   # 한 줄로 입력을 적용할 부속 행의 종류
         for k, src in enumerate(sources):

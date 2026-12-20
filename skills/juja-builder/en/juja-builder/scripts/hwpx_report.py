@@ -105,6 +105,7 @@ COL_UNIT_W = 500                # width of one weighted unit (one half-width cha
 COL_PAD_W = 1800                # left and right padding per column + glyph error margin
 COL_SEARCH_STEPS = 40           # bisection steps for the column width baseline (converges below 1 HWPUNIT)
 CELL_MARGIN = (510, 510, 141, 141)  # cell padding left, right, top, bottom (HWPUNIT)
+FIGURE_CELL_MARGIN_TB = 510     # figure cell top and bottom padding (HWPUNIT). Same value as the left and right padding. Wider than the table default to keep room between the figure and the source row
 CELL_UNIT_W = 500               # width of one weighted unit for row height estimation (10pt table text)
 FIG_CAPTION_SIDE = "BOTTOM"    # figure caption position (TOP | BOTTOM)
 MERGE_LABEL_COLS = 2            # maximum number of leading label columns subject to vertical merging (convention of merging consecutive equal values)
@@ -2761,15 +2762,15 @@ class Builder(TocMarks):
             pe.set("paraPrIDRef", self._flush_pp(str(inner["para_pr_id_ref"])))
             pe.set("styleIDRef", str(inner["style"]))
         cell.element.set("borderFillIDRef", self._border_fill([]))
-        # write the left and right margins used for the table width into the cell. The figure width equals the inner cell width even if the library's default table margins change
+        # write the margins used for the table width and the cell height into the cell. The figure size equals the inner cell size even if the library's default table margins change
         cell.element.set("hasMargin", "1")
         cm = cell.element.find(f"{HP}cellMargin")
         if cm is not None:
             cm.set("left", str(CELL_MARGIN[0]))
             cm.set("right", str(CELL_MARGIN[1]))
-        # the minimum row height is the figure height + the top and bottom cell margins. The top and bottom margins keep the table defaults. These margins give the room inside the cell
-        margin_tb = sum(int(cm.get(side, "0")) for side in ("top", "bottom")) if cm is not None else 0
-        cell_h = h_hu + margin_tb
+            cm.set("top", str(FIGURE_CELL_MARGIN_TB))
+            cm.set("bottom", str(FIGURE_CELL_MARGIN_TB))
+        cell_h = h_hu + 2 * FIGURE_CELL_MARGIN_TB   # the minimum row height is the figure height + the top and bottom figure cell margins. The cell margins give the room inside the cell
         cell.set_size(height=cell_h)
         attached = one_line_attached(e.data.get("fit"))   # kinds of attached rows that take the one-line setting
         for k, src in enumerate(sources):

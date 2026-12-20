@@ -942,8 +942,10 @@ class DocxBuilder(M.TocMarks):
             tcpr = sub(tc, "w:tcPr")
             sub(tcpr, "w:tcW", w__w=tw(cell_w), w__type="dxa")
             self._cell_borders(tcpr, [])
-            mar = sub(tcpr, "w:tcMar")   # 표 폭 산정에 쓴 좌우 여백을 셀에 직접 기록
+            mar = sub(tcpr, "w:tcMar")   # 표 폭 산정에 쓴 좌우 여백과 그림 셀 위아래 여백을 셀에 직접 기록 (HWPX 그림 셀과 같은 값)
+            sub(mar, "w:top", w__w=tw(C.FIGURE_CELL_MARGIN_TB), w__type="dxa")
             sub(mar, "w:left", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
+            sub(mar, "w:bottom", w__w=tw(C.FIGURE_CELL_MARGIN_TB), w__type="dxa")
             sub(mar, "w:right", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
             tc.append(pic_p)
             attached = M.one_line_attached(self.fit)   # 한 줄로 입력을 적용할 부속 행의 종류
