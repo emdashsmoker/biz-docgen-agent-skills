@@ -21,7 +21,8 @@
     + (Line spacing adjustment) on
     + (Line tidying) ratio and letter spacing adjustment
 - (What the user chose) Where a sentence in SKILL.md or the reference files follows the scope, level, or on-or-off choice the user made in the kickoff questions, read the items above as what the user chose. This covers the means of line tidying, doing the line spacing adjustment, the level of cell fitting, the conditions for writing adjustment lines and page boundary directive lines, and the value of `--long-table`
-- (Other items) Apply the user's answers as given for the rest, such as source footnote inheritance, the same-page footnote cleanup, the source line layout, the source omission judgment, and the summary box
+- (Other items) Apply the user's answers as given for the rest, such as source footnote inheritance, the same-page footnote cleanup, footnote spacing, the source line layout, the source omission judgment, the one-line setting, keep with next, widow and orphan control, and the summary box
+- (Applying the one-line setting) Strict applies the ratio and letter spacing adjustment of line tidying, so apply the answer on the one-line setting whatever level the user chose for line tidying. Apply off when there is no answer
 - (Numbers) Apply the answers received together in the kickoff questions for the page bottom margin and the line tidying margin, and apply base for a number with no answer. The line tidying margin applies whatever level the user chose for line tidying. Apply allow for the use of the page bottom margin when there is no answer
     + (Choices of the page bottom margin) The choices and their numbers of lines are in the kickoff question list of the SKILL.md Procedure section
     + (Free input for the page bottom margin) When the user enters ±N lines, apply 1+N lines. The lower limit is -1 line, where the page bottom margin reaches 0 lines
@@ -52,6 +53,7 @@
 - (Ratio and letter spacing) Tidy the line ends with the line tidying of the Typesetting section, and change the number of lines of a paragraph by one line
     + (Range of adjustment) Try small values first, within 5%p for the ratio and 5%p for the letter spacing against the style values. Widen to 10%p each only for a line or page that does not pass with 5%p
     + (A place that does not pass with 10%p) Shorten the wording or apply an earlier means
+    + (One-line setting) In a job where the user chose on for the one-line setting in the kickoff questions, use the one-line setting first on a line to fit on one line and the ratio and letter spacing on the other lines. The criteria are under the one-line setting in the Typesetting section of SKILL.md
 - (Combination) Several means can be applied to one page together. On a page where one means would need a large adjustment, spread the adjustment over several means
 - (Order of adjustment) A change on one page moves the layout of the pages after it. Start from the front of the document, make one page pass, and then move on to the next page
 
@@ -61,6 +63,8 @@
 - (Pass criteria) A page passes when it meets both conditions below
     + (Page bottom) When the use of the page bottom margin is allow, the empty space at the page bottom is within the number of lines of the page bottom margin. When it is reserve, the empty space is at least that number of lines and less than that number plus one line
     + (Line ends) No line that is a target of line tidying in the Typesetting section remains, and the line ends keep the characters of the line tidying margin
+- (Document with widow and orphan control) Judge a page with the blank lines left at its bottom by 한/글 and Word moving lines of a paragraph to the next page taken out of the empty space at the page bottom. For docx, measure without those blank lines in the rendered PNGs. For hwpx, enter the pages reported in the `INFO:` lines of `render` in the verdict table and state in the final report that the layout in 한/글 can differ from the rendered PNGs from those pages on
+- (Document with keep with next turned off) Check the bands, titles, and □ at the end of a page in the `WARN:` lines of `render` and the rendered PNGs, adjust them with the means, and then judge
 - (Measuring the empty space) The number of lines obtained by dividing the height from below the last element of the page to the bottom of the body area (the footnote separator on a page with footnotes) by the height of one body line on the same page. Find the bottom of the body area from the position of the last line on a page filled down to the bottom. For a page where the lines or characters are hard to count, raise the `render --dpi` value and render again
 - (Judged pages) Every page of the judged format. Only the pages in the list below are left out, and every page not in the list is judged
     + The cover

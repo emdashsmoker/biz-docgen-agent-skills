@@ -19,12 +19,16 @@
 | Delivery format | hwpx or docx (both allowed after the notice) [확인] |
 | Long-table handling | engine or split [확인] |
 | Source footnote inheritance | One of off, short form, or merging. For short form and merging, add the scope (□, section, chapter, whole document) [확인] |
+| Footnote spacing | No space or one space [확인] |
 | Source line layout | One of automatic, fixed line breaks, or fixed joining [확인] |
 | Source omission judgment | Off or on [확인] |
 | Line tidying | One of no tidying, shorten the wording, or ratio and letter spacing adjustment [확인] |
 | Line tidying margin | One of base, +1 character, +2 characters, +3 characters, +4 characters, or free input (±N characters, lower limit -1 character) [확인] |
+| One-line setting | Off or on [확인] |
 | Line spacing adjustment | On or off [확인] |
 | Cell fitting | One of off, semi-automatic, or fully automatic [확인] |
+| Keep with next | On or off [확인] |
+| Widow and orphan control | Off or on [확인] |
 | Page fill | Standard or strict. For strict, add the page bottom margin (base, +1 line, +2 lines, +3 lines, +4 lines, free input), the use of the page bottom margin (allow, reserve), the line tidying margin, how the items applied by default are applied, and the items that differ from the user's answers [확인] |
 | Summary box | Off or on. For on, add the unit (chapter, section and so on), the placement scope (all, model judgment, user selection), the position (top, bottom), and the fixed target list [확인] |
 | Emphasis typesetting | One of off, emphasis sentence, emphasis cells, or both [확인] |

@@ -20,7 +20,7 @@ import config as C
 import manuscript as M
 import toc_refs
 from config import msg
-from form import FORMS, Char, Para
+from form import FORMS, Char, Para, with_break_options
 from hwpx_writer import MANUAL_SYMBOLS, cell_sides, load_profile, parse_cover, parse_header_spec
 
 try:
@@ -90,6 +90,8 @@ def ppr_xml(para: Para, char: Char, num_id: int | None = None, align: str | None
     p = el("w:pPr")
     if para.keep_next:
         sub(p, "w:keepNext")
+    if para.widow:   # 외톨이줄 보호 (HWPX 문단 모양의 widowOrphan과 같게). 문서 기본값은 끔
+        sub(p, "w:widowControl", w__val=1)
     if num_id is not None:
         numpr = sub(p, "w:numPr")
         sub(numpr, "w:ilvl", w__val=0)
@@ -120,8 +122,8 @@ SECT_CHILD_ORDER = ["headerReference", "footerReference", "footnotePr", "endnote
 
 
 class DocxBuilder(M.TocMarks):
-    def __init__(self, form_name: str, page_break: str):
-        self.form = FORMS[form_name]
+    def __init__(self, form_name: str, page_break: str, keep_next: bool = True, widow: bool = False):
+        self.form = with_break_options(FORMS[form_name], keep_next, widow)   # 문단 나눔 설정 (build --keep-next, --widow-orphan)
         self.form_name = form_name
         self.p = load_profile(form_name)
         self.doc = Document()
@@ -150,6 +152,8 @@ class DocxBuilder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
+        self.note_space = False            # 각주 1칸 띄어쓰기 (build --footnote-space): 각주 번호 뒤에 빈칸을 두고 둘째 줄을 빈칸 뒤 글자에 맞춤
+        self.one_line_count = 0            # 한 줄로 입력을 적용한 문단과 셀의 수 (원고의 조판 조정 줄)
         self.binding = False               # 제본용 쪽 맞춤 (build --binding): 표지 다음 단위, 본문, 장을 홀수 쪽 구역으로 시작
         self.section_ends: list = []       # 장 끝에 둔 구역 설정 요소 (제본용 쪽 맞춤). _finish가 본문 구역 설정으로 채움
         self.binding_sections = 0          # 홀수 쪽에서 시작하게 한 구역 수 (제본용 쪽 맞춤의 결과 알림)
@@ -334,6 +338,33 @@ class DocxBuilder(M.TocMarks):
                 t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
         return r
 
+    def _line_style(self, role: str) -> M.LineStyle | None:
+        """역할 스타일의 글자 크기, 장평, 자간과 줄 앞 폭(문단의 좌우 여백과 글머리 폭). 양식에 없는 역할은 None"""
+        st = self.form.style(role)
+        if st is None:
+            return None
+        head = st.para.head if isinstance(st.para.head, tuple) and st.para.head[0] == "BULLET" else None
+        lead = st.para.margin[1] + st.para.margin[2] + (bullet_hanging_pt(head, st.char.size) * 100 if head else 0)
+        return M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0], lead)
+
+    def _one_line_fit(self, text: str, style: M.LineStyle, inner_w: float, fit: dict | None) -> tuple[dict | None, float]:
+        """한 줄로 입력을 적용한 문단의 조판 조정. 글자를 안쪽 폭 inner_w의 한 줄에 담는 장평 증감을 글자 폭 추정으로 계산하여 조판 조정의 장평에 더한다.
+        반환: (장평 증감을 더한 조판 조정, 스타일 장평에 증감을 더한 장평 %).
+        Why 장평 기록: Word의 글자 맞춤 설정은 LibreOffice가 표시하지 않고 짧은 글자를 폭에 맞춰 늘림. 글자 모양의 장평은 Word와 LibreOffice가 같게 표시하고 넘치는 글자만 줄임.
+        Why 장평: Word의 빈칸은 글자 크기의 0.28배로 좁아 자간을 줄이면 어절 사이 간격이 먼저 사라지고 LibreOffice는 큰 음수 자간을 줄 폭에 모두 반영하지 않음. 장평은 글자와 빈칸을 같은 비율로 줄임"""
+        style = style.fitted(fit)
+        delta = M.squeeze_ratio(text, style, inner_w, C.SPACE_EM_DOCX, C.ONE_LINE_DOCX_SLACK)
+        return M.squeezed(fit, delta), style.ratio + delta
+
+    def _one_line_para(self, text: str, role: str, inner_w: float, fit: dict | None) -> dict | None:
+        """한 줄로 입력을 적용한 문단 하나를 집계하고 그 문단의 조판 조정을 돌려준다. 추정 장평이 알림 기준보다 작으면 WARN으로 알림"""
+        self.one_line_count += 1
+        fit, ratio = self._one_line_fit(text, self._line_style(role) or self._line_style("body"), inner_w, fit)
+        if ratio < C.ONE_LINE_WARN_RATIO:
+            print(msg("warn_one_line_para", text=M.shown_text(text)[:C.ONE_LINE_SAMPLE_CHARS], item=msg("one_line_item_ratio"),
+                      value=f"{ratio:.0f}", limit=C.ONE_LINE_WARN_RATIO))
+        return fit
+
     def _fit_ppr(self, st, extra):
         """조판 조정의 줄 간격 증감을 문단 속성에 더한다. 조정이 없으면 받은 속성을 그대로 돌려준다"""
         if not (self.fit or {}).get("line"):
@@ -384,8 +415,12 @@ class DocxBuilder(M.TocMarks):
                 sub(extra, "w:jc", w__val="left")
         elif not is_bullet and role in MANUAL_SYMBOLS:
             text = MANUAL_SYMBOLS[role] + text
+        elem_fit = self.fit
+        if (elem_fit or {}).get(C.FIT_ONE_LINE):   # _fit_rpr가 읽는 조판 조정을 한 줄에 담는 장평을 더한 값으로 둠
+            self.fit = self._one_line_para(text, role, self.body_w, elem_fit)
         p = self._new_p(role, self._fit_ppr(st, extra))
         self._append_inline(p, text, footnotes, st.char)
+        self.fit = elem_fit
         return self._body_append(p)
 
     def _append_inline(self, p, text: str, footnotes: dict | None = None, char=None):
@@ -449,7 +484,16 @@ class DocxBuilder(M.TocMarks):
         frpr = sub(fr, "w:rPr")
         sub(frpr, "w:vertAlign", w__val="baseline")   # 각주 영역의 번호는 본문 크기 (한/글 각주 모양과 같게)
         sub(fr, "w:footnoteRef")
-        np_.append(self._run(self.form.page.note_suffix + "\t"))
+        suffix = self.form.page.note_suffix
+        if self.note_space:
+            # 번호 뒤 빈칸 1칸. 둘째 줄은 번호 자릿수에 맞춘 내어쓰기(번호, 번호 뒤 문자, 빈칸의 폭)로 빈칸 뒤 글자의 시작 위치에 맞춤
+            # Why 빈칸: LibreOffice는 각주 번호 뒤의 첫 탭을 그리지 않으므로 탭으로 띄운 간격은 검수 렌더에 보이지 않음
+            st = self.form.style("footnote")
+            number = str((self.part_frame.notes if self.part_frame else 0) + nid)   # 구간 조판은 전체 문서의 번호
+            hang = tw(st.char.size * 100 * M.note_prefix_em(number, suffix, C.SPACE_EM_DOCX, st.char.ratios[1], st.char.spacings[1]))
+            sub(ppr, "w:ind", w__left=tw(st.para.margin[1]) + hang, w__hanging=hang)
+            suffix += " "
+        np_.append(self._run(suffix))   # 기본은 번호 뒤에 문구를 붙여 씀 (HWPX와 같게)
         self._append_inline(np_, text)   # 각주 본문도 본문과 같은 인라인 서식 적용
 
     def _note_crossref(self, p, nid: int, ref_run):
@@ -489,7 +533,7 @@ class DocxBuilder(M.TocMarks):
     # ── 캡션 ───────────────────────────────────────────────────────────
     def _caption(self, kind: str, text: str, before: int, after: int, obj_w: int):
         """<표 1-3> 제목. 번호는 SEQ 필드이며 장 체계 양식은 제목 1 스타일마다 번호를 새로 시작(\\s 1). 장 첫 캡션에는 \\r 1을 함께 둠.
-        obj_w는 캡션이 딸린 표나 그림 표의 폭. HWPX 캡션 개체처럼 이 폭 안에서 줄을 바꾸도록 양쪽을 들여씀"""
+        obj_w는 캡션이 속한 표나 그림 표의 폭. HWPX 캡션 개체처럼 이 폭 안에서 줄을 바꾸도록 양쪽을 들여씀"""
         self.caption_n[kind] += 1
         role = "table_title" if kind == "TABLE" else "fig_title"
         st = self.form.style(role)
@@ -560,9 +604,12 @@ class DocxBuilder(M.TocMarks):
             self._page_break_para()
         cell_style = self.form.style("table_cell")
         header_repeat = bool(page_split)
+        attached = M.one_line_attached(self.fit)   # 한 줄로 입력을 적용할 부속 행의 종류
         if unit:
-            self._transparent_row(tbl, widths, unit, "unit", "right", header=header_repeat)
-        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr)
+            self._transparent_row(tbl, widths, unit, "unit", "right", header=header_repeat, one_line="unit" in attached)
+        one_line = M.one_line_cells(self.fit, nrow, ncol)   # 한 줄로 입력을 적용할 칸
+        tight: list[tuple[float, str]] = []          # 추정 장평이 알림 기준보다 작은 칸 (장평, 문구)
+        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr, one_line)
         line_scale = M.fit_line_scale(cell_style.para.line, self.fit)
         for ri, row in enumerate(rows):
             is_head = ri < hdr
@@ -595,10 +642,19 @@ class DocxBuilder(M.TocMarks):
                     sub(tcpr, "w:shd", w__val="clear", w__color="auto", w__fill=C.HEADER_FILL.lstrip("#"))
                 sub(tcpr, "w:vAlign", w__val="center")
                 text = "" if cell["vmerge"] == "continue" or cell["text"].strip() in ("^", "<") else cell["text"]
-                self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=keep)
+                squeeze_w = sum(widths[c:c + span]) - 2 * C.CELL_MARGIN_LR if (ri, c) in one_line and text.strip() else None
+                lowest = self._cell_paragraphs(tc, text, M.cell_align(aligns[c], text), is_head, cell_style, keep=keep, one_line_w=squeeze_w)
+                if squeeze_w is not None:
+                    self.one_line_count += 1
+                    if lowest[0] < C.ONE_LINE_WARN_RATIO:
+                        tight.append(lowest)
                 c += span
+        if tight:
+            ratio, sample = min(tight)
+            print(msg("warn_one_line_table", title=e.text or rows[0][0], n=len(tight), limit=C.ONE_LINE_WARN_RATIO,
+                      item=msg("one_line_item_ratio"), value=f"{ratio:.0f}", text=M.shown_text(sample)[:C.ONE_LINE_SAMPLE_CHARS]))
         for k, src in enumerate(sources):
-            self._transparent_row(tbl, widths, src, "source", "left")
+            self._transparent_row(tbl, widths, src, "source", "left", one_line=M.attached_row_kind(src) in attached)
         self._body_append(tbl)
         self._spacer(pos.para.margin[4])
 
@@ -642,8 +698,11 @@ class DocxBuilder(M.TocMarks):
         plain = tuple(s for s in (line_style("table_cell"), line_style("table_cell_left")) if s)
         return M.CellFont(C.SPACE_EM_DOCX, plain, line_style("table_cell_bullet"), line_style("table_cell_dash"))
 
-    def _cell_paragraphs(self, tc, text: str, align: str, is_head: bool, cell_style, keep: bool):
+    def _cell_paragraphs(self, tc, text: str, align: str, is_head: bool, cell_style, keep: bool, one_line_w: float | None = None):
+        """셀의 줄(개행)마다 문단 하나를 기록한다. one_line_w는 한 줄로 입력을 적용한 셀의 안쪽 폭 (HWPUNIT).
+        반환: 한 줄로 입력을 적용한 셀에서 추정 장평이 가장 작은 줄의 (장평 %, 문구), 그 밖에는 None"""
         lines = text.split("\n")
+        cell_fit, lowest = self.fit, None
         for ln in lines:
             role = "table_cell"
             body = ln
@@ -655,6 +714,9 @@ class DocxBuilder(M.TocMarks):
                     role, body = "table_cell_dash", M.CELL_MARK_RE.sub("", ln)
                 elif align == "LEFT":
                     role = "table_cell_left" if self.form.style("table_cell_left") else "table_cell"
+            if one_line_w is not None:   # _fit_rpr가 읽는 조판 조정을 이 줄을 한 줄에 담는 장평을 더한 값으로 둠
+                self.fit, ratio = self._one_line_fit(body, self._line_style(role), one_line_w, cell_fit)
+                lowest = min(lowest or (ratio, body), (ratio, body))
             extra = self._fit_ppr(self.form.style(role), el("w:pPr"))
             if keep:
                 sub(extra, "w:keepNext")
@@ -678,9 +740,12 @@ class DocxBuilder(M.TocMarks):
                 rpr = self._fit_rpr(self._fmt_rpr(kind, bold=is_head), self.form.style(role).char)
                 p.append(self._run(seg, rpr if len(rpr) else None))
             tc.append(p)
+        self.fit = cell_fit
+        return lowest
 
-    def _transparent_row(self, tbl, widths, text: str, role: str, align: str, header: bool = False):
-        """표 안의 투명 병합 행 (단위, 출처). 표와 함께 이동한다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
+    def _transparent_row(self, tbl, widths, text: str, role: str, align: str, header: bool = False, one_line: bool = False):
+        """표 안의 투명 병합 행 (단위, 출처). 표와 함께 이동한다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리.
+        one_line은 한 줄로 입력의 적용 여부. 행의 줄(개행) 가운데 가장 긴 줄이 한 줄에 담기는 장평을 행 전체에 기록"""
         tr = sub(tbl, "w:tr")
         trpr = sub(tr, "w:trPr")
         sub(trpr, "w:cantSplit")
@@ -701,6 +766,17 @@ class DocxBuilder(M.TocMarks):
         sub(ppr, "w:pStyle", w__val=self.style_ids[role])
         sub(ppr, "w:keepNext")
         label, body = M.row_label(text) if role == "source" else ("", text)
+        row_fit = self.fit
+        if one_line:   # _fit_rpr가 읽는 조판 조정을 가장 긴 줄이 한 줄에 담기는 장평을 더한 값으로 둠
+            style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0])
+            hang = style.fitted(row_fit).label_hang_hu(label, C.SPACE_EM_DOCX) if label else 0
+            inner_w = sum(widths) - 2 * C.CELL_MARGIN_LR - st.para.margin[1] - hang
+            line = min(body.split("\n"), key=lambda ln: M.squeeze_ratio(ln, style.fitted(row_fit), inner_w, C.SPACE_EM_DOCX, C.ONE_LINE_DOCX_SLACK))
+            self.fit, ratio = self._one_line_fit(line, style, inner_w, row_fit)
+            self.one_line_count += 1
+            if ratio < C.ONE_LINE_WARN_RATIO:
+                print(msg("warn_one_line_para", text=M.shown_text(line)[:C.ONE_LINE_SAMPLE_CHARS], item=msg("one_line_item_ratio"),
+                          value=f"{ratio:.0f}", limit=C.ONE_LINE_WARN_RATIO))
         if label:   # 출처 표기나 주석 기호로 시작하는 행: 탭과 내어쓰기로 둘째 줄부터 첫 줄 문구의 시작 위치에 맞춤 (나눈 줄과 폭을 넘어 접힌 줄 모두)
             style = M.LineStyle(st.char.size * 100, st.char.ratios[0], st.char.spacings[0]).fitted(self.fit)
             hang = tw(style.label_hang_hu(label, C.SPACE_EM_DOCX))
@@ -708,6 +784,7 @@ class DocxBuilder(M.TocMarks):
             text = f"{label}\t{body}"
         sub(ppr, "w:jc", w__val=align)
         p.append(self._run(text, self._fit_rpr(None, st.char)))
+        self.fit = row_fit
 
     def _end_section(self):
         """본문의 마지막 문단에 구역 나눔을 두어 다음 요소를 새 구역에서 시작 (제본용 쪽 맞춤). 대기 중인 쪽 나눔을 대신함.
@@ -801,8 +878,11 @@ class DocxBuilder(M.TocMarks):
         inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         box_fit, heights = self.fit, []
         for line, fit in zip(e.data["lines"], e.data["fits"]):
-            self.fit = fit   # _fit_ppr와 _fit_rpr가 읽는 조판 조정을 요약 줄의 값으로 둠
             text = M.summary_line(line)[0]
+            one_line = bool((fit or {}).get(C.FIT_ONE_LINE))
+            if one_line:   # 한 줄에 담는 장평을 더한 조판 조정
+                fit = self._one_line_para(text, "summary", inner_w, fit)
+            self.fit = fit   # _fit_ppr와 _fit_rpr가 읽는 조판 조정을 요약 줄의 값으로 둠
             p = el("w:p")
             ppr = sub(p, "w:pPr")
             sub(ppr, "w:pStyle", w__val=self.style_ids["summary"])
@@ -813,7 +893,7 @@ class DocxBuilder(M.TocMarks):
                 p.append(self._run(seg, rpr if len(rpr) else None))
             tc.append(p)
             # 글자 크기(pt)와 줄 간격(%)의 곱이 HWPUNIT 줄 높이
-            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_DOCX)
+            heights.append((1 if one_line else M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_DOCX))
                            * st.char.size * M.fit_value("line", st.para.line, fit))
         self.fit = box_fit
         height = M.summary_box_height(heights, st.para.margin[3] + st.para.margin[4])   # 최소 높이. 내용이 넘치면 Word가 행을 늘림
@@ -866,8 +946,9 @@ class DocxBuilder(M.TocMarks):
             sub(mar, "w:left", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
             sub(mar, "w:right", w__w=tw(C.CELL_MARGIN_LR), w__type="dxa")
             tc.append(pic_p)
+            attached = M.one_line_attached(self.fit)   # 한 줄로 입력을 적용할 부속 행의 종류
             for src in sources:
-                self._transparent_row(tbl, [cell_w], src, "source", "left")
+                self._transparent_row(tbl, [cell_w], src, "source", "left", one_line=M.attached_row_kind(src) in attached)
             self._body_append(tbl)
         if e.text:
             fig_w = table_w if C.FIGURE_IN_TABLE else w_hu   # HWPX 캡션 개체 폭과 같게
@@ -1175,7 +1256,7 @@ def insert_settings_child(settings, child):
 
 
 def drop_thumbnail(doc):
-    """기본 서식 파일에 딸린 미리보기 그림은 문서 내용과 무관하므로 제거"""
+    """기본 서식 파일에 포함된 미리보기 그림은 문서 내용과 무관하므로 제거"""
     rels = doc.part.package.rels
     for rid, rel in list(rels.items()):
         if rel.reltype.endswith("/thumbnail"):
@@ -1185,7 +1266,7 @@ def drop_thumbnail(doc):
 
 def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuilder:
     """build 명령의 DOCX 경로. 조판을 마친 DocxBuilder(각주 인용 기록 포함)를 돌려준다"""
-    b = DocxBuilder(a.profile, a.page_break)
+    b = DocxBuilder(a.profile, a.page_break, a.keep_next == "on", a.widow_orphan)
     b.numbered_square = a.numbered_square
     b.source_layout = a.source_layout
     b.toc, b.toc_scope = a.toc, a.toc_scope
@@ -1196,6 +1277,7 @@ def build_docx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> DocxBuil
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
+    b.note_space = a.footnote_space
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
     b.binding = a.binding

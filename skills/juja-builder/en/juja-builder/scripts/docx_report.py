@@ -135,6 +135,8 @@ class DocxBuilder(lib.TocMarks):
         self._warned: set[str] = set()
         self._footnotes: list[tuple[int, str]] = []
         self.notes = lib.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
+        self.note_space = False       # footnote spacing (build --footnote-space): puts a space after the footnote number and aligns the second line with the text after the space
+        self.one_line_count = 0       # number of paragraphs and cells with the one-line setting (adjustment lines of the manuscript)
         self.letter = None            # submission letter (build --letter). One page between the cover and the TOC
         self.binding = False          # binding page alignment (build --binding): the submission letter, TOC, body and chapters start as odd-page sections
         self.binding_sections = 0     # number of sections that start on an odd page
@@ -372,6 +374,28 @@ class DocxBuilder(lib.TocMarks):
             runs.append(r)
         return runs
 
+    def _one_line_fit(self, text: str, pt: float, room: float, fit: dict | None) -> tuple[dict | None, float]:
+        """Typesetting adjustment of a paragraph with the one-line setting. The ratio change that fits the text on one line of width room (HWPUNIT) is estimated from the glyph widths and added to the ratio of the adjustment.
+        Returns: (the adjustment with the ratio change added, the ratio % with the change added).
+        Why the ratio is written: LibreOffice does not show Word's fit-text settings, and they stretch short text to the width. A ratio in the character formatting is displayed the same by Word and LibreOffice and narrows only text that overflows.
+        Why the ratio: it narrows every glyph by the same proportion, so glyphs do not overlap. LibreOffice does not apply a large negative letter spacing to the line width in full"""
+        ratio, spacing = lib.fit_value("ratio", 100, fit), lib.fit_value("spacing", 0, fit)
+        delta = lib.squeeze_ratio(text, pt * HU_PER_PT, ratio, spacing, room * (1 - lib.ONE_LINE_DOCX_SLACK))
+        return lib.squeezed(fit, delta), ratio + delta
+
+    def _text_start(self, role: str) -> float:
+        """Where the body text of a paragraph starts (HWPUNIT). The left margin plus the bullet width and gap"""
+        row = self._row(role)
+        return self._bullet_geometry(row)[0] if row[11] else row[6]
+
+    def _one_line_para(self, text: str, role: str, pt: float, room: float, fit: dict | None) -> dict | None:
+        """Count one paragraph with the one-line setting and return its typesetting adjustment. Prints a WARN when the estimated ratio is below the notice threshold"""
+        self.one_line_count += 1
+        fit, ratio = self._one_line_fit(text, pt, room, fit)
+        if ratio < lib.ONE_LINE_WARN_RATIO:
+            print(lib.one_line_warning([(ratio, text)], None, "ratio", lib.ONE_LINE_WARN_RATIO))
+        return fit
+
     def _fit_line(self, p, role: str, fit: dict | None):
         """Applies the line spacing adjustment to a paragraph"""
         row = self._row(role)
@@ -387,13 +411,16 @@ class DocxBuilder(lib.TocMarks):
             text = self.manual_symbol.get(role, "") + text
         pt = self._row(role)[3]
         self._fit_line(p, role, self.fit)
+        fit = self.fit
+        if (fit or {}).get(lib.FIT_ONE_LINE):   # adjustment with the ratio that fits the text on one line added
+            fit = self._one_line_para(text, role, pt, self.body_w - self._text_start(role), fit)
         for kind, seg in lib.inline_segments(text):
             if kind == "footnote":
                 if footnotes is not None:
                     self.add_footnote(p, footnotes.get(seg, ""))
                 continue
             self._text(p, seg, pt, bold=True if kind == "bold" else None, italic=kind == "italic",
-                       script=kind if kind in ("sup", "sub") else None, fit=self.fit)
+                       script=kind if kind in ("sup", "sub") else None, fit=fit)
         return p
 
     def add_footnote(self, p, text: str):
@@ -584,15 +611,24 @@ class DocxBuilder(lib.TocMarks):
             self._text(p, text, pt, bold=bold, fit=fit, size=pt if pt != row[3] else None)
         return p
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
-        """Transparent merged rows inside a table (unit, source). They move with the table. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None, one_line_w: float | None = None):
+        """Transparent merged rows inside a table (unit, source). They move with the table. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows.
+        one_line_w is the table width (HWPUNIT) of a row with the one-line setting. The ratio that fits the longest line (line break) of the row on one line is written for the whole row"""
         cell = t.cell(ri, 0).merge(t.cell(ri, ncol - 1)) if ncol > 1 else t.cell(ri, 0)
         if ncol > 1:
             cell.width = Emu(sum(c.width for c in t.columns))
         label, body = lib.row_label(text) if role == "source" else ("", text)
         char_fit = {k: v for k, v in (fit or {}).items() if k in ("ratio", "spacing")}   # line spacing keeps the style value to match the row height, which is computed from the style line spacing
-        p = self._cell_para(cell, f"{label}\t{body}" if label else text, role, align, fit=char_fit)
         row = self._row(role)
+        if one_line_w is not None:
+            hang = lib.label_hang_hu(label, row[3] * 100, lib.fit_value("ratio", 100, char_fit), lib.fit_value("spacing", 0, char_fit)) if label else 0
+            room = one_line_w - lib.CELL_MARGIN[0] - lib.CELL_MARGIN[1] - row[6] - hang
+            ratio, line, char_fit = min(((squeezed[1], ln, squeezed[0]) for ln in body.split("\n")
+                                         for squeezed in [self._one_line_fit(ln, row[3], room, char_fit)]), key=lambda found: found[0])
+            self.one_line_count += 1
+            if ratio < lib.ONE_LINE_WARN_RATIO:
+                print(lib.one_line_warning([(ratio, line)], None, "ratio", lib.ONE_LINE_WARN_RATIO))
+        p = self._cell_para(cell, f"{label}\t{body}" if label else text, role, align, fit=char_fit)
         if label:   # row that starts with a source label or the ※ mark: a tab and a hanging indent align the second and later lines (forced breaks and wrapped lines) with the start of the first-line text
             hang = tw(lib.label_hang_hu(label, row[3] * 100, lib.fit_value("ratio", 100, char_fit), lib.fit_value("spacing", 0, char_fit)))
             p.paragraph_format.left_indent = Twips(tw(row[6]) + hang)
@@ -634,15 +670,18 @@ class DocxBuilder(lib.TocMarks):
             covered |= {(r, c) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)} - {(r0, c0)}
         for (r0, c0), (r1, c1) in anchors.items():
             t.cell(head + r0, c0).merge(t.cell(head + r1, c1)).width = Twips(tw(sum(widths[c0:c1 + 1])))
+        attached, table_w = lib.one_line_attached(self.fit), sum(widths)   # kinds of attached rows that take the one-line setting
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", self.fit)
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", self.fit, table_w if "unit" in attached else None)
         for k, src in enumerate(sources):
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", self.fit)
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", self.fit, table_w if lib.attached_row_kind(src) in attached else None)
         line_scale = lib.fit_line_scale(self._row("table_cell")[10], self.fit)
         size_scale = lib.fit_size_scale(self._row("table_cell")[3], self.fit)
         height_scale = line_scale * size_scale
+        one_line = lib.one_line_cells(self.fit, nrow, ncol)   # cells that take the one-line setting
+        tight: list[tuple[float, str]] = []            # cells whose estimated ratio is below the notice threshold (ratio, text)
         heights = [round(h * height_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit) * size_scale,
-                                                                     lib.fit_cell_margin(self.fit), lib.fit_row_pad_scale(self.fit, height_scale))]
+                                                                     lib.fit_cell_margin(self.fit), lib.fit_row_pad_scale(self.fit, height_scale), one_line)]
         for ri, row in enumerate(rows):
             self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # only the plain split breaks between lines inside a row
                              header=bool(page_split) and ri < hdr)
@@ -659,11 +698,25 @@ class DocxBuilder(lib.TocMarks):
                 role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
                 if kind == "gap":
                     align = "CENTER"
+                r1, c1 = anchors.get((ri, ci), (ri, ci))
+                squeeze = (ri, ci) in one_line and bool(val.strip())
+                margin = lib.fit_cell_margin(self.fit)
+                lowest = None
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
+                    line_fit = self.fit
+                    if squeeze:   # adjustment with the ratio that fits each line on one line added
+                        line_row = self._row(br or role)
+                        line_pt = lib.fit_value("size", line_row[3], self.fit) if (self.fit or {}).get("size") else line_row[3]
+                        room = sum(widths[ci:c1 + 1]) - margin[0] - margin[1] - self._text_start(br or role)
+                        line_fit, ratio = self._one_line_fit(line, line_pt, room, self.fit)
+                        lowest = min(lowest or (ratio, line), (ratio, line))
                     self._cell_para(cell, line, br or role, None if br else align, True if is_head or strong else None, first=li == 0,
-                                    fit=self.fit)
-                r1, c1 = anchors.get((ri, ci), (ri, ci))
+                                    fit=line_fit)
+                if squeeze:
+                    self.one_line_count += 1
+                    if lowest[0] < lib.ONE_LINE_WARN_RATIO:
+                        tight.append(lowest)
                 sides = lib.edge_sides(ci, c1, ncol)  # shaded cells also follow the table's outer left and right rule (same rules as hwpx)
                 style_fill = fill or (lib.HEADER_FILL if is_head else lib.EMPHASIS_FILL if strong else None)
                 if kind:   # box diagram table: box cells get borders on all four sides; empty cells and flow mark cells get no border and no fill
@@ -671,6 +724,8 @@ class DocxBuilder(lib.TocMarks):
                 for rr in range(ri, r1 + 1):  # the same rules and fill for continued cells of a vertical merge
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
                     self._tc_style(tc, sides, style_fill, lib.fit_cell_margin(self.fit))
+        if tight:
+            print(lib.one_line_warning(tight, e.text or rows[0][0], "ratio", lib.ONE_LINE_WARN_RATIO))
         if page_split and head:  # Word repeats only rows continuous from the first table row, so the unit row is included in repetition
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
         if page_split:  # split table: the unit row and the header rows stay on the page of the first body row, and the last body row on the page of the source rows
@@ -727,8 +782,9 @@ class DocxBuilder(lib.TocMarks):
             self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], TABLE_IN_MARGIN[2], TABLE_IN_MARGIN[3]))
             # the minimum row height is the figure height + the top and bottom cell margins. The cell margins give the room inside the cell
             self._row_height(t.rows[0], h_hu + TABLE_IN_MARGIN[2] + TABLE_IN_MARGIN[3], cant_split=True)
+            attached = lib.one_line_attached(self.fit)   # kinds of attached rows that take the one-line setting
             for k, src in enumerate(sources):
-                self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit)
+                self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit, table_w if lib.attached_row_kind(src) in attached else None)
             cap_below = bool(e.text) and lib.FIG_CAPTION_SIDE != "TOP"
             # Why: a caption below is a paragraph outside the table, so the last row must also keep with next, or the caption can fall away at a page boundary
             for row in (t.rows if cap_below else t.rows[:-1]):
@@ -771,7 +827,10 @@ class DocxBuilder(lib.TocMarks):
         row = t.rows[0]
         self._row_height(row, lib.ROW_BASE_H * len(spec["lines"]), cant_split=True)
         cell = row.cells[0]
-        for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
+        for i, (line, fit) in enumerate(zip(spec["lines"], spec["fits"])):   # typesetting adjustments (ratio, letter spacing, line spacing, one-line setting) apply per summary line
+            if (fit or {}).get(lib.FIT_ONE_LINE):
+                room = spec["width"] - spec["margin"][0] - spec["margin"][1] - (spec.get("hang") or self._text_start(spec["role"]))
+                fit = self._one_line_para(line, spec["role"], self._row(spec["role"])[3], room, fit)
             p = self._cell_para(cell, line, spec["role"], bold=True, first=i == 0, fit=fit)
             if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
                 p.paragraph_format.alignment = JC["LEFT"]
@@ -999,9 +1058,19 @@ class DocxBuilder(lib.TocMarks):
                     rpr = f'<w:rPr><w:spacing w:val="{gap}"/></w:rPr>' if part[0] == " " and gap else ""
                     out.append(f'<w:r>{rpr}<w:t xml:space="preserve">{escape(part)}</w:t></w:r>')
             return "".join(out)
+        frame = getattr(self, "part_frame", None)
+        offset = frame.notes if frame and frame.notes else 0   # a segment build uses the footnote numbers of the whole document
+
+        def indent(fid: int) -> str:
+            """Footnote spacing: hanging indent fitted to the digits of the number (width of the number, the character after it and the space). The second line starts where the text after the space starts"""
+            if not self.note_space:
+                return ""
+            hang = tw(pt * HU_PER_PT * lib.note_prefix_em(str(offset + fid), FOOTNOTE_SUFFIX, self.spec["space_em"]))
+            return f'<w:ind w:left="{hang}" w:hanging="{hang}"/>'
+        gap_text = " " if self.note_space else ""   # by default the text follows the number with no space (same as hwpx)
         notes = "".join(
-            f'<w:footnote w:id="{fid}"><w:p><w:pPr><w:pStyle w:val="{style_id}"/></w:pPr>'
-            f'<w:r><w:footnoteRef/></w:r>{runs(FOOTNOTE_SUFFIX + " " + text)}</w:p></w:footnote>'
+            f'<w:footnote w:id="{fid}"><w:p><w:pPr><w:pStyle w:val="{style_id}"/>{indent(fid)}</w:pPr>'
+            f'<w:r><w:footnoteRef/></w:r>{runs(FOOTNOTE_SUFFIX + gap_text + text)}</w:p></w:footnote>'
             for fid, text in self._footnotes)
         blob = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:footnotes {nsdecls("w")}>{sep}{notes}</w:footnotes>'
         part = Part(PackURI("/word/footnotes.xml"), CT.WML_FOOTNOTES, blob.encode("utf-8"), self.doc.part.package)

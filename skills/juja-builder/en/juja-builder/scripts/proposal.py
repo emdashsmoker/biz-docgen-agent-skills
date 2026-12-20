@@ -147,6 +147,28 @@ def profile_styles(profile: dict) -> list:
     return [(profile.get(role, name), role, *rest) for name, role, *rest in SKELETON_STYLES]
 
 
+# Paragraph break settings (build --keep-next, --widow-orphan). The defaults are the keep and widow values of the style table
+KEEP_NEXT_CHOICES = ("on", "off")
+DEFAULT_KEEP_NEXT = "on"
+# Roles whose keep-with-next setting is turned off (--keep-next off). The heading levels kept from being stranded at a page end: chapter, section, subsection and item headings, □, band, document title
+# Table captions and figure captions stay, because their setting ties them to the table or figure
+KEEP_NEXT_OFF_ROLES = ("chapter", "section", "subsection", "ganada", "square", "band_pos", "doc_title")
+# Roles that get widow and orphan control (--widow-orphan). The heading and body levels that split by line at a page boundary
+WIDOW_ROLES = ("chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note", "doc_title")
+
+
+def with_break_options(styles: list, keep_next: bool = True, widow: bool = False) -> list:
+    """Style table with the paragraph break settings changed. The hwpx skeleton and the docx styles are made from the same table, so both formats get the same settings.
+    With keep_next False, the keep-with-next setting of the KEEP_NEXT_OFF_ROLES styles is removed.
+    Why: the approximate renderers leave this setting out of the page layout, so a document without it has the same page layout in the renderer and in 한/글.
+    With widow True, widow and orphan control is turned on for the WIDOW_ROLES styles"""
+    out = []
+    for *head, keep, widow_on in styles:
+        role = head[1]
+        out.append((*head, 0 if not keep_next and role in KEEP_NEXT_OFF_ROLES else keep, 1 if widow and role in WIDOW_ROLES else widow_on))
+    return out
+
+
 PROFILES = {
     "proposal": {
         **lib.PROFILES["chapter"],
@@ -183,6 +205,8 @@ PROFILES["rnd"] = {
 }
 # Put the number notation before the heading style names of the built-in profiles. Applied after every number format is set
 PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
+# Style names by which render finds page-end headings in a document with the keep-with-next setting turned off (build --keep-next off). Heading style names differ between profiles, so the names of every default profile are collected
+lib.KEEP_NEXT_STYLE_NAMES = frozenset(profile[role] for profile in PROFILES.values() for role in KEEP_NEXT_OFF_ROLES if profile.get(role))
 # Output type: recorded in state.json by init --kind. Sets build's default profile. The delivered file name is the label output.<type> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
@@ -1208,11 +1232,15 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         if spec.get("hang"):   # emphasis sentence: a tab after the symbol and a hanging indent start the sentence of the first line and the second line at the same position
             pp = self._hanging_pp(pp, spec["hang"])
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
-        for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing) apply per summary line
-            pe.set("paraPrIDRef", self._fit_pp(pp, fit))
+        for pe, line, fit in zip(cell.element.iter(f"{HP}p"), spec["lines"], spec["fits"]):   # typesetting adjustments (ratio, letter spacing, line spacing, one-line setting) apply per summary line
+            line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
+            if (fit or {}).get(lib.FIT_ONE_LINE):
+                self._note_one_line(line, line_cp, spec["width"] - spec["margin"][0] - spec["margin"][1] - self._para_lead(line_pp, line_cp))
+                line_pp = self._one_line_pp(line_pp)
+            pe.set("paraPrIDRef", line_pp)
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", self._fit_cp(cp, fit))
+                run.set("charPrIDRef", line_cp)
         cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
         cell.element.set("hasMargin", "1")  # needed for the cellMargin values to apply
         cm = cell.element.find(f"{HP}cellMargin")
@@ -1715,8 +1743,8 @@ def default_skeleton_path(base_dir: str) -> str:
     return os.path.join(base_dir, D_TEMPLATE, F_SKELETON)
 
 
-def write_default_skeleton(base_dir: str, profile: dict) -> str:
-    """Create the default skeleton in base_dir/_양식/ and return its path. Rewritten with the same content on every call
+def write_default_skeleton(base_dir: str, profile: dict, keep_next: bool = True, widow: bool = False) -> str:
+    """Create the default skeleton in base_dir/_양식/ and return its path. Rewritten with the same content on every call. keep_next and widow are the paragraph break settings (build --keep-next, --widow-orphan)
     Why regenerate every time: keeps the workspace template from diverging from the settings part even when the skill is updated. Change the template by editing the settings part or with build --skeleton"""
     base = _skeleton_base_path()
     if not os.path.exists(base):
@@ -1729,7 +1757,7 @@ def write_default_skeleton(base_dir: str, profile: dict) -> str:
             for n in zin.namelist():
                 d = zin.read(n)
                 if n == "Contents/header.xml":
-                    d = _sk_build_header(d, profile_styles(profile))
+                    d = _sk_build_header(d, with_break_options(profile_styles(profile), keep_next, widow))
                 elif n == "Contents/section0.xml":
                     d = _sk_build_section(d)
                 elif n == "Contents/content.hpf":
@@ -2839,10 +2867,11 @@ def _profile_for_builder(profile: dict) -> dict:
     return {k: v for k, v in profile.items() if not k.endswith("_pt") and k not in PROFILE_EXTRA_KEYS}
 
 
-def docx_spec(profile: dict) -> dict:
-    """Template definition passed to the docx writer. Uses only the settings values (SKELETON_*) shared with the hwpx skeleton"""
+def docx_spec(profile: dict, keep_next: bool = True, widow: bool = False) -> dict:
+    """Template definition passed to the docx writer. Uses only the settings values (SKELETON_*) shared with the hwpx skeleton. keep_next and widow are the paragraph break settings"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
-            "styles": SKELETON_BASE_STYLES + profile_styles(profile), "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
+            "styles": SKELETON_BASE_STYLES + with_break_options(profile_styles(profile), keep_next, widow),
+            "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
             "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
@@ -2904,11 +2933,14 @@ def cmd_build(a):
     if "docx" in formats and (a.skeleton or profile_key not in PROFILES):
         sys.exit("ERROR: docx supports only the default template (settings definitions). Typeset client templates (--skeleton, profile JSON) with --format hwpx")
     skeleton = None
+    keep_next, widow = a.keep_next == "on", a.widow_orphan   # paragraph break settings. They apply to the default template
     if "hwpx" in formats:
         if a.skeleton:
             skeleton = a.skeleton
+            if not keep_next or widow:
+                print("INFO: [paragraph break settings] a client template keeps the settings of its own styles, so --keep-next and --widow-orphan are not applied")
         elif profile_key in PROFILES:  # default profile: created in _양식/ of the workspace (for a single manuscript, the folder holding it)
-            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile)
+            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile, keep_next, widow)
         else:
             sys.exit("ERROR: with a profile JSON, also set the skeleton hwpx with --skeleton")
         if not os.path.exists(skeleton):
@@ -3015,7 +3047,7 @@ def cmd_build(a):
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
         else:
-            b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
+            b = ProposalDocxBuilder(docx_spec(profile, keep_next, widow), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc and not a.part   # the cover and the TOC sit in another section and do not affect the body page layout. A part build leaves them out
@@ -3031,6 +3063,7 @@ def cmd_build(a):
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
         b.cell_break = a.cell_break
+        b.note_space = a.footnote_space
         b.notes = notes
         b.unify_mode = a.unify
         b.report_widths = fmt == formats[0]   # column width WARN and INFO lines do not depend on the format, so only the first format prints them
@@ -3148,6 +3181,8 @@ def cmd_build(a):
         note_info = f", merged footnote references {b.notes.count(lib.NoteState.SCOPE_REPEAT)}" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
             note_info += f", same-page duplicate footnotes removed {b.notes.count(lib.NoteState.PAGE_DROP)}"
+        if b.one_line_count:
+            note_info += f", one-line settings {b.one_line_count}"
         print(f"OK: {out} (elements {len(part_elems)}, footnotes {len(footnotes)}{note_info})")
         if kept:
             print(f"INFO: [same-page footnote cleanup] {kept} footnotes were kept because each cleanup moved them to a different page from the remaining footnote")
@@ -3583,6 +3618,14 @@ def main():
     p.add_argument("--footnote-repeat", default=None, choices=list(lib.NOTE_REPEATS),
                    help="how a citation merged by source footnote merging is shown: number=cross-reference to the first footnote number (default), "
                         "omit=nothing (when the user chose merging with omission in the kickoff questions). Pass it together with --footnote-merge")
+    p.add_argument("--footnote-space", action="store_true",
+                   help="footnote spacing (off by default: the text follows the footnote number with no space): puts one space after the footnote number and aligns the second line with the start of the text after the space")
+    p.add_argument("--keep-next", default=DEFAULT_KEEP_NEXT, choices=list(KEEP_NEXT_CHOICES),
+                   help="keep-with-next setting of bands, headings and □: on=keeps a heading on the same page as the content below (default), off=removes the setting. "
+                        "The approximate renderers leave this setting out, so off makes the page layout of the renderer and of 한/글 the same. Applies to the default template")
+    p.add_argument("--widow-orphan", action="store_true",
+                   help="widow and orphan control (off by default): keeps the first or the last line of a heading or body level paragraph from standing alone on another page. "
+                        "Blank lines can remain at the page bottom, and the hwpx approximate renderer leaves this setting out. Applies to the default template")
     p.add_argument("--footnote-page-dedupe", action="store_true",
                    help="same-page footnote cleanup (set only when the user chose on in the kickoff questions, off by default). "
                         "When two or more footnotes with the same text fall on one page, only the first is kept. "

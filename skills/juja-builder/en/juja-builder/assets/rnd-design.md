@@ -29,7 +29,7 @@
 | Source omission judgment | Off or on [확인] |
 | Web search | Allowed or not allowed [확인] |
 | Reference materials | Names and reference dates of the submitted materials such as the announcement text, RFP, designated form, and laws and guidelines. For source texts read through web search, the date checked [확인] |
-| Typesetting choices | Answers to the kickoff questions such as page breaks (by chapter or continuous), table of contents, page numbers, cover, long-table handling, source footnote inheritance, source line layout, line tidying, cell fitting, and page fill [확인] |
+| Typesetting choices | Answers to the kickoff questions such as page breaks (by chapter or continuous), table of contents, page numbers, cover, long-table handling, source footnote inheritance, footnote spacing, source line layout, line tidying, the one-line setting, cell fitting, keep with next, widow and orphan control, and page fill [확인] |
 | Places that use the reference tables | Places where figures of the reference tables in references/rnd-plan.md were used. `없음` if none [확인] |
 
 ## Requirements Table

@@ -20,6 +20,7 @@ from typing import NamedTuple
 import config as C
 import toc_refs
 from config import msg
+from form import keep_next_style_names
 
 
 # ── Renderer lookup ────────────────────────────────────────────────────────
@@ -242,7 +243,7 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         used = to_pdf(work, pdf, engine, rhwp_opt, png_mode=png_mode and is_hwpx)
         if is_hwpx and used in (C.ENGINE_RHWP, C.ENGINE_RHWP_PNG):
             rhwp = rhwp_opt or find_rhwp()
-            breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
+            breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp) + widow_line_notices(work, rhwp)
     finally:   # remove the review copy even when rendering fails
         if work != src and os.path.exists(work):
             os.remove(work)
@@ -488,7 +489,8 @@ PARA_TAG = f"{{{HWPX_NS['hp']}}}p"
 NON_OBJECT_RUN_TAGS = tuple(f"{{{HWPX_NS['hp']}}}{name}" for name in ("t", "secPr", "ctrl"))
 # Item kinds in the rhwp page layout output that stand for lines of a paragraph. Any other kind (table, partialTable and so on) is the place of an object
 PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
-PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_ITEM_PARTIAL_PARAGRAPH = "partialParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, PAGE_ITEM_PARTIAL_PARAGRAPH)
 
 
 class BodyParagraph(NamedTuple):
@@ -498,6 +500,8 @@ class BodyParagraph(NamedTuple):
     own_text: str      # text of the paragraph itself (without the text inside objects the paragraph holds)
     has_object: bool   # the paragraph holds an object such as a table or a figure
     text: str          # text including the text inside objects
+    unset_title: bool = False   # a heading-style paragraph whose keep-with-next setting is off (build --keep-next off)
+    widow: bool = False         # the widow and orphan control setting (build --widow-orphan)
 
 
 UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, "")   # an item not found in the document structure counts as body text
@@ -512,11 +516,17 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     """For each body paragraph of the document: (section index, paragraph index) → BodyParagraph"""
     paras = {}
     with zipfile.ZipFile(path) as z:
-        keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{{{HWPX_NS['hh']}}}paraPr"):
+        keep, widow = set(), set()
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{{{HWPX_NS['hh']}}}paraPr"):
             setting = para_pr.find(".//hh:breakSetting", HWPX_NS)
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+            if setting is not None and setting.get("widowOrphan") == "1":
+                widow.add(para_pr.get("id"))
+        # ids of the styles that carry the keep-with-next setting in the built-in forms (headings, □, summary box title). They find heading paragraphs in a document built without the setting
+        title_names = keep_next_style_names()
+        title_styles = {st.get("id") for st in header.iter(f"{{{HWPX_NS['hh']}}}style") if st.get("name") in title_names}
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -524,8 +534,11 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall("hp:run", HWPX_NS) for child in run)
                 # for a heading held in a table, the text of the cell paragraphs is joined with spaces and used in the report line
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(PARA_TAG)) if part)
-                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, text)
+                kept = para.get("paraPrIDRef") in keep
+                paras[(si, pi)] = BodyParagraph(kept, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, text,
+                                                unset_title=not kept and para.get("styleIDRef") in title_styles,
+                                                widow=para.get("paraPrIDRef") in widow)
     return paras
 
 
@@ -542,7 +555,8 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     Based on the page layout of rhwp.
     Why: the review renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a heading and an object.
     When the paragraph right after the heading holds text or an object, Hangul keeps the two paragraphs on one page by the setting, so the page is reported as an approximate display (INFO);
-    when it is an empty paragraph without the setting (an empty paragraph before a table or figure and so on), the heading can stay at the page end in Hangul too, so the page is reported for adjustment (WARN)"""
+    when it is an empty paragraph without the setting (an empty paragraph before a table or figure and so on), the heading can stay at the page end in Hangul too, so the page is reported for adjustment (WARN).
+    A heading-style paragraph whose setting is off (build --keep-next off) stays at the page end in Hangul as well, so the page is reported for adjustment (WARN)"""
     if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -562,7 +576,7 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or last_frame[(section, item["paraIndex"])] != fi:
+                if not (para.keep_next or para.unset_title) or last_frame[(section, item["paraIndex"])] != fi:
                     break   # stop at body text or at a paragraph that continues on the next page
                 titles.append(item)
             if not titles:
@@ -574,10 +588,41 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                      for item in reversed(titles)]
             follower = paras.get((section, titles[0]["paraIndex"] + 1), UNKNOWN_PARAGRAPH)
             kept_by_setting = bool(follower.own_text.strip() or follower.has_object)   # a layout where the heading's setting applies directly to the content paragraph below
-            lines.append(msg("info_page_end_title" if kept_by_setting else "warn_page_end_title",
+            unset = paras.get((section, titles[0]["paraIndex"]), UNKNOWN_PARAGRAPH).unset_title   # the setting of the heading next to the content below is off
+            lines.append(msg("warn_page_end_title_unset" if unset else "info_page_end_title" if kept_by_setting else "warn_page_end_title",
                              page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
     except (json.JSONDecodeError, KeyError, TypeError):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    return lines
+
+
+def widow_line_notices(path: str, rhwp: str) -> list[str]:
+    """Lines that report the pages where a paragraph with widow and orphan control spans two pages with only its first or last line apart. Based on the page layout of rhwp.
+    Why: the review renderer may leave this setting out of its page layout. Hangul moves lines of such a paragraph to the next page, so blank lines remain at the bottom of the first page and the layout of the following pages changes.
+    An empty list for a document without such paragraphs (the default) and when the page layout output cannot be read"""
+    paras = body_paragraphs(path)
+    if not any(para.widow for para in paras.values()) or not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return []
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    lines = []
+    try:
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        for (page, items), (next_page, next_items) in zip(frames, frames[1:]):
+            if not items or not next_items or next_page["section"] != page["section"]:
+                continue
+            head, tail = items[-1], next_items[0]
+            para = paras.get((page["section"], head["paraIndex"]), UNKNOWN_PARAGRAPH)
+            if not para.widow or PAGE_ITEM_PARTIAL_PARAGRAPH not in (head["kind"], tail["kind"]) or head["paraIndex"] != tail["paraIndex"]:
+                continue
+            first_alone = head["startLine"] == 0 and head["endLine"] - head["startLine"] == 1
+            last_alone = tail["endLine"] == tail["lineSegs"]["count"] and tail["endLine"] - tail["startLine"] == 1
+            if first_alone or last_alone:
+                lines.append(msg("info_widow_line", page=page["pageIndex"] + 1, next_page=next_page["pageIndex"] + 1,
+                                 text=para.text.strip()[:C.PAGE_END_TITLE_CHARS],
+                                 side=msg("widow_side_first" if first_alone else "widow_side_last")))
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return []
     return lines
 
 

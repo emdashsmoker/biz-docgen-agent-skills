@@ -192,7 +192,7 @@ def _para_properties(root, reg: _Registry):
         else:
             _sub(el, HH + "heading", type="OUTLINE", idRef=0, level=p.head[1])
         _sub(el, HH + "breakSetting", breakLatinWord="KEEP_WORD",
-             breakNonLatinWord="BREAK_WORD" if p.break_word else "KEEP_WORD", widowOrphan=0,
+             breakNonLatinWord="BREAK_WORD" if p.break_word else "KEEP_WORD", widowOrphan=int(p.widow),
              keepWithNext=1 if p.keep_next else 0,
              keepLines=0, pageBreakBefore=0, lineWrap="BREAK")
         _sub(el, HH + "autoSpacing", eAsianEng=0, eAsianNum=0)

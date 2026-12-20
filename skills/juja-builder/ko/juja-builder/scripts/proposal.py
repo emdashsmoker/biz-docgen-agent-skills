@@ -158,6 +158,28 @@ def profile_styles(profile: dict) -> list:
     return [(profile.get(role, name), role, *rest) for name, role, *rest in SKELETON_STYLES]
 
 
+# 문단 나눔 설정 (build --keep-next, --widow-orphan). 기본값은 스타일 표의 keep과 widow 값
+KEEP_NEXT_CHOICES = ("on", "off")
+DEFAULT_KEEP_NEXT = "on"
+# 다음 문단과 함께 설정을 끄는 역할 (--keep-next off). 쪽 끝 고립을 막는 제목 계위: 장, 절, 항, 목 제목과 □, 밴드, 문서 제목
+# 표 캡션과 그림 캡션은 표와 그림에 묶는 설정이므로 유지
+KEEP_NEXT_OFF_ROLES = ("chapter", "section", "subsection", "ganada", "square", "band_pos", "doc_title")
+# 외톨이줄 보호를 켜는 역할 (--widow-orphan). 쪽 경계에서 줄 단위로 나뉘는 제목과 본문 계위
+WIDOW_ROLES = ("chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note", "doc_title")
+
+
+def with_break_options(styles: list, keep_next: bool = True, widow: bool = False) -> list:
+    """문단 나눔 설정을 바꾼 스타일 표. hwpx 스켈레톤과 docx 스타일이 같은 표에서 만들어지므로 두 형식의 설정이 같음.
+    keep_next가 False이면 KEEP_NEXT_OFF_ROLES 스타일의 다음 문단과 함께 설정을 해제.
+    Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않으므로 설정을 해제한 문서는 렌더러와 한/글의 쪽 배치가 같음.
+    widow가 True이면 WIDOW_ROLES 스타일의 외톨이줄 보호를 켬"""
+    out = []
+    for *head, keep, widow_on in styles:
+        role = head[1]
+        out.append((*head, 0 if not keep_next and role in KEEP_NEXT_OFF_ROLES else keep, 1 if widow and role in WIDOW_ROLES else widow_on))
+    return out
+
+
 PROFILES = {
     "proposal": {
         **lib.PROFILES["chapter"],
@@ -194,6 +216,8 @@ PROFILES["rnd"] = {
 }
 # 기본 프로파일의 제목 스타일 이름에 번호 표기를 붙임. 번호 형식을 모두 정한 뒤에 적용
 PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
+# 다음 문단과 함께 설정을 끈 문서(build --keep-next off)에서 render가 쪽 끝 제목을 찾는 스타일 이름. 프로파일마다 제목 스타일 이름이 다르므로 모든 기본 프로파일의 이름을 모음
+lib.KEEP_NEXT_STYLE_NAMES = frozenset(profile[role] for profile in PROFILES.values() for role in KEEP_NEXT_OFF_ROLES if profile.get(role))
 # 산출 유형: init --kind로 state.json에 기록. build의 기본 프로파일을 정함. 납품 파일명은 라벨 output.<유형> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
@@ -1219,11 +1243,15 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         if spec.get("hang"):   # 강조 문장: 기호 뒤의 탭과 내어쓰기로 첫 줄의 문장과 둘째 줄을 같은 위치에서 시작
             pp = self._hanging_pp(pp, spec["hang"])
         cp = self._run_style(str(ref["char_pr_id_ref"]), bold=True)
-        for pe, fit in zip(cell.element.iter(f"{HP}p"), spec["fits"]):   # 조판 조정(장평, 자간, 줄 간격)은 요약 줄마다 적용
-            pe.set("paraPrIDRef", self._fit_pp(pp, fit))
+        for pe, line, fit in zip(cell.element.iter(f"{HP}p"), spec["lines"], spec["fits"]):   # 조판 조정(장평, 자간, 줄 간격, 한 줄로 입력)은 요약 줄마다 적용
+            line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
+            if (fit or {}).get(lib.FIT_ONE_LINE):
+                self._note_one_line(line, line_cp, spec["width"] - spec["margin"][0] - spec["margin"][1] - self._para_lead(line_pp, line_cp))
+                line_pp = self._one_line_pp(line_pp)
+            pe.set("paraPrIDRef", line_pp)
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
-                run.set("charPrIDRef", self._fit_cp(cp, fit))
+                run.set("charPrIDRef", line_cp)
         cell.element.set("borderFillIDRef", self._band_fill(spec["fill"], spec["border"], spec["sides"]))
         cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
         cm = cell.element.find(f"{HP}cellMargin")
@@ -1726,8 +1754,8 @@ def default_skeleton_path(base_dir: str) -> str:
     return os.path.join(base_dir, D_TEMPLATE, F_SKELETON)
 
 
-def write_default_skeleton(base_dir: str, profile: dict) -> str:
-    """기본 스켈레톤을 base_dir/_양식/에 생성하고 경로를 반환. 호출마다 같은 내용으로 다시 씀
+def write_default_skeleton(base_dir: str, profile: dict, keep_next: bool = True, widow: bool = False) -> str:
+    """기본 스켈레톤을 base_dir/_양식/에 생성하고 경로를 반환. 호출마다 같은 내용으로 다시 씀. keep_next와 widow는 문단 나눔 설정 (build --keep-next, --widow-orphan)
     Why 매번 재생성: 스킬을 갱신해도 작업폴더의 양식이 설정부와 어긋나지 않게 함. 양식 변경은 설정부 수정이나 build --skeleton"""
     base = _skeleton_base_path()
     if not os.path.exists(base):
@@ -1740,7 +1768,7 @@ def write_default_skeleton(base_dir: str, profile: dict) -> str:
             for n in zin.namelist():
                 d = zin.read(n)
                 if n == "Contents/header.xml":
-                    d = _sk_build_header(d, profile_styles(profile))
+                    d = _sk_build_header(d, with_break_options(profile_styles(profile), keep_next, widow))
                 elif n == "Contents/section0.xml":
                     d = _sk_build_section(d)
                 elif n == "Contents/content.hpf":
@@ -2850,10 +2878,11 @@ def _profile_for_builder(profile: dict) -> dict:
     return {k: v for k, v in profile.items() if not k.endswith("_pt") and k not in PROFILE_EXTRA_KEYS}
 
 
-def docx_spec(profile: dict) -> dict:
-    """docx 작성기에 넘기는 양식 정의. hwpx 스켈레톤과 같은 설정부 값(SKELETON_*)만 사용"""
+def docx_spec(profile: dict, keep_next: bool = True, widow: bool = False) -> dict:
+    """docx 작성기에 넘기는 양식 정의. hwpx 스켈레톤과 같은 설정부 값(SKELETON_*)만 사용. keep_next와 widow는 문단 나눔 설정"""
     return {"fonts": {"body": SKELETON_FONT_BODY, "head": SKELETON_FONT_HEAD}, "color": SKELETON_TEXT_COLOR,
-            "styles": SKELETON_BASE_STYLES + profile_styles(profile), "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
+            "styles": SKELETON_BASE_STYLES + with_break_options(profile_styles(profile), keep_next, widow),
+            "glyphs": SKELETON_GLYPHS, "glyph_em": SKELETON_GLYPH_EM,
             "bullet_offset": int(SKELETON_BULLET_OFFSET), "toc_tab": SKELETON_TOC_TAB_POS, "band_border_mm": BAND_BORDER_W_MM,
             "space_em": SKELETON_SPACE_EM, "divider_top_lines": DIVIDER_TOP_LINES,
             "page": {"width": SKELETON_PAGE_SIZE[0], "height": SKELETON_PAGE_SIZE[1], **SKELETON_PAGE_MARGIN}}
@@ -2915,11 +2944,14 @@ def cmd_build(a):
     if "docx" in formats and (a.skeleton or profile_key not in PROFILES):
         sys.exit("ERROR: docx는 기본 양식(설정부 정의)만 지원. 발주처 양식(--skeleton, 프로파일 JSON) 조판은 --format hwpx")
     skeleton = None
+    keep_next, widow = a.keep_next == "on", a.widow_orphan   # 문단 나눔 설정. 기본 양식에 적용
     if "hwpx" in formats:
         if a.skeleton:
             skeleton = a.skeleton
+            if not keep_next or widow:
+                print("INFO: [문단 나눔 설정] 발주처 양식은 양식 스타일의 설정을 유지하므로 --keep-next와 --widow-orphan을 적용하지 않음")
         elif profile_key in PROFILES:  # 기본 프로파일: 작업폴더(단일 원고면 원고가 있는 폴더)의 _양식/에 생성
-            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile)
+            skeleton = write_default_skeleton(work or os.path.dirname(os.path.abspath(a.input)), profile, keep_next, widow)
         else:
             sys.exit("ERROR: 프로파일 JSON을 쓰면 --skeleton으로 스켈레톤 hwpx를 함께 지정")
         if not os.path.exists(skeleton):
@@ -3026,7 +3058,7 @@ def cmd_build(a):
             b = ProposalBuilder(skeleton, _profile_for_builder(profile), page_break=a.page_break)
             b.p = profile
         else:
-            b = ProposalDocxBuilder(docx_spec(profile), profile, page_break=a.page_break)
+            b = ProposalDocxBuilder(docx_spec(profile, keep_next, widow), profile, page_break=a.page_break)
         b.numbered_square = False
         b.source_layout = a.source_layout
         b.toc = a.toc and not a.part   # 표지와 목차는 본문과 다른 구역이라 본문 쪽 배치와 무관. 구간 조판에서는 생략
@@ -3042,6 +3074,7 @@ def cmd_build(a):
         b.merge_mode = a.merge
         b.long_table_mode = a.long_table or "split"
         b.cell_break = a.cell_break
+        b.note_space = a.footnote_space
         b.notes = notes
         b.unify_mode = a.unify
         b.report_widths = fmt == formats[0]   # 열 폭 WARN과 INFO 줄은 형식과 무관하므로 첫 형식에서만 출력
@@ -3159,6 +3192,8 @@ def cmd_build(a):
         note_info = f", 각주 통합 {b.notes.count(lib.NoteState.SCOPE_REPEAT)}건" if a.footnote_merge else ""
         if a.footnote_page_dedupe:
             note_info += f", 쪽 중복 각주 정리 {b.notes.count(lib.NoteState.PAGE_DROP)}건"
+        if b.one_line_count:
+            note_info += f", 한 줄로 입력 {b.one_line_count}건"
         print(f"OK: {out} (요소 {len(part_elems)}, 각주 {len(footnotes)}{note_info})")
         if kept:
             print(f"INFO: [쪽 중복 각주 정리] 각주 {kept}건은 정리할 때마다 남긴 각주와 다른 쪽으로 옮겨져 유지")
@@ -3589,6 +3624,14 @@ def main():
     p.add_argument("--footnote-repeat", default=None, choices=list(lib.NOTE_REPEATS),
                    help="출처 각주 통합에서 합쳐진 인용 위치의 표시: number=첫 각주 번호의 상호참조(기본), omit=표시 생략(착수 질의에서 통합 생략을 고른 경우). "
                         "--footnote-merge와 함께 지정")
+    p.add_argument("--footnote-space", action="store_true",
+                   help="각주 띄어쓰기 (기본 OFF: 각주 번호 뒤에 문구를 붙여 씀): 각주 번호 뒤에 빈칸 1칸을 두고 둘째 줄을 빈칸 뒤 글자의 시작 위치에 맞춤")
+    p.add_argument("--keep-next", default=DEFAULT_KEEP_NEXT, choices=list(KEEP_NEXT_CHOICES),
+                   help="밴드, 제목, □의 다음 문단과 함께 설정: on=제목을 아래 내용과 같은 쪽에 둠(기본), off=설정 해제. "
+                        "근사 렌더러가 이 설정을 반영하지 않으므로 off는 렌더러와 한/글의 쪽 배치를 같게 함. 기본 양식에 적용")
+    p.add_argument("--widow-orphan", action="store_true",
+                   help="외톨이줄 보호 (기본 OFF): 제목과 본문 계위 문단의 첫 줄이나 마지막 줄 하나만 다른 쪽에 놓이지 않게 함. "
+                        "쪽 아래에 빈 줄이 남을 수 있고 hwpx 근사 렌더러는 이 설정을 반영하지 않음. 기본 양식에 적용")
     p.add_argument("--footnote-page-dedupe", action="store_true",
                    help="쪽 중복 각주 정리(착수 질의에서 적용을 고른 경우에만 지정, 기본 미적용). 같은 쪽에 문구가 같은 각주가 둘 이상이면 첫 각주만 남김. "
                         "쪽은 검수 렌더러의 쪽 배치로 판별 (hwpx는 rhwp, docx는 LibreOffice와 poppler)")

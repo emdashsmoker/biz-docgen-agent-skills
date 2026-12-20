@@ -353,19 +353,102 @@ def row_label(text: str) -> tuple[str, str]:
 
 
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
+# 조판 조정 줄의 한 줄로 입력 항목 ('한 줄', '한 줄 3-6열'). 항목 이름의 낱말 사이 빈칸은 유무와 관계없이 일치하고 뒤의 글자는 대상 지정
+ONE_LINE_RE = re.compile(r"^(?:%s)(?![A-Za-z])\s*(.*)$" % "|".join(r"\s*".join(map(re.escape, w.split())) for w in C.FIT_ONE_LINE_WORDS),
+                         re.IGNORECASE)
+ONE_LINE_SPAN_RE = re.compile(r"^(\d+)(?:-(\d+))?(\D*)$")   # 번호 하나('3') 또는 구간('3-6')과 뒤에 붙여 쓴 낱말('3-6열')
+
+
+@dataclass(frozen=True)
+class OneLine:
+    """한 줄로 입력 항목 하나의 대상. cols와 rows는 표의 열 번호와 행 번호 (1부터, None은 지정 없음), attached는 부속 행의 종류.
+    열과 행을 함께 지정한 항목은 겹치는 칸, 한쪽만 지정한 항목은 그 열이나 행의 모든 칸이 대상"""
+    cols: frozenset | None = None
+    rows: frozenset | None = None
+    attached: frozenset = frozenset()
+
+    @property
+    def whole(self) -> bool:
+        """대상 지정이 없는 항목. 표의 모든 칸과 부속 행이 대상"""
+        return self.cols is None and self.rows is None and not self.attached
+
+    @property
+    def picks_cells(self) -> bool:
+        """표의 칸을 고르는 항목. 부속 행 이름만 적은 항목은 칸을 고르지 않음"""
+        return self.cols is not None or self.rows is not None or not self.attached
+
+
+def parse_one_line(spec: str) -> OneLine | None:
+    """한 줄로 입력 항목의 대상 지정 글자('3-6열', '2-4행', '3-6열 2-4행', '출처', 'cols 3-6 rows 2-4')를 읽는다. 읽지 못하면 None.
+    번호 뒤에 붙여 쓴 낱말('3-6열')과 번호 앞에 띄어 쓴 낱말('cols 3-6')이 번호의 종류를 정하고 낱말이 없는 번호는 열 번호"""
+    picked: dict[str, set[int]] = {"cols": set(), "rows": set()}
+    attached: set[str] = set()
+    pending: list[int] = []   # 종류가 아직 정해지지 않은 번호 ('2 4-6열'의 2)
+    axis, after_name = None, False
+    for token in spec.lower().split():
+        word_axis = "cols" if token in C.FIT_COLUMN_WORDS else "rows" if token in C.FIT_ROW_WORDS else None
+        if word_axis:
+            if pending:   # '3-6 열'처럼 번호 뒤에 띄어 쓴 낱말
+                picked[word_axis].update(pending)
+                pending = []
+            elif not (after_name and word_axis == "rows"):   # '출처 행'의 '행'은 부속 행 이름에 속한 낱말
+                axis = word_axis
+            after_name = False
+            continue
+        after_name = False
+        name = next((token[:-len(w)] for w in C.FIT_ROW_WORDS if token.endswith(w) and token[:-len(w)] in C.FIT_ATTACHED_WORDS), token)
+        if name in C.FIT_ATTACHED_WORDS:
+            attached.add(C.FIT_ATTACHED_WORDS[name])
+            after_name = True
+            continue
+        span = ONE_LINE_SPAN_RE.match(token)
+        if span is None or int(span.group(1)) < 1 or int(span.group(2) or span.group(1)) < int(span.group(1)):
+            return None
+        numbers = range(int(span.group(1)), int(span.group(2) or span.group(1)) + 1)
+        suffix = span.group(3)
+        suffix_axis = "cols" if suffix in C.FIT_COLUMN_WORDS else "rows" if suffix in C.FIT_ROW_WORDS else None
+        if suffix and suffix_axis is None:
+            return None
+        if suffix_axis:
+            picked[suffix_axis].update(pending)
+            picked[suffix_axis].update(numbers)
+            pending = []
+        elif axis:
+            picked[axis].update(numbers)
+        else:
+            pending.extend(numbers)
+    picked["cols"].update(pending)
+    return OneLine(frozenset(picked["cols"]) or None, frozenset(picked["rows"]) or None, frozenset(attached))
 
 
 def parse_fit(spec: str) -> tuple[dict[str, float], list[str]]:
-    """조판 조정 줄의 값을 {항목: 증감}으로 읽는다. 읽지 못한 조각은 따로 돌려준다"""
+    """조판 조정 줄의 값을 {항목: 증감}으로 읽는다. 한 줄로 입력 항목은 {FIT_ONE_LINE: 항목마다의 대상(OneLine)을 담은 튜플}.
+    읽지 못한 조각은 따로 돌려준다"""
     vals: dict[str, float] = {}
     bad: list[str] = []
+    specs: list[str] = []   # 한 줄로 입력 항목마다의 대상 지정 글자
+    open_spec = False       # 직전 조각이 대상을 지정한 한 줄로 입력 항목. 쉼표로 이어 쓴 지정('한 줄 2, 4-6열')을 같은 항목으로 읽음
     for piece in filter(None, (s.strip() for s in re.split(r"[,，]", spec))):
+        one_line = ONE_LINE_RE.match(piece)
+        if one_line is not None:
+            open_spec = parse_one_line(one_line.group(1)) is not None and bool(one_line.group(1).strip())
+            if parse_one_line(one_line.group(1)) is None:
+                bad.append(piece)
+            else:
+                specs.append(one_line.group(1))
+            continue
+        if open_spec and parse_one_line(piece) is not None and parse_one_line(f"{specs[-1]} {piece}") is not None:
+            specs[-1] = f"{specs[-1]} {piece}"
+            continue
+        open_spec = False
         m = FIT_ITEM_RE.match(piece)
         key = C.FIT_KEYS.get(re.sub(r"\s+", "", m.group(1)).lower()) if m else None
         if key is None:
             bad.append(piece)
         else:
             vals[key] = float(m.group(2))
+    if specs:
+        vals[C.FIT_ONE_LINE] = tuple(parse_one_line(s) for s in specs)
     return vals, bad
 
 
@@ -411,6 +494,70 @@ def fit_value(key: str, base: float, fit: dict | None) -> float:
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """조판 조정의 줄 간격 증감이 줄 높이에 주는 배율. 표 행의 최소 높이에 곱한다"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
+
+
+def one_line_cells(fit: dict | None, nrow: int, ncol: int) -> frozenset:
+    """한 줄로 입력을 적용할 표의 칸 (행, 열, 0부터). 행 번호는 머리글 행을 포함한 표의 행.
+    항목 하나에 열과 행을 함께 지정하면 겹치는 칸, 한쪽만 지정하면 그 열이나 행의 모든 칸, 지정이 없으면 모든 칸. 여러 항목의 대상은 모두 적용.
+    병합한 칸은 병합의 첫 칸(왼쪽 위)의 위치로 판단"""
+    cells: set[tuple[int, int]] = set()
+    for item in (fit or {}).get(C.FIT_ONE_LINE) or ():
+        if not item.picks_cells:
+            continue
+        rows = range(nrow) if item.rows is None else [r - 1 for r in item.rows if r <= nrow]
+        cols = range(ncol) if item.cols is None else [c - 1 for c in item.cols if c <= ncol]
+        cells.update((r, c) for r in rows for c in cols)
+    return frozenset(cells)
+
+
+def one_line_attached(fit: dict | None) -> frozenset:
+    """한 줄로 입력을 적용할 부속 행의 종류 (unit, source, note). 이름을 적은 종류와 대상 지정이 없는 항목의 모든 종류"""
+    kinds: set[str] = set()
+    for item in (fit or {}).get(C.FIT_ONE_LINE) or ():
+        kinds.update(C.FIT_ATTACHED_KINDS if item.whole else item.attached)
+    return frozenset(kinds)
+
+
+def attached_row_kind(text: str) -> str:
+    """표와 그림 아래 투명 행의 종류. 주석 기호로 시작하는 행은 note, 그 밖의 행은 source"""
+    return "note" if not source_label(text)[0] and any(text.startswith(m) for m in NOTE_MARK) else "source"
+
+
+def chunk_fit(fit: dict | None, start: int, count: int) -> dict | None:
+    """물리 분할한 청크 표의 조판 조정. 한 줄로 입력의 행 번호를 청크의 행 번호로 옮긴다.
+    청크는 머리글 행(1행) 뒤에 원래 표의 start행(0부터)부터 count개 행을 둔 표. 청크 밖의 행 번호는 뺀다"""
+    items = (fit or {}).get(C.FIT_ONE_LINE)
+    if not items:
+        return fit
+    moved = tuple(item if item.rows is None else dataclasses.replace(
+        item, rows=frozenset(1 if r == 1 else r - start + 1 for r in item.rows if r == 1 or start < r <= start + count)) for item in items)
+    return {**fit, C.FIT_ONE_LINE: moved}
+
+
+def squeeze_spacing(text: str, style: "LineStyle", inner_w: float, space_em: float, slack: float = 0.0) -> float:
+    """글자를 안쪽 폭 inner_w의 한 줄에 담는 데 필요한 자간 증감의 추정값 (%p, 0 이하). 이미 한 줄에 담기는 글자는 0.
+    한/글의 한 줄로 입력은 자간을 줄여 글자를 한 줄에 담으므로 이 값으로 압축의 정도를 추정.
+    글자 폭의 합은 글자 크기 x (글꼴 폭 x 장평 + 자간)의 합이므로 넘친 폭을 글자 수와 글자 크기로 나눈 값이 글자마다 줄일 자간"""
+    count = len(shown_text(text))
+    over = style.text_hu(text, space_em) - inner_w
+    return -over * 100 / (count * style.size_hu) if count and over > 0 else 0.0
+
+
+def squeeze_ratio(text: str, style: "LineStyle", inner_w: float, space_em: float, slack: float = 0.0) -> float:
+    """글자를 안쪽 폭 inner_w의 한 줄에 담는 데 필요한 장평 증감의 추정값 (%p, 0 이하의 정수). 이미 한 줄에 담기는 글자는 0.
+    글자 폭의 합에서 장평에 비례하는 부분(글꼴 폭 x 장평)만 줄어들므로 자간이 차지하는 폭을 뺀 나머지 폭의 비율로 계산.
+    slack은 줄 폭에서 남기는 여유(줄 폭 대비 비율). 장평은 정수 %로 기록하므로 내림"""
+    text_w = style.text_hu(text, space_em) - style.lead_hu
+    room = inner_w * (1 - slack) - style.lead_hu
+    spacing_w = len(shown_text(text)) * style.size_hu * style.spacing / 100
+    if text_w <= room or text_w - spacing_w <= 0:
+        return 0.0
+    return min(0.0, math.floor(style.ratio * (room - spacing_w) / (text_w - spacing_w)) - style.ratio)
+
+
+def squeezed(fit: dict | None, delta: float) -> dict | None:
+    """장평 증감 delta를 더한 조판 조정. 한 줄로 입력을 장평으로 옮겨 적는 형식(DOCX)이 조판 조정의 장평과 같은 경로로 기록"""
+    return {**(fit or {}), "ratio": (fit or {}).get("ratio", 0) + delta} if delta else fit
 
 
 def _opens_table(line: str) -> bool:
@@ -509,6 +656,12 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             issues.append(msg("lint_summary_title_alone", text=e.text[:30]))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
+        for item in (e.data.get("fit", {}).get(C.FIT_ONE_LINE) or ()) if e.kind == "table" and not e.data.get("split_done") else ():
+            nrow, ncol = len(e.data["rows"]), max(len(r) for r in e.data["rows"])
+            if over := sorted(c for c in item.cols or () if c > ncol):
+                issues.append(msg("lint_fit_one_line_cols", title=e.text[:30] or "-", cols=", ".join(map(str, over)), ncol=ncol))
+            if over := sorted(r for r in item.rows or () if r > nrow):
+                issues.append(msg("lint_fit_one_line_rows", title=e.text[:30] or "-", rows=", ".join(map(str, over)), nrow=nrow))
         if e.kind == "colwidth":   # 표에 흡수되지 않은 열 폭 줄은 조판에 쓰이지 않음
             issues.append(msg("lint_colwidth_alone", text=e.text[:30]))
         if e.kind == "pagesplit":
@@ -593,6 +746,13 @@ def number_prefix_em(text: str, space_em: float) -> float:
     if m is None:
         return 0.0
     return sum(C.GLYPH_EM[d] for d in m.group(1)) + C.GLYPH_EM["."] + len(m.group(2)) * space_em
+
+
+def note_prefix_em(number: str, suffix: str, space_em: float, ratio: float = 100, spacing: float = 0) -> float:
+    """각주 번호, 번호 뒤 문자, 빈칸 1칸의 폭 (글자 크기 배수). 각주 번호 뒤에 빈칸을 둔 각주의 둘째 줄을 빈칸 뒤 글자에 맞추는 내어쓰기 폭.
+    장평(%)은 글자 폭에 곱하고 자간(%)은 글자마다 더한다. 폭 표에 없는 글자는 숫자 폭으로 셈"""
+    widths = [C.GLYPH_EM.get(ch, C.GLYPH_EM["0"]) for ch in number + suffix] + [space_em]
+    return sum(em * ratio / 100 + spacing / 100 for em in widths)
 
 
 def text_units(text: str, space_em: float = C.SPACE_EM_HWPX, ratio: float = 100, spacing: float = 0) -> float:
@@ -788,25 +948,48 @@ class CellFont:
     def unit_w(self) -> float:
         return self.plain[0].unit_w
 
+    def line_style(self, line: str) -> tuple[LineStyle, str]:
+        """셀 한 줄에 쓰는 줄 스타일과 머리 기호를 지운 글자. 일반 줄은 표 내용과 표 내용 왼쪽 스타일 중 글자 폭이 넓은 쪽"""
+        st = line.lstrip()
+        if self.bullet is not None and st.startswith(CELL_BULLET_MARKS):
+            return self.bullet, CELL_MARK_RE.sub("", line)
+        if self.dash is not None and st.startswith("- "):
+            return self.dash, CELL_MARK_RE.sub("", line)
+        return max(self.plain, key=lambda s: s.text_hu(line, self.space_em)), line
+
     def line_units(self, line: str) -> float:
         """셀 한 줄이 차지하는 폭 (한글 반 자 단위). 글머리 줄은 머리 기호를 지운 글자에 기호 폭과 여백을 더함.
         글자만 세면 셀 글머리의 들여쓰기와 셀 안 문단 여백이 빠져 열이 좁게 잡히고 글자가 셀 경계에 닿음"""
-        st = line.lstrip()
-        if self.bullet is not None and st.startswith(CELL_BULLET_MARKS):
-            hu = self.bullet.text_hu(CELL_MARK_RE.sub("", line), self.space_em)
-        elif self.dash is not None and st.startswith("- "):
-            hu = self.dash.text_hu(CELL_MARK_RE.sub("", line), self.space_em)
-        else:
-            hu = max(s.text_hu(line, self.space_em) for s in self.plain)
-        return hu / self.unit_w
+        style, body = self.line_style(line)
+        return style.text_hu(body, self.space_em) / self.unit_w
 
 
-def cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont) -> int:
+def cell_inner_w(row: list[str], ci: int, widths: list[int]) -> float:
+    """셀 안 폭 (HWPUNIT). 셀이 걸친 열 폭의 합에서 좌우 셀 여백을 뺀 값"""
+    return sum(widths[ci:ci + h_span(row, ci)]) - 2 * C.CELL_MARGIN_LR
+
+
+def cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont, one_line: bool = False) -> int:
     """셀의 예상 줄 수. 줄(개행)마다 셀 안 폭에 담기는 글자 수로 접힘을 센다.
-    실제 줄 수보다 적게 세면 한/글과 Word가 행을 늘려 맞추고 많게 세면 빈 줄 높이가 남으므로 실제 글자 폭으로 센다."""
-    inner = sum(widths[ci:ci + h_span(row, ci)]) - 2 * C.CELL_MARGIN_LR
+    실제 줄 수보다 적게 세면 한/글과 Word가 행을 늘려 맞추고 많게 세면 빈 줄 높이가 남으므로 실제 글자 폭으로 센다.
+    한 줄로 입력을 적용한 셀(one_line)은 접히지 않으므로 개행 단위 줄 수"""
+    if one_line:
+        return row[ci].count("\n") + 1
+    inner = cell_inner_w(row, ci, widths)
     per_line = max(inner / font.unit_w, 1)
     return sum(max(1, math.ceil(round(font.line_units(ln.strip()), 6) / int(per_line))) for ln in row[ci].split("\n"))
+
+
+def tight_cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont) -> list[tuple[float, str]]:
+    """한 줄로 입력을 적용한 셀의 추정 자간이 알림 기준보다 작으면 (자간 %, 문구) 하나를 담은 목록, 그 밖에는 빈 목록.
+    셀의 줄(개행)마다 추정하고 자간이 가장 작은 줄을 돌려준다 (HWPX)"""
+    inner = cell_inner_w(row, ci, widths)
+    found = []
+    for ln in row[ci].split("\n"):
+        style, body = font.line_style(ln.strip())
+        found.append((style.spacing + squeeze_spacing(body, style, inner, font.space_em), body))
+    lowest = min(found)
+    return [lowest] if lowest[0] < C.ONE_LINE_WARN_SPACING else []
 
 
 def row_height(lines: int, scale: float = 1.0) -> int:
@@ -820,20 +1003,21 @@ def source_row_height(lines: int, line_h: float) -> int:
 
 
 def row_line_counts(rows: list[list[str]], widths: list[int], font: CellFont,
-                    vspans: list[tuple[int, int, int]], hdr: int) -> list[int]:
+                    vspans: list[tuple[int, int, int]], hdr: int, one_line: frozenset = frozenset()) -> list[int]:
     """행마다 예상 줄 수. 행의 줄 수는 세로 병합에 속하지 않은 셀 가운데 가장 많은 줄 수.
     세로 병합 셀은 병합 구간 행 높이의 합으로 담고 모자라는 줄만 구간 행에 번갈아 더한다.
-    병합 셀의 줄을 첫 행에 모두 더하면 구간 행 높이가 필요 이상으로 커지고 고르지 않게 됨"""
+    병합 셀의 줄을 첫 행에 모두 더하면 구간 행 높이가 필요 이상으로 커지고 고르지 않게 됨.
+    one_line은 한 줄로 입력을 적용한 칸 (행, 열, 0부터)"""
     tops, covered = {}, set()
     for c, r0, r1 in vspans:   # 행 번호는 본문 기준이므로 머리글 행 수를 더해 절대 행으로 바꿈
         a, b = hdr + r0, hdr + r1
         tops[(a, c)] = b
         covered.update((r, c) for r in range(a + 1, b + 1))
-    counts = [max((cell_lines(row, ci, widths, font) for ci, v in enumerate(row)
+    counts = [max((cell_lines(row, ci, widths, font, (ri, ci) in one_line) for ci, v in enumerate(row)
                    if v.strip() not in MERGE_MARKS and (ri, ci) not in tops and (ri, ci) not in covered), default=1)
               for ri, row in enumerate(rows)]
     for (a, c), b in tops.items():
-        need = row_height(cell_lines(rows[a], c, widths, font))
+        need = row_height(cell_lines(rows[a], c, widths, font, (a, c) in one_line))
         span = range(a, b + 1)
         k = 0
         while sum(row_height(counts[r]) for r in span) < need:
@@ -1021,10 +1205,11 @@ def split_long_table(e: Element, widths: list[int]) -> list[Element]:
     widths는 분할 전 표 전체로 산정한 열 폭. 청크마다 다시 산정하면 청크 사이의 열 경계가 어긋나므로 모든 청크가 공유"""
     rows = pad_rows(e.data["rows"])
     step = C.LONG_TABLE_ROWS - 1
-    chunks = [rows[i:i + step] for i in range(1, len(rows), step)]
+    starts = range(1, len(rows), step)
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths})
-            for k, chunk in enumerate(chunks, 1)]
+                    data={**e.data, "rows": [rows[0]] + rows[i:i + step], "split_done": True, "split_widths": widths,
+                          "fit": chunk_fit(e.data.get("fit"), i, step)})
+            for k, i in enumerate(starts, 1)]
 
 
 # ── 그림 ──────────────────────────────────────────────────────────────────────
