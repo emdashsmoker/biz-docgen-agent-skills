@@ -204,6 +204,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Choice description) Describe in one line what each choice changes in the output. Keep option names and build behavior out of the question wording
     + (Items outside the question tool) Write them in the response body as a list by item, with all choices, the default mark and the choice descriptions in the same detail as the items in the question tool
     + (Check before sending) Before sending the questions, compare the items and choices in them with the kickoff question list of the output type and add any missing item or choice
+    + (Reflecting RFP requirements) Before the questions, check the converted RFP for requirements that bear on the question items (page numbers, table of contents, cover, volume, abbreviation table, form, and so on). Mark a choice the RFP requires with "(RFP 요구)" (required by the RFP) and present it as the recommended choice, and apply the choice the RFP requires to items the user answers with the default or leaves unanswered
 - The reply style is short bullet statements. Keep step completion reports short
 - Deliver files that ask the user for review, confirmation, or approval, and delivered files, through the file delivery feature of the execution environment. In an environment where the workspace is not visible to the user, the user cannot open a file from a path alone
     + The main delivery points are the step 2 approval request and re-presentation, confirmation of source image candidates, the step 6 delivery (hwpx or docx, and the PDF when included), and whenever the user asks for a file
@@ -694,6 +695,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + The implementation strategy judgment statement column has no declaration of completion timing (a sentence that something finishes by a year or reporting point). The judgment statement alone reveals the way of working
     + After removing RFP task content and institutional duties from implementation strategy judgment statements, a specialized measure remains
     + Each implementation strategy judgment statement ends with the value it secures, stated in the affirmative. Rewrite a statement that ends with resolving or preventing a risk, a concern, or a problem so that it ends with the value
+    + The judgment statements of one section start with different words and end with different words. The ending word of each implementation strategy judgment statement is a predicate that fits the value the strategy secures (확보, 제고, 단축, 확대, 유지, 정착, and so on)
     + The section message table includes every row of original sections in the section ledger. Module and Task names are identical to the module overview table
     + Every Module and Task name ends with an action word (naming rule in the Module Overview Table section)
     + Hero elements are set in a number that fits the volume of the document (1-3 or so for a document of 30-50 pages). Each holds one span of the one-line storyline and does not hold in a document with another institution name and engagement name
@@ -1215,7 +1217,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Reader perspective) Check whether sentences state the author's thinking process or work procedure. Convert such sentences into descriptions of the outcomes the reader obtains. Also check whether argument sections end with the submission of work products, and whether module and Task purposes lack the results and points of use of work products and activities
     + (Bracketed subheadings) Check for bracketed subheadings attached to argument groups, bracketed subheadings that repeat words of the text, and enumeration groups with bracketed subheadings on only some items. The criteria are in the Bracketed Subheadings section
     + (□ headings) Check that each □ heading uses only the symbols and numbers it needs and states the higher concept that covers all its sub-items. Check for a level directly below a □ that repeats the content of the □ heading. The criteria are in the Style of □ Headings section
-    + (Sentence repetition) Check whether adjacent sentences start with the same word or end with the same word. The criteria are in the Sentence Discipline section
+    + (Sentence repetition) Check whether adjacent sentences, and the □ headings of one section, start with the same word or end with the same word. The criteria are in the Sentence Discipline section
 - Rerun `check all` after fixing manuscript defects. Rerun it after bulk style fixes as well
 
 ## Reusing Source Images
