@@ -29,6 +29,19 @@ Changelog rules
 
 ## 2026-12-20
 
+### blockwriter
+- Fixed table merges in HWPX and DOCX output (a `^` cell outside the label column range, a merge that spans several rows and columns, and a table whose column disappears after merging) (#241)
+- Changed DOCX output to turn off widow and orphan control, so that paragraphs break at the page end in the same way as in HWPX output (#241)
+- Added a lint for bullet lines without text (#241)
+- Changed the `render` notice for a heading left at the end of a page to an INFO line when the next paragraph holds content, because the heading carries keep-with-next (#241)
+- Changed the use of `---` page breaks to the end of independent units such as the cover and summary, with no page break line on top of a chapter or section start that typesetting already breaks (#241)
+
+* HWPX와 DOCX 조판의 표 병합(상위 라벨 열 구간 밖의 `^` 칸, 여러 행과 열에 걸친 병합, 병합으로 열이 사라지는 표) 수정 (#241)
+* DOCX 조판의 외톨이줄 보호를 HWPX 조판과 같은 꺼짐으로 변경 (#241)
+* 내용 없는 계위 줄의 린트 추가 (#241)
+* 다음 문단에 내용이 있는 쪽 끝 제목의 `render` 알림을 INFO 줄로 변경 (#241)
+* `---` 쪽 나눔의 자리를 표지와 요약 같은 독립된 단위의 끝으로 변경 (#241)
+
 ### juja-builder
 - Added the R&D plan document type to the ko skill (`init --kind rnd`, references/rnd-plan.md, the design file assets/rnd-design.md and the example forms in assets/rnd-example; consulting-type R&D tasks are written with the proposal type) (#240)
 - Added R&D plan writing rules for unit titles, institution labels and order, sub-project and single-institution layouts, alternative plans written as positive strategies, and indicator targets that comply with the RFP baseline (#240)
@@ -37,6 +50,13 @@ Changelog rules
 - Fixed the page break that was dropped when a table or figure followed a `---` line in HWPX output (#240)
 - Changed the `render` notice for headings left at the end of a page to an INFO line that marks an rhwp approximation, because these paragraphs carry keep-with-next (#240)
 - Changed the use of `---` page breaks to document structure, such as the end of the cover and summary and the start of attached-form groups (#240)
+- Added the R&D plan document type to the en skill (`init --kind rnd`, references/rnd-plan.md, the design file assets/rnd-design.md and the example forms in assets/rnd-example) (#241)
+- Changed HWPX and DOCX output to turn off widow and orphan control in every style, so that paragraphs break at the page end line by line (#241)
+- Added the `(표 번호: 제외)` directive line that keeps the caption and leaves a table out of the table number count and the list of tables (applied to the attached form tables of the R&D example) (#241)
+- Changed the use of `---` page breaks to the end of independent units (the cover, the summary and the form of one person in charge), with no page break line on top of a chapter start that typesetting already breaks (#241)
+- Changed implementation strategy judgment statements to end with the value they secure, stated in the affirmative (#241)
+- Added two steps to the R&D plan procedure: deciding the task type before `init` and listing the technical terms for the wording dictionary before approval (#241)
+- Fixed the self-reference check that matched `본 사업` and `본 연구` inside longer words (#241)
 
 * ko 스킬에 연구개발계획서 유형 추가 (`init --kind rnd`, references/rnd-plan.md, 과제설계서 양식 assets/rnd-design.md, 예시 서식 assets/rnd-example, 컨설팅형 연구개발과제의 제안서 유형 작성) (#240)
 * 연구개발계획서의 단위 제목 표기, 기관 라벨과 순서, 세부과제와 단일 기관 전개, 대안 검토의 긍정형 추진전략, RFP 기준치 준수 목표치 규칙 추가 (#240)
@@ -45,6 +65,13 @@ Changelog rules
 * HWPX 조판에서 `---` 줄 뒤의 표와 그림에 누락된 쪽 나눔 수정 (#240)
 * `render` 쪽 끝 제목 알림의 rhwp 근사 표시 INFO 줄 변경 (#240)
 * `---` 쪽 나눔의 문서 구조 용도(표지와 요약문의 끝, 부속 서식 묶음의 시작 등) 한정 변경 (#240)
+* en 스킬에 연구개발계획서 유형 추가 (`init --kind rnd`, references/rnd-plan.md, 과제설계서 양식 assets/rnd-design.md, 예시 서식 assets/rnd-example) (#241)
+* HWPX와 DOCX 조판의 모든 스타일에서 외톨이줄 보호를 꺼짐으로 변경 (#241)
+* 캡션을 유지한 채 표를 표 번호 집계와 표 목차에서 제외하는 `(표 번호: 제외)` 지시 줄 추가 (연구개발계획서 예시의 부속 서식 표에 적용) (#241)
+* `---` 쪽 나눔의 자리를 독립된 단위(표지, 요약문, 책임자 한 사람의 서식)의 끝으로 변경 (#241)
+* 추진전략 판단문의 종결을 확보하는 가치의 긍정형 서술로 변경 (#241)
+* 연구개발계획서 절차에 `init` 전의 과제 성격 판별과 승인 전의 기술 용어 목록 제시 추가 (#241)
+* 다른 낱말 안의 `본 사업`과 `본 연구`를 탐지하던 자기 지칭 점검 수정 (#241)
 
 ## 2026-12-18
 
