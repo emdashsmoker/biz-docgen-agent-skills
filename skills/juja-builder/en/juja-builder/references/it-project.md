@@ -125,6 +125,8 @@
 | System build | `<표> 단계별 수행 활동과 산출물` (activities and work products per phase). 단계 (phase), 활동 (activity), 주요 작업 (main tasks), 산출물 (work products) | Methodology section |
 | Operation and maintenance | `<표> 서비스 영역별 운영 업무와 서비스 수준` (operation tasks and service levels per service area). 서비스 영역 (service area), 운영 업무 (operation task), 수행 내용 (work content), 서비스 수준 또는 확인 기준 (service level or check criterion) | Start of the operation plan |
 
+- Write a ※ note that belongs below the overview table after the `(삽입: 모듈총괄표)` line in the manuscripts. build inserts 02_모듈총괄표.md from the caption to the last row of the table
+
 - The manuscripts of system build and operation and maintenance are described with chapter, section, and subsection headings and the □ level. Module and Task bands are used in the manuscripts of informatization planning and requirements definition
     + The first digit of a manuscript file name is 3 for original sections and 4 and 6 for common sections (Chapter Structure section of SKILL.md). 5, the target of `check density`, is used for informatization planning and requirements definition, which are described with Modules and Tasks
     + The manuscripts of system build and operation and maintenance write the units of work with the words of their type, such as phase, activity, and service area. Module is the same word as 모듈, the software component unit, and confuses readers, so use it only in the manuscripts of informatization planning and requirements definition
@@ -142,6 +144,7 @@
     + A project that requires both plan development and a proof of concept (PoC) is described entirely with Modules and Tasks. Organize the proof of concept as a Task and specify the target work of the verification, the success criteria, the evaluation method, and where the results will be used
     + Organize a proof of concept that runs in parallel over several stages as a separate Module, and state the Tasks that reflect its results (target model design, sizing, and so on)
     + For a project whose RFP requires a pilot build together with requirement specifications, describe the pilot build content with the requirement implementation unit
+    + For a project that requires informatization planning and requirements definition together (developing an ISP and an ISMP at once, and so on), organize the consulting requirement divisions of the RFP as Modules and organize the content of the Requirements Definition Framework of methods.md (requirements analysis, requirements specification, build project implementation plan) as Tasks of the relevant Modules
 - The table below maps the principles of each project type to the expressions of the system. The names of principles, standards, and methodologies are design language, and the manuscripts write only the names in the RFP
 
 | Project type | Principle | Expressions of the system and practice |
@@ -164,7 +167,7 @@
 | 구축, 개발 (build, development) | Build is the whole work of composing equipment, software, and data to bring a system into operation. Development is the making of application software within it. The system gives these words no separate definition, so check the scope in which the RFP uses them |
 | 고도화, 재구축, 기능 개선 (enhancement, rebuild, functional improvement) | Divisions of projects that target a system in operation. As the name of a project type, use the RFP notation as it is. Replace predicate usage ("역량 고도화" and so on) with a description of the object of change and the level after the change |
 | 운영 (operation) | Activities needed for the normal running of a delivered system. Operation planning and management, monitoring, testing, user support, and so on |
-| 유지관리 (maintenance) | Improvement activities such as changing, adding, and supplementing functions of a completed system, and repair of defects found after the warranty repair period. 유지보수 is a general name, and the manuscripts use the RFP notation |
+| 유지관리 (maintenance) | Improvement activities such as changing, adding, and supplementing functions of a completed system, and repair of defects found after the warranty repair period. 유지보수 is a general name. The manuscripts use the RFP notation, and when the RFP mixes the two notations, unify on the notation of the project name |
 | 하자보수 (warranty repair) | The work in which the contractor fixes defects of software and information systems found during the warranty repair period. Describe its target, scope, and period separately from maintenance, and check the period and scope in the RFP and the contract conditions |
 | 요구사항 (requirement) | A requirement the RFP presents with an ID. The basic classification is system equipment composition, functions, performance, interfaces, data, testing, security, quality, constraints, project management, and project support. RFPs for informatization planning and requirements definition present the work to perform as consulting requirements |
 | 요구사항 고유번호 (requirement ID) | The identifying notation of one requirement. A combination of a classification abbreviation and a serial number is customary, and abbreviations differ by agency, so use the RFP notation as it is |
@@ -228,23 +231,26 @@
 - Apply the fields of 00_제안전략서.md as follows
     + (Underlying needs) Materials on the procurement circumstances are failures and complaints about the current system, findings of audits and evaluations, enforcement dates of laws and systems, timing of budget reflection, the implementation stage of preceding plans, results of the previous project, and so on
     + (Responding module) For system build, enter the section ID and the requirement group. For operation and maintenance, enter the section ID and the service area
-    + (Competitive landscape) Compose competitor types to fit the project from large system integration contractors, mid-sized and specialized contractors, product vendors, current operation contractors, consulting firms, and so on. The eligibility check is in the Proposal Strategy section of SKILL.md
+    + (Competitive landscape) Compose competitor types that meet the eligibility requirements from large system integration contractors, mid-sized and specialized contractors, product vendors, current operation contractors, consulting firms, and so on. The eligibility check is in the Proposal Strategy section of SKILL.md
     + (Implementation strategy derivation) Examples for the engagement characteristics column are transition during operation, the number of linked agencies, the quality of data to migrate, a fixed law enforcement date, the security regime, and the size of user groups. Applying the standard framework, complying with security standards, applying the methodology, and responding to audits are duties of every bidder, so enter them in the engagement characteristics column
-    + (Staff candidate pool) Replace role names with the RFP notation (사업관리자, 분야별 책임자, and so on)
+    + (Staff candidate pool) Replace role names with the RFP notation (사업관리자, 분야별 책임자, and so on). Compose the candidates from staff who meet the affiliation requirements of the RFP (period of employment, the criterion for being treated as subcontracting, and so on)
     + (Key wording dictionary) Add a registration category column to the table as the fourth column (Vocabulary Criteria section)
 - Additional rules for step 1
     + (Number column) In the number column of 01_요구항목표.md, enter the requirement ID in its original notation. Use the classification names, abbreviations, and numbers as the RFP writes them, and for an RFP that writes only classification names and numbers without abbreviations, keep that notation
     + (Parent item column) Enter the requirement classification and the requirement name as a path (for example "기능 요구사항 > 통합 회원 관리")
-    + (Splitting rows by detail) For a requirement whose details hold several items, give a serial number after the ID and split the rows by item (for example SFR-001-1, SFR-001-2). Enter a requirement with one detail as one row under its ID as it is. Check the placement per detail item with `check rfp`
+    + (Splitting rows by detail) For a requirement whose details hold several items, give a serial number after the ID and split the rows by item (for example SFR-001-1, SFR-001-2). Enter a requirement with one detail, and a requirement whose details are a list of targets (a function list, an equipment list, and so on), as one row under its ID as it is. Check the placement per detail item with `check rfp`
     + (Items without numbers) For a build project that presents task items without IDs, enter numbers by the serial numbering of the empty requirement items table (R1, R2, and so on) and compose requirement groups by task item. For items without numbers in an RFP that has requirement specifications, such as the project scope, transfer in the same way only the content absent from the requirements
     + (Scope of identifiers) Serial numbers and R numbers are row identifiers of the design file. The manuscripts write the RFP's requirement IDs or task item names
+    + (Notation mismatch) When the numbers or names differ between the summary list and the detailed specifications of the requirements, use the notation of the detailed specifications and confirm the mismatched items with the user
     + (Placement sections) For requirement classifications that have no section in the designated table of contents (planning, commercialization, equipment, certification, and so on), first set the placement section per classification and enter it in the placement section column. The placement criterion is the evaluation item of the requirement, and the placement is marked in the requirement lookup table
     + (Writing guide) For an announcement that has a detailed writing guide per evaluation item, transfer the instruction sentences (the content to present per section) into 01_요구항목표.md as rows. Record writing rules such as volume and format in basic project conditions according to the RFP Dissection section of SKILL.md
     + (Scoring table) 01_배점표.md transfers the evaluation table of the announcement verbatim. Enter the evaluation areas in the evaluation item column and the evaluation items in the detailed evaluation item column, and settle the correspondence between evaluation items and requirement classifications in the deciding section column
     + (Attached forms) Record the list of attached forms and the submission format (lookup table, separation of quantitative and qualitative proposals, volume limits, and so on) in the writing rules row of basic project conditions in 00_제안전략서.md. Write the forms within the scope the user requests
+    + (Anonymous writing) For an announcement that requires the evaluation copy of the proposal to leave out information that identifies the company, record that requirement in the writing rules row and use the notation the RFP designates for the proposer in the manuscripts
 - Additional rules for step 2 (system build, operation and maintenance)
     + (Manuscript file names) For a project with more original sections than the default file names cover, use the sequence prefix of the Chapter Structure section of SKILL.md. The first digit after the sequence prefix sets the check type, so give an original section without a default number a number that starts with 3 (for example 20-35_기능요구사항.md)
-    + (Common part templates) When the designated table of contents has sections that match the proposer's general status, the project organization, and the management area, use the templates (41, 61, 62) as the manuscripts of those sections. Delete templates without a matching section and templates of sections rewritten as original after user confirmation at the step 2 approval
+    + (Common part templates) When the designated table of contents has sections that match the proposer's general status, the project organization, and the management area, use the templates (41, 61, 62) as the manuscripts of those sections. Delete templates without a matching section and templates of sections rewritten as original after user confirmation at the step 2 approval. Replace the research service words in the templates in use (연구책임자, Module, 자문위원회, and so on) by the word correspondence table of the Scope of SKILL.md section
+    + (Sections without points) For sections that are in the designated table of contents and carry no points (general status, lookup table, abbreviation table, and so on), add rows to 02_섹션대장.md after running `ledger`. The added rows are kept when `ledger` runs again
     + (Storyline execution part) The rows of the execution part table of 02_스토리라인.md are sections and requirement groups (subsections) for system build, and service areas and operation tasks for operation and maintenance. Replace the Module and Task headers of the table with those words, and in the one line enter the conclusion of the implementation plan or operation method and the work change
     + (Self-check correspondence) In the self-check of the Storyline Finalization section of SKILL.md, compare Module and Task names by comparing subsection headings with 02_섹션대장.md and 01_요구항목표.md. For a project whose designated table of contents has no Features and Strengths section, check that each differentiation point has an implementation strategy judgment statement or a requirement group judgment statement
     + (Lists attached to the approval request) Attach as lists to the approval request the term list by registration category and the list of content the skill set provisionally (including the draft technology composition). The number of items for confirmation in the Storyline Finalization section of SKILL.md applies to questions that need the user's judgment
@@ -256,9 +262,12 @@
 - Classify a section of management or support character with 5 or more attributed points as original so that it meets the volume units (Chapter Structure section of SKILL.md)
 - (Requirement lookup table) Place it in a project that presents requirements with IDs. Its originals are 01_요구항목표.md and 02_섹션대장.md
     + When the RFP designates the form or placement, apply that designation. For an announcement that designates one lookup table for the whole document, leave out the lookup tables per section
+    + Use the announcement's notation for the name of the table (참조표, 수용 조견표, and so on). When the announcement uses the name 조견표 for another table (a summary table of evaluation items and so on), write the table of requirements under the other name the announcement gives
+    + Write the page number column of a form as the place (section, subsection), and state in the final report that page numbers are to be entered in the submission copy
     + In a project without a designation, place a lookup table per section at the head of each section that describes requirements. Before the table, place one ❍ that holds the gist of the table
     + The default columns are 요구사항 고유번호 (requirement ID), 요구사항 명칭 (requirement name), 구현 방안의 요지 (gist of the implementation plan), and 수록 위치(항) (place, by subsection). In the place column, enter the corresponding Module and Task for a project described with Modules and Tasks, and the corresponding service area and operation task for operation and maintenance
-    + For a lookup table designated for a place outside the chapters (an attachment at the front of the proposal and so on), confirm the composition of the manuscript files with the user at the step 2 approval
+    + Place a lookup table for the whole document at the designated place, and at the end of the last chapter when no place is designated
+    + For a lookup table designated for a place outside the chapters (an attachment at the front of the proposal and so on), compose it as the first manuscript file without a chapter heading, with a page break line (`---`) at the end of the file, and confirm it with the user at the step 2 approval
 
 ### Informatization Planning
 
@@ -276,6 +285,8 @@
 - For an engagement that includes build cost estimation, specify in the Task the estimation criteria (functional size, equipment capacity, sources of unit prices) and the edition of the guide applied. For the scope of build costs (whether operation and maintenance costs are included, and so on), apply the definitions of the RFP and the guide
 - The items and amount criteria of the review viewpoints differ by guide edition, so check them in the guide current at the time of writing
 - IT planning outside mandatory scope applies the RFP's task structure and uses the review viewpoints above as a reference for the quality criteria of the final results
+- For an engagement whose mandatory status could not be confirmed, apply the review viewpoints as quality criteria of the final results and report the status as unconfirmed in the final report
+- The names of the review viewpoints are design language. The manuscripts reflect their content in the description of the corresponding Tasks
 
 ### Requirements Definition
 
@@ -284,7 +295,8 @@
     + The requirements elicitation Task specifies the user groups, the survey methods (interviews, questionnaires, workshops, and so on) and scale, and the criteria for classifying and numbering requirements
     + The requirements review Task specifies the review criteria for duplicates and conflicts, the priority evaluation criteria, and the settlement procedure and its participants
     + The budget development Task specifies the procedure for estimating functional size and equipment size from the requirements and the calculation ground materials
-    + Present drafts of the requirements specification and the requirements relation table as filled tables
+    + Present drafts of the requirements specification and the requirements relation table as filled tables. For requirement numbers in the drafts, use the classification notation of the RFP or the guide, and when there is none, use Korean classification names and serial numbers
+    + `check tone` reports the final result name 제안요청서(안) (draft RFP) as an RFP mention WARN, so register it in the key wording dictionary
 
 ### System Build
 
@@ -325,10 +337,10 @@
     + (확인 방법) The kind of test that confirms the requirement is met, the pass criteria, the timing, and the work products
     + (Performance-type label set) For requirements whose result is human activity (planning, design advisory, verification and advisory, commercialization support, and so on), replace the label set with (수행 방법) (method of performance), (산출물) (work products), and (확인 방법). Under the method of performance, describe the procedure, the performing actor, and the timing of participation of the ordering agency and other contractors
 - (Description criteria by requirement classification) Compose the order of describing the implementation plan by the nature of the classification
-    + Describe performance, quality, and security requirements in the order of target level, means of achievement, and measurement method
+    + Describe performance, quality, and security requirements under the (구현 방안) label in the order of target level, means of achievement, and measurement method. Keep the label set of the section
     + For interface requirements, compare alternatives for the link method and present the grounds for the chosen method
     + Present constraints as a table of the objects of compliance (laws, standards, guidelines) and the places they apply
-    + Describe requirements of the project management and project support classifications with the content models of the management plan and the support plan even when they have IDs, and mark their places in the requirement lookup table
+    + Describe requirements of the project management and project support classifications, and requirements placed in sections of the management and support chapters, with the content models of the management plan and the support plan even when they have IDs, and mark their places in the requirement lookup table
 - (Applying to data build projects) For a project whose final result is a data build, such as a knowledge graph, corpus, or database, data requirements are the center of the description
     + For each requirement group, specify the build target and volume, base materials, build guidelines and work procedure, quality criteria for accuracy and consistency, and verification methods and error handling procedure
     + Write a requirement that requires both a build plan and a pilot application in the same unit of description, and present the output information (plan, guidelines, built data, verification results) per requirement
@@ -355,7 +367,9 @@
     + (수행 방법) The procedure from intake to closure, the processing actor, judgment criteria, and tools used. Present the procedure with a process table
     + (서비스 수준) Indicator, formula, target, measurement data, and evaluation cycle. Use the indicators and target values of the RFP and the public notice verbatim, and describe the proposer's additional targets separately
     + (확인 기준) (check criterion) For a project without service level indicators or service level agreement requirements, replace (서비스 수준) with (확인 기준) and describe the RFP's criteria (processing deadlines, inspection cycles, reporting cycles, and so on). Mark indicators and target values not in the RFP separately as the proposer's proposal
-    + (Requirement correspondence) For an RFP that presents operation and maintenance requirements with IDs, requirement divisions correspond to service areas and requirements to operation tasks. Place a requirement lookup table at the head of the operation plan section
+    + The replacement with (확인 기준) applies to the whole project, and the caption and headers of the overview table also replace 서비스 수준 with 확인 기준. Separate the RFP's criteria and the proposer's proposals with markers such as (요구) (required) and (제안) (proposed), and explain the markers with ※ below the table
+    + Place one or more tables or figures for each service area (a process table, an inspection item table, and so on)
+    + (Requirement correspondence) For an RFP that presents operation and maintenance requirements with IDs, requirement divisions correspond to service areas and requirements to operation tasks. Place a requirement lookup table at the head of the operation plan section (the criteria are in the requirement lookup table item)
 - (Maintenance divisions) Handle maintenance requests in the divisions of defect correction, preventive action, adaptation to environmental change, and improvement of functions and performance, and present the processing procedure and deadlines. Use the RFP notation for the division names
 - (Incident response and recovery) Describe the criteria for incident grades, the response procedure and target time per grade, the reporting structure, root cause analysis and recurrence prevention, and recovery drills. Check the target values for grades and times in the RFP and the public notice
 - (Service level management) Apply to a project whose RFP requires service level management. Describe the procedures for measurement, reporting, evaluation, actions when levels are not met, and derivation of improvement initiatives, and place an indicator definition table (indicator, formula, target, measurement data, cycle)
@@ -386,11 +400,13 @@
 - The sources of the flagged vocabulary are TONE_FAIL in the settings part of scripts/proposal.py and the lexicon.md replacement table. Flagged words that often overlap with technical terms are 인터페이스, 매핑, 파이프라인, 게이트, 인계, 입력값, 출력값, 출력물, 연계 구조, 케이스, 포인트, 전제조건, WBS, 마일스톤, and so on
 - Criteria for the registered notation
     + (Compound notation) Register a compound notation that shows what it modifies (연계 인터페이스, 사용자 인터페이스, API 게이트웨이, 데이터 매핑 정의서, 배포 파이프라인, 입력값 검증, 테스트 케이스, 업무 인수인계, and so on). The manuscripts also use the registered notation
+    + (Original notation first) When the RFP has an original notation for the same object, prefer using that notation over registering a new one
     + (Single words) Register a single word (인터페이스, 파이프라인, and so on) when the RFP uses that word alone as a requirement classification name or a task name
     + (Short words) The whitelist collects notations of four or more characters and uppercase English abbreviations (Checks section of SKILL.md). Register words of fewer than four characters (매핑, 배치, 인계, and so on) as compound notations of four or more characters (데이터 매핑, 배치 작업, 인수인계, and so on) and unify the manuscript notation on the registered notation (for example, write "산출물 인계" as "산출물 인수인계")
     + (Management terms) Use the official Korean notation first (위험, 범위, 단계, 활동, 작업, 이행계획, 주요 일정, 작업분류체계, and so on). Register English abbreviations and loanword notations (WBS, 마일스톤, and so on) in the original category when the RFP uses that notation
-    + (Section names) When a section name of the writing guide matches the flagged vocabulary (전제조건 and so on), register it in the original category
-    + (Industry jargon in the RFP) When the RFP uses industry jargon in a service name or requirement name, register the whole name in the original category and use it only where the name is quoted. Narrative sentences use the expressions of official documents
+    + (Section names) When a section name of the writing guide contains flagged vocabulary (전제조건 and so on), register the whole section name in the original category
+    + (Abbreviation table) When a full name in the abbreviation table or in a term explanation contains flagged vocabulary (응용 프로그램 인터페이스 and so on), register it in the technical category
+    + (Flagged vocabulary in the RFP text) When the RFP uses industry jargon or flagged vocabulary in a service name, a requirement name, or a requirement sentence, register the whole name in the original category and use it only where the name is quoted. Narrative sentences use the expressions of official documents and the replacements of lexicon.md
 - Registration timing
     + Enter the terms used in the design files (overview table, storyline, draft technology composition) and the terms to be used in the manuscripts in the dictionary before the step 2 approval request, and attach the term list by registration category to the approval request
     + Terms to be added from step 3 on are fixed again with `check tone --reset-whitelist` after user confirmation
@@ -409,7 +425,7 @@
     + Use at most one English abbreviation without explanation in a sentence. Convert compositions where abbreviations run on into a table and add their meanings with ※ below the table
     + Use the official notation for product names, standard numbers, and versions, and enter them only where they ground a choice
 - Description for readers outside the technical specialty
-    + The first □ and the first ❍ of a section describe the changes in work and for users without technical terms
+    + In the sections of system build and operation and maintenance and in the argument sections of informatization planning and requirements definition, the first □ and the first ❍ describe the changes in work and for users without technical terms
     + State the meaning of a technical term at its first appearance with a noun phrase on the same line or with a `※ (용어) 설명` note (the term definition format of the Sentence Discipline section of SKILL.md)
     + Describe with each technical term the change the reader will see. For example, write "신청 집중 기간의 접속 지연 해소" (no access delays during peak application periods) together with "컨테이너 기반 자동 확장 적용" (container-based auto scaling)
     + Write plain description in easy words of formal written style and keep the accuracy of the technical content
@@ -429,7 +445,8 @@
 - The targets and FAIL conditions of `check all` are the same as in the Checks section of SKILL.md. System build and operation and maintenance have no 원고/5*.md, so the Task density check has no target file, and the volume composition check confirms the structure of the units of description
 - Add the items below to the in-depth review of step 5
     + (Requirement tracing) Every row of the requirement items table is described in the corresponding subsection of the manuscripts, and the IDs and requirement names match the original notation. The places in the requirement lookup table match the actual places
-    + (Unit of description) Each requirement group and operation task has a judgment statement, a label set, and a table or figure. The implementation plan of each requirement group specifies components, procedures, and technology
+    + (Unit of description) Each requirement group has a judgment statement, a label set, and a table or figure, and its implementation plan specifies components, procedures, and technology. Each operation task has a □ heading and a label set, and each service area has a table or figure
+    + (Vocabulary of the overview table) 02_모듈총괄표.md is outside `check tone` (the check reads the manuscript files). Check the main task and work content cells of the overview table directly by the criteria of the Vocabulary Criteria section
     + (Objects of terms) The terms in the whitelist WARN list of `check tone` are used as original RFP terms or names of technical objects. The registration category matches the registration condition
     + (Reading outside the specialty) In each section, the first □ and the first ❍ alone explain the changes in work and for users. Technical terms and abbreviations have explanations at their first appearance
     + (Promises that can be checked) Every level expression has a figure, measurement method, and check timing. The proposer's target values are presented with the means of achieving them
