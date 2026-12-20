@@ -2417,6 +2417,29 @@ def _lock_whitelist(work: str, terms: list[str], reset: bool) -> tuple[str | Non
     return None, None
 
 
+# 화이트리스트로 어조 점검에서 제외된 색출 어휘의 용례 확인 안내
+# Why: 사전에 등록한 용어(인터페이스, 게이트웨이, 평가위원회 등)는 어조 점검에서 제외되므로 사람과 조직의 서술에 사용된 용례가 점검 없이 남을 수 있음. 작성자가 원고에서 확인할 용어와 출현 횟수를 경고로 제시
+WHITELIST_AUDIT_LABEL = "화이트리스트 용어 가운데 색출 어휘를 포함한 용어 {n}건: {items}. 용어마다 RFP 원문 용어, 확정한 명칭, 기술 대상(시스템, 데이터, 장비, 산출물 등)의 이름으로 사용되었는지 원고에서 확인"
+WHITELIST_AUDIT_ITEM = "{term}({count}회)"
+
+
+def _masked_tone_terms(work: str, terms: list[str]) -> list[tuple[str, int]]:
+    """화이트리스트 용어 가운데 어조 점검의 색출 어휘를 포함한 용어와 원고 출현 횟수. 출현 0회인 용어는 제외
+    terms는 긴 용어부터 정렬된 목록. 집계한 용어를 대체 문자로 바꾼 본문에서 다음 용어를 집계하므로 긴 용어에 포함된 짧은 용어의 중복 집계가 없음"""
+    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in TONE_FAIL + FRAMEWORK_FAIL)}
+    if not tone_terms:
+        return []
+    body = "\n".join(pathlib.Path(f).read_text(encoding="utf-8") for f in manuscript_files(work))
+    found = []
+    for t in terms:
+        count = body.count(t)
+        if count:
+            body = body.replace(t, WHITELIST_MASK * len(t))
+            if t in tone_terms:
+                found.append((t, count))
+    return found
+
+
 def _mask_whitelist(ln: str, terms: list[str]) -> str:
     for t in terms:
         if t in ln:
@@ -2509,6 +2532,9 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
+    masked = _masked_tone_terms(work, terms)
+    if masked:
+        warns.append(WHITELIST_AUDIT_LABEL.format(n=len(masked), items=", ".join(WHITELIST_AUDIT_ITEM.format(term=t, count=n) for t, n in masked)))
     # 화이트리스트 고정은 핵심 워딩 사전을 둔 유형(제안서, 연구개발계획서)에 적용. 보고서와 기획서는 수집한 용어의 점검 제외만 적용
     lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind in WHITELIST_PENDING else (None, None)
     if lock_fail:
