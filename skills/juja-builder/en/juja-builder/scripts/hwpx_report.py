@@ -2281,7 +2281,9 @@ class Builder(TocMarks):
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
         self._break_before_block(t.paragraph)
         if e.text:
+            self.caption_uncounted = bool(e.data.get("uncounted"))   # the caption of an uncounted table is written without a number and without a list entry
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
+            self.caption_uncounted = False
         t.set_column_widths(widths)
         bf = {}
         fit = e.data.get("fit")

@@ -243,6 +243,7 @@ EMPHASIS_SENTENCE_NOTICE = 3        # count above which build reports the emphas
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
 HEADLESS_SPEC_RE = re.compile(r"^\(\s*머리글\s*[:：]\s*없음\s*\)$")   # headerless table directive line: (머리글: 없음). The first row is typeset as body cells too, and only cells starting with `# ` take the header shape
+UNCOUNTED_SPEC_RE = re.compile(r"^\(\s*표\s*번호\s*[:：]\s*제외\s*\)$")   # uncounted table directive line: (표 번호: 제외). The caption stays without a number and the table leaves the table number count and the list of tables (form tables such as a cover or a summary)
 DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # box diagram directive line: (도식: 상자). Box title cells are `# title`; flow mark cells and empty cells are typeset without borders
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # separator of column width values (comma or space)
@@ -437,11 +438,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, and `(머리글: 없음)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)`, and `(표 번호: 제외)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
     - `(요약 상자: sentence)` directive lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, diagrams, headless, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), 0, False
+    kept, specs, longs, splits, emphs, diagrams, headless, uncounted, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -462,13 +463,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if HEADLESS_SPEC_RE.match(st):
             headless.add(table_idx)
             continue
+        if UNCOUNTED_SPEC_RE.match(st):
+            uncounted.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs or diagrams or headless:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
+    if specs or longs or splits or emphs or diagrams or headless or uncounted:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -491,6 +495,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 lib.mark_diagram(e)
             if ti in headless:
                 lib.mark_headless(e)
+            if ti in uncounted:
+                e.data["uncounted"] = True
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -786,6 +792,7 @@ class ProposalLayout:
     Record functions the writers implement: para, heading_para, band_emit (records the number-cell paragraph in band_host), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
     binding_chapter_start, binding_anchor, binding_divider_end (binding page alignment)"""
+    caption_uncounted = False   # whether the table being written is a (표 번호: 제외) table. The writer turns it on only while it writes the table caption
 
     def _cell_line_role(self, line: str) -> str | None:
         """A cell line with only one symbol (○ in a comparison matrix, and so on) is not treated as a bullet.
@@ -893,7 +900,7 @@ class ProposalLayout:
         The word and brackets are the caption labels (hwpx_report.py LABEL_DEFAULTS)"""
         prefix = self.p.get("caption_prefix")
         cap = lib.label("caption.table" if kind == "TABLE" else "caption.figure")
-        if prefix is None:
+        if prefix is None or self.caption_uncounted:   # a (표 번호: 제외) table takes an unnumbered caption in a numbered caption profile too
             label = f"{cap['open']}{text}{cap['close']}"
             return {"open": label, "num": None, "close": "", "text": label}
         self.cap_n[kind] = self.cap_n.get(kind, 0) + 1
@@ -1284,12 +1291,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         return tbls[-1] if tbls else None
 
     def after_table(self, e: Element):
-        """Turn ■ cells into shaded cells, and in numbered caption profiles remove tables without captions from the number count (so list of tables numbers match 한/글 automatic numbers)"""
+        """Turn ■ cells into shaded cells, and remove from the number count the tables without captions in numbered caption profiles and the (표 번호: 제외) tables (so list of tables numbers match 한/글 automatic numbers)"""
         self.mark_pending_caption()
         tbl = self._last_tbl()
         if tbl is None:
             return
-        if self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "TABLE":
+        if (e.data.get("uncounted") or (self.p.get("caption_prefix") and not e.text)) and tbl.get("numberingType") == "TABLE":
             tbl.set("numberingType", "NONE")
         rows = e.data.get("rows") or []
         if not any(self.special_cell(c) for row in rows for c in row):

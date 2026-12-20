@@ -254,6 +254,7 @@ EMPHASIS_SENTENCE_NOTICE = 3        # 강조 문장 개수를 알리는 기준. 
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 HEADLESS_SPEC_RE = re.compile(r"^\(\s*머리글\s*[:：]\s*없음\s*\)$")   # 머리글 없는 표 지시 줄: (머리글: 없음). 첫 행도 본문 칸으로 조판하고 `# `로 시작하는 칸만 머리글 모양
+UNCOUNTED_SPEC_RE = re.compile(r"^\(\s*표\s*번호\s*[:：]\s*제외\s*\)$")   # 번호 제외 표 지시 줄: (표 번호: 제외). 캡션은 번호 없이 유지하고 표 번호 집계와 표 목차에서 뺌 (표지, 요약문 같은 서식 표)
 DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # 상자 도식 지시 줄: (도식: 상자). 상자 제목 칸은 `# 제목`, 진행 기호 칸과 빈 칸은 테두리 없이 조판
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # 열 폭 값의 구분 (쉼표나 빈칸)
@@ -448,11 +449,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)`, `(표 번호: 제외)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
     - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, diagrams, headless, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), 0, False
+    kept, specs, longs, splits, emphs, diagrams, headless, uncounted, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -473,13 +474,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if HEADLESS_SPEC_RE.match(st):
             headless.add(table_idx)
             continue
+        if UNCOUNTED_SPEC_RE.match(st):
+            uncounted.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs or diagrams or headless:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits or emphs or diagrams or headless or uncounted:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -502,6 +506,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 lib.mark_diagram(e)
             if ti in headless:
                 lib.mark_headless(e)
+            if ti in uncounted:
+                e.data["uncounted"] = True
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -797,6 +803,7 @@ class ProposalLayout:
     작성기가 구현할 기록 함수: para, heading_para, band_emit(번호 칸 문단을 band_host에 기록), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
     binding_chapter_start, binding_anchor, binding_divider_end(제본용 쪽 맞춤)"""
+    caption_uncounted = False   # 기록 중인 표가 (표 번호: 제외) 표인지. 작성기가 표 캡션을 기록하는 동안만 켬
 
     def _cell_line_role(self, line: str) -> str | None:
         """기호 하나만 있는 셀 줄(비교 매트릭스의 ○ 등)은 글머리로 보지 않는다.
@@ -904,7 +911,7 @@ class ProposalLayout:
         낱말과 괄호는 caption 라벨(hwpx_report.py LABEL_DEFAULTS)"""
         prefix = self.p.get("caption_prefix")
         cap = lib.label("caption.table" if kind == "TABLE" else "caption.figure")
-        if prefix is None:
+        if prefix is None or self.caption_uncounted:   # (표 번호: 제외) 표는 번호 캡션 프로파일에서도 번호 없는 캡션
             label = f"{cap['open']}{text}{cap['close']}"
             return {"open": label, "num": None, "close": "", "text": label}
         self.cap_n[kind] = self.cap_n.get(kind, 0) + 1
@@ -1295,12 +1302,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         return tbls[-1] if tbls else None
 
     def after_table(self, e: Element):
-        """■ 셀을 음영 셀로 바꾸고, 번호 캡션 프로파일에서 캡션 없는 표는 번호 집계에서 뺌 (표 목차 번호와 한/글 자동번호 일치)"""
+        """■ 셀을 음영 셀로 바꾸고, 번호 캡션 프로파일의 캡션 없는 표와 (표 번호: 제외) 표는 번호 집계에서 뺌 (표 목차 번호와 한/글 자동번호 일치)"""
         self.mark_pending_caption()
         tbl = self._last_tbl()
         if tbl is None:
             return
-        if self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "TABLE":
+        if (e.data.get("uncounted") or (self.p.get("caption_prefix") and not e.text)) and tbl.get("numberingType") == "TABLE":
             tbl.set("numberingType", "NONE")
         rows = e.data.get("rows") or []
         if not any(self.special_cell(c) for row in rows for c in row):

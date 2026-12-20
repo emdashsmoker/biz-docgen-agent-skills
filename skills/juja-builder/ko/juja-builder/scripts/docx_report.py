@@ -620,7 +620,9 @@ class DocxBuilder(lib.TocMarks):
         pos_role = lib.table_pos_role(self.p, bool(e.text))   # 캡션 없는 표는 그림위치 스타일의 여백
         self._spacer(pos_role, "before")
         if e.text:
+            self.caption_uncounted = bool(e.data.get("uncounted"))   # 번호 제외 표의 캡션은 번호와 목차 등록 없이 기록
             self._caption("TABLE", e.text, "TOP")
+            self.caption_uncounted = False
         t = self._new_table(nrow + head + len(sources), widths)
         vspans, hspans = lib.table_spans(rows, hdr, self.merge_mode)
         # 병합 영역: 앵커(행, 열) → (끝 행, 끝 열). 행은 머리글 포함 원고 행 기준

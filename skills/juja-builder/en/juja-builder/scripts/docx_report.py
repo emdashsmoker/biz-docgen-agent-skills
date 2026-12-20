@@ -621,7 +621,9 @@ class DocxBuilder(lib.TocMarks):
         pos_role = lib.table_pos_role(self.p, bool(e.text))   # a table without a caption takes the margins of the figure position style
         self._spacer(pos_role, "before")
         if e.text:
+            self.caption_uncounted = bool(e.data.get("uncounted"))   # the caption of an uncounted table is written without a number and without a list entry
             self._caption("TABLE", e.text, "TOP")
+            self.caption_uncounted = False
         t = self._new_table(nrow + head + len(sources), widths)
         vspans, hspans = lib.table_spans(rows, hdr, self.merge_mode)
         # merge area: anchor (row, column) → (end row, end column). Rows count manuscript rows including the header
