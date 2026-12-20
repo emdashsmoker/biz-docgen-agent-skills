@@ -868,12 +868,14 @@
 - A job whose writing scope is all attached forms fills the cells of every attached form, including forms for web entry reference. Enter the values of the body as they are in cells with the same content as the body (R&D budget tables, indicators, and so on), and ask the user with a list for the cells without materials
 - For a table of an attached form (cover, summary, tables of the institution status and R&D budget forms, and so on), put a `(표 번호: 제외)` directive line between the caption and the table, which leaves it out of the table number count and the list of tables. Keep the caption as it is. The table numbers and the list of tables cover the data tables of the body
 - The cover and the summary are independent units in the document structure, so put a page break line (`---`) at the end of each manuscript so that the content after it starts on a new page
-- An attached form starts on a new page for each bundle (chapter, R&D institution, person in charge, and so on), and the titles and tables within a bundle follow one another
+- A chapter of the attached forms starts on a new page through the chapter-level page break, so put no page break line on top of it
+- The form of one person in charge (from the personal details to its last table) is an independent unit, so put a page break line at the end of the form so that the form of the next person in charge or the next item starts on a new page
+- Lay out the titles and tables within one unit (a chapter, the form of one person in charge) continuously
     + Place a table so that it sits whole on one page with its title, and place together the tables that fit on one page. Only a table longer than one page is divided between pages by the long-table handling
-    + Lay out the tables of attached forms such as the institution status and the R&D budget continuously, without page break lines. Where the next table is larger than the remaining space, raise the row height of the table on the page before so that the bottom of the table meets the lower part of the page
-    + In the render review, for a page where the blank space below the table is one third of the page height or more, raise the row height of the table on that page and render again. The last page of a bundle is left out
+    + Lay out the tables of the other attached forms, such as track records, facilities and equipment, general status, and the R&D budget, continuously, without page break lines. Where the next table is larger than the remaining space, raise the row height of the table on the page before so that the bottom of the table meets the lower part of the page
+    + In the render review, for a page where the blank space below the table is one third of the page height or more, raise the row height of the table on that page and render again. The last page of a unit is left out
     + Adjust the row height by raising the `줄 간격` (line spacing) value of the typesetting adjustment line before the table. It is the same adjustment as selecting a table in 한/글 and raising the row height, and `칸 여백` (cell margin) changes the left and right margins too, so use `줄 간격` for tables with many amount columns
-    + Set the row heights of the tables of one bundle to similar values. Keep as it is a blank space that would fill only by raising the row height until it reads awkwardly (the last page of a bundle and so on)
+    + Set the row heights of the tables of one unit to similar values. Keep as it is a blank space that would fill only by raising the row height until it reads awkwardly (the last page of a unit and so on)
     + The page fill criteria (Typesetting section of SKILL.md) apply to the chapters of the body
 
 ## Form Copy Path
