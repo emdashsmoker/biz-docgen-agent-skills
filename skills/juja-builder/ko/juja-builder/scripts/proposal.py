@@ -2241,40 +2241,67 @@ def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
     return terms, forbidden
 
 
-# 요구사항 고유번호의 원고 출현 점검
-# Why: 평가위원은 고유번호로 요구사항의 반영 여부를 확인하므로 원고에 없는 고유번호는 요구사항의 누락으로 읽힘
-REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # 분류 약어나 분류명, 구분 기호, 번호로 구성한 고유번호(SFR-001, 기능-01). 행 식별 표기(R1, W2)는 대상 밖
+# 요구사항 고유번호의 원고 표기 점검
+# Why: 평가위원은 고유번호로 요구사항의 반영 여부를 확인하므로 해당 절에 없는 고유번호는 요구사항의 누락으로 읽힘
+REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # 분류 약어나 분류명, 구분 기호, 번호로 구성한 고유번호(SFR-001, 기능-01)
+REQ_ROW_ID_RE = re.compile(r"^[A-Z]\d+$")              # 설계 파일의 행 식별 표기(R1, W2). 원고에 표기하지 않는 번호
 REQ_DETAIL_SUFFIX_RE = re.compile(r"^(.+\d)-\d+$")     # 세부내용 행의 일련번호(SFR-001-1). 일련번호 앞부분이 고유번호
+REQ_NAME_SEP = ">"                                     # 상위 항목 열의 경로 구분(분류 > 명칭). 마지막 경로가 요구사항 명칭
+REQ_LABEL = "(요구사항)"
 REQ_ID_ABSENT_LABEL = "요구사항 고유번호 '{rid}' 원고 출현 0회 (요구항목표의 고유번호는 요구사항 명칭과 함께 원고에 표기)"
 REQ_ID_SECTION_LABEL = "요구사항 고유번호 '{rid}'가 배치 섹션({sec})의 원고에 없음 (조견표 등 다른 원고의 표기만으로는 해당 절의 서술로 읽히지 않음. 배치 섹션의 (요구사항) 라벨에 명칭과 함께 표기)"
+REQ_ROW_ID_LABEL = "행 식별 표기 '{rid}'가 (요구사항) 라벨에 표기됨 (설계 파일용 번호. RFP의 과업 항목 이름으로 표기) {where}"
+REQ_NAME_LABEL = "요구사항 고유번호 '{rid}'와 명칭 '{name}'이 같은 줄에 표기된 위치 없음 (고유번호는 요구사항 명칭과 함께 표기)"
+REQ_NAME_WARN_MAX = 5   # 명칭 병기 경고의 출력 상한. 초과분은 건수로 요약
 
 
-def _requirement_id_findings(work: str, texts: dict[str, str]) -> list[str]:
-    """요구항목표의 요구사항 고유번호가 배치 섹션의 원고에 표기되었는지 점검. 반환은 FAIL 목록. 섹션대장에 원고파일이 없는 섹션은 원고 전체의 출현만 점검
-    세부내용 행(SFR-001-1)은 고유번호(SFR-001)로 합침. 고유번호 형식이 아닌 번호와 범위 외 행은 대상 밖"""
+def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """요구항목표의 요구사항 고유번호가 원고에 바르게 표기되었는지 점검. 반환은 (FAIL 목록, WARN 목록)
+    FAIL: 배치 섹션의 원고에 없는 고유번호, (요구사항) 라벨에 표기된 행 식별 표기. WARN: 명칭과 같은 줄에 표기된 위치가 없는 고유번호
+    세부내용 행(SFR-001-1)은 고유번호(SFR-001)로 합침. 섹션대장에 원고파일이 없는 섹션은 원고 전체의 출현만 점검"""
     req = os.path.join(work, F_REQ)
     if not os.path.exists(req):
-        return []
+        return [], []
     placed: dict[str, set[str]] = {}
+    names: dict[str, str] = {}
+    row_ids: list[str] = []
     for r in parse_table_rows(pathlib.Path(req).read_text(encoding="utf-8"), "요구항목 원문"):
-        if len(r) < 4 or not REQ_ID_RE.match(r[0]) or OUT_OF_SCOPE in r[3]:
+        if len(r) < 4 or OUT_OF_SCOPE in r[3]:
+            continue
+        if REQ_ROW_ID_RE.match(r[0]):
+            row_ids.append(r[0])
+        if not REQ_ID_RE.match(r[0]):
             continue
         detail = REQ_DETAIL_SUFFIX_RE.match(r[0])
         rid = detail.group(1) if detail else r[0]
         placed.setdefault(rid, set()).update(x.strip() for x in re.split(r"[,，/]", r[3]) if x.strip())
+        if REQ_NAME_SEP in r[1]:
+            names.setdefault(rid, r[1].rsplit(REQ_NAME_SEP, 1)[1].strip())
     ledger = os.path.join(work, F_LEDGER)
     rows = parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(ledger) else []
     sec_files = {r[0]: [os.path.basename(x.strip()) for x in re.split(r"[,，]", r[4]) if x.strip()] for r in rows if len(r) > 4 and r[0]}
-    fails = []
+    lines = [(name, i, ln) for name, text in texts.items() for i, ln in enumerate(text.splitlines(), 1)]
+    fails, name_warns = [], []
     for rid, sections in placed.items():
-        found = {name for name, text in texts.items() if re.search(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])", text)}
+        pat = re.compile(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])")
+        hits = [(name, ln) for name, _, ln in lines if pat.search(ln)]
+        found = {name for name, _ in hits}
         if not found:
             fails.append(REQ_ID_ABSENT_LABEL.format(rid=rid))
             continue
         wanted = {f for s in sections for f in sec_files.get(s, [])}
         if wanted and not any(w in name for w in wanted for name in found):
             fails.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
-    return fails
+        if names.get(rid) and not any(names[rid] in ln for _, ln in hits):
+            name_warns.append(REQ_NAME_LABEL.format(rid=rid, name=names[rid]))
+    if row_ids:
+        row_pat = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(x) for x in dict.fromkeys(row_ids)) + r")(?![0-9A-Za-z-])")
+        for name, i, ln in lines:
+            if REQ_LABEL in ln and (m := row_pat.search(ln)):
+                fails.append(REQ_ROW_ID_LABEL.format(rid=m.group(1), where=f"{name}:{i}"))
+    if len(name_warns) > REQ_NAME_WARN_MAX:
+        name_warns = name_warns[:REQ_NAME_WARN_MAX] + [f"명칭과 같은 줄에 표기된 위치가 없는 요구사항 고유번호 외 {len(name_warns) - REQ_NAME_WARN_MAX}건"]
+    return fails, name_warns
 
 
 def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
@@ -2302,7 +2329,9 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         if variants:
             warns.append(f"RFP 원표기 '{rfp_term}'와 제안서 표기 '{use_term}' 혼용: {sorted(variants)}")
     if work_kind(work) == "proposal":   # 고유번호 표기는 제안서의 요건. 보고서와 계획서는 요구사항 번호를 본문에 표기하지 않음
-        fails += _requirement_id_findings(work, texts)
+        id_fails, id_warns = _requirement_id_findings(work, texts)
+        fails += id_fails
+        warns += id_warns
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
     # 인용한 문헌의 표기는 금지 표현과 문장 경고의 대상이 아니므로 인용 항목을 대체 문자로 치환한 줄로 점검
