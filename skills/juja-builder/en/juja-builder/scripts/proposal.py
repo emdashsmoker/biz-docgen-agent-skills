@@ -2235,16 +2235,15 @@ def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
 REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # an ID made of a classification abbreviation or name, a separator, and a number (SFR-001, 기능-01). Row identifiers (R1, W2) are out of scope
 REQ_DETAIL_SUFFIX_RE = re.compile(r"^(.+\d)-\d+$")     # serial number of a detail row (SFR-001-1). The part before it is the ID
 REQ_ID_ABSENT_LABEL = "requirement ID '{rid}' occurs 0 times in the manuscripts (write each ID of the requirement items table in the manuscripts together with the requirement name)"
-REQ_ID_SECTION_LABEL = "requirement ID '{rid}' is missing from the manuscripts of its placement sections ({sec}) and appears only in other manuscripts"
-REQ_ID_WARN_MAX = 5   # print limit for placement section warnings. The rest is summarized as a count
+REQ_ID_SECTION_LABEL = "requirement ID '{rid}' is missing from the manuscripts of its placement sections ({sec}) (an entry only in another manuscript such as the lookup table does not read as a description in that section. Write it with its name under the (요구사항) label of the placement section)"
 
 
-def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str], list[str]]:
-    """Check that the requirement IDs of the requirement items table are written in the manuscripts. Returns (FAIL list, WARN list)
+def _requirement_id_findings(work: str, texts: dict[str, str]) -> list[str]:
+    """Check that the requirement IDs of the requirement items table are written in the manuscripts of their placement sections. Returns the FAIL list. For a section without a manuscript file in the section ledger, only the occurrence in all manuscripts is checked
     Detail rows (SFR-001-1) are merged into their ID (SFR-001). Numbers that are not in ID form and out-of-scope rows are skipped"""
     req = os.path.join(work, F_REQ)
     if not os.path.exists(req):
-        return [], []
+        return []
     placed: dict[str, set[str]] = {}
     for r in parse_table_rows(pathlib.Path(req).read_text(encoding="utf-8"), "요구항목 원문"):
         if len(r) < 4 or not REQ_ID_RE.match(r[0]) or OUT_OF_SCOPE in r[3]:
@@ -2255,7 +2254,7 @@ def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str
     ledger = os.path.join(work, F_LEDGER)
     rows = parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(ledger) else []
     sec_files = {r[0]: [os.path.basename(x.strip()) for x in re.split(r"[,，]", r[4]) if x.strip()] for r in rows if len(r) > 4 and r[0]}
-    fails, warns = [], []
+    fails = []
     for rid, sections in placed.items():
         found = {name for name, text in texts.items() if re.search(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])", text)}
         if not found:
@@ -2263,10 +2262,8 @@ def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str
             continue
         wanted = {f for s in sections for f in sec_files.get(s, [])}
         if wanted and not any(w in name for w in wanted for name in found):
-            warns.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
-    if len(warns) > REQ_ID_WARN_MAX:
-        warns = warns[:REQ_ID_WARN_MAX] + [f"{len(warns) - REQ_ID_WARN_MAX} more requirement IDs missing from the manuscripts of their placement sections"]
-    return fails, warns
+            fails.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
+    return fails
 
 
 def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
@@ -2294,9 +2291,7 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         if variants:
             warns.append(f"RFP notation '{rfp_term}' mixed with proposal notation '{use_term}': {sorted(variants)}")
     if work_kind(work) == "proposal":   # writing the IDs is a requirement for proposals. Reports and plans do not write requirement numbers in the body
-        id_fails, id_warns = _requirement_id_findings(work, texts)
-        fails += id_fails
-        warns += id_warns
+        fails += _requirement_id_findings(work, texts)
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
     # the wording of cited works is outside prohibited expressions and sentence warnings, so the checks read lines with citation entries masked

@@ -268,7 +268,8 @@
     + The default columns are 요구사항 고유번호 (requirement ID), 요구사항 명칭 (requirement name), 구현 방안의 요지 (gist of the implementation plan), and 수록 위치(항) (place, by subsection). In the place column, enter the corresponding Module and Task for a project described with Modules and Tasks, and the corresponding service area and operation task for operation and maintenance
     + Place a lookup table for the whole document at the designated place, and at the end of the last chapter when no place is designated
     + For a lookup table designated for a place outside the chapters (an attachment at the front of the proposal and so on), compose it as the first manuscript file without a chapter heading, with a page break line (`---`) at the end of the file, and confirm it with the user at the step 2 approval
-- (Requirement notation) Write a requirement ID in the manuscripts together with the requirement name (for example "SFR-001 통합 회원 관리"). Apply the same criterion to the body, labels, and table cells so that the reader sees what the number means at that place
+- (Requirement notation) Write every requirement ID of the requirement items table in the body of its placement section. An entry in the lookup table is a guide added to the body entry, and an evaluator reads a section without the ID as a missing requirement
+- (Name with the ID) Write a requirement ID in the manuscripts together with the requirement name (for example "SFR-001 통합 회원 관리"). Apply the same criterion to the body, labels, and table cells so that the reader sees what the number means at that place
 - (Requirement label) A unit that describes requirements places the (요구사항) (requirements) label as its first ❍ and enters the IDs and names concerned
     + The units are a Task, the □ of a requirement group, the □ of an operation task, and the □ of a management or support section. In a Task, place it above (목적)
     + For example "(요구사항) CSR-003 정보화 환경 분석, CSR-004 업무 현황 분석"
@@ -451,10 +452,10 @@
 ## Checks
 
 - The targets and FAIL conditions of `check all` are the same as in the Checks section of SKILL.md. System build and operation and maintenance have no 원고/5*.md, so the Task density check has no target file, and the volume composition check confirms the structure of the units of description
-- `check wording` checks that the requirement IDs of the requirement items table are written in the manuscripts. Evaluators use the IDs to see whether each requirement is covered, so an ID missing from the manuscripts reads as a missing requirement
-    + An ID absent from all manuscripts is a FAIL. An ID absent from the manuscripts of its placement sections and present only in other manuscripts (the lookup table and so on) is a WARN
+- `check wording` checks that the requirement IDs of the requirement items table are written in the manuscripts of their placement sections
+    + An ID absent from all manuscripts, and an ID absent from the manuscripts of its placement sections and present only in other manuscripts (the lookup table and so on), are FAIL
     + The check covers IDs made of a classification notation, a separator, and a number (SFR-001, 기능-01, and so on). Serial numbers of detail rows (SFR-001-1) are merged into their ID, and row identifiers (R1, W1, and so on) are outside the check
-    + Write an ID reported as a WARN under the (요구사항) label of its placement section together with its name
+    + Write an ID reported as a FAIL under the (요구사항) label of its placement section together with its name
 - Add the items below to the in-depth review of step 5
     + (Requirement tracing) Every row of the requirement items table is described in the corresponding subsection of the manuscripts, the IDs and requirement names match the original notation, and each ID is written together with its name. The places in the requirement lookup table match the actual places
     + (Unit of description) Each requirement group has a judgment statement, a label set, and a table or figure, and its implementation plan specifies components, procedures, and technology. Each operation task has a □ heading and a label set, and each service area has a table or figure
@@ -514,6 +515,7 @@
 - (Turning duties into strategy) Presenting application of the standard framework, compliance with security standards, and application of the methodology as the implementation strategy. Rewrite them as measures fitted to the difficulties of the project
 - (Declaring the application of a procedure) A methodology section that ends in a declaration of applying the standard procedure and the guide. Rewrite it with the procedure adjustments fitted to the difficulties of the project and their grounds
 - (IDs without names) Writing requirement IDs without their names, so that the reader has to look up the content on another page. Write the ID together with the name
+- (IDs only in the lookup table) A requirement ID that appears only in the lookup table and is missing from the body of its section. Write it under the (요구사항) label of the placement section
 - (Mixing units of work) Describing build targets and execution phases mixed at one level, or using Module bands in system build manuscripts. Separate them into implementation plans per requirement and an overview table per phase
 - (Inventing abbreviations) Writing in the manuscripts requirement classification abbreviations and numbers that are not in the RFP. Use the RFP notation as it is
 - (Carrying over slide style) Slogan-like key sentences, runs of English abbreviations, and repeated modifiers. Describe by the criteria of the Sentence Discipline section of SKILL.md
