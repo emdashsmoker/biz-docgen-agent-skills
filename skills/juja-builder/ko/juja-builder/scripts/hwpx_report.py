@@ -3295,8 +3295,9 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
-            lines.append(f"WARN: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
-                         "밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 쪽 끝 제목)")
+            lines.append(f"INFO: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓임(rhwp 근사 표시). "
+                         "이 문단은 다음 문단과 함께 설정이 있어 한/글과 Word에서 아래 내용과 같은 쪽에 배치됨. 원고 유지 "
+                         "(SKILL.md 조판 절의 쪽 끝 제목의 기준 배치)")
     except (json.JSONDecodeError, KeyError, TypeError):
         return [PAGE_END_TITLE_SKIPPED]
     return lines
