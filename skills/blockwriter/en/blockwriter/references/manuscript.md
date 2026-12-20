@@ -13,7 +13,7 @@ Save the manuscript file as UTF-8. The role of each notation follows the manuscr
 - Lines that start with the symbol itself (`○ statement`, `□ title`, `※ remark`) get the role that matches the symbol. For a bullet followed by a symbol (`- ○ statement`), the symbol decides the role
 - A plain paragraph without a symbol is treated as a claim (○) statement
 - A line containing only `---` is a page break
-    - Use page breaks to set the structure of the document. Example places are the end of the cover and the summary, the start of a bundle of appendices, a part that starts on a new page by design, and so on
+    - Use page breaks to set the structure of the document. The place is the end of an independent unit in the document structure (a unit such as the cover or the summary that makes up pages by itself and does not continue into the content before and after it). Lay out the other body content and the tables of the appendices continuously, without page break lines
     - Adjust a layout seen in rendering (page-end headings, blank space at the page bottom, and so on) with typesetting means such as wording, table position, and row height. A manual page break can leave blank space in the actual layout of Hangul
 - A line with only a level mark and no content is typeset as an empty bullet paragraph, so build reports it with the `[empty level line]` lint
 
