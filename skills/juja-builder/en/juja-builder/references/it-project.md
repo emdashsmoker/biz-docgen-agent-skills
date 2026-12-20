@@ -108,7 +108,7 @@
 - Informatization planning and requirements definition are the informatization planning type of the table in the Module Frameworks by Engagement Type section of SKILL.md. The module framework is in the Informatization Planning Type section of methods.md
     + RFPs for informatization planning and requirements definition customarily present the engagement as consulting requirements (an example ID is CSR-001)
     + The consulting requirement divisions of the RFP (current state analysis, target model development, transition plan development, and so on) correspond to Modules, and one consulting requirement corresponds to one or more Tasks. A Task writes the requirements concerned under the (요구사항) label (the criteria are in the requirement label item of the Content Models by Project Type section)
-    + For an RFP that presents consulting requirements, place a requirement lookup table. Apply the place the RFP designates, and without a designation place it at the head of the execution plan section (the criteria are in the requirement lookup table item of the Content Models by Project Type section)
+    + For an RFP that presents consulting requirements, place a requirement lookup table. Apply the requirement lookup table item of the Content Models by Project Type section to its place and composition
     + Describe classifications outside the consulting requirements (project management, project support, security, quality, constraints, and so on) in the relevant management and support sections, and mark their places in the lookup table
 - The unit of work is decided by the nature of the final results, whether or not requirement IDs exist
     + A project whose final results are plans and requirements is described with Modules and Tasks even when it has IDs
@@ -238,10 +238,10 @@
 - Additional rules for step 1
     + (Number column) In the number column of 01_요구항목표.md, enter the requirement ID in its original notation. Use the classification names, abbreviations, and numbers as the RFP writes them, and for an RFP that writes only classification names and numbers without abbreviations, keep that notation
     + (Parent item column) Enter the requirement classification and the requirement name as a path (for example "기능 요구사항 > 통합 회원 관리")
-    + (Splitting rows by detail) For a requirement whose details hold several items, give a serial number after the ID and split the rows by item (for example SFR-001-1, SFR-001-2). Enter a requirement with one detail, and a requirement whose details are a list of targets (a function list, an equipment list, and so on), as one row under its ID as it is. Check the placement per detail item with `check rfp`
+    + (Splitting rows by detail) For a requirement whose details hold several items, give a serial number after the ID and split the rows by item (for example SFR-001-1, SFR-001-2). Split the items that require different implementations or different activities. Enter a requirement with one detail, a requirement whose details are a list of targets (a function list, an equipment list, and so on), and a requirement whose details list the conditions and criteria of one activity as one row under its ID as it is. Include the lines below an item in the row of that item. Check the placement per detail item with `check rfp`
     + (Items without numbers) For a build project that presents task items without IDs, enter numbers by the serial numbering of the empty requirement items table (R1, R2, and so on) and compose requirement groups by task item. For items without numbers in an RFP that has requirement specifications, such as the project scope, transfer in the same way only the content absent from the requirements
     + (Scope of identifiers) Serial numbers and R numbers are row identifiers of the design file. The manuscripts write the RFP's requirement IDs or task item names
-    + (Notation mismatch) When the numbers or names differ between the summary list and the detailed specifications of the requirements, use the notation of the detailed specifications and confirm the mismatched items with the user
+    + (Notation mismatch) When the numbers or names differ between the summary list and the detailed specifications of the requirements, use the notation of the detailed specifications and confirm the mismatched items with the user. Enter a requirement that appears only in the summary list as one row with the number and name of the list and confirm it together
     + (Placement sections) For requirement classifications that have no section in the designated table of contents (planning, commercialization, equipment, certification, and so on), first set the placement section per classification and enter it in the placement section column. The placement criterion is the evaluation item of the requirement, and the placement is marked in the requirement lookup table
     + (Writing guide) For an announcement that has a detailed writing guide per evaluation item, transfer the instruction sentences (the content to present per section) into 01_요구항목표.md as rows and enter row identifiers (W1, W2, and so on) in the number column. Record writing rules such as volume and format in basic project conditions according to the RFP Dissection section of SKILL.md
     + (Scoring table) 01_배점표.md transfers the evaluation table of the announcement verbatim. Enter the evaluation areas in the evaluation item column and the evaluation items in the detailed evaluation item column, and settle the correspondence between evaluation items and requirement classifications in the deciding section column
@@ -274,8 +274,10 @@
     + The units are a Task, the □ of a requirement group, the □ of an operation task, and the □ of a management or support section. In a Task, place it above (목적)
     + For example "(요구사항) CSR-003 정보화 환경 분석, CSR-004 업무 현황 분석"
     + Write the label as (요구사항). `check tone` flags a notation that joins 대응 after 요구사항 as an RFP response declaration
-    + When several requirements make the label line long, enter them one per hyphen line under the (요구사항) ❍, and present four or more as a requirement list table (ID, name)
-    + For a task item without a number, enter the RFP's task item name in the label. Row identifiers (R1, W1, and so on) are used only in the design files
+    + When several requirements make the label line long, enter them one per hyphen line under the (요구사항) ❍, and present four or more as a requirement list table (ID, name). On the label line of a □ that uses the list table, enter the name of the requirement bundle
+    + For a task item without a number, enter the RFP's task item name in the label, and for an item presented as a sentence enter its title or core noun phrase. Row identifiers (R1, W1, and so on) are used only in the design files
+    + Summarize the required content below the label as noun phrases that use the words of the original text
+    + In a □ of the management and support sections, compose the ❍ after (요구사항) as (수행 방법) (method of performance) and (산출물) (work products). Operation and maintenance uses the label set of operation tasks, and a section written from a common part template keeps the composition of the template
 - (Methodology section) Applying the standard procedure of the system and the guide is a duty of every bidder, so describe it as an engagement characteristic. The methodology section describes how the standard procedure is adjusted to the difficulties of the project, with the grounds
     + Examples of adjustment are performing a phase earlier or in parallel, merging and splitting phases, adding verification points, and selecting work products
     + Write each □ as a judgment statement that holds the adjustment and its effect. For example, write "공공 정보화 계획 수립 절차의 적용" (application of the public informatization planning procedure) as "공간과 전력 실측을 현황 분석에 앞세워 목표모델 설계 기간을 확보" (measure space and power before the current state analysis to secure time for target model design)
@@ -328,7 +330,7 @@
     + For an announcement that requires preconditions, present the matters to consult with the client as a table and enter the proposer's preparation for each item (the precondition statement criterion of the Reader-Perspective Writing section of SKILL.md)
     + Enter quantitative figures of expected effects only when the formula and the sources of input figures are in place
 - (Implementation strategy) Apply as they are the implementation strategy models of the Proposal Strategy section and the Argument Section Structure section of SKILL.md
-- (Technology application) Apply to the sections on applied technology, the standard framework, and the development environment
+- (Technology application) Apply to the sections on applied technology, the standard framework, and the development environment, and to technical sections with no requirements placed in them (system composition and so on)
     + For each technology component, describe the grounds of the choice (the requirement concerned, the current environment, comparison with alternatives), the application method, and application records
     + Place a technology composition table by layer and match it with the entries of attached forms such as the technology application plan table
     + For new technology, present together a comparison of alternatives with existing technology and cases of practical use
@@ -338,18 +340,19 @@
     + Insert the overview table of activities and work products per phase with the line `(삽입: 모듈총괄표)`. Enter the activities, main tasks, and work products for each phase, and present the submission timing of work products in the schedule chart
     + Enter work products in the original notation of the RFP's required work products and the standard work products
 - (Requirement implementation) The unit of description applied to the sections of requirement classifications whose result is a system or data (functions, performance, interfaces, data, security, quality, system equipment composition, testing, constraints, and so on). One subsection (###) is one requirement group
-    + Within a section, unify the criterion for composing requirement groups as one of unit task, user group, and processing target
+    + Compose requirement groups by the division the RFP's project scope or requirement specifications present. In a section without such a division, compose them by one criterion among unit task, user group, and processing target
     + Write the subsection heading with the target and the implementation action (for example "통합 인증 체계 구축"). Enter the IDs and names concerned under the (요구사항) label below the □
     + A □ in a subsection is a sentence-type judgment statement. State in one line the conclusion of the implementation plan and the work change it brings
     + Place one or more tables or figures for each requirement group. For functional requirements, place a process table (step, processing actor, processing content, result) as the base and add a screen composition table (area, function, result of operation) for functions with user screens. Other examples are a performance target table (indicator, target, measurement condition, measurement tool), an interface list table (target system, linked information, method, cycle), a data conversion table (target, count, conversion method, verification method), and so on
-- (Label set of requirement implementation) The basic label set of the ❍ below a □ is (요구사항) (requirements) and (구현 방안) (implementation plan). Within a section, use the same set for requirement groups of the same nature
+- (Label set of requirement implementation) The basic label set of the ❍ below a □ is (요구사항) (requirements) and (구현 방안) (implementation plan). Select the set per requirement group
     + (구현 방안) Describe the processing flow of users and work on the label line, and components, processing procedures, applied technology, and links with other systems on the lines below it. Describe content the proposer adds to the required level separately with its grounds
     + (Current-state comparison set) For requirements that change a current system or current work (functional improvement, enhancement, rebuild, migration, and so on), compose the label set as (요구사항), (현행) (current state), and (구현 방안)
-    + (현행) The current processing method and the limits users face. Base the description on the current-state description of the RFP and on user-provided materials, and place a comparison table of the current state and the improvement (category, current state, improvement). Use the basic set for requirements without current-state materials
+    + (현행) The current processing method and the limits users face. Compose it from the facts stated in the RFP and in user-provided materials, and place a comparison table of the current state and the improvement (category, current state, improvement)
+    + Use the current-state comparison set when the materials describe the current state specifically for the work or system of that requirement group. Use the basic set for the other requirement groups
     + Describe how fulfillment is checked (the kind of test, the pass criteria, the timing) for requirements whose measurement or testing is evaluated (performance, quality, security, data conversion, the testing classification, and so on), on a hyphen line under (구현 방안) or in a table column. Describe the testing of functional requirements in the sections on testing requirements and quality assurance
     + (Performance-type label set) For requirements whose result is human activity (planning, design advisory, verification and advisory, commercialization support, and so on), replace the label set with (요구사항), (수행 방법) (method of performance), and (산출물) (work products). Under the method of performance, describe the procedure, the performing actor, and the timing of participation of the ordering agency and other contractors
 - (Description criteria by requirement classification) Compose the order of describing the implementation plan by the nature of the classification
-    + Describe performance, quality, and security requirements under the (구현 방안) label in the order of target level, means of achievement, and measurement method. Keep the label set of the section
+    + Describe performance, quality, and security requirements under the (구현 방안) label in the order of target level, means of achievement, and measurement method. Mark them as subheadings on hyphen lines ((목표 수준), (달성 수단), (측정 방법)) or as the columns of a performance target table
     + Describe interface requirements separately as system interfaces and user interfaces
     + For system interfaces, present the link targets, linked information, method, and cycle in an interface list table and describe the grounds for the chosen link method. When a link target is yet to be confirmed, describe the confirmation procedure and timing
     + For user interfaces, describe the criteria and procedure of screen design and how web standards and accessibility are met
@@ -363,7 +366,7 @@
 - (Management plan) Apply to the project management chapter
     + For each management area (schedule, risks and issues, quality, configuration and documents, security, reporting, and so on), describe the procedure, criteria, tools, and work products
     + For the composition of areas, use the notation of the RFP's project management requirements and evaluation items
-    + Compose the schedule chart with the phases of the methodology as columns and the work fields as rows, and mark the reporting and audit timings (Schedule Chart section of SKILL.md)
+    + Write the schedule chart in the format of the Schedule Chart section of SKILL.md. The first column holds the phases of the methodology, the second column the activities or work fields, and the later columns the periods, with the reporting and audit timings marked
     + For risks, present the items identified from the project characteristics (transition method, link targets, data quality, fixed dates of the schedule, and so on) as a table (risk, trigger condition, response method, person in charge)
     + The scope of staff description follows the RFP's requirements. For a project whose cost was estimated by functional size, describe mainly the roles and careers of key staff
 - (Support plan) Apply to the project support chapter
@@ -393,6 +396,7 @@
 - (Handover) Describe by span the work handover performed at the start and end of the project
     + The start span covers the takeover targets (operation documents, configuration information, accounts and permissions, requests in progress), the takeover procedure, the parallel period, and completion criteria
     + The end span covers the handover targets, knowledge transfer methods, and completion criteria
+    + The labels of the ❍ per span are (시작 구간) (start span) and (종료 구간) (end span)
 - (Staff operation) Describe the on-site and off-site composition, working hours, substitute staff, and technical support structure within the scope the RFP requires
 - (Continual improvement) Describe the analysis of recurring incidents and recurring requests and the procedure for proposing and reflecting improvement initiatives
 
@@ -423,8 +427,9 @@
     + (Section names) When a section name of the writing guide contains flagged vocabulary (전제조건 and so on), register the whole section name in the original category
     + (Abbreviation table) When a full name in the abbreviation table or in a term explanation contains flagged vocabulary (응용 프로그램 인터페이스 and so on), register it in the technical category
     + (Flagged vocabulary in the RFP text) When the RFP uses industry jargon or flagged vocabulary in a service name, a requirement name, or a requirement sentence, register the whole name in the original category and use it only where the name is quoted. Narrative sentences use the expressions of official documents and the replacements of lexicon.md
+    + (Notation variants) When the RFP writes the same term in a notation with a middle dot or different spacing (인수ㆍ인계 and so on), unify the manuscripts to one notation and register that notation. Register the whole name of a form or a work product in the original category
 - Registration timing
-    + Enter the terms used in the design files (overview table, storyline, draft technology composition) and the terms to be used in the manuscripts in the dictionary before the step 2 approval request, and attach the term list by registration category to the approval request
+    + Check against the flagged vocabulary the terms used in the design files (overview table, storyline, draft technology composition), the requirement names and task item names to be quoted in manuscript labels, and the terms to be used in the manuscripts, and enter them in the dictionary before the step 2 approval request, and attach the term list by registration category to the approval request
     + Terms to be added from step 3 on are fixed again with `check tone --reset-whitelist` after user confirmation
     + The overview tables of system build and operation and maintenance are outside the whitelist collection (the collection covers the table with Module headers). When a phase, activity, or work product name in the overview table that the manuscripts also use contains flagged vocabulary, register it in the dictionary
 - Words outside the registration targets
@@ -441,7 +446,7 @@
     + Use at most one English abbreviation without explanation in a sentence. Convert compositions where abbreviations run on into a table and add their meanings with ※ below the table
     + Use the official notation for product names, standard numbers, and versions, and enter them only where they ground a choice
 - Description for readers outside the technical specialty
-    + In the sections of system build and operation and maintenance and in the argument sections of informatization planning and requirements definition, the first □ and the first ❍ after the (요구사항) label describe the changes in work and for users without technical terms
+    + In the sections of system build and operation and maintenance and in the argument sections of informatization planning and requirements definition, the first □ and the first ❍ after the (요구사항) label describe the changes in work and for users without technical terms. In the current-state comparison set, this applies to the label lines of (현행) and (구현 방안)
     + State the meaning of a technical term at its first appearance with a noun phrase on the same line or with a `※ (용어) 설명` note (the term definition format of the Sentence Discipline section of SKILL.md)
     + Describe with each technical term the change the reader will see. For example, write "신청 집중 기간의 접속 지연 해소" (no access delays during peak application periods) together with "컨테이너 기반 자동 확장 적용" (container-based auto scaling)
     + Write plain description in easy words of formal written style and keep the accuracy of the technical content
