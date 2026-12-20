@@ -200,6 +200,8 @@ class DocxBuilder(M.TocMarks):
         sub(rpr_def, "w:lang", w__val=C.label("language.latin"), w__eastAsia=C.label("language.east_asia"), w__bidi="ar-SA")
         ppr_def = defaults.find(qn("w:pPrDefault")).find(qn("w:pPr"))
         ppr_def.clear()
+        # widow and orphan control off (same as widowOrphan of the HWPX paragraph shapes). Why: when on, Word pushes paragraph lines at a page boundary to the next page and leaves blank lines at the page bottom
+        sub(ppr_def, "w:widowControl", w__val=0)
         # turn off automatic spacing between Hangul and Latin text and between Hangul and numbers (same as autoSpacing in the HWPX paragraph shapes)
         sub(ppr_def, "w:autoSpaceDE", w__val=0)
         sub(ppr_def, "w:autoSpaceDN", w__val=0)
@@ -542,15 +544,16 @@ class DocxBuilder(M.TocMarks):
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
         # grid: (row, column) → cell info. Cells hidden by merging are None
         grid = [[{"text": v, "span": 1, "vmerge": None} for v in row] for row in rows]
-        for c, r0, r1 in plan["vspans"]:
-            a, b = hdr + r0, hdr + r1
-            grid[a][c]["vmerge"] = "restart"
-            for rr in range(a + 1, b + 1):
-                grid[rr][c] = {"text": "", "span": 1, "vmerge": "continue"}
-        for ri, c0, c1 in plan["hspans"]:
-            grid[ri][c0]["span"] = c1 - c0 + 1
-            for cc in range(c0 + 1, c1 + 1):
-                grid[ri][cc] = None
+        for r0, c0, r1, c1 in plan["regions"]:   # vertical, horizontal and rectangular merges
+            span = c1 - c0 + 1
+            grid[r0][c0]["span"] = span
+            if r1 > r0:
+                grid[r0][c0]["vmerge"] = "restart"
+            for rr in range(r0, r1 + 1):
+                if rr > r0:
+                    grid[rr][c0] = {"text": "", "span": span, "vmerge": "continue"}
+                for cc in range(c0 + 1, c1 + 1):
+                    grid[rr][cc] = None
         tbl = self._tbl(widths)
         if self.pending_break:   # a page break before a table without a caption moves to an empty paragraph
             self._page_break_para()

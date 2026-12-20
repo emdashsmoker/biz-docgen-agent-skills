@@ -13,6 +13,9 @@ Save the manuscript file as UTF-8. The role of each notation follows the manuscr
 - Lines that start with the symbol itself (`○ statement`, `□ title`, `※ remark`) get the role that matches the symbol. For a bullet followed by a symbol (`- ○ statement`), the symbol decides the role
 - A plain paragraph without a symbol is treated as a claim (○) statement
 - A line containing only `---` is a page break
+    - Use page breaks to set the structure of the document. Example places are the end of the cover and the summary, the start of a bundle of appendices, a part that starts on a new page by design, and so on
+    - Adjust a layout seen in rendering (page-end headings, blank space at the page bottom, and so on) with typesetting means such as wording, table position, and row height. A manual page break can leave blank space in the actual layout of Hangul
+- A line with only a level mark and no content is typeset as an empty bullet paragraph, so build reports it with the `[empty level line]` lint
 
 ## Inline formatting
 
@@ -89,6 +92,7 @@ This cleanup at typesetting time keeps two or more footnotes with the same text 
 - Put the `출처: ` (source) line after the table
 - Write a line break inside a cell as `<br>`
 - A cell value `^` merges the cell vertically with the cell above, and `<` merges it horizontally with the cell on the left
+    - For a cell that spans several rows and several columns, write the text in the first cell, `<` in the cells to its right in the same row, and `^` in the first cell of each row below with `<` in the cells to its right
 - If the row right below the header contains `^` and has no numeric cells, it is treated as a multi-row header
 - Inside a cell, lines starting with `○` (or `◦`, `ㅇ`, `ㆍ`, `·`, `•`) are printed as small-circle (◦) cell bullets, and lines starting with `- ` as - cell bullets. If a user form has no cell bullet styles, they are printed as table content with the symbol kept
 - The `- ` cell bullet is a sub-level that starts one step further in than the ◦ cell bullet. Use it for detail statements under a ○ line

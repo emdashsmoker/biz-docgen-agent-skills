@@ -839,17 +839,25 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:   # a table treated as a character follows paragraph alignment, so pos alignment is also centered to remove conflicting interpretations
             pos.set("horzAlign", "CENTER")
-        for c, r0, r1 in plan["vspans"]:   # vertical merge of consecutive identical labels. Negative values are header rows
-            a, b = head + hdr + r0, head + hdr + r1
-            for rr in range(a + 1, b + 1):
-                t.set_cell_text(rr, c, "")
-            t.merge_cells(a, c, b, c)
         for ri, c0, c1 in plan["skipped"]:
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
-        for ri, c0, c1 in plan["hspans"]:   # horizontal merge by '<' directive
-            for cc in range(c0 + 1, c1 + 1):
-                t.set_cell_text(head + ri, cc, "")
-            t.merge_cells(head + ri, c0, head + ri, c1)
+        regions = plan["regions"]
+        # the library removes from the grid a column merged into the left cell in every row. kept records the manuscript column numbers of the remaining columns
+        kept = M.kept_columns(regions, nrow, ncol)
+        if len(kept) < ncol:
+            # when a column is removed, the column numbers of the cells on its right shift left, so regions are merged from the right to keep the column numbers of the remaining regions
+            regions = sorted(regions, key=lambda reg: -reg[1])
+        for r0, c0, r1, c1 in regions:   # vertical merges (consecutive equal labels, '^' marks), horizontal merges ('<' marks), and rectangular merges where both overlap
+            for rr in range(r0, r1 + 1):
+                for cc in range(c0, c1 + 1):
+                    if (rr, cc) != (r0, c0):
+                        t.set_cell_text(head + rr, cc, "")
+            t.merge_cells(head + r0, c0, head + r1, c1)
+        if len(kept) != t.column_count:   # the case where the library tidies the grid differently. Manuscript column numbers are used as they are
+            kept = list(range(ncol))
+        elif len(kept) < ncol:
+            gone = ", ".join(str(ci + 1) for ci in range(ncol) if ci not in kept)
+            print(msg("info_column_merged", title=e.text or rows[0][0], cols=gone))
         # set borders from the actual span after merging (if a merged cell reaches the table edge, that outer border stays open)
         for tc in t.element.iter(f"{HP}tc"):
             addr, span = tc.find(f"{HP}cellAddr"), tc.find(f"{HP}cellSpan")
@@ -859,6 +867,8 @@ class Builder(M.TocMarks):
             c1 = c0 + int(span.get("colSpan")) - 1
             if r0 < head or r0 >= head + nrow:
                 continue   # unit and source rows are transparent
+            # convert grid column numbers to manuscript column numbers (the same values when no column was removed)
+            c0, c1 = kept[c0], (kept[c1 + 1] - 1 if c1 + 1 < len(kept) else ncol - 1)
             sides = cell_sides(c0, c1, ncol)
             tc.set("borderFillIDRef", self._border_fill(sides, C.HEADER_FILL if r0 < head + hdr else None))
         if page_split:   # Hangul divides the table at page boundaries and repeats the header row

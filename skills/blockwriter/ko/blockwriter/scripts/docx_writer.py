@@ -200,6 +200,8 @@ class DocxBuilder(M.TocMarks):
         sub(rpr_def, "w:lang", w__val=C.label("language.latin"), w__eastAsia=C.label("language.east_asia"), w__bidi="ar-SA")
         ppr_def = defaults.find(qn("w:pPrDefault")).find(qn("w:pPr"))
         ppr_def.clear()
+        # 외톨이줄 보호 끔 (HWPX 문단 모양의 widowOrphan과 같게). Why: 켜 두면 Word가 쪽 경계의 문단 줄을 다음 쪽으로 밀어 쪽 아래에 빈 줄이 생김
+        sub(ppr_def, "w:widowControl", w__val=0)
         # 한글과 영문, 한글과 숫자 사이 자동 간격 끔 (HWPX 문단 모양의 autoSpacing과 같게)
         sub(ppr_def, "w:autoSpaceDE", w__val=0)
         sub(ppr_def, "w:autoSpaceDN", w__val=0)
@@ -543,15 +545,16 @@ class DocxBuilder(M.TocMarks):
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
         # 격자: (행, 열) → 셀 정보. 병합으로 가려지는 칸은 None
         grid = [[{"text": v, "span": 1, "vmerge": None} for v in row] for row in rows]
-        for c, r0, r1 in plan["vspans"]:
-            a, b = hdr + r0, hdr + r1
-            grid[a][c]["vmerge"] = "restart"
-            for rr in range(a + 1, b + 1):
-                grid[rr][c] = {"text": "", "span": 1, "vmerge": "continue"}
-        for ri, c0, c1 in plan["hspans"]:
-            grid[ri][c0]["span"] = c1 - c0 + 1
-            for cc in range(c0 + 1, c1 + 1):
-                grid[ri][cc] = None
+        for r0, c0, r1, c1 in plan["regions"]:   # 세로, 가로, 직사각형 병합
+            span = c1 - c0 + 1
+            grid[r0][c0]["span"] = span
+            if r1 > r0:
+                grid[r0][c0]["vmerge"] = "restart"
+            for rr in range(r0, r1 + 1):
+                if rr > r0:
+                    grid[rr][c0] = {"text": "", "span": span, "vmerge": "continue"}
+                for cc in range(c0 + 1, c1 + 1):
+                    grid[rr][cc] = None
         tbl = self._tbl(widths)
         if self.pending_break:   # 캡션 없는 표 앞의 쪽 나눔은 빈 문단으로 옮긴다
             self._page_break_para()

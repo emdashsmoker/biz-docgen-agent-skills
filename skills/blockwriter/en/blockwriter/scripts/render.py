@@ -540,7 +540,9 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
 def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     """Lines that report the pages where paragraphs with the keep-with-next setting (headings, □ lines, summary box titles) sit at the end of the page and the content below starts on the next page.
     Based on the page layout of rhwp.
-    Why: the review renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a heading and an object"""
+    Why: the review renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a heading and an object.
+    When the paragraph right after the heading holds text or an object, Hangul keeps the two paragraphs on one page by the setting, so the page is reported as an approximate display (INFO);
+    when it is an empty paragraph without the setting (an empty paragraph before a table or figure and so on), the heading can stay at the page end in Hangul too, so the page is reported for adjustment (WARN)"""
     if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -570,7 +572,10 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # a page that ends at a page break set by the manuscript is left out
             shown = [(item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:C.PAGE_END_TITLE_CHARS]
                      for item in reversed(titles)]
-            lines.append(msg("warn_page_end_title", page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
+            follower = paras.get((section, titles[0]["paraIndex"] + 1), UNKNOWN_PARAGRAPH)
+            kept_by_setting = bool(follower.own_text.strip() or follower.has_object)   # a layout where the heading's setting applies directly to the content paragraph below
+            lines.append(msg("info_page_end_title" if kept_by_setting else "warn_page_end_title",
+                             page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
     except (json.JSONDecodeError, KeyError, TypeError):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     return lines
