@@ -463,6 +463,7 @@
     + The indicators of the goal system table conform to the criteria of the Indicator Design section
     + All technical terms to be used in the manuscripts (names of the components, specifications, and performance items of the target technology, and so on) are entered in the key wording dictionary. The first `check tone` after approval fixes the whitelist, so present the list of terms to enter together with the approval request (the criteria are in the Checks section)
     + A specialized measure remains in each implementation strategy judgment statement after the obligations of the announcement and the system are removed
+    + Each implementation strategy judgment statement ends with the value it secures, stated in the affirmative. Rewrite a statement that ends with resolving or preventing a risk, a concern, or a problem so that it ends with the value
 - Present in one turn. Deliver the project design file with the file delivery function and state at most three items for confirmation
     + Include in the items for confirmation the facts only the user knows, the figures that need the user's decision, and the unmet rows of the requirements table
 - When the user approves, enter the date and scope on the (Approval) line at the top of the project design file. The condition for starting step 3 is the approval record
@@ -574,7 +575,8 @@
 ### Implementation Strategy
 
 - The writing guide of the statutory standard form requires, under implementation strategy and methods, the approaches to apply to reaching the goals, such as securing and protecting intellectual property rights, introducing technology, using experts, using R&D services, and cooperating with other institutions
-- Develop the implementation strategies from the derivation result of the project design file as □ judgment statements and ❍. A judgment statement holds in one sentence the means and the value the means secures or the difficulty it resolves
+- Develop the implementation strategies from the derivation result of the project design file as □ judgment statements and ❍. A judgment statement holds in one sentence the means and the value the means secures
+    + End the judgment statement with the value the project gains, stated in the affirmative (securing performance, widening the scope of demonstration, laying a basis for use, and so on). Record the difficulty it resolves in the paired column of the project design file
     + Under a judgment statement, develop the method applied, the grounds for the choice, and the way of verification, and state for each method the matching detailed goal and why the method is needed
     + For each content item that is hard to achieve (an item of high difficulty, an item that depends on external conditions, and so on), link the prior results and preliminary results that ground its achievement. Describe an item with linked prior results by those results, and other items by positive implementation strategies that raise feasibility
     + When prior results are used as grounds, present the project name, result, and figures by their real names. The source is the table of assets held by the R&D institutions in the project design file
@@ -864,6 +866,7 @@
 - Fill the technology classification cells (국가과학기술표준분류, 부처기술분류, and so on) when the user asked for it and when the user's materials carry a classification. In a job that asked for it, attaching the current classification table (a published classification table file and so on) is recommended, and only the codes and names in the classification table are used
     + In other jobs, leave the cells empty. These cells are chosen from the classification table at the receipt stage, so they are outside the questions and `[확인]`
 - A job whose writing scope is all attached forms fills the cells of every attached form, including forms for web entry reference. Enter the values of the body as they are in cells with the same content as the body (R&D budget tables, indicators, and so on), and ask the user with a list for the cells without materials
+- Write a table whose form title sits inside a cell of the table (cover, summary, annex cover, and so on) without a caption line, which keeps it out of the captions and the list of tables. Leave as is the `[table caption missing]` notice that `build` prints for such a table
 - An attached form starts on a new page for each bundle (chapter, R&D institution, person in charge, and so on), and the titles and tables within a bundle follow one another
     + Place a table so that it sits whole on one page with its title, and place together the tables that fit on one page. Only a table longer than one page is divided between pages by the long-table handling
     + Where the next table is larger than the remaining space, put a page break line (`---`) before the title of that table, and raise the row height of the table on the page before so that the bottom of the table meets the lower part of the page
