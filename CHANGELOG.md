@@ -27,6 +27,25 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-20
+
+### juja-builder
+- Added the R&D plan document type to the ko skill (`init --kind rnd`, references/rnd-plan.md, the design file assets/rnd-design.md and the example forms in assets/rnd-example; consulting-type R&D tasks are written with the proposal type) (#240)
+- Added R&D plan writing rules for unit titles, institution labels and order, sub-project and single-institution layouts, alternative plans written as positive strategies, and indicator targets that comply with the RFP baseline (#240)
+- Changed the logic model in references/methods.md to one eight-box layout (#240)
+- Added a `check volume` warning for bullet lines without text (#240)
+- Fixed the page break that was dropped when a table or figure followed a `---` line in HWPX output (#240)
+- Changed the `render` notice for headings left at the end of a page to an INFO line that marks an rhwp approximation, because these paragraphs carry keep-with-next (#240)
+- Changed the use of `---` page breaks to document structure, such as the end of the cover and summary and the start of attached-form groups (#240)
+
+* ko 스킬에 연구개발계획서 유형 추가 (`init --kind rnd`, references/rnd-plan.md, 과제설계서 양식 assets/rnd-design.md, 예시 서식 assets/rnd-example, 컨설팅형 연구개발과제의 제안서 유형 작성) (#240)
+* 연구개발계획서의 단위 제목 표기, 기관 라벨과 순서, 세부과제와 단일 기관 전개, 대안 검토의 긍정형 추진전략, RFP 기준치 준수 목표치 규칙 추가 (#240)
+* references/methods.md 논리모형의 8칸 단일 구성 변경 (#240)
+* `check volume`에 내용 없는 계위 줄의 경고 추가 (#240)
+* HWPX 조판에서 `---` 줄 뒤의 표와 그림에 누락된 쪽 나눔 수정 (#240)
+* `render` 쪽 끝 제목 알림의 rhwp 근사 표시 INFO 줄 변경 (#240)
+* `---` 쪽 나눔의 문서 구조 용도(표지와 요약문의 끝, 부속 서식 묶음의 시작 등) 한정 변경 (#240)
+
 ## 2026-12-18
 
 ### blockwriter

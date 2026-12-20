@@ -131,6 +131,9 @@ HEADER_FILL = "#D9D9D9"         # 표 머리글 배경 (정책보고서 관행 �
 # 강조 셀: 표의 (강조: 열 N) 또는 (강조: 행 N) 지시 줄이 지정한 본문 열이나 본문 행 하나. 옅은 회색 채움과 굵은 글자로 조판
 # Why 열이나 행 하나: 강조한 셀이 많으면 강조 효과가 사라지므로 표마다 결론을 담은 열이나 행 하나로 제한
 EMPHASIS_FILL = "#F2F2F2"       # 강조 셀 채움 (표 머리글보다 옅은 회색)
+DIAGRAM_TITLE_MARK = "# "       # 상자 도식 표에서 상자 제목 칸의 첫머리에 기입하는 표기
+DIAGRAM_FLOW_SYMBOLS = "▶◀▲▼"   # 상자 사이의 진행 기호. 이 기호만 있는 칸과 빈 칸은 테두리 없이 조판
+DIAGRAM_SIDES = ["top", "bottom", "left", "right"]   # 상자 칸은 표 바깥선 규칙과 관계없이 사방 테두리
 EMPHASIS_AXES = {"열": "col", "행": "row"}   # 강조 지시 줄의 값: 열 N 또는 행 N (N은 1부터. 행은 머리글 행을 뺀 본문 행 번호)
 EMPHASIS_VALUE_RE = re.compile(r"^(열|행)\s*(\d+)$")
 BORDER_WIDTH_MM = 0.15          # 셀 선 굵기 (정책보고서 관행 값)
@@ -234,7 +237,7 @@ LABEL_DEFAULTS = {
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"]},
     # docx 기본 글자 언어 (w:lang). 라틴 ko-KR은 LibreOffice가 영문 낱말과 숫자 중간(3,|456)에서 줄을 바꾸므로 en-US
     "language": {"latin": "en-US", "east_asia": "ko-KR"},
-    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서"},   # 산출 유형별 납품 파일명
+    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서", "rnd": "연구개발계획서"},   # 산출 유형별 납품 파일명
 }
 FORMAT_PROFILE_KEYS = {"chapter": "chapter_format", "chapter_label": "chapter_label", "section": "section_format",
                        "subsection": "subsection_format", "item": "item_format"}
@@ -259,9 +262,11 @@ DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # 괄호 지시 �
 SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
 EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # 강조 문장 지시 줄 '(강조 문장: 문장)'. 요약 상자 지시 줄과 같은 형태의 독립 요소이며 결론 한 문장을 회색 상자에 담음
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
-FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
+FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line",
+            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin"}   # 글자 크기와 칸 여백은 표의 칸에만 적용
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
-FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # 한/글이 받는 값의 범위 (%)
+FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # 한/글이 받는 값의 범위 (%)
+              "size": (7, 20), "margin": (10, 200)}   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
 LINE_PERCENT_FALLBACK = 100     # 줄 간격이 글자 크기 대비 %가 아닌 스타일의 줄 높이 추정에 쓰는 값 (%)
 SOURCE_PAREN_EXCLUDE = ("주",)   # 괄호형 출처 표지에서 뺄 표기. (주)는 주식회사 약칭이므로 출처 줄로 보지 않음
 LANG_TAG_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
@@ -648,6 +653,26 @@ def fit_char_scale(fit: dict | None) -> float:
     return (fit_value("ratio", 100, fit) + fit_value("spacing", 0, fit)) / 100
 
 
+def fit_size_scale(base_pt: float, fit: dict | None) -> float:
+    """조판 조정의 글자 크기 증감(pt)이 표 글자 크기에 주는 배율. 칸의 줄 수와 행 높이 추정에 곱한다"""
+    return fit_value("size", base_pt, fit) / base_pt if base_pt and (fit or {}).get("size") else 1.0
+
+
+def fit_cell_margin(fit: dict | None) -> tuple:
+    """조판 조정의 칸 여백 증감(%p)을 반영한 칸 안쪽 여백 (좌, 우, 위, 아래)"""
+    if not (fit or {}).get("margin"):
+        return CELL_MARGIN
+    scale = fit_value("margin", 100, fit) / 100
+    return tuple(round(v * scale) for v in CELL_MARGIN)
+
+
+def fit_row_pad_scale(fit: dict | None, height_scale: float) -> float:
+    """조판 조정의 칸 여백 증감(%p)이 행의 위아래 여유에 주는 배율. 행 높이에 곱하는 배율(height_scale)로 나누어 여유에는 칸 여백 증감만 남긴다"""
+    if not (fit or {}).get("margin") or not height_scale:
+        return 1.0
+    return fit_value("margin", 100, fit) / 100 / height_scale
+
+
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """조판 조정의 줄 간격 증감이 줄 높이에 주는 배율. 표 행의 최소 높이에 곱한다"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
@@ -809,6 +834,11 @@ def header_rows(rows: list[list[str]]) -> int:
     return n
 
 
+def table_header_rows(e: "Element", rows: list[list[str]]) -> int:
+    """표의 머리글 행 수. '(머리글: 없음)' 지시 줄을 둔 표는 0 (항목 이름과 기재 칸이 한 행에 놓이는 서식 표)"""
+    return 0 if e.data.get("headless") else header_rows(rows)
+
+
 def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[int, int, int]]:
     """세로 병합 구간 (col, start_row, end_row). 본문 행 기준(머리글 제외).
     mode auto: 선행 라벨 열(첫 숫자 열 앞, 최대 MERGE_LABEL_COLS)에서 연속 동일값을 병합.
@@ -841,14 +871,35 @@ def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[in
             start = lo
             for i in range(lo + 1, hi + 2):
                 same = i <= hi and (body[i][c].strip() == "^" or
-                                    (c in label_cols and body[i][c].strip() == body[start][c].strip() and body[start][c].strip()))
+                                    (c in label_cols and body[i][c].strip() == body[start][c].strip()
+                                     and body[start][c].strip() not in ("", "<")))   # '<'는 가로 병합 지시이므로 같은 값의 병합 대상 밖
                 if not same:
                     if i - 1 > start:
                         spans.append((c, start, i - 1))
                     new_bounds.append((start, i - 1))
                     start = i
         parent_bounds = new_bounds
-    return spans
+    return _with_explicit_spans(spans, body)
+
+
+def _with_explicit_spans(spans: list[tuple[int, int, int]], body: list[list[str]]) -> list[tuple[int, int, int]]:
+    """'^' 지시를 상위 열의 병합 구간과 관계없이 위 셀과 병합한 구간으로 보강.
+    Why: 상위 열 구간 제한은 같은 값의 자동 병합에 적용하는 규칙. 작성자가 기입한 지시에 같은 제한을 적용하면 지시가 알림 없이 빈 칸으로 조판됨"""
+    joined = {(c, r) for c, r0, r1 in spans if r0 >= 0 for r in range(r0 + 1, r1 + 1)}   # (열, 위 행과 병합되는 행)
+    joined |= {(c, r) for r in range(1, len(body)) for c, v in enumerate(body[r]) if v.strip() == "^"}
+    out = [s for s in spans if s[1] < 0]   # 머리글 구간은 그대로
+    for c in sorted({c for c, _ in joined}):
+        r = 1
+        while r < len(body):
+            if (c, r) in joined:
+                end = r
+                while (c, end + 1) in joined:
+                    end += 1
+                out.append((c, r - 1, end))
+                r = end + 1
+            else:
+                r += 1
+    return out
 
 
 def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
@@ -967,19 +1018,20 @@ def edge_sides(c0: int, c1: int, ncol: int) -> list[str]:
     return sides
 
 
-def cell_line_count(val: str, width: int, char_scale: float = 1.0) -> int:
+def cell_line_count(val: str, width: int, char_scale: float = 1.0, margin: tuple = CELL_MARGIN) -> int:
     """셀 글자 폭과 셀 폭으로 추정한 접힘 줄 수"""
-    inner = max(width - CELL_MARGIN[0] - CELL_MARGIN[1], 1)
+    inner = max(width - margin[0] - margin[1], 1)
     return max(1, val.count("\n") + 1,
                sum(math.ceil(_weighted_len(ln) * CELL_UNIT_W * char_scale / inner) for ln in val.split("\n")))
 
 
-def lines_to_height(lines: int) -> int:
-    return ROW_BASE_H + ROW_LINE_H * (lines - 1)
+def lines_to_height(lines: int, pad_scale: float = 1.0) -> int:
+    """줄 수에 맞는 행의 최소 높이. 줄 높이의 합에 위아래 여유(1줄 행 높이와 줄 높이의 차)를 더한다"""
+    return round(ROW_LINE_H * lines + (ROW_BASE_H - ROW_LINE_H) * pad_scale)
 
 
 def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list, hspans: list,
-                char_scale: float = 1.0) -> list[int]:
+                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0) -> list[int]:
     """병합을 반영한 행별 최소 높이. 셀 글자 폭과 열 폭으로 접힘 줄 수를 추정 (한/글과 Word는 내용에 맞춰 확장).
     행 인덱스는 머리글 포함 원고 행 기준.
     Why: 자동 세로 병합 구간의 라벨을 행마다 세면 병합된 모든 행이 라벨 줄 수만큼 커짐.
@@ -989,14 +1041,14 @@ def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list
     span_w = {}
     for ri, c0, c1 in hspans:
         span_w[(ri, c0)] = sum(widths[c0:c1 + 1])
-        covered |= {(ri, c) for c in range(c0 + 1, c1 + 1)}
+        covered |= {(r, c) for r in range(ri, anchors_v.get((ri, c0), ri) + 1) for c in range(c0 + 1, c1 + 1)}   # 직사각형 병합은 아래 행의 칸도 제외
     heights = []
     for ri, row in enumerate(rows):
-        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale) for ci, v in enumerate(row)
+        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale, margin) for ci, v in enumerate(row)
                  if (ri, ci) not in covered and (ri, ci) not in anchors_v]
-        heights.append(lines_to_height(max(lines, default=1)))
+        heights.append(lines_to_height(max(lines, default=1), pad_scale))
     for (a, c), b in anchors_v.items():
-        need = lines_to_height(cell_line_count(rows[a][c], widths[c], char_scale))
+        need = lines_to_height(cell_line_count(rows[a][c], span_w.get((a, c), widths[c]), char_scale, margin), pad_scale)
         short = need - sum(heights[a:b + 1])
         if short > 0:
             n = b - a + 1
@@ -1032,13 +1084,44 @@ def table_spans(rows: list[list[str]], hdr: int, merge_mode: str) -> tuple[list,
         return [], []
     vspans = merge_spans(rows, merge_mode, hdr)
     vcells = {(r, c) for c, r0, r1 in vspans for r in range(r0, r1 + 1)}
+    hall = hmerge_spans(rows)
+    hset = set(hall)
+    rect_rows = {}   # 직사각형 병합의 (행, 시작 열) -> 앵커 행 여부. 세로 병합 구간의 모든 행이 같은 열 범위로 가로 병합된 경우
+    for c, r0, r1 in vspans:
+        top = next((s for s in hall if s[0] == hdr + r0 and s[1] == c), None)
+        if top and all((hdr + r, c, top[2]) in hset for r in range(r0, r1 + 1)):
+            rect_rows.update({(hdr + r, c): r == r0 for r in range(r0, r1 + 1)})
     hspans = []
-    for ri, c0, c1 in hmerge_spans(rows):
+    for ri, c0, c1 in hall:
+        if (ri, c0) in rect_rows:
+            if rect_rows[(ri, c0)]:   # 앵커 행의 가로 병합만 남김. merge_regions가 세로 병합과 합쳐 직사각형 영역으로 만듦
+                hspans.append((ri, c0, c1))
+            continue
         if any((ri - hdr, c) in vcells for c in range(c0, c1 + 1)):
             print(f"WARN: 표 {ri}행 {c0}-{c1}열 가로 병합이 세로 병합과 겹쳐 생략")
             continue
         hspans.append((ri, c0, c1))
     return vspans, hspans
+
+
+def merge_regions(vspans: list, hspans: list, hdr: int) -> list[tuple[int, int, int, int]]:
+    """병합 영역 (r0, c0, r1, c1). 행은 머리글 포함 원고 행 기준.
+    세로 병합의 앵커 칸에서 시작하는 가로 병합은 세로 병합과 합쳐 직사각형 영역 하나로 만든다"""
+    h_end = {(ri, c0): c1 for ri, c0, c1 in hspans}
+    regions = [(hdr + r0, c, hdr + r1, h_end.pop((hdr + r0, c), c)) for c, r0, r1 in vspans]
+    return regions + [(ri, c0, ri, c1) for (ri, c0), c1 in h_end.items()]
+
+
+def kept_columns(regions: list[tuple[int, int, int, int]], nrow: int, ncol: int) -> list[int]:
+    """병합 뒤에도 칸이 시작하는 열의 원고 열 번호. 모든 행에서 왼쪽 칸에 병합된 열은 제외"""
+    covered = {(rr, cc) for r0, c0, r1, c1 in regions for rr in range(r0, r1 + 1) for cc in range(c0 + 1, c1 + 1)}
+    return [ci for ci in range(ncol) if not all((rr, ci) in covered for rr in range(nrow))]
+
+
+def folded_widths(widths: list, kept: list[int]) -> list:
+    """kept에 없는 열의 폭을 왼쪽에 남은 열에 합친 폭 목록"""
+    bounds = kept[1:] + [len(widths)]
+    return [sum(widths[a:b]) for a, b in zip(kept, bounds)]
 
 
 def parse_header_spec(spec: str) -> tuple[str, str]:
@@ -1066,6 +1149,42 @@ def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
     if cell_break:
         return PAGE_SPLIT_CELL
     return LONG_TABLE_PAGE_SPLIT if long else None
+
+
+def mark_diagram(e: Element):
+    """상자 도식 지시 줄 '(도식: 상자)'를 둔 표의 제목 칸 표기를 걷어내고 칸 위치를 기록한다.
+    Why: 도식형 표는 상자마다 제목 칸이 있어 첫 행만 머리글로 조판하면 나머지 상자의 제목이 내용 칸과 같은 모양이 됨"""
+    e.data["diagram_titles"] = strip_title_marks(e)
+
+
+def strip_title_marks(e: Element) -> set[tuple[int, int]]:
+    """칸 첫머리의 제목 표기('# ')를 걷어내고 그 칸의 위치(행, 열)를 돌려준다. 글자 없이 표기만 둔 칸도 포함"""
+    marked = set()
+    for ri, row in enumerate(e.data["rows"]):
+        for ci, val in enumerate(row):
+            text = val.strip()
+            if text == DIAGRAM_TITLE_MARK.strip() or text.startswith(DIAGRAM_TITLE_MARK):
+                row[ci] = text[len(DIAGRAM_TITLE_MARK):].strip()
+                marked.add((ri, ci))
+    return marked
+
+
+def mark_headless(e: Element):
+    """'(머리글: 없음)' 지시 줄을 둔 표: 첫 행을 머리글로 조판하지 않고 '# '로 시작하는 칸만 머리글 모양으로 조판한다.
+    Why: 서식 표는 항목 이름 칸과 기재 칸이 한 행에 나란히 놓여 첫 행 전체를 머리글로 조판하면 기재 칸까지 채움이 들어감"""
+    e.data["headless"] = True
+    e.data["label_cells"] = strip_title_marks(e)
+
+
+def diagram_cell_kind(e: Element, ri: int, ci: int, raw: str, hdr: int) -> str | None:
+    """상자 도식 표의 칸 종류. gap은 빈 칸과 진행 기호 칸, title은 상자 제목 칸, box는 상자 내용 칸. 상자 도식 표가 아니면 None"""
+    titles = e.data.get("diagram_titles")
+    if titles is None:
+        return None
+    text = raw.strip()
+    if not text or all(ch in DIAGRAM_FLOW_SYMBOLS for ch in text):
+        return "gap"
+    return "title" if ri < hdr or (ri, ci) in titles else "box"
 
 
 def parse_emphasis(spec: str | None) -> tuple[str, int] | None:
@@ -1648,6 +1767,12 @@ class Builder(TocMarks):
         pending, self.pending_break = self.pending_break, False
         return pending
 
+    def _break_before_block(self, host):
+        """대기 중인 쪽 나눔을 표나 그림을 담은 문단에 적용.
+        Why: 표와 그림은 para()를 거치지 않으므로 쪽 나눔 줄 바로 뒤의 표와 그림에서 쪽 나눔이 빠졌음"""
+        if self.pending_break:
+            host.page_break = self._take_break()
+
     def _blank_page(self, p=None):
         """머리말, 꼬리말, 쪽번호를 감춘 빈 쪽 (제본용 쪽 맞춤). 쪽 나눔 문단 하나가 쪽 전체를 차지하며 쪽 수에는 포함.
         p를 주면 그 문단을 빈 쪽의 문단으로 삼음"""
@@ -1823,6 +1948,11 @@ class Builder(TocMarks):
         line = self._line_percent(u["para_pr_id_ref"]) or LINE_PERCENT_FALLBACK
         return source_row_height(text, self._char_metrics(u["char_pr_id_ref"])[0] * line / 100)
 
+    def _char_pt(self, cp) -> float:
+        """글자 모양의 글자 크기(pt)"""
+        el = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
+        return int(el.get("height")) / 100 if el is not None and el.get("height", "").isdigit() else 10.0
+
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """조판 조정의 줄 간격 증감을 더한 문단 모양. 줄 간격이 글자 크기 대비 %가 아닌 문단 모양은 그대로 둔다"""
         base = self._line_percent(pp)
@@ -1834,14 +1964,17 @@ class Builder(TocMarks):
                 base_para_pr_id_ref=pp, line_spacing=round(fit_value("line", base, fit)))
         return self._align_pp[key]
 
-    def _fit_cp(self, cp, fit: dict | None) -> str:
-        """조판 조정의 장평과 자간 증감을 더한 글자 모양"""
+    def _fit_cp(self, cp, fit: dict | None, sized: bool = False) -> str:
+        """조판 조정의 장평과 자간 증감을 더한 글자 모양. sized는 표의 칸: 글자 크기 증감도 더한다"""
         fit = fit or {}
-        if not (fit.get("ratio") or fit.get("spacing")):
+        size = fit.get("size", 0) if sized else 0
+        if not (fit.get("ratio") or fit.get("spacing") or size):
             return str(cp)
-        key = (str(cp), fit.get("ratio", 0), fit.get("spacing", 0))
+        key = (str(cp), fit.get("ratio", 0), fit.get("spacing", 0), size)
         if key not in self._fit_cp_cache:
             def shift(e):
+                if size and e.get("height", "").isdigit():
+                    e.set("height", str(round(fit_value("size", int(e.get("height")) / 100, fit) * 100)))
                 for tag in ("ratio", "spacing"):
                     node = e.find(f"{HH}{tag}")
                     if node is not None:
@@ -2130,7 +2263,8 @@ class Builder(TocMarks):
         nrow, ncol = len(rows), len(rows[0])
         widths = e.data.get("split_widths") or calc_col_widths(rows, self.table_max_w)
         aligns = col_aligns(rows, e.data["aligns"])
-        hdr = header_rows(rows)
+        hdr = table_header_rows(e, rows)
+        labels = e.data.get("label_cells", set())
         strong_cells = emphasis_cells(e, nrow, ncol, hdr)
         table_w = sum(widths)
         if nrow > LONG_TABLE_ROWS and self.long_table_mode == "split":  # 물리 분할: 청크마다 제목행 재부착
@@ -2148,6 +2282,7 @@ class Builder(TocMarks):
         if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         if e.text:
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
@@ -2164,7 +2299,10 @@ class Builder(TocMarks):
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
-        heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
+        size_scale = fit_size_scale(self._char_pt(cell_cp), fit)
+        height_scale = line_scale * size_scale
+        heights = [round(h * height_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit) * size_scale,
+                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale))]
         total_h = sum(heights)
         for ri, row in enumerate(rows):
             row_h = heights[ri]
@@ -2173,9 +2311,13 @@ class Builder(TocMarks):
                 t.set_cell_text(ri + head, ci, val, split_paragraphs=True)
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
-                is_head = ri < hdr
+                kind = diagram_cell_kind(e, ri, ci, val, hdr)
+                is_head = ri < hdr if kind is None else kind == "title"   # 상자 도식 표는 제목 칸마다 머리글 모양
+                is_head = is_head or (ri, ci) in labels   # 머리글 없는 표의 항목 이름 칸
                 strong = (ri, ci) in strong_cells
                 role, align = cell_role(cell_align(aligns[ci], val), is_head)
+                if kind == "gap":
+                    align = "CENTER"
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:
@@ -2190,14 +2332,14 @@ class Builder(TocMarks):
                         run_cp = str(bref["char_pr_id_ref"]) if bref else cp
                         if strong:
                             run_cp = self._run_style(run_cp, bold=True)
-                        run.set("charPrIDRef", self._fit_cp(run_cp, fit))
+                        run.set("charPrIDRef", self._fit_cp(run_cp, fit, sized=True))
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
                 cm = cell.element.find(f"{HP}cellMargin")
                 if cm is not None:
-                    for side, mv in zip(("left", "right", "top", "bottom"), CELL_MARGIN):
+                    for side, mv in zip(("left", "right", "top", "bottom"), fit_cell_margin(fit)):
                         cm.set(side, str(mv))
-                if is_head:
+                if ri < hdr:
                     cell.element.set("header", "1")
         sz = t.element.find(f"{HP}sz")
         if sz is not None:  # 표 높이가 행 높이 합보다 크면 렌더러가 마지막 행을 늘여 그린다
@@ -2205,15 +2347,29 @@ class Builder(TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:  # 글자취급 표는 문단 정렬을 따르므로 pos 정렬도 CENTER로 맞춰 해석 충돌 제거
             pos.set("horzAlign", "CENTER")
-        for c, r0, r1 in vspans:  # 연속 동일 라벨 세로 병합 (관행). 음수는 머리글 행
-            a, b_ = head + hdr + r0, head + hdr + r1
-            for rr in range(a + 1, b_ + 1):
-                t.set_cell_text(rr, c, "")
-            t.merge_cells(a, c, b_, c)
-        for ri, c0, c1 in hspans:  # '<' 지시 가로 병합
-            for cc in range(c0 + 1, c1 + 1):
-                t.set_cell_text(head + ri, cc, "")
-            t.merge_cells(head + ri, c0, head + ri, c1)
+        regions = merge_regions(vspans, hspans, hdr)
+        # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
+        kept = kept_columns(regions, nrow, ncol)
+        if len(kept) < ncol:
+            # 열이 지워지면 그 오른쪽 칸의 열 번호가 당겨지므로 오른쪽 영역부터 병합하여 남은 영역의 열 번호를 유지
+            regions = sorted(regions, key=lambda reg: -reg[1])
+        for r0, c0, r1, c1 in regions:  # 세로 병합(연속 동일 라벨, '^' 지시), 가로 병합('<' 지시), 두 방향이 겹친 직사각형 병합
+            for rr in range(r0, r1 + 1):
+                for cc in range(c0, c1 + 1):
+                    if (rr, cc) != (r0, c0):
+                        t.set_cell_text(head + rr, cc, "")
+            t.merge_cells(head + r0, c0, head + r1, c1)
+        if len(kept) != t.column_count:   # 라이브러리의 격자 정리 방식이 달라진 경우. 원고 열 번호를 그대로 사용
+            kept = list(range(ncol))
+        elif len(kept) < ncol:
+            gone = ", ".join(str(ci + 1) for ci in range(ncol) if ci not in kept)
+            print(f"LINT: 표 '{e.text or rows[0][0]}'의 {gone}번째 열은 모든 행에서 왼쪽 칸에 병합됨. 해당 열의 폭을 왼쪽 열에 합쳐 조판")
+        sz_w = t.element.find(f"{HP}sz")
+        if sz_w is not None and sz_w.get("width") != str(table_w) and len(kept) == t.column_count:
+            # 라이브러리는 한 열짜리 칸의 여백을 기준으로 열 폭의 하한을 두어 표를 넓힘. 병합 전에는 모든 칸이 한 열짜리이므로
+            # 병합 칸의 일부로만 쓰이는 좁은 열까지 넓어짐. 병합을 마친 뒤 지정한 폭으로 다시 배분
+            sz_w.set("width", str(table_w))
+            t.set_column_widths(folded_widths(widths, kept))
         # 병합 뒤 실제 스팬 기준으로 좌우 바깥선 재지정 (병합 셀이 표 끝까지 닿으면 그 쪽 선을 비운다)
         for tc in t.element.iter(f"{HP}tc"):
             addr = tc.find(f"{HP}cellAddr")
@@ -2224,9 +2380,15 @@ class Builder(TocMarks):
             c1 = c0 + int(span.get("colSpan")) - 1
             if r0 < head or r0 >= head + nrow:
                 continue  # 단위 행과 출처 행은 투명 (nrow는 머리글 포함 행 수)
-            is_head = r0 < head + hdr
+            # 격자 열 번호를 원고 열 번호로 환산 (지워진 열이 없으면 같은 값)
+            c0, c1 = kept[c0], (kept[c1 + 1] - 1 if c1 + 1 < len(kept) else ncol - 1)
+            is_head = r0 < head + hdr or (r0 - head, c0) in labels
             fill = HEADER_FILL if is_head else EMPHASIS_FILL if (r0 - head, c0) in strong_cells else None
-            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), fill))
+            sides = edge_sides(c0, c1, ncol)
+            kind = diagram_cell_kind(e, r0 - head, c0, rows[r0 - head][c0], hdr)
+            if kind:   # 상자 도식 표: 상자 칸은 사방 테두리, 빈 칸과 진행 기호 칸은 테두리와 채움 없음
+                sides, fill = ([], None) if kind == "gap" else (DIAGRAM_SIDES, HEADER_FILL if kind == "title" else None)
+            tc.set("borderFillIDRef", self._border_fill(sides, fill))
         if page_split:  # 글자취급 해제, 한/글이 쪽 경계에서 표를 나누고 제목행 반복
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
@@ -2243,9 +2405,9 @@ class Builder(TocMarks):
         self.after_block = True
 
     def _long_table_gap(self):
-        """글자취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단"""
+        """글자취급을 해제한 표의 앞뒤에 두는 바탕글 빈 문단. 대기 중인 쪽 나눔은 첫 빈 문단에 적용하여 빈 문단과 표가 함께 새 쪽에서 시작"""
         for _ in range(LONG_TABLE_GAP_LINES):
-            self.doc.add_paragraph("", **self.refs("body"))
+            self._break_before_block(self.doc.add_paragraph("", **self.refs("body")))
 
     # ── 그림 ────────────────────────────────────────────────────────────
     def image(self, e: Element):
@@ -2267,6 +2429,7 @@ class Builder(TocMarks):
             return
         # 투명 1열 표에 그림을 넣고 표를 그림 번호 유형으로 지정. 내부 그림은 번호 집계에서 제외
         t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         item = self.doc.media.add_image(data, fmt)
         cell = t.cell(0, 0)
         # 그림 셀 문단은 바탕글 스타일. 그림 앞뒤 간격은 표를 담은 문단의 그림 위치 스타일 여백이 담당하므로 셀 안에는 문단 여백을 두지 않음
@@ -3132,8 +3295,9 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
-            lines.append(f"WARN: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
-                         "밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (SKILL.md 조판 절의 쪽 끝 제목)")
+            lines.append(f"INFO: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓임(rhwp 근사 표시). "
+                         "이 문단은 다음 문단과 함께 설정이 있어 한/글과 Word에서 아래 내용과 같은 쪽에 배치됨. 원고 유지 "
+                         "(SKILL.md 조판 절의 쪽 끝 제목의 기준 배치)")
     except (json.JSONDecodeError, KeyError, TypeError):
         return [PAGE_END_TITLE_SKIPPED]
     return lines
@@ -3168,7 +3332,7 @@ def cmd_render(a):
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png}쪽)")
         if n_png > PART_REVIEW_PAGES:
             print(f"INFO: [대형 문서] 렌더 {n_png}쪽이 구간 검수의 기준 {PART_REVIEW_PAGES}쪽을 넘음. 쪽 PNG를 열람하기 전에 references/segment-review.md를 읽고 구간 검수로 진행 "
-                  "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행)")
+                  "(구간 검수를 이미 적용 중이면 그 절차의 현재 단계를 계속 수행. 지정 서식의 사본은 절 단위 렌더링 확인으로 수행)")
     else:
         print(f"OK[{used}]: {pdf} (pdftoppm 부재로 PNG 생략)")
     for line in breaks:
