@@ -2230,6 +2230,45 @@ def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
     return terms, forbidden
 
 
+# Check that requirement IDs appear in the manuscripts
+# Why: evaluators use the IDs to see whether each requirement is covered, so an ID missing from the manuscripts reads as a missing requirement
+REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # an ID made of a classification abbreviation or name, a separator, and a number (SFR-001, 기능-01). Row identifiers (R1, W2) are out of scope
+REQ_DETAIL_SUFFIX_RE = re.compile(r"^(.+\d)-\d+$")     # serial number of a detail row (SFR-001-1). The part before it is the ID
+REQ_ID_ABSENT_LABEL = "requirement ID '{rid}' occurs 0 times in the manuscripts (write each ID of the requirement items table in the manuscripts together with the requirement name)"
+REQ_ID_SECTION_LABEL = "requirement ID '{rid}' is missing from the manuscripts of its placement sections ({sec}) and appears only in other manuscripts"
+REQ_ID_WARN_MAX = 5   # print limit for placement section warnings. The rest is summarized as a count
+
+
+def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """Check that the requirement IDs of the requirement items table are written in the manuscripts. Returns (FAIL list, WARN list)
+    Detail rows (SFR-001-1) are merged into their ID (SFR-001). Numbers that are not in ID form and out-of-scope rows are skipped"""
+    req = os.path.join(work, F_REQ)
+    if not os.path.exists(req):
+        return [], []
+    placed: dict[str, set[str]] = {}
+    for r in parse_table_rows(pathlib.Path(req).read_text(encoding="utf-8"), "요구항목 원문"):
+        if len(r) < 4 or not REQ_ID_RE.match(r[0]) or OUT_OF_SCOPE in r[3]:
+            continue
+        detail = REQ_DETAIL_SUFFIX_RE.match(r[0])
+        rid = detail.group(1) if detail else r[0]
+        placed.setdefault(rid, set()).update(x.strip() for x in re.split(r"[,，/]", r[3]) if x.strip())
+    ledger = os.path.join(work, F_LEDGER)
+    rows = parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(ledger) else []
+    sec_files = {r[0]: [os.path.basename(x.strip()) for x in re.split(r"[,，]", r[4]) if x.strip()] for r in rows if len(r) > 4 and r[0]}
+    fails, warns = [], []
+    for rid, sections in placed.items():
+        found = {name for name, text in texts.items() if re.search(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])", text)}
+        if not found:
+            fails.append(REQ_ID_ABSENT_LABEL.format(rid=rid))
+            continue
+        wanted = {f for s in sections for f in sec_files.get(s, [])}
+        if wanted and not any(w in name for w in wanted for name in found):
+            warns.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
+    if len(warns) > REQ_ID_WARN_MAX:
+        warns = warns[:REQ_ID_WARN_MAX] + [f"{len(warns) - REQ_ID_WARN_MAX} more requirement IDs missing from the manuscripts of their placement sections"]
+    return fails, warns
+
+
 def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     terms, forbidden = _strategy_wording(work)
     # section IDs in the responding section column are turned into manuscript files of the section ledger to set the scope. File name fragments are compared as written
@@ -2254,6 +2293,10 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         variants = {k for k, v in texts.items() if rfp_term != use_term and rfp_term in v}
         if variants:
             warns.append(f"RFP notation '{rfp_term}' mixed with proposal notation '{use_term}': {sorted(variants)}")
+    if work_kind(work) == "proposal":   # writing the IDs is a requirement for proposals. Reports and plans do not write requirement numbers in the body
+        id_fails, id_warns = _requirement_id_findings(work, texts)
+        fails += id_fails
+        warns += id_warns
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
     # the wording of cited works is outside prohibited expressions and sentence warnings, so the checks read lines with citation entries masked

@@ -2241,6 +2241,45 @@ def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
     return terms, forbidden
 
 
+# 요구사항 고유번호의 원고 출현 점검
+# Why: 평가위원은 고유번호로 요구사항의 반영 여부를 확인하므로 원고에 없는 고유번호는 요구사항의 누락으로 읽힘
+REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # 분류 약어나 분류명, 구분 기호, 번호로 구성한 고유번호(SFR-001, 기능-01). 행 식별 표기(R1, W2)는 대상 밖
+REQ_DETAIL_SUFFIX_RE = re.compile(r"^(.+\d)-\d+$")     # 세부내용 행의 일련번호(SFR-001-1). 일련번호 앞부분이 고유번호
+REQ_ID_ABSENT_LABEL = "요구사항 고유번호 '{rid}' 원고 출현 0회 (요구항목표의 고유번호는 요구사항 명칭과 함께 원고에 표기)"
+REQ_ID_SECTION_LABEL = "요구사항 고유번호 '{rid}'가 배치 섹션({sec})의 원고에 없고 다른 원고에만 표기됨"
+REQ_ID_WARN_MAX = 5   # 배치 섹션 경고의 출력 상한. 초과분은 건수로 요약
+
+
+def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """요구항목표의 요구사항 고유번호가 원고에 표기되었는지 점검. 반환은 (FAIL 목록, WARN 목록)
+    세부내용 행(SFR-001-1)은 고유번호(SFR-001)로 합침. 고유번호 형식이 아닌 번호와 범위 외 행은 대상 밖"""
+    req = os.path.join(work, F_REQ)
+    if not os.path.exists(req):
+        return [], []
+    placed: dict[str, set[str]] = {}
+    for r in parse_table_rows(pathlib.Path(req).read_text(encoding="utf-8"), "요구항목 원문"):
+        if len(r) < 4 or not REQ_ID_RE.match(r[0]) or OUT_OF_SCOPE in r[3]:
+            continue
+        detail = REQ_DETAIL_SUFFIX_RE.match(r[0])
+        rid = detail.group(1) if detail else r[0]
+        placed.setdefault(rid, set()).update(x.strip() for x in re.split(r"[,，/]", r[3]) if x.strip())
+    ledger = os.path.join(work, F_LEDGER)
+    rows = parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(ledger) else []
+    sec_files = {r[0]: [os.path.basename(x.strip()) for x in re.split(r"[,，]", r[4]) if x.strip()] for r in rows if len(r) > 4 and r[0]}
+    fails, warns = [], []
+    for rid, sections in placed.items():
+        found = {name for name, text in texts.items() if re.search(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])", text)}
+        if not found:
+            fails.append(REQ_ID_ABSENT_LABEL.format(rid=rid))
+            continue
+        wanted = {f for s in sections for f in sec_files.get(s, [])}
+        if wanted and not any(w in name for w in wanted for name in found):
+            warns.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
+    if len(warns) > REQ_ID_WARN_MAX:
+        warns = warns[:REQ_ID_WARN_MAX] + [f"배치 섹션의 원고에 없는 요구사항 고유번호 외 {len(warns) - REQ_ID_WARN_MAX}건"]
+    return fails, warns
+
+
 def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     terms, forbidden = _strategy_wording(work)
     # 대응 섹션 열의 섹션 ID는 섹션대장의 원고파일로 바꿔 범위를 정함. 파일명 조각을 적은 경우는 그대로 대조
@@ -2265,6 +2304,10 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         variants = {k for k, v in texts.items() if rfp_term != use_term and rfp_term in v}
         if variants:
             warns.append(f"RFP 원표기 '{rfp_term}'와 제안서 표기 '{use_term}' 혼용: {sorted(variants)}")
+    if work_kind(work) == "proposal":   # 고유번호 표기는 제안서의 요건. 보고서와 계획서는 요구사항 번호를 본문에 표기하지 않음
+        id_fails, id_warns = _requirement_id_findings(work, texts)
+        fails += id_fails
+        warns += id_warns
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
     # 인용한 문헌의 표기는 금지 표현과 문장 경고의 대상이 아니므로 인용 항목을 대체 문자로 치환한 줄로 점검
