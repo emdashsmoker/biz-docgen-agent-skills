@@ -84,6 +84,11 @@ Changelog rules
 - Changed the sub-options (line tidying margin, page bottom margin and its use) to be asked together with their parent question (#242)
 - Added guidance to check the formatting around a place and its role before filling a client template or a designated form (#242)
 - Changed the top and bottom cell margins of the transparent table that holds a figure to the same value as its left and right margins (about 1.8mm, earlier about 0.5mm) in HWPX and DOCX output (#243)
+- Added the IT project track for proposals on IT planning (ISP, ISMP), system build, and operation and maintenance, with units of work per project type, terminology norms, content models, label sets for requirements and registration rules for technical terms (references/it-project.md) (#244)
+- Added a `check wording` FAIL for a requirement ID of the requirement items table that is missing from the manuscripts of its placement section, with a FAIL for row identifiers (R1, W1) on a (요구사항) label line and a WARN for an ID written without its name (proposals) (#244)
+- Added a `check tone` WARN line that lists whitelist terms containing flagged vocabulary with their occurrence counts (#244)
+- Added the kickoff question rule that presents the choice the RFP requires as the recommended value marked "(RFP 요구)" (#244)
+- Added the rule that the judgment statements of one section start and end with different words (#244)
 
 * ko 스킬에 연구개발계획서 유형 추가 (`init --kind rnd`, references/rnd-plan.md, 과제설계서 양식 assets/rnd-design.md, 예시 서식 assets/rnd-example, 컨설팅형 연구개발과제의 제안서 유형 작성) (#240)
 * 연구개발계획서의 단위 제목 표기, 기관 라벨과 순서, 세부과제와 단일 기관 전개, 대안 검토의 긍정형 추진전략, RFP 기준치 준수 목표치 규칙 추가 (#240)
@@ -108,6 +113,11 @@ Changelog rules
 * 하위 선택지(줄 정리 여유, 쪽 아래 여유와 그 적용)의 질의 시점을 상위 질의와 같은 시점으로 변경 (#242)
 * 발주처 양식과 지정 서식의 칸을 채우기 전에 앞뒤 서식과 자리의 역할을 확인하는 지침 추가 (#242)
 * HWPX와 DOCX 조판에서 그림을 담는 투명 표의 그림 셀 위아래 여백을 좌우 여백과 같은 값(약 1.8mm, 기존 약 0.5mm)으로 변경 (#243)
+* 정보화 기획(ISP, ISMP), 시스템 구축, 운영 및 유지관리 제안서용 정보화 사업 트랙(사업 유형별 수행 단위, 용어 규범, 내용 모델, 요구사항 라벨 세트, 기술 용어 등록 기준, references/it-project.md) 추가 (#244)
+* 요구항목표의 요구사항 고유번호가 배치 섹션의 원고에 없는 경우의 `check wording` FAIL 추가 ((요구사항) 라벨 줄의 행 식별 표기(R1, W1) FAIL과 명칭 없는 고유번호 WARN 포함, 제안서 유형) (#244)
+* 화이트리스트 용어 가운데 색출 어휘를 포함한 용어와 출현 횟수를 알리는 `check tone` WARN 줄 추가 (#244)
+* RFP가 요구한 선택지를 "(RFP 요구)" 표시의 권장값으로 제시하는 착수 질의 기준 추가 (#244)
+* 같은 절의 판단문을 서로 다른 낱말로 시작하고 종결하는 기준 추가 (#244)
 
 ## 2026-12-18
 

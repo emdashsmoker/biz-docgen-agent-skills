@@ -2230,6 +2230,69 @@ def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
     return terms, forbidden
 
 
+# Check how requirement IDs are written in the manuscripts
+# Why: evaluators use the IDs to see whether each requirement is covered, so an ID missing from its section reads as a missing requirement
+REQ_ID_RE = re.compile(r"^[A-Za-z가-힣]{2,}[-_]\d+")   # an ID made of a classification abbreviation or name, a separator, and a number (SFR-001, 기능-01)
+REQ_ROW_ID_RE = re.compile(r"^[A-Z]\d+$")              # row identifiers of the design file (R1, W2). Numbers that are not written in the manuscripts
+REQ_DETAIL_SUFFIX_RE = re.compile(r"^(.+\d)-\d+$")     # serial number of a detail row (SFR-001-1). The part before it is the ID
+REQ_NAME_SEP = ">"                                     # path separator of the parent item column (classification > name). The last part is the requirement name
+REQ_LABEL = "(요구사항)"
+REQ_ID_ABSENT_LABEL = "requirement ID '{rid}' occurs 0 times in the manuscripts (write each ID of the requirement items table in the manuscripts together with the requirement name)"
+REQ_ID_SECTION_LABEL = "requirement ID '{rid}' is missing from the manuscripts of its placement sections ({sec}) (an entry only in another manuscript such as the lookup table does not read as a description in that section. Write it with its name under the (요구사항) label of the placement section)"
+REQ_ROW_ID_LABEL = "row identifier '{rid}' is written under a (요구사항) label (a number for the design file. Write the RFP's task item name) {where}"
+REQ_NAME_LABEL = "requirement ID '{rid}' and its name '{name}' are never written on the same line (write an ID together with the requirement name)"
+REQ_NAME_WARN_MAX = 5   # print limit for the name warnings. The rest is summarized as a count
+
+
+def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str], list[str]]:
+    """Check that the requirement IDs of the requirement items table are written correctly in the manuscripts. Returns (FAIL list, WARN list)
+    FAIL: an ID missing from the manuscripts of its placement sections, a row identifier written under a (요구사항) label. WARN: an ID never written on the same line as its name
+    Detail rows (SFR-001-1) are merged into their ID (SFR-001). For a section without a manuscript file in the section ledger, only the occurrence in all manuscripts is checked"""
+    req = os.path.join(work, F_REQ)
+    if not os.path.exists(req):
+        return [], []
+    placed: dict[str, set[str]] = {}
+    names: dict[str, str] = {}
+    row_ids: list[str] = []
+    for r in parse_table_rows(pathlib.Path(req).read_text(encoding="utf-8"), "요구항목 원문"):
+        if len(r) < 4 or OUT_OF_SCOPE in r[3]:
+            continue
+        if REQ_ROW_ID_RE.match(r[0]):
+            row_ids.append(r[0])
+        if not REQ_ID_RE.match(r[0]):
+            continue
+        detail = REQ_DETAIL_SUFFIX_RE.match(r[0])
+        rid = detail.group(1) if detail else r[0]
+        placed.setdefault(rid, set()).update(x.strip() for x in re.split(r"[,，/]", r[3]) if x.strip())
+        if REQ_NAME_SEP in r[1]:
+            names.setdefault(rid, r[1].rsplit(REQ_NAME_SEP, 1)[1].strip())
+    ledger = os.path.join(work, F_LEDGER)
+    rows = parse_table_rows(pathlib.Path(ledger).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(ledger) else []
+    sec_files = {r[0]: [os.path.basename(x.strip()) for x in re.split(r"[,，]", r[4]) if x.strip()] for r in rows if len(r) > 4 and r[0]}
+    lines = [(name, i, ln) for name, text in texts.items() for i, ln in enumerate(text.splitlines(), 1)]
+    fails, name_warns = [], []
+    for rid, sections in placed.items():
+        pat = re.compile(rf"(?<![A-Za-z0-9]){re.escape(rid)}(?![0-9])")
+        hits = [(name, ln) for name, _, ln in lines if pat.search(ln)]
+        found = {name for name, _ in hits}
+        if not found:
+            fails.append(REQ_ID_ABSENT_LABEL.format(rid=rid))
+            continue
+        wanted = {f for s in sections for f in sec_files.get(s, [])}
+        if wanted and not any(w in name for w in wanted for name in found):
+            fails.append(REQ_ID_SECTION_LABEL.format(rid=rid, sec=", ".join(sorted(sections))))
+        if names.get(rid) and not any(names[rid] in ln for _, ln in hits):
+            name_warns.append(REQ_NAME_LABEL.format(rid=rid, name=names[rid]))
+    if row_ids:
+        row_pat = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(x) for x in dict.fromkeys(row_ids)) + r")(?![0-9A-Za-z-])")
+        for name, i, ln in lines:
+            if REQ_LABEL in ln and (m := row_pat.search(ln)):
+                fails.append(REQ_ROW_ID_LABEL.format(rid=m.group(1), where=f"{name}:{i}"))
+    if len(name_warns) > REQ_NAME_WARN_MAX:
+        name_warns = name_warns[:REQ_NAME_WARN_MAX] + [f"{len(name_warns) - REQ_NAME_WARN_MAX} more requirement IDs never written on the same line as their names"]
+    return fails, name_warns
+
+
 def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     terms, forbidden = _strategy_wording(work)
     # section IDs in the responding section column are turned into manuscript files of the section ledger to set the scope. File name fragments are compared as written
@@ -2254,6 +2317,10 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
         variants = {k for k, v in texts.items() if rfp_term != use_term and rfp_term in v}
         if variants:
             warns.append(f"RFP notation '{rfp_term}' mixed with proposal notation '{use_term}': {sorted(variants)}")
+    if work_kind(work) == "proposal":   # writing the IDs is a requirement for proposals. Reports and plans do not write requirement numbers in the body
+        id_fails, id_warns = _requirement_id_findings(work, texts)
+        fails += id_fails
+        warns += id_warns
     raw_lines = {k: v.splitlines() for k, v in texts.items()}
     cite_starts = {k: citation_starts(v) for k, v in raw_lines.items()}
     # the wording of cited works is outside prohibited expressions and sentence warnings, so the checks read lines with citation entries masked
@@ -2406,6 +2473,29 @@ def _lock_whitelist(work: str, terms: list[str], reset: bool) -> tuple[str | Non
     return None, None
 
 
+# Usage check notice for flagged vocabulary that the whitelist masks from the tone check
+# Why: a term registered in the dictionary (인터페이스, 게이트웨이, 평가위원회, and so on) is masked from the tone check, so a use that describes people or organizations can stay unchecked. The warning lists the terms and occurrence counts for the writer to check in the manuscripts
+WHITELIST_AUDIT_LABEL = "whitelist terms that contain flagged vocabulary ({n} terms): {items}. Check in the manuscripts that each term is used as an original RFP term, a confirmed name, or the name of a technical object (a system, data, equipment, a work product, and so on)"
+WHITELIST_AUDIT_ITEM = "{term} ({count})"
+
+
+def _masked_tone_terms(work: str, terms: list[str]) -> list[tuple[str, int]]:
+    """Whitelist terms that contain flagged vocabulary of the tone check, with their occurrence counts in the manuscripts. Terms with zero occurrences are left out
+    terms is sorted with longer terms first. A counted term is masked in the text before the next term is counted, so a short term inside a longer term is not counted twice"""
+    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in TONE_FAIL + FRAMEWORK_FAIL)}
+    if not tone_terms:
+        return []
+    body = "\n".join(pathlib.Path(f).read_text(encoding="utf-8") for f in manuscript_files(work))
+    found = []
+    for t in terms:
+        count = body.count(t)
+        if count:
+            body = body.replace(t, WHITELIST_MASK * len(t))
+            if t in tone_terms:
+                found.append((t, count))
+    return found
+
+
 def _mask_whitelist(ln: str, terms: list[str]) -> str:
     for t in terms:
         if t in ln:
@@ -2498,6 +2588,9 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
+    masked = _masked_tone_terms(work, terms)
+    if masked:
+        warns.append(WHITELIST_AUDIT_LABEL.format(n=len(masked), items=", ".join(WHITELIST_AUDIT_ITEM.format(term=t, count=n) for t, n in masked)))
     # whitelist fixing applies to the types that hold a key wording dictionary (proposal, R&D plan). Reports and plans only mask the collected terms
     lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind in WHITELIST_PENDING else (None, None)
     if lock_fail:
