@@ -20,11 +20,11 @@
 
 | Key | Meaning | Default | English example |
 |---|---|---|---|
-| `formats.chapter` | chapter heading format (TOC entries, TOC bookmark names) | the active profile value. Proposal and planning report `{r}. {t}`, pre-diagnosis report `제{n}장 {t}` | `Chapter {n}. {t}` |
-| `formats.chapter_label` | number cell of chapter bands and divider pages | proposal and planning report `{r}`, pre-diagnosis report `제{n}장` | `Chapter {n}` |
-| `formats.section` | section heading format | proposal and planning report `{s}. {t}`, pre-diagnosis report `{c}.{s} {t}` | keep the default |
-| `formats.subsection` | subsection heading format | proposal and planning report `{g} {t}`, pre-diagnosis report `{c}.{s}.{ss} {t}` | keep the default |
-| `formats.item` | item heading format | proposal and planning report `{i}) {t}`, pre-diagnosis report `{g} {t}` | keep the default |
+| `formats.chapter` | chapter heading format (TOC entries, TOC bookmark names) | the active profile value. Proposal and planning report `{r}. {t}`, pre-diagnosis report `제{n}장 {t}`, R&D plan `{n}. {t}` | `Chapter {n}. {t}` |
+| `formats.chapter_label` | number cell of chapter bands and divider pages | proposal and planning report `{r}`, pre-diagnosis report `제{n}장`, R&D plan `{n}` | `Chapter {n}` |
+| `formats.section` | section heading format | proposal and planning report `{s}. {t}`, pre-diagnosis report `{c}.{s} {t}`, R&D plan `{s}) {t}` | keep the default |
+| `formats.subsection` | subsection heading format | proposal and planning report `{g} {t}`, pre-diagnosis report `{c}.{s}.{ss} {t}`, R&D plan `({ss}) {t}` | keep the default |
+| `formats.item` | item heading format | proposal and planning report `{i}) {t}`, pre-diagnosis report and R&D plan `{g} {t}` | keep the default |
 | `letters.items` | letter sequence of the 가나다 level (a string or a list of strings) | `가나다라마바사아자차카타파하` | `abcdefghijklmnopqrstuvwxyz` |
 | `letters.format` | letter notation of the 가나다 level. `{g}` in formats | `{x}.` | `({x})` |
 | `toc.title` | table of contents title | `목  차` | `Contents` |
@@ -45,6 +45,7 @@
 | `output.proposal` | delivered file name of the proposal | `제안서` | `proposal` |
 | `output.report` | delivered file name of the pre-diagnosis report | `사전진단보고서` | `pre-diagnosis-report` |
 | `output.plan` | delivered file name of the planning report | `기획보고서` | `planning-report` |
+| `output.rnd` | delivered file name of the R&D plan | `연구개발계획서` | `rnd-plan` |
 
 - Format placeholders are `{n}` chapter number, `{r}` Roman chapter number, `{c}` chapter, `{s}` section, `{ss}` subsection, `{g}` 가나다 letter (letters.format applied), `{i}` item number, `{t}` title
     + Placeholders allowed per key: chapter `{n}` `{r}` `{t}`, chapter_label `{n}` `{r}`, section `{c}` `{s}` `{t}`, subsection `{c}` `{s}` `{ss}` `{g}` `{t}`, item `{i}` `{g}` `{t}`

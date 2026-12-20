@@ -323,6 +323,10 @@ MESSAGES = {
     "lint_square_alone": {
         "ko": "[□ 단독] '{text}' 아래에 ○ 또는 - 서술이 없음",
         "en": "[□ alone] '{text}' has no ○ or - statement under it"},
+    "lint_empty_bullet": {
+        "ko": "[빈 계위 줄] '{text}' 다음 줄이 계위 기호만 있고 내용이 없어 빈 기호 문단으로 조판됨. 내용을 채우거나 줄을 삭제",
+        "en": "[empty level line] the line after '{text}' has only a level mark and no content, so it is typeset as an empty bullet paragraph. "
+              "Fill in the content or delete the line"},
     "hitl_long_table": {
         "ko": "[장표] '{title}' {rows}행 표: 유저에게 --long-table engine|split 택일을 질의",
         "en": "[long table] '{title}' {rows}-row table: ask the user to choose --long-table engine|split"},
@@ -410,6 +414,9 @@ MESSAGES = {
     "warn_hmerge_overlap": {
         "ko": "WARN: 표 {row}행 {c0}-{c1}열 가로 병합이 세로 병합과 겹쳐 생략",
         "en": "WARN: horizontal merge at row {row}, columns {c0}-{c1} overlaps a vertical merge; skipped"},
+    "info_column_merged": {
+        "ko": "INFO: 표 '{title}'의 {cols}번째 열은 모든 행에서 왼쪽 칸에 병합됨. 해당 열의 폭을 왼쪽 열에 합쳐 조판",
+        "en": "INFO: column(s) {cols} of table '{title}' are merged into the left cell in every row. Typeset with their widths added to the left column"},
     "err_image_ref": {
         "ko": "ERROR: 그림 바이너리 참조 누락 ({path}). python-hwpx media.add_image 반환값 확인 필요",
         "en": "ERROR: picture binary reference missing ({path}). Check the python-hwpx media.add_image return value"},
@@ -656,6 +663,11 @@ MESSAGES = {
     "warn_page_end_title": {
         "ko": "WARN: {page}쪽 끝에 {titles}만 놓이고 아래 내용이 다음 쪽에서 시작. 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (references/layout.md 쪽 채움 절)",
         "en": "WARN: page {page} ends with {titles} and the content below starts on the next page. Adjust the layout so that headings and □ lines share a page with the content below (Page fill section of references/layout.md)"},
+    "info_page_end_title": {
+        "ko": "INFO: {page}쪽 끝에 {titles}만 놓임(rhwp 근사 표시). 이 문단은 다음 문단과 같은 쪽에 두는 설정이 있어 한/글에서 아래 내용과 같은 쪽에 배치됨. "
+              "원고 유지 (references/layout.md 쪽 채움 절)",
+        "en": "INFO: page {page} ends with only {titles} (rhwp approximate display). These paragraphs have the keep-with-next setting, so Hangul places them "
+              "on the same page as the content below. Keep the manuscript as it is (Page fill section of references/layout.md)"},
     "info_page_end_title_skipped": {
         "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. 쪽 PNG에서 쪽 끝에 놓인 제목과 □를 확인",
         "en": "INFO: could not read the page layout output of rhwp {cmd}; the page-end heading check is skipped. Check the page PNGs for headings and □ lines placed at the end of a page"},

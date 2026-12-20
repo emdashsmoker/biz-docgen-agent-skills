@@ -538,7 +538,9 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
 def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     """다음 문단과 같은 쪽에 두는 설정을 가진 문단(제목, □, 요약 상자 제목)이 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 줄.
     rhwp의 쪽 배치 기준.
-    Why: 검수 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음"""
+    Why: 검수 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음.
+    제목 바로 다음 문단이 글자나 개체를 담은 문단이면 한/글이 설정에 따라 두 문단을 같은 쪽에 두므로 근사 표시(INFO)로 알리고,
+    설정 없는 빈 문단(표와 그림 앞의 빈 문단 등)이면 한/글에서도 제목이 쪽 끝에 남을 수 있으므로 조정 대상(WARN)으로 알림"""
     if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -568,7 +570,10 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
             shown = [(item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:C.PAGE_END_TITLE_CHARS]
                      for item in reversed(titles)]
-            lines.append(msg("warn_page_end_title", page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
+            follower = paras.get((section, titles[0]["paraIndex"] + 1), UNKNOWN_PARAGRAPH)
+            kept_by_setting = bool(follower.own_text.strip() or follower.has_object)   # 제목의 설정이 아래 내용 문단에 바로 적용되는 배치
+            lines.append(msg("info_page_end_title" if kept_by_setting else "warn_page_end_title",
+                             page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
     except (json.JSONDecodeError, KeyError, TypeError):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     return lines

@@ -43,7 +43,7 @@
 
 ### Implementation Strategy
 
-- A judgment statement puts in one sentence the means (a design principle for the final results or the design of an execution activity) and the risk it resolves or the value it secures. Rows unfold the implementation strategy derivation table of 00_제안전략서.md
+- A judgment statement puts in one sentence the means (a design principle for the final results or the design of an execution activity) and the value it secures, and ends with that value stated in the affirmative. Record the risk it resolves in the risk factor column. Rows unfold the implementation strategy derivation table of 00_제안전략서.md
 - A judgment statement is a sentence that leaves a specialized measure after RFP task content and institutional duties are removed
 - Express timing awareness in the judgment statement column as a property of the method, as in "기획 일정에 맞춘 시범 적용"
 - Enter the value column paired with the risk it resolves

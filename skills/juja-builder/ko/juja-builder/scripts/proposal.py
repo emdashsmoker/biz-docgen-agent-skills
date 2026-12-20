@@ -77,17 +77,19 @@ SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
+# Why widow 0: 외톨이줄 보호는 쪽 경계의 문단 줄을 다음 쪽으로 밀어 쪽 아래에 빈 줄을 만들고 근사 렌더러와 한/글의 쪽 배치를 어긋나게 함.
+# 다음 쪽으로 넘어간 한두 줄은 쪽 채움 기준(SKILL.md 조판 절)으로 앞 쪽에 배치
 SKELETON_STYLES = [
     # 이름           역할 키          font    pt    bold   align      left  indent prev  next  ls   bullet         keep widow
-    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 1),
-    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
-    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
-    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
-    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
-    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
-    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
-    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
+    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 0),
+    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 0),
+    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 0),
+    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 0),
+    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 0),
+    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 0),
+    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 0),
+    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 0),
+    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 0),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -102,7 +104,7 @@ SKELETON_STYLES = [
     ("밴드 제목",     "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # 밴드 번호 칸과 제목 칸의 글자 스타일
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
-    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # 기획보고서 첫 줄 (build --title)
+    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 0),   # 기획보고서 첫 줄 (build --title)
     ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # 요약 상자 안의 요약 줄 (◇ 글머리, 굵게). 표의 끝에 두어 기존 스타일의 번호를 유지
 ]
 # 기본 스타일: python-hwpx 빈 새 문서에 이미 있는 스타일. 스켈레톤 생성 시 이 값으로 덮어써서 hwpx와 docx가 같은 값을 읽음
@@ -252,6 +254,7 @@ EMPHASIS_SENTENCE_NOTICE = 3        # 강조 문장 개수를 알리는 기준. 
 TABLE_PAGE_LINES = 30            # 표 추정 줄 수(단위 행, 출처 행, ※ 주석 행 포함)가 이 값 이상이면 한 쪽을 넘을 가능성으로 [장표 HITL] 경고 (본문 폭 표 기준의 근사값)
 TABLE_LINE_UNITS = 80            # 표 한 줄의 가중 글자 폭 (한글 40자 근사). 열 폭 배분의 기준
 HEADLESS_SPEC_RE = re.compile(r"^\(\s*머리글\s*[:：]\s*없음\s*\)$")   # 머리글 없는 표 지시 줄: (머리글: 없음). 첫 행도 본문 칸으로 조판하고 `# `로 시작하는 칸만 머리글 모양
+UNCOUNTED_SPEC_RE = re.compile(r"^\(\s*표\s*번호\s*[:：]\s*제외\s*\)$")   # 번호 제외 표 지시 줄: (표 번호: 제외). 캡션은 번호 없이 유지하고 표 번호 집계와 표 목차에서 뺌 (표지, 요약문 같은 서식 표)
 DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # 상자 도식 지시 줄: (도식: 상자). 상자 제목 칸은 `# 제목`, 진행 기호 칸과 빈 칸은 테두리 없이 조판
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # 표 폭 지시 줄: (폭: 실적) 그룹명 또는 (폭: 15, 20, 25) 열 폭 값
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # 열 폭 값의 구분 (쉼표나 빈칸)
@@ -370,7 +373,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"\d+\s*종(?!류|합|료|목|사)", "N종 선언 (자료명과 대상명을 실명으로 나열. 목록표가 같은 자리에 있을 때만 허용)"),
              (r"(쓰임새|쓰임|짜임새|얼개|뼈대|밑그림|출발점|손질|채비|매만지|다듬|목표 ?값|(일정|보고|회의|과업)[을를의]? ?동기화|일정[을를]? ?정렬)", "비관행 어휘 (references/lexicon.md 대체어 사용)"),
              (r"\d+\s*(대|가지)\s*(전략|방안|과제|핵심|원칙|방향)", "숫자 선언 (개수 선언 없이 항목 자체를 제시. 외부 계획의 원문 인용이면 오판 사유를 기록)"),
-             (r"본 (과업|연구|제안|사업|용역|제안서)", "본 과업 선언 (자기 지시 없이 내용으로 진입. 지칭이 필요하면 '과업' 또는 사업명 실명)"),
+             (r"(?<![가-힣])본 (과업|연구|제안|사업|용역|제안서)", "본 과업 선언 (자기 지시 없이 내용으로 진입. 지칭이 필요하면 '과업' 또는 사업명 실명)"),
              (r"(발주처|주관기관|주관부처)[^.\n]{0,20}(협조|제공|지원)[^.\n]{0,12}(전제|조건)|(을|를)\s*전제로|(확보|제공)(되어야|돼야)\s*(수행|추진|착수)", "전제 서술 (발주처에 조건을 제시하는 문장. 자료 확보 방법을 제안사의 절차로 서술)"),
              (r"(범위|과업|연구)(에|에서)\s*(포함하지|포함되지|다루지)\s*않|제외\s*범위", "제외 선언 (발주처가 묻지 않은 제외 범위를 선언하지 않음. RFP 명시 제외만 범위 표에 반영)"),
              (r"(RFP|제안요청서|과업지시서|공고문?|작성요령)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP 주어 서술 (RFP와 공고를 문장 주어로 두지 않음. 제시된 내용 자체를 서술)"),
@@ -446,11 +449,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """lib.parse_markdown 위에 제안서 표기를 얹는다.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)`, `(표 번호: 제외)` 지시 줄은 lib 파서에 넘기기 전에 걷어내고 다음 표의 순번에 기록 (캡션과 표 사이에 두어도 캡션 부착이 깨지지 않도록)
     - `Module 1. 제목` 줄과 `Task 1-1. 제목` 줄은 band 요소로 바꾼다
     - `(요약 상자: 문장)` 지시 줄은 summary 요소로 바꾸고 이어진 요약 줄을 한 요소에 모은다 (상자 하나)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, diagrams, headless, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), 0, False
+    kept, specs, longs, splits, emphs, diagrams, headless, uncounted, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -471,13 +474,16 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if HEADLESS_SPEC_RE.match(st):
             headless.add(table_idx)
             continue
+        if UNCOUNTED_SPEC_RE.match(st):
+            uncounted.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs or diagrams or headless:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
+    if specs or longs or splits or emphs or diagrams or headless or uncounted:  # 이미지 상대 경로가 원고 폴더 기준이므로 같은 폴더에 임시 사본을 둔다
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -500,6 +506,8 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 lib.mark_diagram(e)
             if ti in headless:
                 lib.mark_headless(e)
+            if ti in uncounted:
+                e.data["uncounted"] = True
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -795,6 +803,7 @@ class ProposalLayout:
     작성기가 구현할 기록 함수: para, heading_para, band_emit(번호 칸 문단을 band_host에 기록), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
     binding_chapter_start, binding_anchor, binding_divider_end(제본용 쪽 맞춤)"""
+    caption_uncounted = False   # 기록 중인 표가 (표 번호: 제외) 표인지. 작성기가 표 캡션을 기록하는 동안만 켬
 
     def _cell_line_role(self, line: str) -> str | None:
         """기호 하나만 있는 셀 줄(비교 매트릭스의 ○ 등)은 글머리로 보지 않는다.
@@ -902,7 +911,7 @@ class ProposalLayout:
         낱말과 괄호는 caption 라벨(hwpx_report.py LABEL_DEFAULTS)"""
         prefix = self.p.get("caption_prefix")
         cap = lib.label("caption.table" if kind == "TABLE" else "caption.figure")
-        if prefix is None:
+        if prefix is None or self.caption_uncounted:   # (표 번호: 제외) 표는 번호 캡션 프로파일에서도 번호 없는 캡션
             label = f"{cap['open']}{text}{cap['close']}"
             return {"open": label, "num": None, "close": "", "text": label}
         self.cap_n[kind] = self.cap_n.get(kind, 0) + 1
@@ -1293,12 +1302,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         return tbls[-1] if tbls else None
 
     def after_table(self, e: Element):
-        """■ 셀을 음영 셀로 바꾸고, 번호 캡션 프로파일에서 캡션 없는 표는 번호 집계에서 뺌 (표 목차 번호와 한/글 자동번호 일치)"""
+        """■ 셀을 음영 셀로 바꾸고, 번호 캡션 프로파일의 캡션 없는 표와 (표 번호: 제외) 표는 번호 집계에서 뺌 (표 목차 번호와 한/글 자동번호 일치)"""
         self.mark_pending_caption()
         tbl = self._last_tbl()
         if tbl is None:
             return
-        if self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "TABLE":
+        if (e.data.get("uncounted") or (self.p.get("caption_prefix") and not e.text)) and tbl.get("numberingType") == "TABLE":
             tbl.set("numberingType", "NONE")
         rows = e.data.get("rows") or []
         if not any(self.special_cell(c) for row in rows for c in row):

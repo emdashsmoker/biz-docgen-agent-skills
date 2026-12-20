@@ -576,8 +576,12 @@ class DocxBuilder(lib.TocMarks):
         if align:
             p.paragraph_format.alignment = JC[align]
         self._fit_line(p, role, fit)
+        row = self._row(role)
+        pt = lib.fit_value("size", row[3], fit) if (fit or {}).get("size") else row[3]   # the font size of a typesetting adjustment applies to table cells only
+        if pt != row[3]:
+            p.paragraph_format.line_spacing = Twips(round(self._style_line(row, pt) * lib.fit_line_scale(row[10], fit)))
         if text:
-            self._text(p, text, self._row(role)[3], bold=bold, fit=fit)
+            self._text(p, text, pt, bold=bold, fit=fit, size=pt if pt != row[3] else None)
         return p
 
     def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
@@ -602,7 +606,7 @@ class DocxBuilder(lib.TocMarks):
         nrow, ncol = len(rows), len(rows[0])
         widths = e.data.get("split_widths") or lib.calc_col_widths(rows, self.table_max_w)
         aligns = lib.col_aligns(rows, e.data["aligns"])
-        hdr = lib.header_rows(rows)
+        hdr = lib.table_header_rows(e, rows)
         strong_cells = lib.emphasis_cells(e, nrow, ncol, hdr)
         if nrow > lib.LONG_TABLE_ROWS and self.long_table_mode == "split":
             for sub in lib.split_table(e, rows, widths):
@@ -617,19 +621,17 @@ class DocxBuilder(lib.TocMarks):
         pos_role = lib.table_pos_role(self.p, bool(e.text))   # a table without a caption takes the margins of the figure position style
         self._spacer(pos_role, "before")
         if e.text:
+            self.caption_uncounted = bool(e.data.get("uncounted"))   # the caption of an uncounted table is written without a number and without a list entry
             self._caption("TABLE", e.text, "TOP")
+            self.caption_uncounted = False
         t = self._new_table(nrow + head + len(sources), widths)
         vspans, hspans = lib.table_spans(rows, hdr, self.merge_mode)
         # merge area: anchor (row, column) → (end row, end column). Rows count manuscript rows including the header
         anchors: dict[tuple[int, int], tuple[int, int]] = {}
         covered: set[tuple[int, int]] = set()
-        for c, r0, r1 in vspans:
-            a, b = hdr + r0, hdr + r1
-            anchors[(a, c)] = (b, c)
-            covered |= {(r, c) for r in range(a + 1, b + 1)}
-        for ri, c0, c1 in hspans:
-            anchors[(ri, c0)] = (ri, c1)
-            covered |= {(ri, c) for c in range(c0 + 1, c1 + 1)}
+        for r0, c0, r1, c1 in lib.merge_regions(vspans, hspans, hdr):   # vertical, horizontal and rectangular merges
+            anchors[(r0, c0)] = (r1, c1)
+            covered |= {(r, c) for r in range(r0, r1 + 1) for c in range(c0, c1 + 1)} - {(r0, c0)}
         for (r0, c0), (r1, c1) in anchors.items():
             t.cell(head + r0, c0).merge(t.cell(head + r1, c1)).width = Twips(tw(sum(widths[c0:c1 + 1])))
         if unit:
@@ -637,9 +639,11 @@ class DocxBuilder(lib.TocMarks):
         for k, src in enumerate(sources):
             self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", self.fit)
         line_scale = lib.fit_line_scale(self._row("table_cell")[10], self.fit)
-        heights = [round(h * line_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit))]
+        size_scale = lib.fit_size_scale(self._row("table_cell")[3], self.fit)
+        height_scale = line_scale * size_scale
+        heights = [round(h * height_scale) for h in lib.row_heights(rows, widths, hdr, vspans, hspans, lib.fit_char_scale(self.fit) * size_scale,
+                                                                     lib.fit_cell_margin(self.fit), lib.fit_row_pad_scale(self.fit, height_scale))]
         for ri, row in enumerate(rows):
-            is_head = ri < hdr
             self._row_height(t.rows[head + ri], heights[ri], cant_split=page_split != lib.PAGE_SPLIT_LINE,   # only the plain split breaks between lines inside a row
                              header=bool(page_split) and ri < hdr)
             for ci, raw in enumerate(row):
@@ -649,7 +653,12 @@ class DocxBuilder(lib.TocMarks):
                 strong = (ri, ci) in strong_cells
                 fill = self.special_cell(raw)
                 val, roles = lib.cell_lines("" if fill else raw, self._cell_line_role)
+                kind = lib.diagram_cell_kind(e, ri, ci, raw, hdr)
+                is_head = ri < hdr if kind is None else kind == "title"   # in a box diagram table every title cell takes the header shape
+                is_head = is_head or (ri, ci) in e.data.get("label_cells", set())   # item name cells of a headerless table
                 role, align = lib.cell_role(lib.cell_align(aligns[ci], val), is_head)
+                if kind == "gap":
+                    align = "CENTER"
                 for li, line in enumerate(val.split("\n")):
                     br = roles[li] if li < len(roles) and not is_head else None
                     self._cell_para(cell, line, br or role, None if br else align, True if is_head or strong else None, first=li == 0,
@@ -657,9 +666,11 @@ class DocxBuilder(lib.TocMarks):
                 r1, c1 = anchors.get((ri, ci), (ri, ci))
                 sides = lib.edge_sides(ci, c1, ncol)  # shaded cells also follow the table's outer left and right rule (same rules as hwpx)
                 style_fill = fill or (lib.HEADER_FILL if is_head else lib.EMPHASIS_FILL if strong else None)
+                if kind:   # box diagram table: box cells get borders on all four sides; empty cells and flow mark cells get no border and no fill
+                    sides, style_fill = ([], None) if kind == "gap" else (lib.DIAGRAM_SIDES, style_fill)
                 for rr in range(ri, r1 + 1):  # the same rules and fill for continued cells of a vertical merge
                     tc = t.rows[head + rr]._tr.tc_lst[self._tc_index(t.rows[head + rr]._tr, ci)]
-                    self._tc_style(tc, sides, style_fill, lib.CELL_MARGIN)
+                    self._tc_style(tc, sides, style_fill, lib.fit_cell_margin(self.fit))
         if page_split and head:  # Word repeats only rows continuous from the first table row, so the unit row is included in repetition
             t.rows[0]._tr.get_or_add_trPr().append(_w("tblHeader"))
         if page_split:  # split table: the unit row and the header rows stay on the page of the first body row, and the last body row on the page of the source rows

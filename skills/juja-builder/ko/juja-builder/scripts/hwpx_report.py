@@ -2284,7 +2284,9 @@ class Builder(TocMarks):
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
         self._break_before_block(t.paragraph)
         if e.text:
+            self.caption_uncounted = bool(e.data.get("uncounted"))   # 번호 제외 표의 캡션은 번호와 목차 등록 없이 기록
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
+            self.caption_uncounted = False
         t.set_column_widths(widths)
         bf = {}
         fit = e.data.get("fit")

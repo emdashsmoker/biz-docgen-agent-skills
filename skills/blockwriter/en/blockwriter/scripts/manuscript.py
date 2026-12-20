@@ -479,14 +479,21 @@ def attach_block_notes(elems: list[Element], source_layout: str = C.DEFAULT_SOUR
 # ── Manuscript lint: reports manuscript defects before typesetting (conversion continues) ─────────────────
 GANADA_LEVEL = 4   # 가나다 is optional grouping, so it may sit right under a section or a subsection
 BODY_KINDS = ("square", "circle", "dash", "dot", "note")   # body paragraphs where the writers process footnote references
+# element text left when no content follows a level mark (a hyphen written alone without a space, and the like, is read as a plain paragraph, so the mark stays as the text)
+BARE_BULLET_TEXTS = ("", "-", "*", "+")
 
 
 def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
     """Defects that are resolved by fixing the manuscript"""
     issues = []
     prev_level = 0
+    prev_text = ""
     for idx, e in enumerate(elems):
         issues += e.data.get("fit_issues", [])
+        if e.kind in BODY_KINDS and e.text.strip() in BARE_BULLET_TEXTS:   # Why: a line with only a mark and no content goes into the output file as an empty bullet paragraph
+            issues.append(msg("lint_empty_bullet", text=prev_text[:24]))
+        elif e.text.strip():
+            prev_text = e.text.strip()
         if e.kind == "heading":
             skipped = e.level > prev_level + 1 and prev_level
             if skipped and not (e.level == GANADA_LEVEL and prev_level >= 2):
@@ -879,7 +886,8 @@ def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[in
             start = lo
             for i in range(lo + 1, hi + 2):
                 same = i <= hi and (body[i][c].strip() == "^" or
-                                    (c in label_cols and body[i][c].strip() == body[start][c].strip() and body[start][c].strip()))
+                                    (c in label_cols and body[i][c].strip() == body[start][c].strip()
+                                     and body[start][c].strip() not in ("", "<")))   # '<' is the horizontal merge mark, so it is outside the merging of equal values
                 if not same:
                     if i - 1 > start:
                         spans.append((c, start, i - 1))
@@ -887,7 +895,27 @@ def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[in
                     start = i
         if c in label_cols:
             parent_bounds = new_bounds
-    return spans
+    return _with_explicit_spans(spans, body)
+
+
+def _with_explicit_spans(spans: list[tuple[int, int, int]], body: list[list[str]]) -> list[tuple[int, int, int]]:
+    """Add the spans that '^' marks merge with the cell above, regardless of the merge spans of the parent label column.
+    Why: the parent column span limit is a rule for the automatic merging of equal values. Applying the same limit to marks the author wrote would typeset them as empty cells without notice"""
+    joined = {(c, r) for c, r0, r1 in spans if r0 >= 0 for r in range(r0 + 1, r1 + 1)}   # (column, row merged with the row above)
+    joined |= {(c, r) for r in range(1, len(body)) for c, v in enumerate(body[r]) if v.strip() == "^"}
+    out = [s for s in spans if s[1] < 0]   # header spans stay as they are
+    for c in sorted({c for c, _ in joined}):
+        r = 1
+        while r < len(body):
+            if (c, r) in joined:
+                end = r
+                while (c, end + 1) in joined:
+                    end += 1
+                out.append((c, r - 1, end))
+                r = end + 1
+            else:
+                r += 1
+    return out
 
 
 def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
@@ -940,13 +968,37 @@ def table_plan(e: Element, merge_mode: str) -> dict:
     vcells = {(r, c) for c, r0, r1 in vspans for r in range(r0, r1 + 1)}
     hspans, skipped = [], []
     if merge_mode != "none":
-        for ri, c0, c1 in hmerge_spans(rows):
-            if any((ri - hdr, c) in vcells for c in range(c0, c1 + 1)):
+        hall = hmerge_spans(rows)
+        hset = set(hall)
+        rect_rows = {}   # (row, start column) of a rectangular merge -> whether it is the anchor row. The case where every row of a vertical merge span is merged horizontally over the same column range
+        for c, r0, r1 in vspans:
+            top = next((s for s in hall if s[0] == hdr + r0 and s[1] == c), None)
+            if top and all((hdr + r, c, top[2]) in hset for r in range(r0, r1 + 1)):
+                rect_rows.update({(hdr + r, c): r == r0 for r in range(r0, r1 + 1)})
+        for ri, c0, c1 in hall:
+            if (ri, c0) in rect_rows:
+                if rect_rows[(ri, c0)]:   # only the horizontal merge of the anchor row is kept. merge_regions joins it with the vertical merge into a rectangular region
+                    hspans.append((ri, c0, c1))
+            elif any((ri - hdr, c) in vcells for c in range(c0, c1 + 1)):
                 skipped.append((ri, c0, c1))
             else:
                 hspans.append((ri, c0, c1))
     return {"rows": rows, "hdr": hdr, "aligns": col_aligns(rows, e.data["aligns"], hdr),
-            "vspans": vspans, "hspans": hspans, "skipped": skipped}
+            "vspans": vspans, "hspans": hspans, "skipped": skipped, "regions": merge_regions(vspans, hspans, hdr)}
+
+
+def merge_regions(vspans: list, hspans: list, hdr: int) -> list[tuple[int, int, int, int]]:
+    """Merge regions (r0, c0, r1, c1). Rows count manuscript rows including the header.
+    A horizontal merge that starts at the anchor cell of a vertical merge is joined with it into one rectangular region"""
+    h_end = {(ri, c0): c1 for ri, c0, c1 in hspans}
+    regions = [(hdr + r0, c, hdr + r1, h_end.pop((hdr + r0, c), c)) for c, r0, r1 in vspans]
+    return regions + [(ri, c0, ri, c1) for (ri, c0), c1 in h_end.items()]
+
+
+def kept_columns(regions: list[tuple[int, int, int, int]], nrow: int, ncol: int) -> list[int]:
+    """Manuscript column numbers of the columns where a cell still starts after merging. Columns merged into the left cell in every row are left out"""
+    covered = {(rr, cc) for r0, c0, r1, c1 in regions for rr in range(r0, r1 + 1) for cc in range(c0 + 1, c1 + 1)}
+    return [ci for ci in range(ncol) if not all((rr, ci) in covered for rr in range(nrow))]
 
 
 def page_split_word(spec: str | None) -> str | None:

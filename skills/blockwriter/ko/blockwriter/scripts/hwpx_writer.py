@@ -837,17 +837,25 @@ class Builder(M.TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:   # 글자처럼 취급하는 표는 문단 정렬을 따르므로 pos 정렬도 가운데로 맞춰 해석 충돌 제거
             pos.set("horzAlign", "CENTER")
-        for c, r0, r1 in plan["vspans"]:   # 연속 동일 라벨 세로 병합. 음수는 머리글 행
-            a, b = head + hdr + r0, head + hdr + r1
-            for rr in range(a + 1, b + 1):
-                t.set_cell_text(rr, c, "")
-            t.merge_cells(a, c, b, c)
         for ri, c0, c1 in plan["skipped"]:
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
-        for ri, c0, c1 in plan["hspans"]:   # '<' 지시 가로 병합
-            for cc in range(c0 + 1, c1 + 1):
-                t.set_cell_text(head + ri, cc, "")
-            t.merge_cells(head + ri, c0, head + ri, c1)
+        regions = plan["regions"]
+        # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
+        kept = M.kept_columns(regions, nrow, ncol)
+        if len(kept) < ncol:
+            # 열이 지워지면 그 오른쪽 칸의 열 번호가 당겨지므로 오른쪽 영역부터 병합하여 남은 영역의 열 번호를 유지
+            regions = sorted(regions, key=lambda reg: -reg[1])
+        for r0, c0, r1, c1 in regions:   # 세로 병합(연속 동일 라벨, '^' 지시), 가로 병합('<' 지시), 두 방향이 겹친 직사각형 병합
+            for rr in range(r0, r1 + 1):
+                for cc in range(c0, c1 + 1):
+                    if (rr, cc) != (r0, c0):
+                        t.set_cell_text(head + rr, cc, "")
+            t.merge_cells(head + r0, c0, head + r1, c1)
+        if len(kept) != t.column_count:   # 라이브러리의 격자 정리 방식이 달라진 경우. 원고 열 번호를 그대로 사용
+            kept = list(range(ncol))
+        elif len(kept) < ncol:
+            gone = ", ".join(str(ci + 1) for ci in range(ncol) if ci not in kept)
+            print(msg("info_column_merged", title=e.text or rows[0][0], cols=gone))
         # 병합 뒤 실제 스팬 기준으로 선을 지정 (병합 셀이 표 끝까지 닿으면 그쪽 바깥선을 비운다)
         for tc in t.element.iter(f"{HP}tc"):
             addr, span = tc.find(f"{HP}cellAddr"), tc.find(f"{HP}cellSpan")
@@ -857,6 +865,8 @@ class Builder(M.TocMarks):
             c1 = c0 + int(span.get("colSpan")) - 1
             if r0 < head or r0 >= head + nrow:
                 continue   # 단위 행과 출처 행은 투명
+            # 격자 열 번호를 원고 열 번호로 환산 (지워진 열이 없으면 같은 값)
+            c0, c1 = kept[c0], (kept[c1 + 1] - 1 if c1 + 1 < len(kept) else ncol - 1)
             sides = cell_sides(c0, c1, ncol)
             tc.set("borderFillIDRef", self._border_fill(sides, C.HEADER_FILL if r0 < head + hdr else None))
         if page_split:   # 한/글이 쪽 경계에서 표를 나누고 제목행 반복

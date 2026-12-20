@@ -66,17 +66,19 @@ SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "
 # Style definitions. This table is the single source of the skeleton styles and of the role → style name mapping of PROFILES
 # font: body|head, pt: font size, align, left/indent/prev/next: HWPUNIT, ls: line spacing %,
 # bullet: bullet key (SKELETON_GLYPHS), keep: keep with next, widow: widow and orphan control
+# Why widow 0: widow and orphan control pushes paragraph lines at a page boundary to the next page, which leaves blank lines at the page bottom and makes the page layout of the approximate renderers differ from Hangul.
+# A line or two carried over to the next page is placed on the page before it by the page fill criteria (SKILL.md Typesetting section)
 SKELETON_STYLES = [
     # name           role key         font    pt    bold   align      left  indent prev  next  ls   bullet         keep widow
-    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 1),
-    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
-    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
-    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
-    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
-    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
-    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
-    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
+    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 0),
+    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 0),
+    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 0),
+    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 0),
+    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 0),
+    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 0),
+    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 0),
+    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 0),
+    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 0),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -91,7 +93,7 @@ SKELETON_STYLES = [
     ("밴드 제목",     "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # text style of the band number cell and title cell
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
-    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # first line of a planning report (build --title)
+    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 0),   # first line of a planning report (build --title)
     ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # summary lines inside a summary box (◇ bullet, bold). Kept at the end of the table so existing style numbers stay the same
 ]
 # Base styles: styles already present in an empty new python-hwpx document. Overwritten with these values when the skeleton is created so hwpx and docx read the same values
@@ -170,12 +172,22 @@ PROFILES["report"] = {
     "caption_prefix": "{c}-",
     "chapter_band": {"label_w": 7600, "label_pt": 1800},   # one line up to "제10장". The width equals the Module band so title start lines align
 }
+# R&D plan: the customary body numbering of R&D plan forms (1., 1), (1), 가.) and unnumbered captions. When a designated form numbers differently, set it with formats in the label file
+PROFILES["rnd"] = {
+    **PROFILES["proposal"],
+    "chapter_format": "{n}. {t}", "chapter_label": "{n}",
+    "section_format": "{s}) {t}", "subsection_format": "({ss}) {t}", "item_format": "{g} {t}",
+    # Why a small chapter band: the top-level item titles of the forms are long and wrap to two lines at the proposal chapter title size. The document has a page limit, so the band height is reduced as well
+    # The band font size is kept different from the section and subsection title sizes (section_pt, subsection_pt). With the same value the section title would share the white character shape of the number cell
+    "chapter_band": {"label_pt": 1700, "title_pt": 1700, "rows": 1.9},
+}
 # Put the number notation before the heading style names of the built-in profiles. Applied after every number format is set
 PROFILES = {key: with_heading_names(profile) for key, profile in PROFILES.items()}
 # Output type: recorded in state.json by init --kind. Sets build's default profile. The delivered file name is the label output.<type> (hwpx_report.py LABEL_DEFAULTS)
 KINDS = {"proposal": {"profile": "proposal"},
          "report": {"profile": "report"},
-         "plan": {"profile": "plan"}}
+         "plan": {"profile": "plan"},
+         "rnd": {"profile": "rnd"}}
 # Color theme: applies only to bands and summary boxes. Chosen with build --theme. base fills the chapter number cell, tint fills the Module label cell,
 # dark is the label text, the Task label border, and the top and bottom rules of a summary box. pale fills a summary box
 THEMES = {
@@ -230,6 +242,9 @@ EMPHASIS_SENTENCE_RE = lib.EMPHASIS_SENTENCE_RE
 EMPHASIS_SENTENCE_NOTICE = 3        # count above which build reports the emphasis sentences, because hero elements number 1-3 or so for a document of 30-50 pages
 TABLE_PAGE_LINES = 30            # a table estimated at this many lines or more (unit row, source rows and ※ note rows included) may run past one page and gets a [long table HITL] warning (approximation for body-width tables)
 TABLE_LINE_UNITS = 80            # weighted character width of one table line (about 40 Korean characters). The basis of column width allocation
+HEADLESS_SPEC_RE = re.compile(r"^\(\s*머리글\s*[:：]\s*없음\s*\)$")   # headerless table directive line: (머리글: 없음). The first row is typeset as body cells too, and only cells starting with `# ` take the header shape
+UNCOUNTED_SPEC_RE = re.compile(r"^\(\s*표\s*번호\s*[:：]\s*제외\s*\)$")   # uncounted table directive line: (표 번호: 제외). The caption stays without a number and the table leaves the table number count and the list of tables (form tables such as a cover or a summary)
+DIAGRAM_SPEC_RE = re.compile(r"^\(\s*도식\s*[:：]\s*상자\s*\)$")   # box diagram directive line: (도식: 상자). Box title cells are `# title`; flow mark cells and empty cells are typeset without borders
 WIDTH_SPEC_RE = re.compile(r"^\(\s*(?:폭|열폭)\s*[:：]\s*(.+?)\s*\)$")   # table width directive line: (폭: 실적) group name or (폭: 15, 20, 25) column width values
 WIDTH_VALUE_SEP_RE = re.compile(r"[,，\s]+")      # separator of column width values (comma or space)
 WIDTH_VALUE_RE = re.compile(r"\d+(?:\.\d+)?%?")   # one column width value. A value with a trailing % is the table width of the earlier ratio notation and gets a WARN
@@ -245,8 +260,12 @@ F_STATE = "state.json"
 F_STRATEGY = "00_제안전략서.md"
 F_DIAGNOSIS = "00_진단서.md"   # design document of the pre-diagnosis report (corresponds to the proposal strategy file)
 F_PLAN_DESIGN = "00_기획설계.md"   # design document of the planning report
+F_RND_DESIGN = "00_과제설계.md"    # design document of the R&D plan (project design file)
 # design document template per output type: type → (assets template, workspace file name). The proposal has its own branch in cmd_init
-DESIGN_TEMPLATES = {"report": ("diagnosis.md", F_DIAGNOSIS), "plan": ("plan-design.md", F_PLAN_DESIGN)}
+DESIGN_TEMPLATES = {"report": ("diagnosis.md", F_DIAGNOSIS), "plan": ("plan-design.md", F_PLAN_DESIGN),
+                    "rnd": ("rnd-design.md", F_RND_DESIGN)}
+# reference file to follow per output type (init completion notice). The procedure source for proposals is SKILL.md
+KIND_GUIDES = {"report": "references/report.md", "plan": "references/planning.md", "rnd": "references/rnd-plan.md"}
 F_COMPANY = "회사자료.md"
 F_RFP_TEXT = "01_RFP원문.md"
 F_REQ = "01_요구항목표.md"
@@ -307,6 +326,7 @@ VOLUME_MIN_BLOCK_PER_TASK = 1   # lower bound of tables or figures per Task
 VOLUME_TASK_MIN_CHARS = 900     # lower bound of body characters per Task (about 1.5 pages). A usual Task runs 2-5 pages
 VOLUME_SQUARE_MIN_CHARS = 350   # lower bound of characters per □ (about 0.5 page)
 # Level count caps (SKILL.md Volume Units section). Overruns are check volume warnings and do not count toward the verdict
+YEAR_UNIT_RE = re.compile(r"\d+\s*(차\s*년도|년차)")   # year-unit headings of an R&D plan ("1단계 1년차", "2차년도", and so on)
 SQUARE_PER_SECTION_MAX = 4       # □ within a section (##) or subsection (###). Group into subsections at 5 or more
 CIRCLE_PER_SQUARE_MAX = 4        # ❍ under □
 DASH_PER_CIRCLE_MAX = 3          # hyphens under ❍. Convert to a table at 4 or more
@@ -342,10 +362,11 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"\d+\s*종(?!류|합|료|목|사)", "N-kinds declaration (list material and target names by their real names. Allowed only when a list table is in the same place)"),
              (r"(쓰임새|쓰임|짜임새|얼개|뼈대|밑그림|출발점|손질|채비|매만지|다듬|목표 ?값|(일정|보고|회의|과업)[을를의]? ?동기화|일정[을를]? ?정렬)", "unconventional vocabulary (use the replacements in references/lexicon.md)"),
              (r"\d+\s*(대|가지)\s*(전략|방안|과제|핵심|원칙|방향)", "count declaration (present the items themselves without declaring a count. If it quotes an external plan verbatim, record it as a misjudgment reason)"),
-             (r"본 (과업|연구|제안|사업|용역|제안서)", "\"this engagement\" declaration (enter with content without self-reference. If a reference is needed, '과업' or the real project name)"),
+             (r"(?<![가-힣])본 (과업|연구|제안|사업|용역|제안서)", "\"this engagement\" declaration (enter with content without self-reference. If a reference is needed, '과업' or the real project name)"),
              (r"(발주처|주관기관|주관부처)[^.\n]{0,20}(협조|제공|지원)[^.\n]{0,12}(전제|조건)|(을|를)\s*전제로|(확보|제공)(되어야|돼야)\s*(수행|추진|착수)", "precondition statement (a sentence that sets conditions for the client. Describe how to obtain materials as the proposer's procedure)"),
              (r"(범위|과업|연구)(에|에서)\s*(포함하지|포함되지|다루지)\s*않|제외\s*범위", "exclusion declaration (do not declare exclusions the client did not ask about. Reflect only exclusions the RFP states in the scope table)"),
-             (r"(RFP|제안요청서|과업지시서)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP as subject (do not make the RFP the subject of a sentence. Describe the presented content itself)"),
+             (r"(RFP|제안요청서|과업지시서|공고문?|작성요령)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP as subject (do not make the RFP or the announcement the subject of a sentence. Describe the presented content itself)"),
+             (r"(RFP|제안요청서|공고문?)의\s*[^.\n|]{0,14}(을|를)\s*(모두\s*)?(승계|상회|충족|준수|반영|수용)", "RFP response declaration (a statement that the announcement's requirements were followed. Describe the required content itself as goals and figures, and show the comparison with the required level as a table column)"),
              (r"(아래|위|다음|상기|하기|해당)\s*(표|그림|도표)(는|은|에서|와 같이|과 같이)", "table-pointing meta statement (state what the table says as ❍ and place the table. Delete '아래 표는')"),
              (r"(첫째|둘째|셋째|넷째|다섯째|여섯째|첫\s*번째|두\s*번째|세\s*번째|네\s*번째|다섯\s*번째|하나는|다른 하나는|마지막으로)", "ordinal enumeration (do not chain with 첫째, 둘째. Give each item a ❍ or convert to a table)"),
              (r"(제안요청서|RFP|과업지시서|요구사항|요구항목|평가항목|평가기준)(의|에|에서)?\s*(요구|내용|취지|목적|기준)?(에|을|를|과|와)?\s*(대응|부합|충실|준수|맞추|맞게|따라|반영하여|고려하여)", "RFP compliance declaration (use the original requirement wording directly in Task names and descriptions)"),
@@ -376,7 +397,8 @@ CLIENT_SLOT_RE = re.compile(r"\[기관명\]")
 CLIENT_SUBJECT_LABEL = "client as subject (delete the subject and write target and state in the predicate. If a reference is needed, the real name from the Agency Naming section of 00_제안전략서.md)"
 CLIENT_TERM_LABEL = "leftover '발주처' naming. Write the organization's real name (Agency Naming section of 00_제안전략서.md)"
 CLIENT_SLOT_LABEL = "leftover agency naming slot (replace with the notation of the Agency Naming section of 00_제안전략서.md)"
-SUM_LABEL_RE = re.compile(r"^\s*(합\s*계|계|총\s*계|소\s*계|합계)\s*$")
+SUM_LABEL_RE = re.compile(r"^\s*(합\s*계|계|총\s*계|소\s*계)\s*$")
+SUM_SUFFIX_RE = re.compile(r"^.*\s(합\s*계|계|총\s*계|소\s*계)\s*$")   # total names with leading words such as "1차년도 계" and "단계 소계". They can be item names such as "자본 총계", so a mismatch is handled as a warning
 NUM_CELL_RE = re.compile(r"^[\d,]+(\.\d+)?%?$")
 # Headers of ratio columns (도입률, 증가율, 구성비, and so on). Why: a ratio in the total row is recalculated on the totals, so it is not compared with the sum of the items
 RATIO_HEADER_RE = re.compile(r"(비율|비중|구성비|점유율|[률율]\s*(\(|$)|%)")
@@ -385,7 +407,9 @@ CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill")
 # check all targets per type. Density (per Task) and common part substitution are proposal-only. Wording comes from the key wording dictionary of the proposal strategy file
 CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "numbers", "fill"),
                   "report": ("rfp", "volume", "tone", "numbers", "fill"),
-                  "plan": ("volume", "tone", "numbers", "fill")}   # fill for reports and plans only warns on leftover [확인]
+                  "plan": ("volume", "tone", "numbers", "fill"),
+                  # R&D plan: requirement item placement is compared with section numbers of the project design file. Volume follows the planning report way (goal and schedule sections are table-centered). Wording and tone use the key wording dictionary of the project design file as the source
+                  "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # fill for types other than proposals only warns on leftover [확인]
 # check tone whitelist sources. The key wording dictionary (00_제안전략서.md) and the Module and Task names of the module overview table (02_모듈총괄표.md).
 # Original RFP terms and framework names the user confirmed are not tone verdict targets. Fixed in state.json at the first check tone to block later arbitrary additions
 # The module overview table is a step 2 design output like 02_섹션대장 and 02_스토리라인, so it sits at the workspace root.
@@ -414,11 +438,11 @@ Element = lib.Element
 # ═══════════════════════════════════════════════════════════════════════
 def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
     """Put proposal notation on top of lib.parse_markdown.
-    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, and `(강조: ...)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
+    - `(폭: ...)`, `(장표: ...)`, `(쪽 경계: ...)`, `(강조: ...)`, `(도식: 상자)`, `(머리글: 없음)`, and `(표 번호: 제외)` directive lines are stripped before passing to the lib parser and recorded against the next table's sequence (so caption attachment does not break even when placed between caption and table)
     - `Module 1. title` and `Task 1-1. title` lines are turned into band elements
     - `(요약 상자: sentence)` directive lines are turned into summary elements, and consecutive summary lines are gathered into one element (one box)"""
     raw = pathlib.Path(path).read_text(encoding="utf-8").split("\n")
-    kept, specs, longs, splits, emphs, table_idx, in_table = [], {}, {}, {}, {}, 0, False
+    kept, specs, longs, splits, emphs, diagrams, headless, uncounted, table_idx, in_table = [], {}, {}, {}, {}, set(), set(), set(), 0, False
     for ln in raw:
         st = ln.strip()
         if (m := WIDTH_SPEC_RE.match(st)):
@@ -433,13 +457,22 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (m := EMPHASIS_LINE_RE.match(st)):
             emphs[table_idx] = m.group(1)
             continue
+        if DIAGRAM_SPEC_RE.match(st):
+            diagrams.add(table_idx)
+            continue
+        if HEADLESS_SPEC_RE.match(st):
+            headless.add(table_idx)
+            continue
+        if UNCOUNTED_SPEC_RE.match(st):
+            uncounted.add(table_idx)
+            continue
         is_row = st.startswith("|")
         if is_row and not in_table:
             table_idx += 1
         in_table = is_row
         kept.append(ln)
     src = path
-    if specs or longs or splits or emphs:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
+    if specs or longs or splits or emphs or diagrams or headless or uncounted:  # image relative paths are based on the manuscript folder, so a temporary copy is placed in the same folder
         src = os.path.join(os.path.dirname(os.path.abspath(path)), f".{os.path.basename(path)}.tmp")
         pathlib.Path(src).write_text("\n".join(kept), encoding="utf-8")
     try:
@@ -458,6 +491,12 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
                 e.data["pagesplit"] = splits[ti]
             if ti in emphs:
                 e.data["emphasis"] = emphs[ti]
+            if ti in diagrams:
+                lib.mark_diagram(e)
+            if ti in headless:
+                lib.mark_headless(e)
+            if ti in uncounted:
+                e.data["uncounted"] = True
             ti += 1
         elif e.kind in ("circle", "square") and (m := TASK_BAND_RE.match(e.text)):
             e.kind = "band"
@@ -528,7 +567,31 @@ def pct_text(values: list[float]) -> str:
     return ", ".join(f"{v:.{WIDTH_PCT_DIGITS}f}" for v in values)
 
 
-def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print) -> list[int] | None:
+def one_char_width(fit: dict | None) -> int:
+    """Cell width that holds one Hangul character. Tables with a typesetting adjustment of font size, glyph ratio or cell margin reflect those values"""
+    margin = lib.fit_cell_margin(fit)
+    return round(margin[0] + margin[1] + 2 * lib.CELL_UNIT_W * lib.fit_char_scale(fit) * lib.fit_size_scale(10.0, fit))
+
+
+def narrow_cell_pct(values: list[float], rows: list[list[str]], max_w: int, min_w: int = WIDTH_ONE_CHAR_W) -> float | None:
+    """Width (%) of a cell narrower than the width that holds one Hangul character. Merged cells count by their combined width. None when there is no such cell.
+    Why: tables transcribed from forms keep narrow columns that align cell boundaries, and those columns are used only as parts of merged cells. Checking column by column would reject the width directive of such tables"""
+    for row in rows:
+        c = 0
+        while c < len(values):
+            end = c
+            while end + 1 < len(values) and end + 1 < len(row) and row[end + 1].strip() == "<":
+                end += 1
+            if not (c < len(row) and row[c].strip() == "^" and end > c):   # lower rows of a rectangular merge are checked at the anchor row
+                pct = sum(values[c:end + 1])
+                if max_w * pct / WIDTH_PCT_MAX < min_w:
+                    return pct
+            c = end + 1
+    return None
+
+
+def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=print, rows: list[list[str]] | None = None,
+                    fit: dict | None = None) -> list[int] | None:
     """Turn a column width value directive ((폭: 15, 20, 25)) into column widths. Each value is the width of one column (% of the table width cap) and the sum of the values is the table width.
     Why: a given value must become the size of the column as it is, so that columns with the same value are typeset at the same width in different tables. The given values are used as they are, regardless of the table width floor.
     If the values do not fit, report a WARN and return None so that the table is typeset by per-table calculation"""
@@ -540,7 +603,8 @@ def spec_col_widths(parts: list[str], ncol: int, max_w: int, title: str, report=
     if len(values) != ncol:
         report(f"WARN: table '{title}' has {len(values)} column width values for {ncol} columns. Typeset by per-table calculation")
         return None
-    narrow = [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
+    narrow_pct = narrow_cell_pct(values, rows, max_w, one_char_width(fit)) if rows else None
+    narrow = [narrow_pct] if narrow_pct is not None else [] if rows else [v for v in values if max_w * v / WIDTH_PCT_MAX < WIDTH_ONE_CHAR_W]
     if narrow:
         report(f"WARN: table '{title}' column width value {narrow[0]:g}% is narrower than the width that holds one Hangul character, {pct_text([width_pct(WIDTH_ONE_CHAR_W, max_w)])}%. "
                "Typeset by per-table calculation. Each value is the width of one column (% of the table width cap) and the sum of the values is the table width")
@@ -728,6 +792,7 @@ class ProposalLayout:
     Record functions the writers implement: para, heading_para, band_emit (records the number-cell paragraph in band_host), summary_emit, chapter_started, add_footnote,
     add_bookmark, after_table, after_image, _front_matter, set_page_number, set_header, save,
     binding_chapter_start, binding_anchor, binding_divider_end (binding page alignment)"""
+    caption_uncounted = False   # whether the table being written is a (표 번호: 제외) table. The writer turns it on only while it writes the table caption
 
     def _cell_line_role(self, line: str) -> str | None:
         """A cell line with only one symbol (○ in a comparison matrix, and so on) is not treated as a bullet.
@@ -835,7 +900,7 @@ class ProposalLayout:
         The word and brackets are the caption labels (hwpx_report.py LABEL_DEFAULTS)"""
         prefix = self.p.get("caption_prefix")
         cap = lib.label("caption.table" if kind == "TABLE" else "caption.figure")
-        if prefix is None:
+        if prefix is None or self.caption_uncounted:   # a (표 번호: 제외) table takes an unnumbered caption in a numbered caption profile too
             label = f"{cap['open']}{text}{cap['close']}"
             return {"open": label, "num": None, "close": "", "text": label}
         self.cap_n[kind] = self.cap_n.get(kind, 0) + 1
@@ -861,7 +926,7 @@ class ProposalLayout:
             parts = width_spec_values(spec)
             if parts:
                 ncol = max(len(r) for r in e.data["rows"])
-                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report)
+                widths = spec_col_widths(parts, ncol, self.table_max_w, table_title(e), report, e.data["rows"], e.data.get("fit"))
                 if widths:
                     e.data["col_widths"] = widths
             else:
@@ -1226,12 +1291,12 @@ class ProposalBuilder(ProposalLayout, lib.Builder):
         return tbls[-1] if tbls else None
 
     def after_table(self, e: Element):
-        """Turn ■ cells into shaded cells, and in numbered caption profiles remove tables without captions from the number count (so list of tables numbers match 한/글 automatic numbers)"""
+        """Turn ■ cells into shaded cells, and remove from the number count the tables without captions in numbered caption profiles and the (표 번호: 제외) tables (so list of tables numbers match 한/글 automatic numbers)"""
         self.mark_pending_caption()
         tbl = self._last_tbl()
         if tbl is None:
             return
-        if self.p.get("caption_prefix") and not e.text and tbl.get("numberingType") == "TABLE":
+        if (e.data.get("uncounted") or (self.p.get("caption_prefix") and not e.text)) and tbl.get("numberingType") == "TABLE":
             tbl.set("numberingType", "NONE")
         rows = e.data.get("rows") or []
         if not any(self.special_cell(c) for row in rows for c in row):
@@ -1702,7 +1767,7 @@ def cmd_init(a):
             if not os.path.exists(target):
                 shutil.copy(os.path.join(ASSET_DIR, "common", src), target)
                 made.append(f"{D_MANUSCRIPT}/{dst}")
-    elif kind in DESIGN_TEMPLATES:  # the diagnosis file of reports, the planning design of plans
+    elif kind in DESIGN_TEMPLATES:  # the diagnosis file of reports, the planning design of plans, the project design file of R&D plans
         src, dst = DESIGN_TEMPLATES[kind]
         target = os.path.join(work, dst)
         if not os.path.exists(target):
@@ -1717,8 +1782,7 @@ def cmd_init(a):
     if kind == "proposal":
         print("Next: confirm render path PASS with `selftest`, then run `rfp` and the kickoff questions. Fill the [확인] items of 00_제안전략서.md and 회사자료.md from user answers")
     else:
-        guide = "references/report.md" if kind == "report" else "references/planning.md"
-        print(f"Next: confirm render path PASS with `selftest`, then follow {guide} for the procedure")
+        print(f"Next: confirm render path PASS with `selftest`, then follow {KIND_GUIDES[kind]} for the procedure")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1824,6 +1888,17 @@ def read_document(path: str) -> str:
 
 REQ_TABLE_HEADER = ["번호", "상위 항목", "요구항목 원문", "배치 섹션", "비고"]
 SCORE_TABLE_HEADER = ["평가항목", "세부평가항목", "평가기준 원문", "배점", "결정 섹션"]
+# guidance on the value to enter in the placement section column of the requirement item table (comparison source per output type. Planning reports are outside the rfp check)
+RFP_PLACE_GUIDE = {"proposal": "section IDs of 02_섹션대장.md",
+                   "report": "section numbers of the TOC design table in 02_스토리라인.md (for example 2.1)",
+                   "rnd": f"section numbers of the section structure table in {F_RND_DESIGN} (for example 2-1)"}
+# guidance lines of the requirement item table and the scoring table for R&D plans. The source of the transfer rules is the references/rnd-plan.md Announcement Dissection section
+RND_REQ_HEAD = "- Read 01_RFP원문.md and the announcement materials (announcement text, writing guide of the designated form) and transfer the lowest-level requirement items row by row verbatim. No summarizing or restating"
+RND_REQ_GUIDE = "- Transfer the lowest-level items of the RFP goals, research content, performance indicators and special notes, and the instruction sentences of the designated form's writing guide"
+RND_SCORE_TABLE_HEADER = ["평가항목", "세부 평가항목 또는 평가표 문항", "평가기준 원문", "배점", "답하는 절"]
+RND_SCORE_GUIDE = ["- Transfer the selection evaluation items and points of the announcement text, RFP and evaluation sheet verbatim. The points column holds numbers only. For an announcement that gives no points, leave the points column empty and keep the order of the evaluation items",
+                   f"- In the answering section column (답하는 절), enter section numbers of the section structure table in {F_RND_DESIGN} (commas for multiple)"]
+RND_SECTION_KEY = "절 이름"   # header word found only in the section structure table of the project design file. The first column of that table (section number) is the comparison source for requirement item placement
 
 
 def _md_table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -1847,12 +1922,14 @@ def cmd_rfp(a):
     pathlib.Path(os.path.join(work, F_RFP_TEXT)).write_text("\n".join(head), encoding="utf-8")
 
     kind = load_state(work).get("kind") or "proposal"
-    place = ("section IDs of 02_섹션대장.md" if kind == "proposal" else "section numbers of the TOC design table in 02_스토리라인.md (for example 2.1)")
+    place = RFP_PLACE_GUIDE.get(kind, RFP_PLACE_GUIDE["report"])
     req = ["# 요구항목 전수 추출표",
+           RND_REQ_HEAD if kind == "rnd" else
            "- Read the task content sections (detailed execution content, engagement scope) of 01_RFP원문.md and transfer the lowest-level items row by row verbatim. No summarizing or restating",
            "- In the parent item column, enter the parent headings the item belongs to (e.g. 1. 현황 분석 > 가. 정책 동향). The grounds for placement decisions",
            f"- Enter {place} in the placement section column (commas for multiple). Run `check rfp` after filling every row",
-           "- Transfer items inside source tables as rows too. Replace `|` inside cells with `/`. In source tables, `^` marks a cell merged with the cell above and `<` with the left cell", "",
+           "- Transfer items inside source tables as rows too. Replace `|` inside cells with `/`. In source tables, `^` marks a cell merged with the cell above and `<` with the left cell",
+           *([RND_REQ_GUIDE] if kind == "rnd" else []), "",
            *_md_table(REQ_TABLE_HEADER, [["R1", "", "", "", ""]])]
     pathlib.Path(os.path.join(work, F_REQ)).write_text("\n".join(req) + "\n", encoding="utf-8")
 
@@ -1861,8 +1938,11 @@ def cmd_rfp(a):
           "- The deciding section is the ID of the section read to assign that score (commas for multiple, split evenly). Quantitative items (credit rating and other appended forms) get `정량`",
           "- Confirm basic project conditions (project name, period, budget, eligibility, deadline) and writing rules (ban on vague expressions, quantification, volume cap, reference tables, abbreviations) in the source and enter them in 00_제안전략서.md", "",
           "## 전개표", "", *_md_table(SCORE_TABLE_HEADER, [["", "", "", "", ""]])]
-    if kind == "proposal":  # the scoring table and ledger are proposal-only. Report placement sections are section numbers
+    if kind == "proposal":  # the scoring table that ledger reads is proposal-only. Report placement sections are section numbers
         pathlib.Path(os.path.join(work, F_SCORE)).write_text("\n".join(sc) + "\n", encoding="utf-8")
+    elif kind == "rnd":  # the scoring table of an R&D plan keeps the source text of the selection evaluation items. Points attributed per section are organized in the project design file
+        rnd_sc = ["# 배점표", *RND_SCORE_GUIDE, "", "## 전개표", "", *_md_table(RND_SCORE_TABLE_HEADER, [["", "", "", "", ""]])]
+        pathlib.Path(os.path.join(work, F_SCORE)).write_text("\n".join(rnd_sc) + "\n", encoding="utf-8")
 
     st = load_state(work)
     st["stages"]["rfp"] = datetime.now().isoformat(timespec="seconds")
@@ -1871,6 +1951,9 @@ def cmd_rfp(a):
     if kind == "proposal":
         print(f"OK: {F_RFP_TEXT} ({len(text)} characters), {F_REQ} and {F_SCORE} placed as empty tables")
         print("Next: read 01_RFP원문.md, fill 01_요구항목표.md and the breakdown table of 01_배점표.md, then run `ledger`")
+    elif kind == "rnd":
+        print(f"OK: {F_RFP_TEXT} ({len(text)} characters), {F_REQ} and {F_SCORE} placed as empty tables")
+        print(f"Next: read 01_RFP원문.md and the announcement materials, then fill the two tables and the requirements table of {F_RND_DESIGN} ({KIND_GUIDES['rnd']} Announcement Dissection section)")
     else:
         print(f"OK: {F_RFP_TEXT} ({len(text)} characters), {F_REQ} placed as an empty table")
         print("Next: read 01_RFP원문.md and fill 01_요구항목표.md. The placement section column holds section numbers of the step 2 TOC")
@@ -1998,7 +2081,7 @@ SECTION_NO_RE = re.compile(r"\d+\.\d+")
 
 
 def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
-    """Comparison source for the placement section column. For proposals, section IDs of the section ledger; for pre-diagnosis reports, section numbers of the storyline TOC design table
+    """Comparison source for the placement section column. For proposals, section IDs of the section ledger; for pre-diagnosis reports, section numbers of the storyline TOC design table; for R&D plans, section numbers of the section structure table in the project design file
     Returns: (set of valid values, source name, guidance text when the source is missing)"""
     kind = load_state(work).get("kind") or "proposal"
     if kind == "report":
@@ -2006,6 +2089,11 @@ def rfp_place_ids(work: str) -> tuple[set[str], str, str]:
         rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "작성 방식") if os.path.exists(path) else []
         ids = {m.group() for r in rows if len(r) > 1 for m in SECTION_NO_RE.finditer(r[1])}
         return ids, "the storyline TOC design table", f"{F_STORYLINE} has no section numbers in its TOC design table."
+    if kind == "rnd":   # number notation differs by form, so the notation entered in the table is compared as is without a format check
+        path = os.path.join(work, F_RND_DESIGN)
+        rows = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), RND_SECTION_KEY) if os.path.exists(path) else []
+        ids = {r[0] for r in rows if r and r[0] and "[확인]" not in r[0]}
+        return ids, "section structure table of the project design file", f"No section numbers in the section structure table of {F_RND_DESIGN}."
     path = os.path.join(work, F_LEDGER)
     ledger = parse_table_rows(pathlib.Path(path).read_text(encoding="utf-8"), "섹션ID") if os.path.exists(path) else []
     return {r[0] for r in ledger if r and r[0]}, "the section ledger", f"{F_LEDGER} missing (before the step 2 ledger)."
@@ -2086,9 +2174,27 @@ def check_density(path: str) -> tuple[bool, list[str], list[str]]:
     return not fails, fails, warns
 
 
+# sources of the key wording dictionary: (design file, header word of the dictionary table). The proposal strategy file for proposals, the project design file for R&D plans
+WORDING_SOURCES = ((F_STRATEGY, "RFP 용어"), (F_RND_DESIGN, "공고 용어"))
+APPROVAL_LINE_RE = re.compile(r"^\s*[-+*]\s*\((?:Approval|승인)\)\s*(.*)$", re.M)   # approval line at the top of a design file (English or Korean label)
+
+
+def design_approved(path: str) -> bool:
+    """Return whether the (Approval) line of a design file holds an approval record. A line with a leftover [확인] marker is not approved"""
+    if not os.path.exists(path):
+        return False
+    m = APPROVAL_LINE_RE.search(pathlib.Path(path).read_text(encoding="utf-8"))
+    return bool(m and m.group(1).strip() and "[확인]" not in m.group(1))
+
+
 def _strategy_wording(work: str) -> tuple[list[list[str]], list[str]]:
-    md = pathlib.Path(os.path.join(work, F_STRATEGY)).read_text(encoding="utf-8")
-    terms = parse_table_rows(md, "RFP 용어")
+    """Rows of the key wording dictionary and the list of prohibited expressions. Empty lists for a workspace without a design file that holds the dictionary"""
+    source = next(((os.path.join(work, name), key) for name, key in WORDING_SOURCES
+                   if os.path.exists(os.path.join(work, name))), None)
+    if source is None:
+        return [], []
+    md = pathlib.Path(source[0]).read_text(encoding="utf-8")
+    terms = parse_table_rows(md, source[1])
     forbidden = []
     m = re.search(r"^#+\s*금지 표현.*?$(.*?)(?=^#+\s|\Z)", md, re.S | re.M)
     if m:
@@ -2212,15 +2318,19 @@ def check_fill(work: str) -> tuple[bool, list[str], list[str]]:
     return not fails, fails, warns
 
 
+# output types that fix the whitelist and their not-fixed notices. The fixing condition is in _whitelist_ready
+WHITELIST_PENDING = {
+    "proposal": "whitelist not fixed (module overview table missing or [확인] left in the key wording dictionary). Fixed at the first check tone after step 2 is complete",
+    "rnd": "whitelist not fixed (project design file not approved or [확인] left in the key wording dictionary). Fixed at the first check tone after the project design file is approved",
+}
 ACRONYM_RE = re.compile(r"[A-Z][A-Z0-9&]+")   # uppercase English abbreviations (RFP, ISP) go into the whitelist even when short. Short Korean nouns are excluded because they hide other verdicts
 
 
 def _whitelist_terms(work: str) -> list[str]:
-    """Collect terms of the key wording dictionary (proposal) or the RFP terms table of the diagnosis file (pre-diagnosis report), and Module and Task names of the module overview table."""
+    """Collect terms of the key wording dictionary (proposal, R&D plan) or the RFP terms table of the diagnosis file (pre-diagnosis report), and Module and Task names of the module overview table."""
     terms: list[str] = []
-    if os.path.exists(os.path.join(work, F_STRATEGY)):
-        for r in _strategy_wording(work)[0]:
-            terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
+    for r in _strategy_wording(work)[0]:
+        terms += [c.strip() for c in r[:2] if c.strip() and "[확인]" not in c]
     diag = os.path.join(work, F_DIAGNOSIS)
     if os.path.exists(diag):  # pre-diagnosis report: original RFP terms and manuscript notation in the RFP terms table of the diagnosis file (domain terms such as '평가위원' in R&D evaluation engagements)
         for r in parse_table_rows(pathlib.Path(diag).read_text(encoding="utf-8"), "RFP 용어"):
@@ -2239,10 +2349,14 @@ def _whitelist_terms(work: str) -> list[str]:
 
 def _whitelist_ready(work: str) -> bool:
     """The fixing point is after step 2 is complete: the module overview table exists and no [확인] remains in the key wording dictionary.
+    An R&D plan has no module overview table, so the approval record of the project design file is the condition.
     Why: fixing before the framework is settled misjudges normal dictionary filling and module name finalization as a source change FAIL."""
-    if not os.path.exists(module_table_path(work)):
+    if work_kind(work) == "rnd":
+        if not design_approved(os.path.join(work, F_RND_DESIGN)):
+            return False
+    elif not os.path.exists(module_table_path(work)):
         return False
-    rows = _strategy_wording(work)[0] if os.path.exists(os.path.join(work, F_STRATEGY)) else []
+    rows = _strategy_wording(work)[0]
     return bool(rows) and not any("[확인]" in c for r in rows for c in r[:2])
 
 
@@ -2252,7 +2366,7 @@ def _lock_whitelist(work: str, terms: list[str], reset: bool) -> tuple[str | Non
     st = load_state(work)
     locked = st.get("whitelist")
     if locked is None and not reset and not _whitelist_ready(work):
-        return None, "whitelist not fixed (module overview table missing or [확인] left in the key wording dictionary). Fixed at the first check tone after step 2 is complete"
+        return None, WHITELIST_PENDING[work_kind(work)]
     if locked is None or reset:
         st["whitelist"] = {"terms": terms, "locked_at": datetime.now().isoformat(timespec="seconds")}
         save_state(work, st)
@@ -2356,8 +2470,8 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
-    # whitelist fixing is proposal-only (the key wording dictionary is in the proposal strategy file). Reports and plans mask only module overview table names
-    lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind == "proposal" else (None, None)
+    # whitelist fixing applies to the types that hold a key wording dictionary (proposal, R&D plan). Reports and plans only mask the collected terms
+    lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind in WHITELIST_PENDING else (None, None)
     if lock_fail:
         fails.append(lock_fail)
     if lock_warn:
@@ -2411,8 +2525,53 @@ def _table_blocks(lines: list[str]) -> list[tuple[int, list[list[str]]]]:
     return blocks
 
 
+def _is_value_cell(cell: str) -> bool:
+    text = cell.replace(" ", "")
+    return bool(NUM_CELL_RE.match(text)) or text in ("-", "–")
+
+
+def _resolved_labels(rows: list[list[str]]) -> list[list[str]]:
+    """List of name cells per row. Merge marks ('^' for the cell above, '<' for the left cell) are replaced by the text of the cell they point to.
+    The name cells run up to the first value cell in rows that hold a total name. This keeps name cells that write a stage or year as a number from being read as values"""
+    width = 0
+    for r in rows:
+        first_value = next((ci for ci, cell in enumerate(r) if _is_value_cell(cell)), len(r))
+        if any(SUM_LABEL_RE.match(cell) or SUM_SUFFIX_RE.match(cell) for cell in r[:first_value]):
+            width = max(width, first_value)
+    out: list[list[str]] = []
+    for r in rows:
+        labels = []
+        for ci, cell in enumerate(r[:width]):
+            if cell == "^" and out and ci < len(out[-1]):
+                cell = out[-1][ci]
+            elif cell == "<" and labels:
+                cell = labels[-1]
+            labels.append(cell)
+        out.append(labels)
+    return out
+
+
+def _cell_number(row: list[str], c: int) -> float | None:
+    """Value of a cell used in a sum. None for a non-numeric cell"""
+    if c >= len(row):
+        return None
+    text = row[c].replace(" ", "")
+    return float(text.replace(",", "").rstrip("%")) if NUM_CELL_RE.match(text) else None
+
+
+def _sum_tolerance(vals: list[float], shown: float) -> float:
+    """Tolerance for the total comparison. A column of integers allows only accumulated rounding (0.5 per value), and a column with decimals keeps the earlier criterion (0.5%).
+    Why: with a ratio criterion on an amount table in thousand-won units, differences of several hundred thousand would pass."""
+    if all(float(v).is_integer() for v in [*vals, shown]):
+        return 0.5 * len(vals)
+    return max(0.05, abs(sum(vals)) * 0.005)
+
+
 def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
-    """Recalculate the total rows and composition ratio columns of tables. Replaces the model's mental arithmetic."""
+    """Recalculate the total rows and composition ratio columns of tables. Replaces the model's mental arithmetic.
+    Why compare by range: in a table with several layers of total rows, such as year totals, stage subtotals and a grand total, each total row adds a different range.
+    A total row passes when its value matches one of the sums of detail rows from after an earlier total row (or the start of the table) up to the row before it.
+    A row with a category name beside the total name, such as '총계 | 현금', is also compared with the sum of detail rows that carry the same category name."""
     fails, warns = [], []
     for f in manuscript_files(work):
         name = os.path.basename(f)
@@ -2420,24 +2579,35 @@ def check_numbers(work: str) -> tuple[bool, list[str], list[str]]:
         for start, rows in _table_blocks(lines):
             if len(rows) < 3:
                 continue
-            body = [r for r in rows[1:] if not SUM_LABEL_RE.match(r[0])]
-            total_rows = [r for r in rows[1:] if SUM_LABEL_RE.match(r[0])]
-            for tr in total_rows:
-                for c in range(1, min(len(tr), len(rows[0]))):
-                    if not NUM_CELL_RE.match(tr[c].replace(" ", "")):
-                        continue
-                    if RATIO_HEADER_RE.search(rows[0][c]) or tr[c].rstrip().endswith("%"):
+            data = rows[1:]
+            labels = _resolved_labels(data)
+            exact = [any(SUM_LABEL_RE.match(cell) for cell in ls) for ls in labels]
+            is_sum = [e or any(SUM_SUFFIX_RE.match(cell) for cell in ls) for e, ls in zip(exact, labels)]
+            body = [r for r, s in zip(data, is_sum) if not s]
+            bounds = [0] + [i + 1 for i, s in enumerate(is_sum) if s]   # positions where a summing range can start
+            for i, tr in enumerate(data):
+                if not is_sum[i]:
+                    continue
+                qualifiers = [cell for cell in labels[i] if cell and not SUM_LABEL_RE.match(cell) and not SUM_SUFFIX_RE.match(cell)]
+                for c in range(len(labels[i]), min(len(tr), len(rows[0]))):
+                    shown = _cell_number(tr, c)
+                    if shown is None or RATIO_HEADER_RE.search(rows[0][c]) or tr[c].rstrip().endswith("%"):
                         continue   # ratio column. The composition ratio warning below checks the sum of composition ratios
-                    vals = []
-                    for r in body:
-                        if c < len(r) and NUM_CELL_RE.match(r[c].replace(" ", "")):
-                            vals.append(float(r[c].replace(",", "").rstrip("%")))
-                    if len(vals) < 2:
+                    candidates = []
+                    for b in (x for x in bounds if x < i):
+                        window = [k for k in range(b, i) if not is_sum[k]]
+                        groups = [window] + [[k for k in window if q in labels[k]] for q in qualifiers]
+                        for group in groups:
+                            vals = [v for k in group if (v := _cell_number(data[k], c)) is not None]
+                            if vals:
+                                candidates.append((sum(vals), _sum_tolerance(vals, shown)))
+                    if not candidates:
                         continue
-                    shown = float(tr[c].replace(",", "").replace(" ", "").rstrip("%"))
-                    calc = sum(vals)
-                    if abs(shown - calc) > max(0.05, abs(calc) * 0.005):
-                        fails.append(f"total mismatch {name}:{start} column '{rows[0][c]}' shown {shown:g} calculated {calc:g}")
+                    nearest, tolerance = min(candidates, key=lambda x: abs(x[0] - shown) - x[1])
+                    if abs(shown - nearest) > tolerance:
+                        row_name = " ".join(dict.fromkeys(x for x in labels[i] if x and x != "^"))
+                        msg = f"total mismatch {name}:{start} row '{row_name}' column '{rows[0][c]}' shown {shown:,.10g} calculated {nearest:,.10g}"
+                        (fails if exact[i] else warns).append(msg if exact[i] else msg + " (a row assumed to be a total row. No action if it is an item name)")
             for c in range(1, len(rows[0])):
                 if not re.search(r"(비율|비중|구성비|점유율|%)", rows[0][c]):
                     continue
@@ -2459,13 +2629,19 @@ def count_warnings(elems: list[Element]) -> list[str]:
     out: list[str] = []
     squares = circles = dashes = 0
     sec_name = sq_name = ci_name = ""
+    year_level = None   # level of a year-unit heading. Below it each year lists □ items per institution, so the □ count warning is skipped
     for e in elems:
         if e.kind in ("heading", "band"):
             squares = circles = dashes = 0
             sec_name, sq_name, ci_name = e.text[:24], "", ""
+            if e.kind == "heading":
+                if YEAR_UNIT_RE.search(e.text):
+                    year_level = e.level
+                elif year_level is not None and e.level <= year_level:
+                    year_level = None
         elif e.kind == "square":
             squares += 1
-            if squares == SQUARE_PER_SECTION_MAX + 1:
+            if squares == SQUARE_PER_SECTION_MAX + 1 and year_level is None:
                 out.append(f"[level count] '{sec_name}' has {squares} or more □ (cap {SQUARE_PER_SECTION_MAX}). Group into subsections (###)")
             circles = dashes = 0
             sq_name, ci_name = e.text[:24], ""
@@ -2481,6 +2657,12 @@ def count_warnings(elems: list[Element]) -> list[str]:
     return out
 
 
+# targets of the empty level line warning: paragraph element kinds that start with a level mark, and the element text left when no content follows the mark
+# (a hyphen written alone without a space, and the like, is read as a plain paragraph by the parser, so the mark stays as the text)
+BULLET_KINDS = ("square", "circle", "dash", "dot", "note")
+BARE_BULLET_TEXTS = ("", "-", "*", "+")
+
+
 def check_volume(path: str, original: bool | None = None, style: bool | None = None) -> tuple[bool, list[str], list[str]]:
     """Two or more ❍ and two or more evidence lines (hyphen, ※) per □, one or more tables or figures per Task, and lower bounds on body characters.
     Why: well-written proposals build volume by filling composition units without stretching sentences. It is the only path that keeps both the short-sentence discipline and the volume."""
@@ -2493,7 +2675,12 @@ def check_volume(path: str, original: bool | None = None, style: bool | None = N
         original = manuscript_kind(path)[:1] in PREFIX_ORIGINAL
     if style is None:  # □ heading line cap and level count warnings. Planning reports get only these warnings, without lower bounds
         style = original
+    prev_text = ""
     for e in elems:
+        if e.kind in BULLET_KINDS and e.text.strip() in BARE_BULLET_TEXTS:   # Why: a line with only a mark and no content goes into the delivered file as an empty bullet paragraph
+            warns.append(f"[empty level line] the line after '{prev_text[:24]}' has only a level mark and no content, so it is typeset as an empty bullet paragraph. Fill in the content or delete the line")
+        elif e.text.strip():
+            prev_text = e.text.strip()
         if e.kind == "band" and e.data.get("kind") == "task":
             cur_task = {"name": e.text[:30], "blocks": 0, "chars": 0}
             tasks.append(cur_task)
@@ -3321,7 +3508,7 @@ def main():
 
     p = sub.add_parser("init", help="create the workspace")
     p.add_argument("work")
-    p.add_argument("--kind", default="proposal", choices=sorted(KINDS), help="output type: proposal (default), report (pre-diagnosis report), plan (planning report)")
+    p.add_argument("--kind", default="proposal", choices=sorted(KINDS), help="output type: proposal (default), report (pre-diagnosis report), plan (planning report), rnd (R&D plan)")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("rfp", help="RFP (hwpx|pdf|docx|md) → 01_RFP원문.md and empty requirement and scoring tables")
@@ -3366,7 +3553,7 @@ def main():
     p.add_argument("--format", default="hwpx", choices=["hwpx", "docx", "both"], help="output format (kickoff answer). Both formats are typeset from the same manuscripts and template definitions")
     p.add_argument("--title", help="document title on the first line of the body (planning report; skipped with --divider on)")
     p.add_argument("--chapter-start", type=int, default=1, help="first chapter number (the number in the full TOC when producing only some chapters)")
-    p.add_argument("--divider", choices=["on", "off"], default=None, help="chapter divider pages (default: on for pre-diagnosis reports, off for proposals and planning reports)")
+    p.add_argument("--divider", choices=["on", "off"], default=None, help="chapter divider pages (default: on for pre-diagnosis reports, off for the other types)")
     p.add_argument("--skeleton", help="skeleton hwpx (default: workspace/_양식/proposal.hwpx generated on every run)")
     p.add_argument("--page-break", default="chapter", choices=["chapter", "section", "none"])
     p.add_argument("--long-table", default=None, choices=["engine", "split"], help="default handling of long tables (kickoff answer). split=split into chunk tables with the header row repeated, engine=한/글 engine split. build stops if a table needs it and this is not set")
