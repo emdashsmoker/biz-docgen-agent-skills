@@ -2406,6 +2406,29 @@ def _lock_whitelist(work: str, terms: list[str], reset: bool) -> tuple[str | Non
     return None, None
 
 
+# Usage check notice for flagged vocabulary that the whitelist masks from the tone check
+# Why: a term registered in the dictionary (인터페이스, 게이트웨이, 평가위원회, and so on) is masked from the tone check, so a use that describes people or organizations can stay unchecked. The warning lists the terms and occurrence counts for the writer to check in the manuscripts
+WHITELIST_AUDIT_LABEL = "whitelist terms that contain flagged vocabulary ({n} terms): {items}. Check in the manuscripts that each term is used as an original RFP term, a confirmed name, or the name of a technical object (a system, data, equipment, a work product, and so on)"
+WHITELIST_AUDIT_ITEM = "{term} ({count})"
+
+
+def _masked_tone_terms(work: str, terms: list[str]) -> list[tuple[str, int]]:
+    """Whitelist terms that contain flagged vocabulary of the tone check, with their occurrence counts in the manuscripts. Terms with zero occurrences are left out
+    terms is sorted with longer terms first. A counted term is masked in the text before the next term is counted, so a short term inside a longer term is not counted twice"""
+    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in TONE_FAIL + FRAMEWORK_FAIL)}
+    if not tone_terms:
+        return []
+    body = "\n".join(pathlib.Path(f).read_text(encoding="utf-8") for f in manuscript_files(work))
+    found = []
+    for t in terms:
+        count = body.count(t)
+        if count:
+            body = body.replace(t, WHITELIST_MASK * len(t))
+            if t in tone_terms:
+                found.append((t, count))
+    return found
+
+
 def _mask_whitelist(ln: str, terms: list[str]) -> str:
     for t in terms:
         if t in ln:
@@ -2498,6 +2521,9 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
+    masked = _masked_tone_terms(work, terms)
+    if masked:
+        warns.append(WHITELIST_AUDIT_LABEL.format(n=len(masked), items=", ".join(WHITELIST_AUDIT_ITEM.format(term=t, count=n) for t, n in masked)))
     # whitelist fixing applies to the types that hold a key wording dictionary (proposal, R&D plan). Reports and plans only mask the collected terms
     lock_fail, lock_warn = _lock_whitelist(work, terms, reset_whitelist) if kind in WHITELIST_PENDING else (None, None)
     if lock_fail:

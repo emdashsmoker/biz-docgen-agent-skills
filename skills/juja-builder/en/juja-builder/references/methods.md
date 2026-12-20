@@ -9,7 +9,7 @@
 | Track | Types | Status of the framework |
 |-------|-------|-------------------------|
 | Institution-based | R&D performance analysis and evaluation type, management evaluation response type, R&D business planning within the business planning type | Institutions set the framework and wording. Apply the framework of the type as the default |
-| Conditionally institutional | Informatization planning type, non-R&D business planning within the business planning type | The informatization planning type applies institutional procedures if a mandatory ISP applies. Other IT planning is composed within the RFP scope. Non-R&D business planning applies the analysis structure of the applicable guidelines if it is subject to institutional review such as the preliminary feasibility study for fiscal programs. Other planning uses the analysis structure as a reference and is composed to fit the RFP scope and project size |
+| Conditionally institutional | Informatization planning type, system build type, operation and maintenance type, non-R&D business planning within the business planning type | The informatization planning type applies institutional procedures if a mandatory ISP applies. Other IT planning is composed within the RFP scope. For the system build type and the operation and maintenance type, the evaluation table and the requirement specifications of the announcement set the table of contents and the unit of description. The units of work and content models of the two types are in references/it-project.md. Non-R&D business planning applies the analysis structure of the applicable guidelines if it is subject to institutional review such as the preliminary feasibility study for fiscal programs. Other planning uses the analysis structure as a reference and is composed to fit the RFP scope and project size |
 | Discretionary | Strategic planning type (including management strategy, organizational diagnosis, indicator development, new business discovery), problem-solving type, support program operation type | The framework is a reference example. Modules and Tasks are derived from the RFP task details and key issues |
 
 - Name only the techniques the RFP requires (SWOT, AHP, Delphi, logic model, and so on). Describe other techniques by their execution content without names
@@ -340,6 +340,8 @@
 
 - Both mandatory ISPs and IT planning outside mandatory scope are identified as this type. A mandatory ISP is one that a system such as a law or budget guideline requires before an information system is built. IT planning outside mandatory scope is planning for system and platform builds, data and AI adoption plans, digital transformation plans, and next-generation and upgrade plans that the client procures out of its own demand
 - IT planning outside mandatory scope composes modules within the client's required scope. Do not force ISP procedures and work product names on it. The module framework and standard work product names below are reference examples
+- A requirements definition and procurement preparation engagement (정보시스템 마스터플랜 and similar) is also identified as this type and applies the Requirements Definition Framework below
+- The distinction between kinds of plans, the reflection of the review viewpoints for final work products, terminology norms, and the registration rules for technical terms are in references/it-project.md
 
 ## Module Framework
 
@@ -355,12 +357,26 @@
 - For user requirements in the current state analysis, specify the scale of questionnaires and interviews in figures. Present system status as a table of real system names, year of introduction, and operator
 - Present the required budget as a table together with calculation grounds (staff unit costs, equipment quotation basis)
 - (Identifying a mandatory ISP) Identify by the basis for development (a system such as a law or budget guideline), the project cost scale, and the list of work products (information strategy plan, draft request for proposal). If unclear, confirm in the kickoff questions
-- For mandatory ISPs, the items set by the institutional rules are the five-stage framework (environment analysis, current state analysis, informatization vision and strategy development, target model design, integrated implementation plan), the requirement classification system, the budget calculation standard (the SW project cost estimation guide of the Korea Software Industry Association), and public informatization security design (national network security system grade classification). Module names and division, Task composition, survey design, the level of detail of the target model, and the priority criteria for implementation initiatives are discretionary
+- For mandatory ISPs, the items set by the institutional rules are the five-stage framework (environment analysis, current state analysis, informatization vision and strategy development, target model design, integrated implementation plan), the requirement classification system, the budget calculation standard (the SW project cost estimation guide and similar), and the public informatization security standards. Module names and division, Task composition, survey design, the level of detail of the target model, and the priority criteria for implementation initiatives are discretionary
 - Standard work product names are the work products of the institutional ISP basic structure: 경영환경 분석서, 법·제도 분석서, 정보기술 동향 분석서, 업무현황 분석서, 정보기술 업무현황 분석서, 선진사례 동향 파악서, 차이 분석서, 요구사항 및 개선과제 분석서, 정보화 전략 정의서, To-Be 과제 상세 정의서, To-Be 업무프로세스 설계서, To-Be 정보시스템 구조 설계서, To-Be 데이터 구조 설계서, To-Be 기술 및 보안 구조 설계서, and 통합 이행계획 수립서. The same guide classifies 제안요청서 (RFP) and 정보시스템 구축 사업계획서 (information system build plan) as ISMP work products. Names the RFP sets take priority
 - Divide requirements into functional and non-functional. Use only classification codes the RFP specifies. If the RFP has no codes, use only classification names
-- Security design for public informatization uses as is the wording of the national network security system grade classification procedure (preparation, grade classification, threat identification, security measures, adequacy evaluation) and of the measures per grade
-- Compose the transition plan in the order of defining implementation initiatives, roadmap, sizing and budget (state the revision year of the SW project cost estimation guide), and build project plans (review of separate procurement, request for proposal)
+- Security design for public informatization uses the procedure and grade names of the security standard the RFP designates, in their original notation. The names and procedures of the standards are revised often, so check them against the text in force at the time of writing
+- Compose the transition plan in the order of defining implementation initiatives, roadmap, sizing and budget (state the name and edition of the cost estimation standard applied), and build project plans (review of separate procurement, request for proposal)
 - Project understanding in an informatization proposal is conventionally composed of the policy environment, the client's data status, the client's constraints (security, data, governance), and the contrast between current and target states
+
+## Requirements Definition Framework
+
+| Module | Content | Work products |
+|--------|---------|---------------|
+| M1 추진 범위 및 방향 정의 (scope and direction definition) | Review of the informatization strategy, survey of similar cases, the scope, goals, and direction of the information system, definition of user groups | Scope and direction definition document |
+| M2 업무 및 정보기술 요건 분석 (business and IT requirements analysis) | Analysis of the business and IT status, business requirements analysis, IT requirements analysis, review of duplicates and conflicts among requirements, priority evaluation | Current state analysis document, requirements analysis document, requirements list |
+| M3 정보시스템 구조 및 요건 정의 (information system structure and requirements definition) | Definition of the target composition, analysis of the relations among requirements, drafting and review of the requirements specification | Target model definition document, requirements relation table, requirements specification |
+| M4 구축 사업 이행방안 수립 (build project implementation plan development) | Build project plan, review of the purchase method for commercial software, budget calculation, drafting of the request for proposal, contractor selection criteria | Build project plan, budget calculation grounds, draft request for proposal |
+
+- Reflect the formation of the delivery organization and the development of the execution plan in the first Task of M1 or in the management part
+- The requirements specification consists of functional, technical, non-functional (performance, quality, security), and project support requirements. Give each requirement a unique ID and present the trace relations in the requirements relation table
+- A requirements elicitation Task specifies the user groups, the survey methods and scale, and the criteria for classification and numbering
+- For work product names, the RFP notation comes first. Use the standard work product names of the guide after comparing them with the RFP notation
 
 # Support Program Operation Type
 
