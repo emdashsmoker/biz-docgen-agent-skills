@@ -778,10 +778,10 @@ class DocxBuilder(lib.TocMarks):
             p.paragraph_format.space_before = p.paragraph_format.space_after = Twips(0)
             p.paragraph_format.line_spacing = 1.0
             zero_picture_distance(p.add_run().add_picture(io.BytesIO(data), width=Emu(w_hu * EMU_PER_HU), height=Emu(h_hu * EMU_PER_HU)))
-            # write the left and right margins used for the table width into the cell (top and bottom keep the table default margins)
-            self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], TABLE_IN_MARGIN[2], TABLE_IN_MARGIN[3]))
-            # the minimum row height is the figure height + the top and bottom cell margins. The cell margins give the room inside the cell
-            self._row_height(t.rows[0], h_hu + TABLE_IN_MARGIN[2] + TABLE_IN_MARGIN[3], cant_split=True)
+            # write the left and right margins used for the table width and the top and bottom figure cell margins into the cell (same values as the hwpx figure cell)
+            self._tc_style(cell._tc, [], None, (lib.CELL_MARGIN[0], lib.CELL_MARGIN[1], lib.FIGURE_CELL_MARGIN_TB, lib.FIGURE_CELL_MARGIN_TB))
+            # the minimum row height is the figure height + the top and bottom figure cell margins. The cell margins give the room inside the cell
+            self._row_height(t.rows[0], h_hu + 2 * lib.FIGURE_CELL_MARGIN_TB, cant_split=True)
             attached = lib.one_line_attached(self.fit)   # kinds of attached rows that take the one-line setting
             for k, src in enumerate(sources):
                 self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", self.fit, table_w if lib.attached_row_kind(src) in attached else None)

@@ -1060,9 +1060,9 @@ class Builder(M.TocMarks):
         if cm is not None:
             cm.set("left", str(C.CELL_MARGIN_LR))
             cm.set("right", str(C.CELL_MARGIN_LR))
-            cm.set("top", str(C.CELL_MARGIN_TB))
-            cm.set("bottom", str(C.CELL_MARGIN_TB))
-        cell_h = h_hu + 2 * C.CELL_MARGIN_TB   # 그림 높이 + 셀 위아래 여백. 셀 안의 여유는 셀 여백이 담당
+            cm.set("top", str(C.FIGURE_CELL_MARGIN_TB))
+            cm.set("bottom", str(C.FIGURE_CELL_MARGIN_TB))
+        cell_h = h_hu + 2 * C.FIGURE_CELL_MARGIN_TB   # 그림 높이 + 그림 셀 위아래 여백. 셀 안의 여유는 셀 여백이 담당
         cell.set_size(height=cell_h)
         attached = M.one_line_attached(e.data.get("fit"))   # 한 줄로 입력을 적용할 부속 행의 종류
         for k, src in enumerate(sources):

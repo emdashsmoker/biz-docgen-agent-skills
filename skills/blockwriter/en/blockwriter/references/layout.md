@@ -129,9 +129,10 @@ Figure layout
     - The left and right margins used for the width are written into the figure cell
     - When the figure table is wider than the body width, the figure is scaled down in proportion to fit the body width
     - (DOCX) The table width is rounded up to a twip, and the picture's outer distances are written as zero. Without them LibreOffice adds 0.125 inch on the left and right to the picture width and cuts the right side of the picture
+- The top and bottom margins of the figure cell equal the left and right margins (FIGURE_CELL_MARGIN_TB). They are wider than the top and bottom cell margins of a table (CELL_MARGIN_TB) and keep room between the picture and the source row. Both HWPX and DOCX write them into the figure cell
 - (HWPX figure cell) The figure position style applies only to the paragraph that holds the figure table. The margins of that paragraph give the spacing before and after the figure. The cell carries no paragraph spacing
     - The cell paragraph that holds the figure takes the body style (바탕글), with zero left, right, top and bottom paragraph margins and zero first-line indent
-    - The minimum height of the figure cell is the picture height plus the top and bottom cell margins (CELL_MARGIN_TB x 2). The cell margins give the room inside the cell
+    - The minimum height of the figure cell is the picture height plus the top and bottom margins of the figure cell (FIGURE_CELL_MARGIN_TB x 2). The cell margins give the room inside the cell
 - Figure size depends on the width to height ratio. A landscape figure (1.4 or more) is 140mm wide, a portrait figure (0.8 or less) is 110mm high, and anything in between is 90mm wide. Without resolution information, 96dpi is assumed
 - Tables and figures are centered in the body. The spacing before and after them comes from the paragraph margins of the table position and figure position styles
     - A table without a caption is placed with the figure position style. The table position style has no top margin because a caption sits above the table, so a table without a caption touches the paragraph above

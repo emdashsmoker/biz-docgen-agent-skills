@@ -158,6 +158,7 @@ ROW_BASE_H = 2000               # one-line row height (minimum; grows with conte
 ROW_LINE_H = 1400               # added height per extra line from wrapping or line breaks
 CELL_MARGIN_LR = 510            # cell left/right padding (same as the typesetting library default, also applied to DOCX)
 CELL_MARGIN_TB = 141            # cell top/bottom padding
+FIGURE_CELL_MARGIN_TB = 510     # figure cell top/bottom padding. Same value as the left/right padding. Wider than the table default to keep room between the figure and the source row
 CELL_HANGUL_EM = 0.94           # Hangul character width / font size. Measured on NanumGothic; used for the weighted-length unit and for estimating row line counts
 CAPTION_GAP = 850               # gap between caption and table
 
