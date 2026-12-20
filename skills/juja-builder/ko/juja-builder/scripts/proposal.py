@@ -77,17 +77,19 @@ SKELETON_GLYPHS = {"square": "□", "circle": "○", "dash": "-", "dot": "·", "
 # 스타일 정의. 이 표가 스켈레톤 스타일과 PROFILES의 역할 → 스타일명 대응의 단일 원천
 # font: body|head, pt: 글자 크기, align, left/indent/prev/next: HWPUNIT, ls: 줄 간격 %,
 # bullet: 글머리 키(SKELETON_GLYPHS), keep: 다음 문단과 함께, widow: 외톨이줄 보호
+# Why widow 0: 외톨이줄 보호는 쪽 경계의 문단 줄을 다음 쪽으로 밀어 쪽 아래에 빈 줄을 만들고 근사 렌더러와 한/글의 쪽 배치를 어긋나게 함.
+# 다음 쪽으로 넘어간 한두 줄은 쪽 채움 기준(SKILL.md 조판 절)으로 앞 쪽에 배치
 SKELETON_STYLES = [
     # 이름           역할 키          font    pt    bold   align      left  indent prev  next  ls   bullet         keep widow
-    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 1),
-    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 1),
-    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 1),
-    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 1),
-    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 1),
-    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 1),
-    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 1),
-    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 1),
-    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 1),
+    ("장 제목",      "chapter",       "head", 20.0, True,  "LEFT",    0,    0,     0,    0,    140, None,          1, 0),
+    ("절",         "section",       "head", 15.0, True,  "LEFT",    0,    0,     2500, 300,  140, None,          1, 0),
+    ("항",         "subsection",    "head", 14.0, True,  "LEFT",    0,    0,     2000, 200,  140, None,          1, 0),
+    ("목",         "ganada",        "head", 13.0, True,  "LEFT",    300,  0,     1500, 100,  140, None,          1, 0),
+    ("□ 논점",       "square",        "head", 13.0, True,  "JUSTIFY", 500,  0,     1500, 0,    140, "square",      1, 0),
+    ("○ 주장",       "circle",        "body", 12.0, False, "JUSTIFY", 1000, 0,     1000, 0,    140, "circle",      0, 0),
+    ("- 근거",       "dash",          "body", 12.0, False, "JUSTIFY", 2410, 0,     700,  0,    140, "dash",        0, 0),
+    ("· 상세",       "dot",           "body", 12.0, False, "JUSTIFY", 3410, 0,     700,  0,    140, "dot",         0, 0),
+    ("※ 주석",       "note",          "body", 10.0, False, "JUSTIFY", 3000, 0,     400,  0,    140, "note",        0, 0),
     ("표 위치",      "table_pos",     "body", 10.0, False, "CENTER",  0,    0,     800,  1000, 160, None,          0, 0),
     ("표 본문",      "table_cell",    "body", 10.0, False, "CENTER",  0,    0,     0,    0,    130, None,          0, 0),
     ("표 본문 왼쪽", "table_cell_left", "body", 10.0, False, "LEFT",  0,    0,     0,    0,    130, None,          0, 0),
@@ -102,7 +104,7 @@ SKELETON_STYLES = [
     ("밴드 제목",     "band_cell",     "head", 12.0, True,  "LEFT",    0,    0,     0,    0,    130, None,          0, 0),   # 밴드 번호 칸과 제목 칸의 글자 스타일
     ("목차 장",      "toc_chapter",   "head", 14.0, True,  "LEFT",    0,    0,     1000, 0,    155, None,          0, 0),
     ("목차 절",      "toc_section",   "body", 12.0, False, "LEFT",    1500, 0,     500,  0,    155, None,          0, 0),
-    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 1),   # 기획보고서 첫 줄 (build --title)
+    ("문서 제목",    "doc_title",     "head", 20.0, True,  "CENTER",  0,    0,     0,    1500, 140, None,          1, 0),   # 기획보고서 첫 줄 (build --title)
     ("요약",         "summary",       "body", 12.0, True,  "JUSTIFY", 0,    0,     250,  250,  150, "summary",     0, 0),   # 요약 상자 안의 요약 줄 (◇ 글머리, 굵게). 표의 끝에 두어 기존 스타일의 번호를 유지
 ]
 # 기본 스타일: python-hwpx 빈 새 문서에 이미 있는 스타일. 스켈레톤 생성 시 이 값으로 덮어써서 hwpx와 docx가 같은 값을 읽음
