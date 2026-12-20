@@ -2659,6 +2659,12 @@ def count_warnings(elems: list[Element]) -> list[str]:
     return out
 
 
+# 빈 계위 줄 경고의 대상. 계위 기호로 시작하는 문단 요소 종류와 기호 뒤 내용이 없을 때 남는 요소 문구
+# (공백 없이 단독으로 쓴 하이픈 등은 파서가 일반 문단으로 읽어 기호가 문구로 남음)
+BULLET_KINDS = ("square", "circle", "dash", "dot", "note")
+BARE_BULLET_TEXTS = ("", "-", "*", "+")
+
+
 def check_volume(path: str, original: bool | None = None, style: bool | None = None) -> tuple[bool, list[str], list[str]]:
     """□ 1개당 ❍ 2개 이상과 근거(하이픈, ※) 2개 이상, Task 1개당 표 또는 그림 1개 이상과 본문 글자 수 하한.
     Why: 잘 쓴 제안서는 문장을 늘리지 않고 구성 단위를 채워 분량을 만든다. 단문 규율과 분량을 동시에 지키는 유일한 경로."""
@@ -2671,10 +2677,12 @@ def check_volume(path: str, original: bool | None = None, style: bool | None = N
         original = manuscript_kind(path)[:1] in PREFIX_ORIGINAL
     if style is None:  # □ 제목 줄 상한과 계위 개수 경고. 기획보고서는 하한 없이 이 경고만 적용
         style = original
+    prev_text = ""
     for e in elems:
-        if e.data.get("plain"):   # Why: 계위 기호 없는 줄은 조판기가 ❍ 문단으로 조판하므로 작성 도구의 표기나 남은 메모가 그대로 납품본에 실림
-            warns.append(f"[계위 기호 없는 줄] '{e.text[:24]}' 줄이 계위 기호 없이 시작하여 ❍ 문단으로 조판됨. 의도한 문장이면 계위 기호를 붙이고 "
-                         "의도하지 않은 줄(작성 도구의 표기, 남은 메모, 출처 줄의 이어진 줄 등)은 삭제하거나 앞 줄에 합침")
+        if e.kind in BULLET_KINDS and e.text.strip() in BARE_BULLET_TEXTS:   # Why: 기호만 있고 내용이 없는 줄은 빈 기호 문단으로 납품본에 실림
+            warns.append(f"[빈 계위 줄] '{prev_text[:24]}' 다음 줄이 계위 기호만 있고 내용이 없어 빈 기호 문단으로 조판됨. 내용을 채우거나 줄을 삭제")
+        elif e.text.strip():
+            prev_text = e.text.strip()
         if e.kind == "band" and e.data.get("kind") == "task":
             cur_task = {"name": e.text[:30], "blocks": 0, "chars": 0}
             tasks.append(cur_task)

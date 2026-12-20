@@ -522,7 +522,7 @@ def parse_markdown(path: str) -> tuple[list[Element], dict[str, str]]:
         if (t := _strip_marker(stripped, CIRCLE_MARK)) is not None:
             elems.append(Element("circle", t))
             continue
-        elems.append(Element("circle", stripped, data={"plain": True}))  # 일반 문단은 ○ 서술로 처리. plain은 check volume의 계위 기호 없는 줄 경고에 사용
+        elems.append(Element("circle", stripped))  # 일반 문단은 ○ 서술로 처리
     return _apply_fit(elems), footnotes
 
 
