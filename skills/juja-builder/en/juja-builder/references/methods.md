@@ -178,17 +178,18 @@
 
 ## Logic Model
 
-- Place the cells of the logic model in the order of problems and issues, program goals, inputs, activities (detailed activities), outputs, outcomes, and impacts
+- Place the cells of the logic model in the order of 1. problems / issues, 2. goals, 3. beneficiaries, 4. inputs, 5. activities, 6. outputs, 7. outcomes / impacts, and 8. assumptions. The cell names and their order are fixed. The outcomes / impacts cell is one cell by default, and it is split into two cells when the nature of the program calls for reviewing outcomes and impacts separately
 - Each link between two adjacent cells is subject to verification. Without the earlier cell, the later cell does not hold
-- Put detailed activities (sub-programs, initiative groups) in the activity cell. Put the direct products of activities in the output cell. Put changes that occur among beneficiaries in the outcome cell
+- Put detailed activities (sub-programs, initiative groups, and so on) in the activity cell. Put the direct products of activities in the output cell. Put changes that occur among beneficiaries and the impacts that arise as those changes spread in the outcomes / impacts cell
+- Put the parties that gain real benefits from the outputs and outcomes in the beneficiaries cell, and put expectations about stage-by-stage progress and external factors related to the program's success in the assumptions cell
 - Confusing outputs with outcomes lowers trust in the whole logic model. The number of papers is an output. A change in the localization rate is an outcome
 
 ## Goal System Alignment
 
 | Goal system | Matching logic model cell | Alignment check |
 |-------------|---------------------------|-----------------|
-| Program purpose | Impact | Does it match the state the program aims to change |
-| Strategic goal | Outcome | Is it described at the level of beneficiary change |
+| Program purpose | Outcomes / impacts (impact) | Does it match the state the program aims to change |
+| Strategic goal | Outcomes / impacts (outcome) | Is it described at the level of the change that the parties in the beneficiaries cell go through |
 | Performance goal | Output, short-term outcome | Is it achievable within the program period |
 | Performance indicator | Means of measurement | Does it link one-to-one with a performance goal. Is its formula objective |
 | Detailed activity | Activity | Can it be specified which performance goal it contributes to |
@@ -217,7 +218,8 @@
 | M5 심사 및 보고 대응 (review and reporting response) | Writing the request document, responding to face-to-face meetings and Q&A, managing pending issues |
 
 - The preliminary feasibility study for national R&D programs was abolished by amendments to the National Finance Act and the Framework Act on Science and Technology that passed the National Assembly in January 2026. The preliminary feasibility study for fiscal programs is a current system
-    + The successor system for research-type programs is the program planning inspection (사업기획점검). It inspects programs with a total cost of KRW 100 billion or more for about five months from November of the year before the budget request
+    + The successor system for research-type programs is the program plan review (사업계획검토). It covers new national R&D programs with a total cost of KRW 100 billion or more and national funding of KRW 50 billion or more
+    + The central administrative agency submits the program plan by October 31 each year, and the performing institution submits the result report within five months of the submission date. The review items are the necessity and urgency of government support, the concreteness of the program plan, similarity and duplication, and the adequacy of the program scale
     + Construction-type programs that build research facilities and equipment (total cost of KRW 100 billion or more and national funding of KRW 50 billion or more) undergo the program implementation review (사업추진심사), design suitability review (설계적합성심사), and major plan change review (주요계획변경심사) stage by stage
 - At the start, check the current names and procedures and distinguish the two systems
 - Adjust the analytical center of gravity to the character of the program. Ripple logic for securing leading technology, market demand and cost-benefit for industrial application, and utilization and cost-effectiveness for building infrastructure and workforce

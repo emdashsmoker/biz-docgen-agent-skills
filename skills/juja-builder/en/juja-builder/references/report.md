@@ -8,7 +8,7 @@
     + The diagnosis file and the report storyline correspond to the proposal strategy file and the storyline of the proposal path
     + The object of design is the logic that solves the client's problem. The method is the problem-solving methodology of the Diagnosis Design section
 - Sections that need field research (questionnaires, interviews, internal data, and so on) are also filled with a preliminary diagnosis from public materials. Field research is designed as the means of verifying the preliminary diagnosis
-- For excluded engagements, apply the scope item in the introduction of SKILL.md as is
+- The scope of target engagements is the same as the scope item in the introduction of SKILL.md
 
 ## Scope of SKILL.md
 

@@ -124,6 +124,9 @@ HEADER_FILL = "#D9D9D9"         # table header background (conventional value in
 # emphasis cells: the one body column or body row that the (강조: 열 N) or (강조: 행 N) directive line of a table sets. Typeset with a pale gray fill and bold text
 # Why one column or row: when many cells are emphasized the emphasis disappears, so each table is limited to the one column or row that holds the conclusion
 EMPHASIS_FILL = "#F2F2F2"       # emphasis cell fill (a paler gray than the table header)
+DIAGRAM_TITLE_MARK = "# "       # mark written at the start of a box title cell in a box diagram table
+DIAGRAM_FLOW_SYMBOLS = "▶◀▲▼"   # flow marks between boxes. Cells with only these marks and empty cells are typeset without borders
+DIAGRAM_SIDES = ["top", "bottom", "left", "right"]   # box cells get borders on all four sides regardless of the table outer line rule
 EMPHASIS_AXES = {"열": "col", "행": "row"}   # value of the emphasis directive line: 열 N (column) or 행 N (row). N starts at 1. Row numbers count body rows without the header rows
 EMPHASIS_VALUE_RE = re.compile(r"^(열|행)\s*(\d+)$")
 BORDER_WIDTH_MM = 0.15          # cell rule width (conventional value in policy reports)
@@ -228,7 +231,7 @@ LABEL_DEFAULTS = {
     "notation": {"source": ["출처", "자료", "주"], "unit": ["단위"], "table": ["표"], "figure": ["그림"]},
     # docx default run language (w:lang). With Latin ko-KR, LibreOffice breaks English words and numbers mid-token (3,|456), so en-US
     "language": {"latin": "en-US", "east_asia": "ko-KR"},
-    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서"},   # delivered file names per output type
+    "output": {"proposal": "제안서", "report": "사전진단보고서", "plan": "기획보고서", "rnd": "연구개발계획서"},   # delivered file names per output type
 }
 FORMAT_PROFILE_KEYS = {"chapter": "chapter_format", "chapter_label": "chapter_label", "section": "section_format",
                        "subsection": "subsection_format", "item": "item_format"}
@@ -253,9 +256,11 @@ DIRECTIVE_LINE_RE = re.compile(r"^\([^()]*[:：][^()]*\)$")   # parenthesized di
 SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
 EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # emphasis sentence directive line '(강조 문장: sentence)'. A standalone element in the same form as the summary box directive line; it holds one conclusion sentence in a gray box
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
-FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
+FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line",
+            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin"}   # font size and cell margin apply to table cells only
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
-FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # value range Hangul accepts (%)
+FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # value range Hangul accepts (%)
+              "size": (7, 20), "margin": (10, 200)}   # ranges of the table font size (pt) and the inner cell margin (% of the base margin)
 LINE_PERCENT_FALLBACK = 100     # value (%) used to estimate the line height of a style whose line spacing is not a % of the font size
 SOURCE_PAREN_EXCLUDE = ("주",)   # tokens left out of the parenthesized source mark. (주) abbreviates 주식회사 (Inc.), so it is not a source line
 LANG_TAG_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
@@ -642,6 +647,26 @@ def fit_char_scale(fit: dict | None) -> float:
     return (fit_value("ratio", 100, fit) + fit_value("spacing", 0, fit)) / 100
 
 
+def fit_size_scale(base_pt: float, fit: dict | None) -> float:
+    """Scale that the font size change (pt) of a typesetting adjustment gives to the table font size. Multiplied into the cell line count and the row height estimate"""
+    return fit_value("size", base_pt, fit) / base_pt if base_pt and (fit or {}).get("size") else 1.0
+
+
+def fit_cell_margin(fit: dict | None) -> tuple:
+    """Inner cell margin (left, right, top, bottom) with the cell margin change (%p) of a typesetting adjustment applied"""
+    if not (fit or {}).get("margin"):
+        return CELL_MARGIN
+    scale = fit_value("margin", 100, fit) / 100
+    return tuple(round(v * scale) for v in CELL_MARGIN)
+
+
+def fit_row_pad_scale(fit: dict | None, height_scale: float) -> float:
+    """Scale that the cell margin change (%p) of a typesetting adjustment gives to the top and bottom padding of a row. Divided by the scale multiplied into the row height (height_scale) so that only the cell margin change remains on the padding"""
+    if not (fit or {}).get("margin") or not height_scale:
+        return 1.0
+    return fit_value("margin", 100, fit) / 100 / height_scale
+
+
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """Scale that a line spacing adjustment gives to the line height. Multiplied into the minimum table row height"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
@@ -803,6 +828,11 @@ def header_rows(rows: list[list[str]]) -> int:
     return n
 
 
+def table_header_rows(e: "Element", rows: list[list[str]]) -> int:
+    """Number of header rows of a table. 0 for a table with the '(머리글: 없음)' directive line (a form table where item names and entry cells sit in one row)"""
+    return 0 if e.data.get("headless") else header_rows(rows)
+
+
 def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[int, int, int]]:
     """Vertical merge spans (col, start_row, end_row). Based on body rows (header excluded).
     mode auto: merge consecutive equal values in leading label columns (before the first numeric column, at most MERGE_LABEL_COLS).
@@ -835,14 +865,35 @@ def merge_spans(rows: list[list[str]], mode: str, hdr: int = 1) -> list[tuple[in
             start = lo
             for i in range(lo + 1, hi + 2):
                 same = i <= hi and (body[i][c].strip() == "^" or
-                                    (c in label_cols and body[i][c].strip() == body[start][c].strip() and body[start][c].strip()))
+                                    (c in label_cols and body[i][c].strip() == body[start][c].strip()
+                                     and body[start][c].strip() not in ("", "<")))   # '<' is the horizontal merge mark, so it is outside the merging of equal values
                 if not same:
                     if i - 1 > start:
                         spans.append((c, start, i - 1))
                     new_bounds.append((start, i - 1))
                     start = i
         parent_bounds = new_bounds
-    return spans
+    return _with_explicit_spans(spans, body)
+
+
+def _with_explicit_spans(spans: list[tuple[int, int, int]], body: list[list[str]]) -> list[tuple[int, int, int]]:
+    """Add the spans that '^' marks merge with the cell above, regardless of the merge spans of the parent column.
+    Why: the parent column span limit is a rule for the automatic merging of equal values. Applying the same limit to marks the author wrote would typeset them as empty cells without notice"""
+    joined = {(c, r) for c, r0, r1 in spans if r0 >= 0 for r in range(r0 + 1, r1 + 1)}   # (column, row merged with the row above)
+    joined |= {(c, r) for r in range(1, len(body)) for c, v in enumerate(body[r]) if v.strip() == "^"}
+    out = [s for s in spans if s[1] < 0]   # header spans stay as they are
+    for c in sorted({c for c, _ in joined}):
+        r = 1
+        while r < len(body):
+            if (c, r) in joined:
+                end = r
+                while (c, end + 1) in joined:
+                    end += 1
+                out.append((c, r - 1, end))
+                r = end + 1
+            else:
+                r += 1
+    return out
 
 
 def hmerge_spans(rows: list[list[str]]) -> list[tuple[int, int, int]]:
@@ -961,19 +1012,20 @@ def edge_sides(c0: int, c1: int, ncol: int) -> list[str]:
     return sides
 
 
-def cell_line_count(val: str, width: int, char_scale: float = 1.0) -> int:
+def cell_line_count(val: str, width: int, char_scale: float = 1.0, margin: tuple = CELL_MARGIN) -> int:
     """Number of folded lines estimated from the cell text width and cell width"""
-    inner = max(width - CELL_MARGIN[0] - CELL_MARGIN[1], 1)
+    inner = max(width - margin[0] - margin[1], 1)
     return max(1, val.count("\n") + 1,
                sum(math.ceil(_weighted_len(ln) * CELL_UNIT_W * char_scale / inner) for ln in val.split("\n")))
 
 
-def lines_to_height(lines: int) -> int:
-    return ROW_BASE_H + ROW_LINE_H * (lines - 1)
+def lines_to_height(lines: int, pad_scale: float = 1.0) -> int:
+    """Minimum row height for a line count. Adds the top and bottom padding (the one-line row height minus the line height) to the sum of line heights"""
+    return round(ROW_LINE_H * lines + (ROW_BASE_H - ROW_LINE_H) * pad_scale)
 
 
 def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list, hspans: list,
-                char_scale: float = 1.0) -> list[int]:
+                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0) -> list[int]:
     """Minimum height per row reflecting merges. Estimates folded lines from cell text width and column width (한/글 and Word expand to fit content).
     Row indexes count manuscript rows including the header.
     Why: counting the label of an automatic vertical merge span for every row makes every merged row as tall as the label's line count.
@@ -983,14 +1035,14 @@ def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list
     span_w = {}
     for ri, c0, c1 in hspans:
         span_w[(ri, c0)] = sum(widths[c0:c1 + 1])
-        covered |= {(ri, c) for c in range(c0 + 1, c1 + 1)}
+        covered |= {(r, c) for r in range(ri, anchors_v.get((ri, c0), ri) + 1) for c in range(c0 + 1, c1 + 1)}   # a rectangular merge also leaves out the cells of the rows below
     heights = []
     for ri, row in enumerate(rows):
-        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale) for ci, v in enumerate(row)
+        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale, margin) for ci, v in enumerate(row)
                  if (ri, ci) not in covered and (ri, ci) not in anchors_v]
-        heights.append(lines_to_height(max(lines, default=1)))
+        heights.append(lines_to_height(max(lines, default=1), pad_scale))
     for (a, c), b in anchors_v.items():
-        need = lines_to_height(cell_line_count(rows[a][c], widths[c], char_scale))
+        need = lines_to_height(cell_line_count(rows[a][c], span_w.get((a, c), widths[c]), char_scale, margin), pad_scale)
         short = need - sum(heights[a:b + 1])
         if short > 0:
             n = b - a + 1
@@ -1026,13 +1078,44 @@ def table_spans(rows: list[list[str]], hdr: int, merge_mode: str) -> tuple[list,
         return [], []
     vspans = merge_spans(rows, merge_mode, hdr)
     vcells = {(r, c) for c, r0, r1 in vspans for r in range(r0, r1 + 1)}
+    hall = hmerge_spans(rows)
+    hset = set(hall)
+    rect_rows = {}   # (row, start column) of a rectangular merge -> whether it is the anchor row. The case where every row of a vertical merge span is merged horizontally over the same column range
+    for c, r0, r1 in vspans:
+        top = next((s for s in hall if s[0] == hdr + r0 and s[1] == c), None)
+        if top and all((hdr + r, c, top[2]) in hset for r in range(r0, r1 + 1)):
+            rect_rows.update({(hdr + r, c): r == r0 for r in range(r0, r1 + 1)})
     hspans = []
-    for ri, c0, c1 in hmerge_spans(rows):
+    for ri, c0, c1 in hall:
+        if (ri, c0) in rect_rows:
+            if rect_rows[(ri, c0)]:   # only the horizontal merge of the anchor row is kept. merge_regions joins it with the vertical merge into a rectangular region
+                hspans.append((ri, c0, c1))
+            continue
         if any((ri - hdr, c) in vcells for c in range(c0, c1 + 1)):
             print(f"WARN: table row {ri} columns {c0}-{c1} horizontal merge overlaps a vertical merge, skipped")
             continue
         hspans.append((ri, c0, c1))
     return vspans, hspans
+
+
+def merge_regions(vspans: list, hspans: list, hdr: int) -> list[tuple[int, int, int, int]]:
+    """Merge regions (r0, c0, r1, c1). Rows count manuscript rows including the header.
+    A horizontal merge that starts at the anchor cell of a vertical merge is joined with it into one rectangular region"""
+    h_end = {(ri, c0): c1 for ri, c0, c1 in hspans}
+    regions = [(hdr + r0, c, hdr + r1, h_end.pop((hdr + r0, c), c)) for c, r0, r1 in vspans]
+    return regions + [(ri, c0, ri, c1) for (ri, c0), c1 in h_end.items()]
+
+
+def kept_columns(regions: list[tuple[int, int, int, int]], nrow: int, ncol: int) -> list[int]:
+    """Manuscript column numbers of the columns where a cell still starts after merging. Columns merged into the left cell in every row are left out"""
+    covered = {(rr, cc) for r0, c0, r1, c1 in regions for rr in range(r0, r1 + 1) for cc in range(c0 + 1, c1 + 1)}
+    return [ci for ci in range(ncol) if not all((rr, ci) in covered for rr in range(nrow))]
+
+
+def folded_widths(widths: list, kept: list[int]) -> list:
+    """Width list with the widths of the columns missing from kept added to the remaining column on their left"""
+    bounds = kept[1:] + [len(widths)]
+    return [sum(widths[a:b]) for a, b in zip(kept, bounds)]
 
 
 def parse_header_spec(spec: str) -> tuple[str, str]:
@@ -1061,6 +1144,42 @@ def table_page_split(e: Element, long: bool, cell_break: bool) -> str | None:
     if cell_break:
         return PAGE_SPLIT_CELL
     return LONG_TABLE_PAGE_SPLIT if long else None
+
+
+def mark_diagram(e: Element):
+    """Strip the title cell marks of a table with the box diagram directive line '(도식: 상자)' and record the cell positions.
+    Why: a diagram-like table has a title cell per box, so typesetting only the first row as the header would give the titles of the other boxes the same shape as content cells"""
+    e.data["diagram_titles"] = strip_title_marks(e)
+
+
+def strip_title_marks(e: Element) -> set[tuple[int, int]]:
+    """Strip the title mark ('# ') at the start of cells and return the positions (row, column) of those cells. Cells that hold only the mark are included"""
+    marked = set()
+    for ri, row in enumerate(e.data["rows"]):
+        for ci, val in enumerate(row):
+            text = val.strip()
+            if text == DIAGRAM_TITLE_MARK.strip() or text.startswith(DIAGRAM_TITLE_MARK):
+                row[ci] = text[len(DIAGRAM_TITLE_MARK):].strip()
+                marked.add((ri, ci))
+    return marked
+
+
+def mark_headless(e: Element):
+    """A table with the '(머리글: 없음)' directive line: the first row is not typeset as the header, and only cells starting with '# ' take the header shape.
+    Why: a form table places item name cells and entry cells side by side in one row, so typesetting the whole first row as the header would fill the entry cells too"""
+    e.data["headless"] = True
+    e.data["label_cells"] = strip_title_marks(e)
+
+
+def diagram_cell_kind(e: Element, ri: int, ci: int, raw: str, hdr: int) -> str | None:
+    """Cell kind in a box diagram table. gap is an empty cell or a flow mark cell, title is a box title cell, box is a box content cell. None when the table is not a box diagram table"""
+    titles = e.data.get("diagram_titles")
+    if titles is None:
+        return None
+    text = raw.strip()
+    if not text or all(ch in DIAGRAM_FLOW_SYMBOLS for ch in text):
+        return "gap"
+    return "title" if ri < hdr or (ri, ci) in titles else "box"
 
 
 def parse_emphasis(spec: str | None) -> tuple[str, int] | None:
@@ -1645,6 +1764,12 @@ class Builder(TocMarks):
         pending, self.pending_break = self.pending_break, False
         return pending
 
+    def _break_before_block(self, host):
+        """Apply a pending page break to the paragraph that holds a table or figure.
+        Why: tables and figures do not go through para(), so the page break was dropped for a table or figure right after a page break line"""
+        if self.pending_break:
+            host.page_break = self._take_break()
+
     def _blank_page(self, p=None):
         """Blank page with the header, footer and page number hidden (binding page alignment). One page-break paragraph takes the whole page and counts as a page.
         When p is given, that paragraph becomes the paragraph of the blank page"""
@@ -1820,6 +1945,11 @@ class Builder(TocMarks):
         line = self._line_percent(u["para_pr_id_ref"]) or LINE_PERCENT_FALLBACK
         return source_row_height(text, self._char_metrics(u["char_pr_id_ref"])[0] * line / 100)
 
+    def _char_pt(self, cp) -> float:
+        """Font size (pt) of a character shape"""
+        el = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
+        return int(el.get("height")) / 100 if el is not None and el.get("height", "").isdigit() else 10.0
+
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """Paragraph shape with the line spacing adjustment added. A shape whose line spacing is not a % of the font size is left as it is"""
         base = self._line_percent(pp)
@@ -1831,14 +1961,17 @@ class Builder(TocMarks):
                 base_para_pr_id_ref=pp, line_spacing=round(fit_value("line", base, fit)))
         return self._align_pp[key]
 
-    def _fit_cp(self, cp, fit: dict | None) -> str:
-        """Character shape with the ratio and spacing adjustment added"""
+    def _fit_cp(self, cp, fit: dict | None, sized: bool = False) -> str:
+        """Character shape with the ratio and spacing adjustment added. sized marks a table cell: the font size change is added too"""
         fit = fit or {}
-        if not (fit.get("ratio") or fit.get("spacing")):
+        size = fit.get("size", 0) if sized else 0
+        if not (fit.get("ratio") or fit.get("spacing") or size):
             return str(cp)
-        key = (str(cp), fit.get("ratio", 0), fit.get("spacing", 0))
+        key = (str(cp), fit.get("ratio", 0), fit.get("spacing", 0), size)
         if key not in self._fit_cp_cache:
             def shift(e):
+                if size and e.get("height", "").isdigit():
+                    e.set("height", str(round(fit_value("size", int(e.get("height")) / 100, fit) * 100)))
                 for tag in ("ratio", "spacing"):
                     node = e.find(f"{HH}{tag}")
                     if node is not None:
@@ -2127,7 +2260,8 @@ class Builder(TocMarks):
         nrow, ncol = len(rows), len(rows[0])
         widths = e.data.get("split_widths") or calc_col_widths(rows, self.table_max_w)
         aligns = col_aligns(rows, e.data["aligns"])
-        hdr = header_rows(rows)
+        hdr = table_header_rows(e, rows)
+        labels = e.data.get("label_cells", set())
         strong_cells = emphasis_cells(e, nrow, ncol, hdr)
         table_w = sum(widths)
         if nrow > LONG_TABLE_ROWS and self.long_table_mode == "split":  # physical split: reattach the header row to each chunk
@@ -2145,6 +2279,7 @@ class Builder(TocMarks):
         if page_split:
             self._long_table_gap()
         t = self.doc.add_table(nrow + head + len(sources), ncol, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         if e.text:
             self.attach_caption(t, "TABLE", e.text, "TOP", table_w)
         t.set_column_widths(widths)
@@ -2161,7 +2296,10 @@ class Builder(TocMarks):
         cell_cp = str(self.refs("table_cell")["char_pr_id_ref"])
         vspans, hspans = table_spans(rows, hdr, self.merge_mode)
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
-        heights = [round(h * line_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit))]
+        size_scale = fit_size_scale(self._char_pt(cell_cp), fit)
+        height_scale = line_scale * size_scale
+        heights = [round(h * height_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit) * size_scale,
+                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale))]
         total_h = sum(heights)
         for ri, row in enumerate(rows):
             row_h = heights[ri]
@@ -2170,9 +2308,13 @@ class Builder(TocMarks):
                 t.set_cell_text(ri + head, ci, val, split_paragraphs=True)
                 cell = t.cell(ri + head, ci)
                 cell.set_size(height=row_h)
-                is_head = ri < hdr
+                kind = diagram_cell_kind(e, ri, ci, val, hdr)
+                is_head = ri < hdr if kind is None else kind == "title"   # in a box diagram table every title cell takes the header shape
+                is_head = is_head or (ri, ci) in labels   # item name cells of a headerless table
                 strong = (ri, ci) in strong_cells
                 role, align = cell_role(cell_align(aligns[ci], val), is_head)
+                if kind == "gap":
+                    align = "CENTER"
                 ref = self.refs(role)
                 pp = str(ref["para_pr_id_ref"])
                 if align:
@@ -2187,14 +2329,14 @@ class Builder(TocMarks):
                         run_cp = str(bref["char_pr_id_ref"]) if bref else cp
                         if strong:
                             run_cp = self._run_style(run_cp, bold=True)
-                        run.set("charPrIDRef", self._fit_cp(run_cp, fit))
+                        run.set("charPrIDRef", self._fit_cp(run_cp, fit, sized=True))
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # needed for cellMargin values to apply
                 cm = cell.element.find(f"{HP}cellMargin")
                 if cm is not None:
-                    for side, mv in zip(("left", "right", "top", "bottom"), CELL_MARGIN):
+                    for side, mv in zip(("left", "right", "top", "bottom"), fit_cell_margin(fit)):
                         cm.set(side, str(mv))
-                if is_head:
+                if ri < hdr:
                     cell.element.set("header", "1")
         sz = t.element.find(f"{HP}sz")
         if sz is not None:  # if the table height exceeds the sum of row heights, renderers stretch the last row
@@ -2202,15 +2344,29 @@ class Builder(TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:  # a treat-as-character table follows paragraph alignment, so pos alignment is also set to CENTER to remove interpretation conflicts
             pos.set("horzAlign", "CENTER")
-        for c, r0, r1 in vspans:  # vertical merge of consecutive equal labels (convention). Negative values are header rows
-            a, b_ = head + hdr + r0, head + hdr + r1
-            for rr in range(a + 1, b_ + 1):
-                t.set_cell_text(rr, c, "")
-            t.merge_cells(a, c, b_, c)
-        for ri, c0, c1 in hspans:  # horizontal merges from the '<' instruction
-            for cc in range(c0 + 1, c1 + 1):
-                t.set_cell_text(head + ri, cc, "")
-            t.merge_cells(head + ri, c0, head + ri, c1)
+        regions = merge_regions(vspans, hspans, hdr)
+        # the library removes from the grid a column merged into the left cell in every row. kept records the manuscript column numbers of the remaining columns
+        kept = kept_columns(regions, nrow, ncol)
+        if len(kept) < ncol:
+            # when a column is removed, the column numbers of the cells on its right shift left, so regions are merged from the right to keep the column numbers of the remaining regions
+            regions = sorted(regions, key=lambda reg: -reg[1])
+        for r0, c0, r1, c1 in regions:  # vertical merges (consecutive equal labels, '^' marks), horizontal merges ('<' marks), and rectangular merges where both overlap
+            for rr in range(r0, r1 + 1):
+                for cc in range(c0, c1 + 1):
+                    if (rr, cc) != (r0, c0):
+                        t.set_cell_text(head + rr, cc, "")
+            t.merge_cells(head + r0, c0, head + r1, c1)
+        if len(kept) != t.column_count:   # the case where the library tidies the grid differently. Manuscript column numbers are used as they are
+            kept = list(range(ncol))
+        elif len(kept) < ncol:
+            gone = ", ".join(str(ci + 1) for ci in range(ncol) if ci not in kept)
+            print(f"LINT: column(s) {gone} of table '{e.text or rows[0][0]}' are merged into the left cell in every row. Typeset with their widths added to the left column")
+        sz_w = t.element.find(f"{HP}sz")
+        if sz_w is not None and sz_w.get("width") != str(table_w) and len(kept) == t.column_count:
+            # the library sets a lower bound on column width from the margins of single-column cells and widens the table. Before merging every cell is a single-column cell,
+            # so even narrow columns used only as parts of merged cells are widened. The specified widths are distributed again after merging
+            sz_w.set("width", str(table_w))
+            t.set_column_widths(folded_widths(widths, kept))
         # after merging, reset the outer left and right rules by the actual spans (if a merged cell reaches the table edge, that side's rule is left empty)
         for tc in t.element.iter(f"{HP}tc"):
             addr = tc.find(f"{HP}cellAddr")
@@ -2221,9 +2377,15 @@ class Builder(TocMarks):
             c1 = c0 + int(span.get("colSpan")) - 1
             if r0 < head or r0 >= head + nrow:
                 continue  # unit rows and source rows are transparent (nrow counts rows including the header)
-            is_head = r0 < head + hdr
+            # convert grid column numbers to manuscript column numbers (the same values when no column was removed)
+            c0, c1 = kept[c0], (kept[c1 + 1] - 1 if c1 + 1 < len(kept) else ncol - 1)
+            is_head = r0 < head + hdr or (r0 - head, c0) in labels
             fill = HEADER_FILL if is_head else EMPHASIS_FILL if (r0 - head, c0) in strong_cells else None
-            tc.set("borderFillIDRef", self._border_fill(edge_sides(c0, c1, ncol), fill))
+            sides = edge_sides(c0, c1, ncol)
+            kind = diagram_cell_kind(e, r0 - head, c0, rows[r0 - head][c0], hdr)
+            if kind:   # box diagram table: box cells get borders on all four sides; empty cells and flow mark cells get no border and no fill
+                sides, fill = ([], None) if kind == "gap" else (DIAGRAM_SIDES, HEADER_FILL if kind == "title" else None)
+            tc.set("borderFillIDRef", self._border_fill(sides, fill))
         if page_split:  # treat-as-character off, 한/글 divides the table at page boundaries and repeats the header row
             t.element.set("repeatHeader", "1")
             t.element.set("pageBreak", HWPX_PAGE_BREAK[page_split])
@@ -2240,9 +2402,9 @@ class Builder(TocMarks):
         self.after_block = True
 
     def _long_table_gap(self):
-        """Empty body-style paragraphs before and after a table with treat-as-character off"""
+        """Empty body-style paragraphs before and after a table with treat-as-character off. A pending page break is applied to the first empty paragraph so that the empty paragraph and the table start a new page together"""
         for _ in range(LONG_TABLE_GAP_LINES):
-            self.doc.add_paragraph("", **self.refs("body"))
+            self._break_before_block(self.doc.add_paragraph("", **self.refs("body")))
 
     # ── Figures ────────────────────────────────────────────────────────────
     def image(self, e: Element):
@@ -2264,6 +2426,7 @@ class Builder(TocMarks):
             return
         # put the figure in a transparent one-column table and set the table to the figure numbering type. The inner figure is excluded from the number count
         t = self.doc.add_table(1 + len(sources), 1, width=table_w, **r)
+        self._break_before_block(t.paragraph)
         item = self.doc.media.add_image(data, fmt)
         cell = t.cell(0, 0)
         # the figure cell paragraph takes the body style. The figure position style of the paragraph that holds the table gives the spacing before and after the figure, so the cell carries no paragraph margins
@@ -3132,8 +3295,9 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # a page that ends at a page break set by the manuscript is left out
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
-            lines.append(f"WARN: page {page['pageIndex'] + 1} ends with {shown} and the content below starts on the next page. "
-                         "Adjust the layout so that bands, titles and □ share a page with the content below (page-end titles in the Typesetting section of SKILL.md)")
+            lines.append(f"INFO: page {page['pageIndex'] + 1} ends with only {shown} (rhwp approximate display). "
+                         "These paragraphs have the keep-with-next setting, so Hangul and Word place them on the same page as the content below. Keep the manuscript as it is "
+                         "(reference layout for page-end titles in the Typesetting section of SKILL.md)")
     except (json.JSONDecodeError, KeyError, TypeError):
         return [PAGE_END_TITLE_SKIPPED]
     return lines
@@ -3168,7 +3332,7 @@ def cmd_render(a):
         print(f"OK[{used}]: {pdf} → {outdir}/ ({n_png} page(s))")
         if n_png > PART_REVIEW_PAGES:
             print(f"INFO: [Large document] The render has {n_png} pages, more than the part review threshold of {PART_REVIEW_PAGES}. Read references/segment-review.md "
-                  "before opening the page PNGs and go on with the part review (when the part review is already in progress, continue its current step)")
+                  "before opening the page PNGs and go on with the part review (when the part review is already in progress, continue its current step. For a copy of a designated form, review by rendering section by section)")
     else:
         print(f"OK[{used}]: {pdf} (PNG skipped because pdftoppm is missing)")
     for line in breaks:
