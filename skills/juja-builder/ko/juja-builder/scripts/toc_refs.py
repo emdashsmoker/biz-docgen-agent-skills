@@ -153,7 +153,7 @@ def _hwpx_para_text(para) -> str:
 
 def _hwpx_kind(mark, style_kinds: dict[str, str], styles: dict[str, str]) -> str:
     """책갈피가 놓인 자리로 항목 종류를 판별
-    캡션이 딸린 개체 안(셀 문단, 캡션 문단)이면 개체의 번호 유형, 캡션 없는 표의 셀 안이면 밴드, 그 밖은 문단 스타일의 역할"""
+    캡션이 있는 개체 안(셀 문단, 캡션 문단)이면 개체의 번호 유형, 캡션 없는 표의 셀 안이면 밴드, 그 밖은 문단 스타일의 역할"""
     para = next(a for a in mark.iterancestors() if a.tag == f"{HP}p")
     for a in para.iterancestors():
         tag = _local(a)

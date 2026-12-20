@@ -19,7 +19,7 @@ import config as C
 import manuscript as M
 import toc_refs
 from config import msg
-from form import FORMS
+from form import FORMS, with_break_options
 from hwpx_form import write_skeleton
 
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
@@ -63,9 +63,10 @@ def hwpx_document_class():
     return hwpx.HwpxDocument
 
 
-def builtin_skeleton(form_name: str, workdir: str) -> str:
+def builtin_skeleton(form_name: str, workdir: str, keep_next: bool = True, widow: bool = False) -> str:
+    """Skeleton of a built-in form. keep_next and widow are the paragraph break settings (build --keep-next, --widow-orphan)"""
     path = os.path.join(workdir, f"_skeleton_{form_name}.hwpx")
-    return write_skeleton(FORMS[form_name], path)
+    return write_skeleton(with_break_options(FORMS[form_name], keep_next, widow), path)
 
 
 class Builder(M.TocMarks):
@@ -116,6 +117,8 @@ class Builder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
+        self.note_space = False     # footnote spacing (build --footnote-space): a space after the footnote number, with the second line aligned to the text after the space
+        self.one_line_count = 0     # number of paragraphs and cells that got the one-line setting (adjustment lines of the manuscript)
         self.notes = M.NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup (build --footnote-merge, --footnote-page-dedupe)
         self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). build records it before saving
         self.binding = False        # binding page alignment (build --binding): the cover, TOC, body and chapters start on odd pages and the even pages between them are blank
@@ -199,6 +202,9 @@ class Builder(M.TocMarks):
             text = self.manual_symbol.get(role, "") + text
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
+        if (self.fit or {}).get(C.FIT_ONE_LINE):
+            r["para_pr_id_ref"] = self._one_line_pp(r["para_pr_id_ref"])
+            self._note_one_line(text, self._line_style(role).fitted(self.fit), self.body_w)
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
@@ -255,6 +261,10 @@ class Builder(M.TocMarks):
         empty_t = run.find(f"{HP}t")
         if empty_t is not None:
             run.remove(empty_t)
+        if self.note_space:   # one space after the number. A hanging indent sized to the digits of the number starts the second line at the text after the space
+            note_p = run.getparent()
+            note_p.set("paraPrIDRef", self._note_space_pp(note_p.get("paraPrIDRef"), base_cp, number, chr(int(note.element.get("suffixChar", str(ord(")")))))))
+            text = " " + text
         for kind, seg in M.inline_segments(text):
             if kind == "footnote":   # footnote references inside a footnote are not used
                 continue
@@ -424,6 +434,42 @@ class Builder(M.TocMarks):
         """Line spacing of a paragraph shape (% of the font size). None for another line spacing type"""
         ls = self.header.element.find(f".//{HH}paraPr[@id='{pp}']//{HH}lineSpacing")
         return int(ls.get("value")) if ls is not None and ls.get("type") == "PERCENT" else None
+
+    def _one_line_pp(self, pp) -> str:
+        """Paragraph shape with the one-line setting on. Hangul fits the text of the paragraph on one line by adjusting the letter spacing (the one-line setting of the paragraph shape)"""
+        key = (str(pp), "ONELINE")
+        if key not in self._pp_cache:
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, break_setting={"line_wrap": C.HWPX_LINE_WRAP_SQUEEZE})
+        return self._pp_cache[key]
+
+    def _note_one_line(self, text: str, style: M.LineStyle, inner_w: float) -> float:
+        """Counts one paragraph with the one-line setting and prints a WARN when its estimated letter spacing is below the notice threshold.
+        Returns the letter spacing (%) of the style plus the estimated change.
+        Why: Hangul sets no lower bound on the squeeze of the one-line setting, so glyphs of text that overflows widely are drawn over each other"""
+        self.one_line_count += 1
+        spacing = style.spacing + M.squeeze_spacing(text, style, inner_w, C.SPACE_EM_HWPX)
+        if spacing < C.ONE_LINE_WARN_SPACING:
+            print(msg("warn_one_line_para", text=M.shown_text(text)[:C.ONE_LINE_SAMPLE_CHARS], item=msg("one_line_item_spacing"),
+                      value=f"{spacing:.0f}", limit=C.ONE_LINE_WARN_SPACING))
+        return spacing
+
+    def _note_space_pp(self, pp, cp, number: str, suffix: str) -> str:
+        """Paragraph shape of a footnote with a space after its number. The hanging indent equals the width of the number, the character after it and the space,
+        so the second line starts at the text after the space. The width differs with the digits of the number, so it is computed from the footnote number"""
+        char = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
+        ratio, spacing = char.find(f"{HH}ratio"), char.find(f"{HH}spacing")
+        # digits and the character after the number follow the character width and letter spacing of the Latin font slot
+        hang = round(int(char.get("height")) * M.note_prefix_em(number, suffix, C.SPACE_EM_HWPX,
+                                                                int(ratio.get("latin")) if ratio is not None else 100,
+                                                                int(spacing.get("latin")) if spacing is not None else 0))
+        key = (str(pp), "NOTESPACE", hang)
+        if key not in self._pp_cache:
+            new_pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"intent": -hang})
+            legacy = self.header.element.find(f".//{HH}paraPr[@id='{new_pp}']//{HP}default/{HH}margin/{HC}intent")
+            if legacy is not None:   # the value stored for legacy Hangul (hp:default) is twice the new value (same as the form generation rule)
+                legacy.set("value", str(-2 * hang))
+            self._pp_cache[key] = new_pp
+        return self._pp_cache[key]
 
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """Paragraph shape with the line spacing adjustment added. A shape whose line spacing is not a % of the font size is left as it is"""
@@ -637,8 +683,9 @@ class Builder(M.TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
-        """Transparent merged row inside a table (unit, source). Kept inside the table so it moves with the table during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None, one_line_w: float | None = None):
+        """Transparent merged row inside a table (unit, source). Kept inside the table so it moves with the table during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows.
+        one_line_w is the table width (HWPUNIT) of a row with the one-line setting. Each line (line break) of the row is fitted on one line"""
         no_border = self._border_fill([])
         u = self.refs(role)
         cp = self._fit_cp(u["char_pr_id_ref"], fit)
@@ -648,6 +695,13 @@ class Builder(M.TocMarks):
             text = f"{label}\t{body}"
             pp = self._hanging_pp(pp, self._line_style(role).fitted(fit).label_hang_hu(label, C.SPACE_EM_HWPX))
         t.set_cell_text(ri, 0, text)
+        if one_line_w is not None:   # written as the one-line setting of the cell; the line squeezed most decides the notice
+            sub_list = t.cell(ri, 0).element.find(f"{HP}subList")
+            if sub_list is not None:
+                sub_list.set("lineWrap", C.HWPX_LINE_WRAP_SQUEEZE)
+            style = self._line_style(role).fitted(fit)
+            inner_w = one_line_w - 2 * C.CELL_MARGIN_LR - (style.label_hang_hu(label, C.SPACE_EM_HWPX) if label else 0)
+            self._note_one_line(min(body.split("\n"), key=lambda ln: M.squeeze_spacing(ln, style, inner_w, C.SPACE_EM_HWPX)), style, inner_w)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style"]))
@@ -794,12 +848,15 @@ class Builder(M.TocMarks):
         left_pp = str(left_ref["para_pr_id_ref"])
         if self._pp_align(left_pp) not in ("LEFT", "JUSTIFY"):   # forms without a left-aligned style derive a left-aligned version of the table content style
             left_pp = self._aligned_pp(left_pp, "LEFT")
+        attached = M.one_line_attached(fit)   # kinds of attached rows that get the one-line setting
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit, table_w if "unit" in attached else None)
         for k, src in enumerate(sources):   # source row: transparent merged cell below the table, left-aligned
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit, table_w if M.attached_row_kind(src) in attached else None)
         total_h = 0
-        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr)
+        one_line = M.one_line_cells(fit, nrow, ncol)   # cells that get the one-line setting. Written as the one-line setting of the cell
+        tight: list[tuple[float, str]] = []     # cells whose estimated letter spacing is below the notice threshold (letter spacing, text)
+        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr, one_line)
         line_scale = M.fit_line_scale(self._line_percent(cell_ref["para_pr_id_ref"]), fit)
         for ri, row in enumerate(rows):
             row_h = M.row_height(line_counts[ri], line_scale)
@@ -833,6 +890,12 @@ class Builder(M.TocMarks):
                 cell.element.set("hasMargin", "1")   # needed for cellMargin values to apply
                 if is_head:
                     cell.element.set("header", "1")
+                if (ri, ci) in one_line and val.strip() not in M.MERGE_MARKS:
+                    sub_list = cell.element.find(f"{HP}subList")
+                    if sub_list is not None:
+                        sub_list.set("lineWrap", C.HWPX_LINE_WRAP_SQUEEZE)
+                    self.one_line_count += 1
+                    tight += M.tight_cell_lines(row, ci, widths, font)
         sz = t.element.find(f"{HP}sz")
         if sz is not None:   # if the table height exceeds the sum of row heights, renderers stretch the last row
             sz.set("height", str(total_h + C.ROW_BASE_H * head + sum(map(self._source_row_h, sources))))
@@ -841,6 +904,10 @@ class Builder(M.TocMarks):
             pos.set("horzAlign", "CENTER")
         for ri, c0, c1 in plan["skipped"]:
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
+        if tight:
+            spacing, sample = min(tight)
+            print(msg("warn_one_line_table", title=e.text or rows[0][0], n=len(tight), limit=C.ONE_LINE_WARN_SPACING,
+                      item=msg("one_line_item_spacing"), value=f"{spacing:.0f}", text=M.shown_text(sample)[:C.ONE_LINE_SAMPLE_CHARS]))
         regions = plan["regions"]
         # the library removes from the grid a column merged into the left cell in every row. kept records the manuscript column numbers of the remaining columns
         kept = M.kept_columns(regions, nrow, ncol)
@@ -926,12 +993,16 @@ class Builder(M.TocMarks):
         inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         for pe, text, fit in zip(cell.element.iter(f"{HP}p"), lines, e.data["fits"]):
             line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
+            one_line = bool((fit or {}).get(C.FIT_ONE_LINE))
+            if one_line:
+                line_pp = self._one_line_pp(line_pp)
+                self._note_one_line(text, style.fitted(fit), inner_w)
             pe.set("paraPrIDRef", line_pp)
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
                 run.set("charPrIDRef", line_cp)
             self._inline_runs(pe, line_cp)
-            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_HWPX)
+            heights.append((1 if one_line else M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_HWPX))
                            * style.size_hu * (self._line_percent(line_pp) or C.LINE_PERCENT_FALLBACK) / 100)
         cell.element.set("borderFillIDRef", self._border_fill(list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_FILL,
                                                               C.SUMMARY_BORDER_WIDTH_MM))
@@ -996,8 +1067,9 @@ class Builder(M.TocMarks):
             cm.set("bottom", str(C.CELL_MARGIN_TB))
         cell_h = h_hu + 2 * C.CELL_MARGIN_TB   # figure height + top and bottom cell margins. The cell margins give the room inside the cell
         cell.set_size(height=cell_h)
+        attached = M.one_line_attached(e.data.get("fit"))   # kinds of attached rows that get the one-line setting
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"), table_w if M.attached_row_kind(src) in attached else None)
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -1173,7 +1245,7 @@ def build_hwpx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> Builder:
 
 def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegistry) -> Builder:
     profile = load_profile(a.profile)
-    skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir) if a.profile in FORMS else None)
+    skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir, a.keep_next == "on", a.widow_orphan) if a.profile in FORMS else None)
     if not skeleton or not os.path.exists(skeleton):
         sys.exit(msg("err_no_skeleton", path=skeleton))
     b = Builder(skeleton, profile, page_break=a.page_break)
@@ -1187,6 +1259,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
+    b.note_space = a.footnote_space
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
     b.binding, b.binding_plan = a.binding, a.binding_plan

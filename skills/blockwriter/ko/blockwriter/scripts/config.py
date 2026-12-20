@@ -58,6 +58,25 @@ SOURCE_LABEL_GAP_EM = 0.5       # 출처 행에서 출처 표기와 첫 출처 �
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # 한/글이 받는 값의 범위 (%)
+# 조판 조정 줄의 한 줄로 입력 항목. 값 없이 항목 이름만 쓰고 표는 뒤에 열 번호, 행 번호, 부속 행 이름을 붙일 수 있음 ('한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처')
+FIT_ONE_LINE = "oneline"                                  # 조판 조정에 담는 키. 값은 항목마다의 대상(manuscript.OneLine)을 담은 튜플
+FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # 항목 이름. 낱말 사이 빈칸은 유무와 관계없이 일치 (긴 이름부터 대조)
+FIT_COLUMN_WORDS = ("열", "cols", "col", "columns")        # 열 번호에 붙여 쓰거나 띄어 쓸 수 있는 낱말
+FIT_ROW_WORDS = ("행", "rows", "row")                      # 행 번호에 붙여 쓰거나 띄어 쓸 수 있는 낱말
+# 표와 그림에 붙는 부속 행의 이름. 부속 행은 표의 전체 폭에 걸친 한 칸이므로 번호 대신 이름으로 지정 ('한 줄 출처')
+FIT_ATTACHED_WORDS = {"단위": "unit", "unit": "unit", "출처": "source", "source": "source", "주석": "note", "note": "note"}
+FIT_ATTACHED_KINDS = ("unit", "source", "note")
+# 한 줄로 입력의 알림 기준 (자간 %). 글자를 한 줄에 담는 데 필요한 자간의 추정값이 이 값보다 작으면 build가 WARN으로 알림
+# Why -10: 나눔고딕 한글은 글자 폭 0.94em에 글자 모양의 평균 폭이 0.83em이므로 자간 -11% 부근부터 이웃 글자가 맞닿음 (글꼴 파일의 글자 폭과 윤곽선 폭 기준)
+ONE_LINE_WARN_SPACING = -10
+# DOCX의 한 줄로 입력은 build가 계산한 장평으로 기록. 글자를 한 줄에 담는 장평의 추정값이 이 값보다 작으면 build가 WARN으로 알림
+# Why 90: 양식의 표 내용 스타일이 쓰는 장평 95%보다 한 단계 좁은 값. 이보다 좁은 글자는 주변 문단과 글자 폭이 구별됨
+ONE_LINE_WARN_RATIO = 90
+ONE_LINE_DOCX_SLACK = 0.02      # DOCX의 한 줄로 입력이 장평을 계산할 때 줄 폭에서 남기는 여유 (줄 폭 대비 비율). 글자 폭 추정의 오차로 글자가 다음 줄로 넘어가지 않게 함
+ONE_LINE_SAMPLE_CHARS = 20      # 한 줄로 입력 알림 줄에 표시하는 문구의 글자 수 상한
+# 문단 나눔 설정 (build --keep-next, --widow-orphan). 기본값은 양식 정의(form.py)와 같음
+KEEP_NEXT_CHOICES = ("on", "off")
+DEFAULT_KEEP_NEXT = "on"        # 제목과 □의 다음 문단과 함께 설정. off는 설정을 해제하여 검수 렌더러와 한/글의 쪽 배치를 같게 함
 # 표의 쪽 경계 나눔 방식. 한/글 표 속성 '쪽 경계에서'의 세 선택지와 같음
 PAGE_SPLIT_CELL = "cell"        # 셀 단위로 나눔: 행 사이에서만 나눔
 PAGE_SPLIT_LINE = "line"        # 나눔: 셀 안의 줄 사이에서도 나눔
@@ -68,6 +87,7 @@ PAGE_SPLIT_WORDS = {"셀단위나눔": PAGE_SPLIT_CELL, "셀단위로나눔": PA
                     "나누지않음": PAGE_SPLIT_NONE, "none": PAGE_SPLIT_NONE}
 # HWPX 표의 pageBreak 값. TABLE이 행 사이에서만 나누는 값이고 CELL이 셀 안의 줄 사이에서도 나누는 값 (이름과 뜻이 엇갈림)
 HWPX_PAGE_BREAK = {PAGE_SPLIT_CELL: "TABLE", PAGE_SPLIT_LINE: "CELL"}
+HWPX_LINE_WRAP_SQUEEZE = "SQUEEZE"   # 한 줄로 입력의 저장값 (문단 모양과 셀의 lineWrap). 한/글이 자간을 줄여 글자를 한 줄에 담음
 # 장표(engine)에 기록해 온 나눔 방식. 형식마다 다르며 쪽 경계 줄과 --cell-break가 없는 장표의 산출물을 그대로 유지하기 위한 값
 LONG_TABLE_PAGE_SPLIT = {"hwpx": PAGE_SPLIT_LINE, "docx": PAGE_SPLIT_CELL}
 LINE_PERCENT_FALLBACK = 100     # 줄 간격이 글자 크기 대비 %가 아닌 스타일의 줄 높이 추정에 쓰는 값 (%)
@@ -358,8 +378,16 @@ MESSAGES = {
         "ko": "[요약 상자 각주] '{text}' 상자의 각주 인용 {n}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재",
         "en": "[summary box footnote] {n} footnote reference(s) in the box '{text}' are left out of the typeset document. Put the source on the body paragraph the summary draws on"},
     "lint_fit_value": {
-        "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재",
-        "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'"},
+        "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
+              "한 줄로 입력은 '한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처' 형식으로 기재",
+        "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'. "
+              "Write the one-line item as 'one line', 'one line cols 3-6', 'one line rows 2-4' or 'one line source'"},
+    "lint_fit_one_line_cols": {
+        "ko": "[조판 조정 값] 표 '{title}'의 한 줄로 입력 열 번호({cols})가 표의 열 수({ncol})를 넘음. 열 번호는 1부터 {ncol}까지",
+        "en": "[adjustment value] one-line column number(s) {cols} of table '{title}' exceed its {ncol} columns. Column numbers run from 1 to {ncol}"},
+    "lint_fit_one_line_rows": {
+        "ko": "[조판 조정 값] 표 '{title}'의 한 줄로 입력 행 번호({rows})가 표의 행 수({nrow})를 넘음. 행 번호는 머리글 행을 포함하여 1부터 {nrow}까지",
+        "en": "[adjustment value] one-line row number(s) {rows} of table '{title}' exceed its {nrow} rows. Row numbers run from 1 to {nrow}, header rows included"},
     "lint_fit_no_begin": {
         "ko": "[조판 조정 구간] '{text}' 앞에 시작 줄이 없음",
         "en": "[adjustment range] '{text}' has no begin line before it"},
@@ -502,6 +530,24 @@ MESSAGES = {
         "en": "ERROR: --part does not accept '{value}'. Allowed values: list, N, N-M (N and M are part numbers from 1 to {total})"},
     "build_notes_merged": {"ko": ", 각주 통합 {merged}건", "en": ", {merged} merged footnote references"},
     "build_summary_boxes": {"ko": ", 요약 상자 {n}개", "en": ", {n} summary boxes"},
+    "build_one_line": {"ko": ", 한 줄로 입력 {n}건", "en": ", {n} one-line settings"},
+    "warn_one_line_para": {
+        "ko": "WARN: [한 줄로 입력] '{text}' 추정 {item} {value}% (알림 기준 {limit}% 미만). 압축 폭이 크므로 렌더 PNG에서 글자의 겹침과 폭을 확인하고 "
+              "압축이 부자연스러우면 줄 정리에서 고른 단계의 수단으로 대체 (references/layout.md 조판 조정 절)",
+        "en": "WARN: [one line] '{text}' needs an estimated {item} of {value}% (below the notice threshold of {limit}%). The squeeze is large, "
+              "so check the render PNG for overlapping or narrow glyphs and switch to the means of the level chosen for line tidying when the squeeze looks unnatural "
+              "(Typesetting adjustment section of references/layout.md)"},
+    "warn_one_line_table": {
+        "ko": "WARN: [한 줄로 입력] 표 '{title}'의 칸 {n}개가 알림 기준 {limit}% 미만의 {item} 필요 (최저 추정 {item} {value}%, '{text}'). 압축 폭이 크므로 "
+              "렌더 PNG에서 글자의 겹침과 폭을 확인하고 압축이 부자연스러우면 줄 정리에서 고른 단계의 수단이나 열 폭 조정으로 대체 (references/layout.md 조판 조정 절)",
+        "en": "WARN: [one line] {n} cell(s) of table '{title}' need a {item} below the notice threshold of {limit}% (lowest estimate {value}%, '{text}'). "
+              "The squeeze is large, so check the render PNG for overlapping or narrow glyphs and switch to the means of the level chosen for line tidying or a column width change "
+              "when the squeeze looks unnatural (Typesetting adjustment section of references/layout.md)"},
+    "one_line_item_spacing": {"ko": "자간", "en": "letter spacing"},
+    "one_line_item_ratio": {"ko": "장평", "en": "character width"},
+    "info_break_options_user_form": {
+        "ko": "INFO: [문단 나눔 설정] 유저 양식은 양식 스타일의 설정을 유지하므로 --keep-next와 --widow-orphan을 적용하지 않음",
+        "en": "INFO: [paragraph break settings] a user form keeps the settings of its own styles, so --keep-next and --widow-orphan are not applied"},
     "build_notes_dropped": {"ko": ", 쪽 중복 각주 정리 {dropped}건", "en": ", {dropped} same-page duplicate footnotes removed"},
     "err_note_repeat_alone": {
         "ko": "ERROR: --footnote-repeat는 --footnote-merge와 함께 지정",
@@ -668,6 +714,20 @@ MESSAGES = {
               "원고 유지 (references/layout.md 쪽 채움 절)",
         "en": "INFO: page {page} ends with only {titles} (rhwp approximate display). These paragraphs have the keep-with-next setting, so Hangul places them "
               "on the same page as the content below. Keep the manuscript as it is (Page fill section of references/layout.md)"},
+    "warn_page_end_title_unset": {
+        "ko": "WARN: {page}쪽 끝에 {titles}만 놓이고 아래 내용이 다음 쪽에서 시작. 이 문단은 다음 문단과 같은 쪽에 두는 설정이 꺼져 있어 한/글에서도 쪽 끝에 남음. "
+              "제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 (references/layout.md 쪽 채움 절)",
+        "en": "WARN: page {page} ends with {titles} and the content below starts on the next page. The keep-with-next setting is off for these paragraphs, "
+              "so Hangul also leaves them at the end of the page. Adjust the layout so that headings and □ lines share a page with the content below "
+              "(Page fill section of references/layout.md)"},
+    "info_widow_line": {
+        "ko": "INFO: {page}쪽과 {next_page}쪽에 걸친 문단 '{text}'의 {side} 한 줄만 떨어져 놓임(rhwp 근사 표시). 이 문단은 외톨이줄 보호 설정이 있어 "
+              "한/글에서 문단의 줄이 다음 쪽으로 옮겨지고 {page}쪽 아래에 빈 줄이 남음. 원고 유지 (references/layout.md 쪽 채움 절)",
+        "en": "INFO: the paragraph '{text}' spans pages {page} and {next_page} with only its {side} line apart (rhwp approximate display). The paragraph has widow and orphan "
+              "control, so Hangul moves lines of the paragraph to the next page and leaves blank lines at the bottom of page {page}. Keep the manuscript as it is "
+              "(Page fill section of references/layout.md)"},
+    "widow_side_first": {"ko": "첫", "en": "first"},
+    "widow_side_last": {"ko": "마지막", "en": "last"},
     "info_page_end_title_skipped": {
         "ko": "INFO: rhwp {cmd} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. 쪽 PNG에서 쪽 끝에 놓인 제목과 □를 확인",
         "en": "INFO: could not read the page layout output of rhwp {cmd}; the page-end heading check is skipped. Check the page PNGs for headings and □ lines placed at the end of a page"},

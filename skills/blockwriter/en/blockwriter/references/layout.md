@@ -37,8 +37,13 @@ Both forms are A4 (210 x 297mm) with 20mm left and right margins and a 170mm bod
 - All fonts are NanumGothic, with NanumBarunGothic only for flat headings. A style uses the same font in every language slot. Where to get the fonts and how Hanja are shown are in the fonts section of references/renderers.md
 - (Numbering) chapter uses 제N장, N.N, N.N.N, 가. in that order, and caption numbers restart at 1 in each chapter (표 1-1, 그림 1-1). flat uses document title, N., N.N, 가. in that order, and caption numbers run continuously through the document (표 1, 그림 1)
 - (Bullet output) If a style's bullet setting is BULLET, Hangul and Word draw the symbol. For a style without a bullet, build writes the symbol character into the text
-- (No stranded headings) The chapter, section, subsection, and 가나다 heading styles and the □ style are set to stay on the same page as the next paragraph. The review criteria for headings at the end of a page are in the Page fill section
-- (Widow and orphan control) Off in every style. With this setting on, Hangul and Word push paragraph lines at a page boundary to the next page, which leaves blank lines at the page bottom and makes the page layout differ from the review renderer. Adjust a line or two carried over to the next page with the means of the page fill
+- (No stranded headings) The chapter, section, subsection, and 가나다 heading styles, the □ style and the summary box title style are set to stay on the same page as the next paragraph. The review criteria for headings at the end of a page are in the Page fill section
+    - (Removing the setting) A document typeset with `--keep-next off` removes the setting from all the styles above. It applies to a document where the user chose off for keep with next in step 1. The page layout of the review renderer and of Hangul become the same, which makes the review accurate, and the work of the review step grows because a heading at the end of a page is adjusted page by page
+    - (Settings that stay) The DOCX settings that keep a table with its caption, the rows of a table, and a figure with its caption on one page stay whatever the `--keep-next` value is
+- (Widow and orphan control) Off in every style by default. With this setting on, Hangul and Word push paragraph lines at a page boundary to the next page, which leaves blank lines at the page bottom and can make the page layout differ from the review renderer. Adjust a line or two carried over to the next page with the means of the page fill
+    - (Applying the setting) A document typeset with `--widow-orphan` writes widow and orphan control to the heading styles (chapter, section, subsection, 가나다) and the body level styles (□, ○, -, ㆍ, ※). It applies to a document where the user chose on for widow and orphan control in step 1. The target roles are the WIDOW_ROLES value of scripts/form.py
+    - (Review) In HWPX, when the review renderer leaves this setting out of its page layout, the page layout of the rendered PNGs differs from Hangul, so the review is less accurate from that page on and the work of the review step grows
+- (Paragraph settings of a user form) A user form keeps the keep-with-next setting and the widow and orphan control of its own styles. `--keep-next` and `--widow-orphan` apply to the built-in forms
 - (Style names) The names of the heading styles from the section level down and of the body level styles begin with the notation of the level. The heading styles from the section level down begin with the number notation (1.1 절, 1.1.1 소절, 가. 가나다 and so on) and the body level styles with the bullet symbol (□ 내용 and so on). The names in the Hangul style list show the notation of each level. The number notation follows the default number format of the built-in form whatever the label file
 - (Style list order) The 1st to 10th styles of the HWPX style list are the styles of 바탕글, chapter (document title in flat), □, ○, -, ㆍ, ※, section, subsection, 가나다, in that order. Hangul assigns the shortcuts Ctrl+1 to Ctrl+0 to the 1st to 10th styles of the list in turn, so the shortcuts of the body levels start at Ctrl+3. The order follows STYLE_SHORTCUT_ROLES in scripts/form.py
 - Other values such as line spacing, paragraph margins, and the gap after bullet symbols follow the definitions in scripts/form.py
@@ -144,6 +149,15 @@ Summary box
 - (Box title) A box with a `(요약 상자 제목: text)` line in the manuscript gets a paragraph in the summary title style above it. The title paragraph is set to stay on the same page as the next paragraph and is left out of the TOC. The gap from the elements around the box is one empty body-style paragraph (SUMMARY_TITLED_GAP_LINES), placed before a box that follows a body element and after a box that an element follows
 - (User form without the summary style) When the profile has no summary role, summary lines are printed in the ○ style in bold with ◇ typed as body text. When it has no summary_title role, the box title is printed in the section heading style, centered and without a number
 
+Footnote spacing
+
+- By default both formats write the footnote text right after the footnote number and the `)` that follows it (`1)text`). The hanging indent of the footnote style is the value of the form definition
+- A build with `--footnote-space` writes one space after the `)` (`1) text`) and sets the hanging indent of the footnote paragraph to the width of the number, the `)` and the space. The second line starts where the text after the space starts
+    - (Hanging indent) Calculated from the font size, ratio and letter spacing of the footnote style and the NanumGothic glyph widths (GLYPH_EM). The width differs with the number of digits, so each footnote is calculated with its own number. The space width is 0.5em in HWPX and 0.28em in DOCX (SPACE_EM_HWPX, SPACE_EM_DOCX)
+    - (Footnotes whose number changed) The hanging indent goes by the footnote number at typesetting time. For a footnote whose number of digits changed because footnotes were added in an editor, edit the manuscript and typeset again to recalculate
+    - (Segment build) The footnotes of a segment document take their hanging indent from the footnote numbers of the whole document
+- (Review) Check the gap after the number and the start of the second line in the rendered PNGs. When the review renderer draws the numbers of the footnote area at a size different from the form, the start of the second line can look off, so check the hanging indent of the footnote paragraph in the XML (the judgment method of references/renderers.md)
+
 Source footnote merging
 
 - Applies only to a build with `--footnote-merge`. The scope and the manuscript notation are in the source footnote inheritance section of references/manuscript.md
@@ -186,7 +200,12 @@ DOCX converts the same form.py definitions into Word units.
 - (Other roles) Custom styles named after the form styles
 - (Caption numbers) Word number fields (SEQ 표, SEQ 그림; the name follows the caption label of a label file) with prefilled results. chapter adds the chapter number as text, and the field restarts at 1 at each Heading 1. The first caption field of each chapter also carries a switch that resets the number to 1 (`\r 1`). LibreOffice does not restart numbering at Heading 1. flat numbers continuously through the document
 - (Caption width) The caption paragraph is indented on both sides by half the difference between the body width and the table width, so it wraps at the same width as the HWPX caption object
-- (Footnotes) Word footnotes with `)` after the footnote number. Repeated citations under source footnote merging are NOTEREF fields, and repeated citations under merging with omission show nothing
+- (Footnotes) Word footnotes with `)` after the footnote number. The footnote text follows the `)` directly as in HWPX, and `--footnote-space` puts one space there. Repeated citations under source footnote merging are NOTEREF fields, and repeated citations under merging with omission show nothing
+- (Paragraph settings) The keep-with-next setting is written as the `keepNext` of a style and widow and orphan control as the `widowControl` of a style. Widow and orphan control is off in the document defaults
+- (One-line setting) build estimates the glyph widths, calculates the character width ratio that fits the text on one line, and writes it to the character formatting. Text that already fits on one line keeps the ratio of the style. The calculation leaves 2% of the line width as slack (ONE_LINE_DOCX_SLACK)
+    - (Why the ratio is written) Word's fit-text settings (fitText for paragraph text, tcFitText for a cell) also stretch short text to the width and do not appear in the review render of LibreOffice. A ratio in the character formatting is displayed the same in Word and LibreOffice
+    - (Why the ratio and not the letter spacing) A Word space is narrow, 0.28 times the font size, so narrowing the letter spacing removes the gaps between words first. The ratio narrows glyphs and spaces by the same proportion, so the glyphs do not overlap
+    - (Edited wording) The ratio is calculated for the wording at typesetting time. Typeset a document with edited wording again to recalculate
 - (Tables) In a table that is not divided, every row is kept with the next row so the table stays on one page. A table divided at page boundaries keeps the unit row and header rows with the first body row and the last body row with the source rows and ※ note rows, and releases the other rows. The unit row and header rows repeat as title rows. A single row splits across two pages only in a table set to the split
 - (Tables without a caption) The top margin of the figure position style moves into an empty paragraph before the table. It is left out for a table right after a page break
 - (Summary box) The spacing before and after moves into empty paragraphs as for a table without a caption. The empty paragraph before the box is set to stay on the same page as the next paragraph, which keeps a heading and the box on one page. DOCX supports only the built-in forms, so the summary style is always used
@@ -294,7 +313,7 @@ The fixed strings that build prints into documents and the language tags it writ
 | caption.table.seq, caption.figure.seq | Word SEQ field name of the caption number (DOCX). No spaces | the caption label |
 | notation.source | Source line tokens (`token:`). Added tokens are also recognized as `(token)` | `출처`, `자료`, `주` (also `(출처)`, `(자료)`) |
 | notation.unit | Unit line token (`(token: )`) | `단위` |
-| notation.fit | Adjustment line token (`(token: 장평 -3)`). The item names `장평`, `자간`, `줄 간격`, `ratio`, `spacing`, `line` and the range words `시작`, `끝`, `begin`, `end` are recognized whatever the labels are | `조판 조정` |
+| notation.fit | Adjustment line token (`(token: 장평 -3)`). The item names `장평`, `자간`, `줄 간격`, `한 줄`, `한 줄로 입력`, `ratio`, `spacing`, `line`, `one line` and the range words `시작`, `끝`, `begin`, `end` are recognized whatever the labels are | `조판 조정` |
 | notation.table | Table caption line token (`<token> title`) | `표` |
 | notation.figure | Figure caption line token (`[token] caption`) | `그림` |
 | notation.colwidth | Column width line token (`(token: 15, 20, 25)`) | `열 폭` |
@@ -338,12 +357,17 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 - At the review stage, look at the rendered PNGs two pages side by side and adjust the size or position of tables and figures, the position of paragraphs and so on
 - Beyond these, take whatever measures fill both pages in balance, judged flexibly for the content and layout of the document
 - A layout where only 1-2 lines carry over to the next page is also a page fill target, checked whether or not the line spacing adjustment is on
+- (Document with widow and orphan control) In a document typeset with `--widow-orphan`, Hangul and Word move lines of a heading or body level paragraph across two pages to the next page so that no single line stands apart
+    - (Blank lines at the page bottom) The blank lines left at the bottom of a page whose lines were moved come from the setting, so leave them out of the page fill adjustment
+    - (Check in HWPX) render reports in an `INFO:` line a paragraph across two pages whose first or last line stands alone. It is an approximate display of the review renderer, so keep the manuscript. In Hangul the layout of the pages from that paragraph on can differ from the rendered PNGs
+    - (Check in DOCX) Check in the rendered PNGs that the blank lines at the bottom of a page are where lines of a paragraph were moved
 - (Page-end headings) Checking and adjusting a layout where a page ends with only headings or □ lines and the content below starts on the next page
     - (Check) Check HWPX in the `INFO:` lines and `WARN:` lines of render and the rendered PNGs, and DOCX in the rendered PNGs
-    - (Target of the notices) Paragraphs set to stay on the same page as the next paragraph. In the built-in forms these are the chapter, section, subsection and 가나다 headings, the □ lines and the summary box titles
+    - (Target of the notices) Paragraphs set to stay on the same page as the next paragraph, and paragraphs in the heading styles of a built-in form with this setting turned off. In the built-in forms these are the chapter, section, subsection and 가나다 headings, the □ lines and the summary box titles
     - (`INFO:` lines) A page where the paragraph right after a paragraph with the setting holds text or an object. Hangul and Word place the two paragraphs on the same page by the setting, so classify it as an approximate display of the review renderer and keep the manuscript. The bundled PDF may keep the page-end headings of the approximate render
     - (`WARN:` lines) A page where an empty paragraph without the setting sits between a paragraph with the setting and the content below. The heading can stay at the page end in Hangul too, so adjust the layout so that the headings and □ lines sit on the same page as the first line of the content below
     - (Headings without the setting) Check a heading style of a user form without this setting, and DOCX, in the rendered PNGs and adjust them in the same way
+    - (Document with the setting turned off) In a document typeset with `--keep-next off`, Hangul and Word also leave the heading at the end of the page. render reports every heading style paragraph at the end of a page in a `WARN:` line, so adjust them in the same way
     - (Summary box) A page that ends with a summary box is a normal layout. This includes a layout where the summary box under a heading sits at the end of the page and the body starts on the next page
     - (Line spacing) In a job with the line spacing adjustment, also use a line spacing adjustment on the paragraphs above the heading
 - Adjust only as long as the content still reads well. The order of the content and the flow of the argument come before the page fill
@@ -351,7 +375,7 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 
 ## Typesetting adjustment
 
-These are the criteria for line tidying, the line spacing adjustment and cell fitting. Do them only up to what the user chose in the step 1 plan. The manuscript notation for ratio, letter spacing and line spacing follows the Adjustment lines section of references/manuscript.md, and the notation for page boundary lines follows its Tables section.
+These are the criteria for line tidying and the one-line setting that is one of its means, the line spacing adjustment and cell fitting. Do them only up to what the user chose in the step 1 plan. The manuscript notation for ratio, letter spacing, line spacing and the one-line setting follows the Adjustment lines section of references/manuscript.md, and the notation for page boundary lines follows its Tables section.
 
 - (Focused review) In a job that does line tidying, the line spacing adjustment or cell fitting, review the following pages closely in the rendered PNGs
     - Pages with a line where only 1-2 characters carry over, or a line with almost no margin at its end that can wrap in Hangul and Word
@@ -365,6 +389,7 @@ Line tidying
     - (No tidying) Leave the target lines as they are. The default level
     - (Shorten the wording) Shorten the wording as long as the meaning stays the same, so the lines fit
     - (Ratio and letter spacing adjustment) Use the ratio and letter spacing adjustment first, and shorten the wording when that does not solve it
+    - (Job that also chose the one-line setting) On a target line to fit on one line, use the one-line setting before the means of the chosen level. The criteria are under One-line setting below
 - (Renderer margin) The review renderers tend to fit more characters on a line than Hangul and Word. Tidy so that the line end in the rendered PNGs keeps the margin the user chose in step 1
     - (Base) 2 characters in a paragraph, 1 character in a table cell. The default level
     - (+1 character) 3 characters in a paragraph, 2 characters in a table cell
@@ -381,6 +406,26 @@ Line tidying
 - (Means for unit rows and source rows) They hold wording whose original form should stay, such as unit notation, organization names and document titles, so line breaking and the ratio and letter spacing adjustment are recommended over shortening the wording. Use the ratio and letter spacing adjustment only in a job that chose that level
 - (Line breaking) On a line where only 1-2 characters carry over to the next line, move the carried-over characters to the next line together with the characters before them that form one unit of meaning. Put `<br>` before that unit to break the line. For example, when only `서` after `연구보고` carries over, write `연구<br>보고서`. It applies whatever the source line layout
 - (Means for ※ note rows) Use the same means as for paragraphs
+
+One-line setting
+
+- (Definition) One of the means of line tidying. A setting that narrows the spacing of text running slightly over one line so that it fits on one line, the same setting as the one-line setting in the paragraph shape and the table cell properties of Hangul
+- (Relation to line tidying) Line tidying is the adjustment that tidies line ends, and the one-line setting is a means of it. Shortening the wording reduces the number of characters, the ratio and letter spacing adjustment narrows the glyphs by the values written on the adjustment line, and with the one-line setting Hangul calculates and narrows the letter spacing each target line needs
+- (When to use) Use it only in a job where the user chose shorten the wording or ratio and letter spacing adjustment for line tidying and chose on for the one-line setting in step 1
+- (Targets) The lines that run slightly over one line among the targets of line tidying. These are a paragraph or summary line where only 1-2 characters carry over to the next line, a table cell whose text runs slightly over the cell width (amounts, quantities, periods, names and so on), and a line that fits on one line in the rendered PNGs but keeps less margin at its end than the user chose in step 1
+- (Wording of two lines) Wording that overflows by enough characters to fill two lines is left out of the targets. Use the means of the level chosen for line tidying on it or keep it on two lines. Wording with a large squeeze is displayed with overlapping glyphs
+- (Priority) Use it first among the means of line tidying that fit a target line on one line. The means of the level chosen for line tidying are for lines without the one-line setting
+- (Method) Write the `한 줄` item on the adjustment line before the target paragraph or table, typeset again, and check the line count and the glyph shapes in the rendered PNGs
+- (Targets in a table) A table names its targets by column number, row number and attached row name. Name the columns whose cells hold one value each (amounts, quantities and so on) or the rows to fit on one line, and leave out cells read over several lines, such as descriptive cells. With both columns and rows in one item, it applies only to the cells of those columns that lie in those rows, which serves to leave out header cells meant to stay on several lines and name only the body cells. The notation is in the Adjustment lines section of references/manuscript.md
+- (Attached rows) Name the unit row, source rows and ※ note rows. A source row, whose original wording stays, is the typical target, and a long note row read over several lines is left out. HWPX fits each line of the row on one line, and DOCX writes for the whole row the ratio that fits its longest line on one line
+- (Whole table) A `한 줄` item with no target applies to every cell and attached row of the table, so use it for a table whose cells and rows all fit on one line
+- (Squeeze) Hangul sets no lower limit on the squeeze of the one-line setting, so text that runs far over the line is displayed with overlapping glyphs. build estimates the glyph widths, calculates the squeeze of each target, and reports a target beyond the notice threshold in a `WARN: [one line]` line
+    - (Notice threshold) An estimated letter spacing below -10% in HWPX and an estimated ratio below 90% in DOCX (ONE_LINE_WARN_SPACING and ONE_LINE_WARN_RATIO in scripts/config.py). The estimates go by the NanumGothic glyph widths and can differ from the actual squeeze in Hangul and Word
+- (Review) Check every paragraph, cell and attached row it was applied to in the rendered PNGs, starting with the targets of the `WARN:` lines. Classify a place where glyphs overlap or look clearly narrower than the text around them as an unnatural squeeze. Render again with a higher `--dpi` value of render for a place that is hard to judge
+- (Replacing an unnatural squeeze) Delete the `한 줄` item of the adjustment line and switch to the means of the level chosen for line tidying. A table can also use a column width change
+- (Row height) A cell with the one-line setting takes its minimum row height from the number of lines divided by line breaks
+- (Storage by format) HWPX stores it as the one-line setting of the paragraph shape and of the cell, so Hangul fits the text again after the wording is edited. DOCX stores the ratio that build calculates in the character formatting (DOCX mapping rules section)
+- (Renderers) The rendered PNGs of a review renderer that does not show the one-line setting show the target line wrapped. Check whether a renderer shows it with the judgment method of references/renderers.md
 
 Line spacing adjustment
 
@@ -419,13 +464,16 @@ Cell fitting
 - A long-text cell wrapping to 2 lines and a line break in the middle of a word (for example `대한민` and `국` on different lines) are normal placement and do not count as defects. They are not a reason to add a column width line either
 - Check whether the table, caption, and source row are separated across a page boundary. A whole table moved to the next page is normal
 - For a table divided at a page boundary, check for a page that holds only header rows with no body row and a page that holds only source rows. For HWPX, also check the `WARN:` lines of render (Typesetting adjustment section)
-- Check for a page that ends with only headings or □ lines while the content below starts on the next page. For HWPX, find the positions in the `INFO:` lines and `WARN:` lines of render and handle them by the criteria of the Page fill section
+- Check for a page that ends with only headings or □ lines while the content below starts on the next page. For HWPX, find the positions in the `INFO:` lines and `WARN:` lines of render and handle them by the criteria of the Page fill section. In a document with keep with next turned off, page-end headings are adjustment targets in both formats
 - For a source row, check that lines after a line break and wrapped lines align with the start of the first source. When the source row is tall next to its table or figure, or a joined source row wraps over several lines and is hard to read, change the arrangement (Attached lines section of references/manuscript.md)
 - In a document with summary boxes, check the fill, the top and bottom rules, the ◇ bullets, and where the second line of a wrapped summary line starts. For a box with a box title, check that the title is centered and that a gap separates the box from the elements around it. Compare the number and position of the boxes with the unit, placement scope and position set in step 1
     - Check that a top box is on the same page as its heading and a bottom box on the same page as the last statement of its target. Where only the box is on another page, adjust with the means of the Page fill section, and in a job with the line spacing adjustment also use a line spacing adjustment on the summary lines
     - Compare in the manuscript whether the facts and figures of the summary lines match the target body and whether the number of lines matches the number set in step 1
 - Check the page fill of two facing pages (Page fill section)
 - For paragraphs and tables with line tidying or a line spacing adjustment, check that the glyph width and line spacing do not look different from the surrounding text and that the line end keeps the margin the user chose in step 1 (Typesetting adjustment section)
+- For paragraphs, cells and attached rows with the one-line setting, check that the text fits on one line and that the glyphs do not overlap or look clearly narrower than the text around them (Typesetting adjustment section)
+- For a document with footnote spacing, check the space after the footnote number and the start of the second line (Footnote spacing in the Object placement section)
+- For a document with widow and orphan control, check that the blank lines at the bottom of a page are where lines of a paragraph were moved. For HWPX, find the positions in the `INFO:` lines of render (Page fill section)
 - In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages (Typesetting adjustment section)
 - Differences in how renderers show numbers computed by automatic numbering and fields (caption numbers, page numbers) do not count as defects. Check the numbers in the XML's automatic numbers and fields
 - Check figure size and caption position, and look for clipped or overlapping text
@@ -463,6 +511,8 @@ Cell fitting
 - (Attached rows inside the table) The unit and source rows are transparent cells inside the table so that they move with the table during manual editing
 - (Hanging indent and tab of source rows) Aligning the second line with spaces breaks when the font or the font size changes. Calculating the hanging indent from the style values and putting the first source at the same position with a tab keeps the alignment in any form
 - (Adjustments written as changes) Writing the ratio, letter spacing and line spacing as absolute values would require the manuscript writer to know the base value of each style. Written as a change against the style value, a range gives its headings and body text the same degree of adjustment
+- (Targets of the one-line setting) One table holds cells to fit on one line (amounts, quantities and so on) next to cells read over several lines (remarks, descriptions and so on). Applied to the whole table, it squeezes the text of the several-line cells onto one line until the glyphs overlap, so the targets are named by column number, row number and attached row name
+- (Footnote hanging indent per number) The width of a footnote number differs with its number of digits. One hanging indent for every footnote puts the second line off its start position in a footnote whose number has a different number of digits
 - (Outer table borders) The left and right outer borders are open to soften the boundary between the text and the table. If outer borders are needed, set EDGE_OPEN_SIDES to False
 - (Code-generated forms) The references among styles, fonts, bullets, and outline numbering are created from one definition (form.py), which prevents missing references. If even one bullet definition reference is missing, Hangul omits the symbol, and checking the body text does not reveal such a gap
 - (Manuscript parsing module) Manuscript parsing and the table and figure calculations live in one module, manuscript.py. The HWPX and DOCX typesetters use the same merge, alignment, and width calculations, so a rule change happens in one place

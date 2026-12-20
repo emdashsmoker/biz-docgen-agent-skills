@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import uuid
 import warnings
 import zipfile
@@ -261,6 +262,44 @@ FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio"
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # value range Hangul accepts (%)
               "size": (7, 20), "margin": (10, 200)}   # ranges of the table font size (pt) and the inner cell margin (% of the base margin)
+# One-line item of an adjustment line. It takes the item name without a value, and a table may add column numbers, row numbers and attached row names after it ('한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처')
+FIT_ONE_LINE = "oneline"                                  # key held in a typesetting adjustment. The value is a tuple holding the target of each item (OneLine)
+FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # item names. Spaces between the words match with or without them (longer names are matched first)
+FIT_COLUMN_WORDS = ("열", "cols", "col", "columns")        # words that may be attached to or written apart from the column numbers
+FIT_ROW_WORDS = ("행", "rows", "row")                      # words that may be attached to or written apart from the row numbers
+# Names of the rows attached to a table or figure. An attached row is one cell across the whole table width, so it is named and not numbered ('한 줄 출처')
+FIT_ATTACHED_WORDS = {"단위": "unit", "unit": "unit", "출처": "source", "source": "source", "주석": "note", "note": "note"}
+FIT_ATTACHED_KINDS = ("unit", "source", "note")
+ONE_LINE_RE = re.compile(r"^(?:%s)(?![A-Za-z])\s*(.*)$" % "|".join(r"\s*".join(map(re.escape, w.split())) for w in FIT_ONE_LINE_WORDS),
+                         re.IGNORECASE)
+ONE_LINE_SPAN_RE = re.compile(r"^(\d+)(?:-(\d+))?(\D*)$")   # one number ('3') or a range ('3-6') and a word attached after it ('3-6열')
+HWPX_LINE_WRAP_SQUEEZE = "SQUEEZE"   # stored value of the one-line setting (lineWrap of a paragraph shape and of a cell). 한/글 narrows the letter spacing to fit the text on one line
+# Notice thresholds of the one-line setting. build prints a WARN when the estimated squeeze needed to fit the text on one line is beyond the threshold
+# Why letter spacing -6: a NanumBarunGothic Hangul glyph has an advance of 0.892em and an average outline width of 0.83em, so neighbouring glyphs touch from about -6% (advance and outline widths of the font file)
+ONE_LINE_WARN_SPACING = -6      # hwpx: estimate of the letter spacing that 한/글 narrows (%)
+# Why ratio 90: narrower glyphs look different in width from the paragraphs around them
+ONE_LINE_WARN_RATIO = 90        # docx: ratio that build calculates and writes (%)
+ONE_LINE_DOCX_SLACK = 0.02      # slack left in the line width when the one-line setting of docx calculates the ratio (share of the line width). Keeps text from wrapping to the next line through the error of the glyph width estimate
+ONE_LINE_SAMPLE_CHARS = 20      # cap on the characters of the text shown on a one-line notice line
+# NanumBarunGothic glyph widths for the width estimate (multiples of the font size). Used for the squeeze of the one-line setting and the footnote hanging indent. The bold font has the same widths
+# A character not in the table counts as the Hangul width when it is East Asian wide or ambiguous (Hangul, Hanja, symbols) and as the half width otherwise
+GLYPH_EM = {
+    '!': 0.446, '"': 0.297, '#': 0.583, '$': 0.583, '%': 0.892, '&': 0.892, "'": 0.297, '(': 0.446, ')': 0.446,
+    '*': 0.446, '+': 0.583, ',': 0.297, '-': 0.583, '.': 0.297, '/': 0.446, '0': 0.583, '1': 0.583, '2': 0.583,
+    '3': 0.583, '4': 0.583, '5': 0.583, '6': 0.583, '7': 0.583, '8': 0.583, '9': 0.583, ':': 0.297, ';': 0.297,
+    '<': 0.446, '=': 0.583, '>': 0.446, '?': 0.669, '@': 1.052, 'A': 0.644, 'B': 0.627, 'C': 0.639, 'D': 0.721,
+    'E': 0.596, 'F': 0.554, 'G': 0.71, 'H': 0.718, 'I': 0.247, 'J': 0.41, 'K': 0.626, 'L': 0.529, 'M': 0.884, 'N': 0.71,
+    'O': 0.752, 'P': 0.586, 'Q': 0.752, 'R': 0.61, 'S': 0.592, 'T': 0.621, 'U': 0.696, 'V': 0.635, 'W': 0.961,
+    'X': 0.617, 'Y': 0.611, 'Z': 0.594, '[': 0.446, '\\': 0.961, ']': 0.446, '^': 0.434, '_': 0.446, '`': 0.297,
+    'a': 0.56, 'b': 0.588, 'c': 0.49, 'd': 0.588, 'e': 0.559, 'f': 0.34, 'g': 0.588, 'h': 0.592, 'i': 0.244, 'j': 0.301,
+    'k': 0.53, 'l': 0.244, 'm': 0.892, 'n': 0.592, 'o': 0.577, 'p': 0.588, 'q': 0.588, 'r': 0.383, 's': 0.475,
+    't': 0.357, 'u': 0.592, 'v': 0.53, 'w': 0.788, 'x': 0.528, 'y': 0.53, 'z': 0.473, '{': 0.446, '|': 0.446, '}': 0.446,
+    '~': 0.669, '·': 0.446, '‘': 0.303, '’': 0.303, '“': 0.446, '”': 0.446,
+}
+HANGUL_EM = 0.892               # width of one Hangul glyph (multiple of the font size)
+SPACE_GLYPH_EM = 0.224          # space width of the font (multiple of the font size). The width of a space drawn by Word
+SPACE_EM = 0.5                  # space width in 한/글 (multiple of the font size). The skeleton character shapes do not use the font space width, so it is half the font size. docx adds letter spacing to a space to match the width
+KEEP_NEXT_STYLE_NAMES: frozenset = frozenset()   # names of the heading styles that carry the keep-with-next setting in the default template. Used by the page-end title check of a document with the setting turned off; proposal.py fills it from the style table of the settings part
 LINE_PERCENT_FALLBACK = 100     # value (%) used to estimate the line height of a style whose line spacing is not a % of the font size
 SOURCE_PAREN_EXCLUDE = ("주",)   # tokens left out of the parenthesized source mark. (주) abbreviates 주식회사 (Inc.), so it is not a source line
 LANG_TAG_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
@@ -589,17 +628,96 @@ def source_row_height(text: str, line_h: float) -> int:
     return round(ROW_BASE_H + line_h * text.count("\n"))
 
 
+@dataclass(frozen=True)
+class OneLine:
+    """Target of one one-line item. cols and rows are the column numbers and row numbers of the table (from 1, None when not given), attached holds the kinds of attached rows.
+    An item with both columns and rows targets the cells where they cross, and an item with one of them targets every cell of those columns or rows"""
+    cols: frozenset | None = None
+    rows: frozenset | None = None
+    attached: frozenset = frozenset()
+
+    @property
+    def whole(self) -> bool:
+        """An item with no target given. Every cell and attached row of the table is a target"""
+        return self.cols is None and self.rows is None and not self.attached
+
+    @property
+    def picks_cells(self) -> bool:
+        """An item that selects table cells. An item with attached row names only selects no cell"""
+        return self.cols is not None or self.rows is not None or not self.attached
+
+
+def parse_one_line(spec: str) -> OneLine | None:
+    """Reads the target spec of a one-line item ('3-6열', '2-4행', '3-6열 2-4행', '출처', 'cols 3-6 rows 2-4'). Returns None when it cannot be read.
+    A word attached after a number ('3-6열') and a word written before the numbers ('cols 3-6') set the kind of the numbers, and a number with no word is a column number"""
+    picked: dict[str, set[int]] = {"cols": set(), "rows": set()}
+    attached: set[str] = set()
+    pending: list[int] = []   # numbers whose kind is not set yet (the 2 of '2 4-6열')
+    axis, after_name = None, False
+    for token in spec.lower().split():
+        word_axis = "cols" if token in FIT_COLUMN_WORDS else "rows" if token in FIT_ROW_WORDS else None
+        if word_axis:
+            if pending:   # a word written apart after the numbers, as in '3-6 열'
+                picked[word_axis].update(pending)
+                pending = []
+            elif not (after_name and word_axis == "rows"):   # the '행' of '출처 행' belongs to the attached row name
+                axis = word_axis
+            after_name = False
+            continue
+        after_name = False
+        name = next((token[:-len(w)] for w in FIT_ROW_WORDS if token.endswith(w) and token[:-len(w)] in FIT_ATTACHED_WORDS), token)
+        if name in FIT_ATTACHED_WORDS:
+            attached.add(FIT_ATTACHED_WORDS[name])
+            after_name = True
+            continue
+        span = ONE_LINE_SPAN_RE.match(token)
+        if span is None or int(span.group(1)) < 1 or int(span.group(2) or span.group(1)) < int(span.group(1)):
+            return None
+        numbers = range(int(span.group(1)), int(span.group(2) or span.group(1)) + 1)
+        suffix = span.group(3)
+        suffix_axis = "cols" if suffix in FIT_COLUMN_WORDS else "rows" if suffix in FIT_ROW_WORDS else None
+        if suffix and suffix_axis is None:
+            return None
+        if suffix_axis:
+            picked[suffix_axis].update(pending)
+            picked[suffix_axis].update(numbers)
+            pending = []
+        elif axis:
+            picked[axis].update(numbers)
+        else:
+            pending.extend(numbers)
+    picked["cols"].update(pending)
+    return OneLine(frozenset(picked["cols"]) or None, frozenset(picked["rows"]) or None, frozenset(attached))
+
+
 def parse_fit(spec: str) -> tuple[dict[str, float], list[str]]:
-    """Reads the values of an adjustment line as {item: change}. Pieces it cannot read are returned separately"""
+    """Reads the values of an adjustment line as {item: change}. The one-line item is {FIT_ONE_LINE: a tuple holding the target of each item (OneLine)}.
+    Pieces it cannot read are returned separately"""
     vals: dict[str, float] = {}
     bad: list[str] = []
+    specs: list[str] = []   # target spec text of each one-line item
+    open_spec = False       # the piece before was a one-line item with targets. A spec continued after a comma ('한 줄 2, 4-6열') is read as the same item
     for piece in filter(None, (s.strip() for s in re.split(r"[,，]", spec))):
+        one_line = ONE_LINE_RE.match(piece)
+        if one_line is not None:
+            open_spec = parse_one_line(one_line.group(1)) is not None and bool(one_line.group(1).strip())
+            if parse_one_line(one_line.group(1)) is None:
+                bad.append(piece)
+            else:
+                specs.append(one_line.group(1))
+            continue
+        if open_spec and parse_one_line(piece) is not None and parse_one_line(f"{specs[-1]} {piece}") is not None:
+            specs[-1] = f"{specs[-1]} {piece}"
+            continue
+        open_spec = False
         m = FIT_ITEM_RE.match(piece)
         key = FIT_KEYS.get(re.sub(r"\s+", "", m.group(1)).lower()) if m else None
         if key is None:
             bad.append(piece)
         else:
             vals[key] = float(m.group(2))
+    if specs:
+        vals[FIT_ONE_LINE] = tuple(parse_one_line(s) for s in specs)
     return vals, bad
 
 
@@ -620,7 +738,8 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
             out.append(e)
             continue
         vals, bad = parse_fit(e.data["spec"])
-        issues += [f"[adjustment value] cannot read '{p}' in '{e.text}'. Write an item (장평, 자간, 줄 간격) and a change, as in '장평 -3, 자간 -2'" for p in bad]
+        issues += [f"[adjustment value] cannot read '{p}' in '{e.text}'. Write an item (장평, 자간, 줄 간격) and a change, as in '장평 -3, 자간 -2'. "
+                   "Write the one-line item as '한 줄', '한 줄 3-6열', '한 줄 2-4행' or '한 줄 출처'" for p in bad]
         if e.data["range"] == "end":
             if ranged is None:
                 issues.append(f"[adjustment range] '{e.text}' has no begin line before it")
@@ -670,6 +789,102 @@ def fit_row_pad_scale(fit: dict | None, height_scale: float) -> float:
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """Scale that a line spacing adjustment gives to the line height. Multiplied into the minimum table row height"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
+
+
+def one_line_cells(fit: dict | None, nrow: int, ncol: int) -> frozenset:
+    """Cells of a table that take the one-line setting (row, column, from 0). Row numbers count the rows of the table with the header rows included.
+    An item with both columns and rows selects the cells where they cross, an item with one of them every cell of those columns or rows, and an item with neither every cell. The targets of several items all apply.
+    A merged cell is judged by the position of its first cell (top left)"""
+    cells: set[tuple[int, int]] = set()
+    for item in (fit or {}).get(FIT_ONE_LINE) or ():
+        if not item.picks_cells:
+            continue
+        rows = range(nrow) if item.rows is None else [r - 1 for r in item.rows if r <= nrow]
+        cols = range(ncol) if item.cols is None else [c - 1 for c in item.cols if c <= ncol]
+        cells.update((r, c) for r in rows for c in cols)
+    return frozenset(cells)
+
+
+def one_line_attached(fit: dict | None) -> frozenset:
+    """Kinds of attached rows that take the one-line setting (unit, source, note). The kinds named, and every kind for an item with no target given"""
+    kinds: set[str] = set()
+    for item in (fit or {}).get(FIT_ONE_LINE) or ():
+        kinds.update(FIT_ATTACHED_KINDS if item.whole else item.attached)
+    return frozenset(kinds)
+
+
+def attached_row_kind(text: str) -> str:
+    """Kind of a transparent row under a table or figure. A row that starts with a note mark is note, any other row is source"""
+    return "note" if not source_label(text)[0] and any(text.startswith(m) for m in NOTE_ROW_MARKS) else "source"
+
+
+def chunk_fit(fit: dict | None, start: int, count: int) -> dict | None:
+    """Typesetting adjustment of a chunk table made by a physical split. Moves the row numbers of the one-line setting to the row numbers of the chunk.
+    A chunk is the header row (row 1) followed by count rows of the original table from row start (from 0). Row numbers outside the chunk are left out"""
+    items = (fit or {}).get(FIT_ONE_LINE)
+    if not items:
+        return fit
+    moved = tuple(item if item.rows is None else OneLine(
+        item.cols, frozenset(1 if r == 1 else r - start + 1 for r in item.rows if r == 1 or start < r <= start + count), item.attached) for item in items)
+    return {**fit, FIT_ONE_LINE: moved}
+
+
+def glyph_em(ch: str, space_em: float) -> float:
+    """Width of one character (multiple of the font size, at a ratio of 100%). A space takes the width of the format (space_em), anything else the NanumBarunGothic glyph width"""
+    if ch == " ":
+        return space_em
+    if ch in GLYPH_EM:
+        return GLYPH_EM[ch]
+    return HANGUL_EM if unicodedata.east_asian_width(ch) in ("W", "F", "A") else HALFWIDTH_EM
+
+
+def text_width(text: str, size_hu: float, ratio: float = 100, spacing: float = 0, space_em: float = SPACE_EM) -> float:
+    """Estimated width of the text laid out on one line (HWPUNIT). A glyph width is the font size x (font width x ratio + letter spacing).
+    A space counts as the space_em width whatever the ratio (the fixed space of 한/글 and the space that docx matches with letter spacing)"""
+    shown = "".join(seg for kind, seg in inline_segments(text) if kind != "footnote")
+    return sum(size_hu * ((space_em if ch == " " else glyph_em(ch, space_em) * ratio / 100) + spacing / 100) for ch in shown)
+
+
+def squeeze_spacing(text: str, size_hu: float, ratio: float, spacing: float, room: float) -> float:
+    """Estimated change in letter spacing needed to fit the text on one line of width room (%p, 0 or below). 0 for text that already fits on one line.
+    The one-line setting of 한/글 narrows the letter spacing to fit the text on one line, so this value estimates the degree of the squeeze.
+    The overflow divided by the number of characters and the font size is the letter spacing to narrow per character"""
+    count = len("".join(seg for kind, seg in inline_segments(text) if kind != "footnote"))
+    over = text_width(text, size_hu, ratio, spacing) - room
+    return -over * 100 / (count * size_hu) if count and over > 0 else 0.0
+
+
+def squeeze_ratio(text: str, size_hu: float, ratio: float, spacing: float, room: float) -> float:
+    """Estimated change in ratio needed to fit the text on one line of width room (%p, an integer of 0 or below). 0 for text that already fits on one line.
+    Only the part of the total width in proportion to the ratio (font width x ratio) shrinks, so it is calculated from the share of the width left after taking out the spaces and the letter spacing.
+    The ratio is written as an integer %, so it is rounded down"""
+    total = text_width(text, size_hu, ratio, spacing)
+    scaled = text_width(text.replace(" ", ""), size_hu, ratio, 0)   # width in proportion to the ratio (without spaces and letter spacing)
+    if total <= room or scaled <= 0:
+        return 0.0
+    return min(0.0, math.floor(ratio * (room - (total - scaled)) / scaled) - ratio)
+
+
+def squeezed(fit: dict | None, delta: float) -> dict | None:
+    """Typesetting adjustment with the ratio change delta added. A format that writes the one-line setting as a ratio (docx) records it by the same route as the ratio of an adjustment"""
+    return {**(fit or {}), "ratio": (fit or {}).get("ratio", 0) + delta} if delta else fit
+
+
+def note_prefix_em(number: str, suffix: str, space_em: float) -> float:
+    """Width of the footnote number, the character after it and one space (multiple of the font size). The hanging indent that aligns the second line of a footnote with a space after its number with the text after the space"""
+    return sum(glyph_em(ch, space_em) for ch in number + suffix) + space_em
+
+
+def one_line_warning(found: list[tuple[float, str]], title: str | None, item: str, limit: float) -> str:
+    """WARN line for targets whose squeeze under the one-line setting is beyond the notice threshold. found is a list of (estimate, text), title is the table title (None for a paragraph), item is the letter spacing or the ratio"""
+    value, sample = min(found)
+    sample = "".join(seg for kind, seg in inline_segments(sample) if kind != "footnote")[:ONE_LINE_SAMPLE_CHARS]
+    tail = ("The squeeze is large, so check the rendered PNG for overlapping or narrow glyphs and switch to the means of the level chosen for line tidying or a column width change when the squeeze looks unnatural "
+            "(one-line setting in the Typesetting section of SKILL.md)")
+    if title is None:
+        return f"WARN: [one line] '{sample}' needs an estimated {item} of {value:.0f}% (below the notice threshold of {limit}%). {tail}"
+    return (f"WARN: [one line] {len(found)} cell(s) of table '{title}' need a {item} below the notice threshold of {limit}% "
+            f"(lowest estimated {item} {value:.0f}%, '{sample}'). {tail}")
 
 
 def _parse_table(rows: list[str], elems: list[Element]) -> Element:
@@ -742,6 +957,14 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
             issues.append(emphasis_lint(e))
         if e.kind == "table" and not e.text:
             issues.append("[table caption missing] a caption of the form '<표> title' on the line before the table is recommended")
+        for item in (e.data.get("fit", {}).get(FIT_ONE_LINE) or ()) if e.kind == "table" and not e.data.get("split_done") else ():
+            nrow, ncol = len(e.data["rows"]), max(len(r) for r in e.data["rows"])
+            if over := sorted(c for c in item.cols or () if c > ncol):
+                issues.append(f"[adjustment value] one-line column number(s) {', '.join(map(str, over))} of table '{e.text[:30] or '-'}' exceed its {ncol} columns. "
+                              f"Column numbers run from 1 to {ncol}")
+            if over := sorted(r for r in item.rows or () if r > nrow):
+                issues.append(f"[adjustment value] one-line row number(s) {', '.join(map(str, over))} of table '{e.text[:30] or '-'}' exceed its {nrow} rows. "
+                              f"Row numbers run from 1 to {nrow}, header rows included")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
 
 
@@ -1025,11 +1248,18 @@ def lines_to_height(lines: int, pad_scale: float = 1.0) -> int:
 
 
 def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list, hspans: list,
-                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0) -> list[int]:
+                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0, one_line: frozenset = frozenset()) -> list[int]:
     """Minimum height per row reflecting merges. Estimates folded lines from cell text width and column width (한/글 and Word expand to fit content).
     Row indexes count manuscript rows including the header.
     Why: counting the label of an automatic vertical merge span for every row makes every merged row as tall as the label's line count.
-    Vertical merge labels are left out of row height calculation, and only if the sum of the span's row heights is smaller than the label height is the shortfall spread evenly over the span's rows."""
+    Vertical merge labels are left out of row height calculation, and only if the sum of the span's row heights is smaller than the label height is the shortfall spread evenly over the span's rows.
+    one_line holds the cells with the one-line setting (row, column, from 0). Those cells do not wrap, so their lines are counted by line breaks"""
+
+    def count(ri: int, ci: int) -> int:
+        if (ri, ci) in one_line:
+            return rows[ri][ci].count("\n") + 1
+        return cell_line_count(rows[ri][ci], span_w.get((ri, ci), widths[ci]), char_scale, margin)
+
     anchors_v = {(hdr + r0, c): hdr + r1 for c, r0, r1 in vspans}
     covered = {(r, c) for (a, c), b in anchors_v.items() for r in range(a + 1, b + 1)}
     span_w = {}
@@ -1038,11 +1268,11 @@ def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list
         covered |= {(r, c) for r in range(ri, anchors_v.get((ri, c0), ri) + 1) for c in range(c0 + 1, c1 + 1)}   # a rectangular merge also leaves out the cells of the rows below
     heights = []
     for ri, row in enumerate(rows):
-        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale, margin) for ci, v in enumerate(row)
+        lines = [count(ri, ci) for ci, v in enumerate(row)
                  if (ri, ci) not in covered and (ri, ci) not in anchors_v]
         heights.append(lines_to_height(max(lines, default=1), pad_scale))
     for (a, c), b in anchors_v.items():
-        need = lines_to_height(cell_line_count(rows[a][c], span_w.get((a, c), widths[c]), char_scale, margin), pad_scale)
+        need = lines_to_height(count(a, c), pad_scale)
         short = need - sum(heights[a:b + 1])
         if short > 0:
             n = b - a + 1
@@ -1215,11 +1445,11 @@ def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[El
     """Physical split of a long table. Reattach the header row to each chunk and append (sequence) to the caption.
     widths are the column widths sized from the whole table before the split. Every chunk shares them,
     because sizing each chunk on its own would misalign the column borders between chunks"""
-    chunks = [rows[i:i + LONG_TABLE_ROWS - 1] for i in range(1, len(rows), LONG_TABLE_ROWS - 1)]
+    step = LONG_TABLE_ROWS - 1
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths,
-                          "emphasis_offset": (k - 1) * (LONG_TABLE_ROWS - 1)})
-            for k, chunk in enumerate(chunks, 1)]
+                    data={**e.data, "rows": [rows[0]] + rows[i:i + step], "split_done": True, "split_widths": widths,
+                          "emphasis_offset": (k - 1) * step, "fit": chunk_fit(e.data.get("fit"), i, step)})
+            for k, i in enumerate(range(1, len(rows), step), 1)]
 
 
 def parse_toc_kinds(spec: str, allowed: tuple[str, ...], option: str) -> tuple[str, ...]:
@@ -1649,6 +1879,8 @@ class Builder(TocMarks):
         self.long_table_mode = "engine"
         self.cell_break = False
         self.after_block = False
+        self.note_space = False       # footnote spacing (build --footnote-space): puts a space after the footnote number and aligns the second line with the text after the space
+        self.one_line_count = 0       # number of paragraphs and cells with the one-line setting (adjustment lines of the manuscript)
         self.notes = NoteRegistry(None)   # source footnote merging and the same-page footnote cleanup. The build command replaces it with a record that fits the options
         self.note_positions: list[tuple[int, int, bool]] = []   # citation index → (section index, paragraph index, at paragraph end). Recorded before saving
         self.letter = None            # submission letter (build --letter). One page between the cover and the TOC
@@ -1738,6 +1970,9 @@ class Builder(TocMarks):
             text = self.manual_symbol.get(role, "") + text
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
+        if (self.fit or {}).get(FIT_ONE_LINE):
+            self._note_one_line(text, r["char_pr_id_ref"], self.body_w - self._para_lead(r["para_pr_id_ref"], r["char_pr_id_ref"]))
+            r["para_pr_id_ref"] = self._one_line_pp(r["para_pr_id_ref"])
 
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
@@ -1825,6 +2060,8 @@ class Builder(TocMarks):
         el = p.add_footnote(text).element
         if not el.get("instId"):   # the id a cross-reference points to. Older library versions do not write it
             el.set("instId", new_object_id())
+        if self.note_space:
+            self._space_note(el)
         self.notes.remember((el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
 
     def find_note_positions(self) -> list[tuple[int, int, bool]]:
@@ -1949,6 +2186,62 @@ class Builder(TocMarks):
         """Font size (pt) of a character shape"""
         el = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
         return int(el.get("height")) / 100 if el is not None and el.get("height", "").isdigit() else 10.0
+
+    def _one_line_pp(self, pp) -> str:
+        """Paragraph shape with the one-line setting turned on. 한/글 fits the text of the paragraph on one line by adjusting the letter spacing (the one-line setting of the paragraph shape)"""
+        key = (str(pp), "ONELINE")
+        if key not in self._align_pp:
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, break_setting={"line_wrap": HWPX_LINE_WRAP_SQUEEZE})
+        return self._align_pp[key]
+
+    def _para_lead(self, pp, cp) -> float:
+        """Width that the left and right margins and the bullet of a paragraph take from the line width (HWPUNIT). The margins are the new 한/글 values (hp:case), or half the legacy values (hp:default) when there are none"""
+        node = self.header.element.find(f".//{HH}paraPr[@id='{pp}']")
+        case = node.find(f".//{HP}case/{HH}margin")
+        margin, scale = (case, 1) if case is not None else (node.find(f".//{HP}default/{HH}margin"), 0.5)
+        side = sum(int(v.get("value")) * scale for v in margin if v.tag.rsplit("}", 1)[-1] in ("left", "right")) if margin is not None else 0
+        head = node.find(f"{HH}heading")
+        bullet = self.header.element.find(f".//{HH}bullet[@id='{head.get('idRef')}']") if head is not None and head.get("type") == "BULLET" else None
+        para_head = bullet.find(f"{HH}paraHead") if bullet is not None else None
+        if para_head is None:
+            return side
+        size = self._char_metrics(cp)[0]
+        offset = int(para_head.get("textOffset", "0"))
+        if para_head.get("textOffsetType", "PERCENT") == "PERCENT":
+            offset = size * offset / 100
+        return side + size * glyph_em(bullet.get("char", "-"), SPACE_EM) + offset
+
+    def _note_one_line(self, text: str, cp, room: float):
+        """Count one paragraph with the one-line setting and print a WARN when the estimated letter spacing is below the notice threshold.
+        Why: 한/글 sets no lower limit on the squeeze of the one-line setting, so text that runs far over the line is displayed with overlapping glyphs"""
+        self.one_line_count += 1
+        size, ratio, spacing = self._char_metrics(cp)
+        squeezed_spacing = spacing + squeeze_spacing(text, size, ratio, spacing, room)
+        if squeezed_spacing < ONE_LINE_WARN_SPACING:
+            print(one_line_warning([(squeezed_spacing, text)], None, "letter spacing", ONE_LINE_WARN_SPACING))
+
+    def _space_note(self, note):
+        """Put one space after the footnote number and set the hanging indent of the footnote paragraph to the width of the number, the character after it and the space. The second line starts where the text after the space starts.
+        The width differs with the number of digits, so each footnote is calculated with its own number. A segment build uses the numbers of the whole document"""
+        para = note.find(f".//{HP}subList/{HP}p")
+        texts = [t for t in para.iter(f"{HP}t")] if para is not None else []
+        if not texts:
+            return
+        texts[0].text = " " + (texts[0].text or "")
+        frame = getattr(self, "part_frame", None)
+        number = str(int(note.get("number")) + (frame.notes if frame and frame.notes else 0))
+        size, ratio, spacing = self._char_metrics(texts[0].getparent().get("charPrIDRef"))
+        hang = round(size * (note_prefix_em(number, chr(int(note.get("suffixChar", "41"))), SPACE_EM) * ratio / 100
+                             + (len(number) + 2) * spacing / 100))
+        key = (para.get("paraPrIDRef"), "NOTESPACE", hang)
+        if key not in self._align_pp:
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=para.get("paraPrIDRef"), margins={"intent": -hang})
+            node = self.header.element.find(f".//{HH}paraPr[@id='{pp}']")
+            for intent in node.iterfind(f".//{HP}default//*"):   # the value stored for legacy 한/글 (hp:default) is written as twice the new value
+                if intent.tag.endswith("}intent"):
+                    intent.set("value", str(-2 * hang))
+            self._align_pp[key] = pp
+        para.set("paraPrIDRef", self._align_pp[key])
 
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """Paragraph shape with the line spacing adjustment added. A shape whose line spacing is not a % of the font size is left as it is"""
@@ -2179,8 +2472,9 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
-        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows."""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None, one_line_w: float | None = None):
+        """Transparent merged rows inside a table (unit, source). Kept inside the table so they move with it during manual editing. The glyph ratio and letter spacing of an adjustment line apply as in the body cells, so line tidying uses the same means on transparent rows.
+        one_line_w is the table width (HWPUNIT) of a row with the one-line setting. Each line (line break) of the row is fitted on one line"""
         no_border = self._border_fill([])
         u = self.refs(role)
         cp = self._fit_cp(u["char_pr_id_ref"], fit)
@@ -2190,6 +2484,13 @@ class Builder(TocMarks):
             text = f"{label}\t{body}"
             pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
+        if one_line_w is not None:   # written as the one-line setting of the cell; the line squeezed most decides the notice
+            sub_list = t.cell(ri, 0).element.find(f"{HP}subList")
+            if sub_list is not None:
+                sub_list.set("lineWrap", HWPX_LINE_WRAP_SQUEEZE)
+            metrics = self._char_metrics(cp)
+            room = one_line_w - CELL_MARGIN[0] - CELL_MARGIN[1] - (label_hang_hu(label, *metrics) if label else 0)
+            self._note_one_line(min(body.split("\n"), key=lambda ln: squeeze_spacing(ln, *metrics, room)), cp, room)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style"]))
@@ -2287,10 +2588,11 @@ class Builder(TocMarks):
         t.set_column_widths(widths)
         bf = {}
         fit = e.data.get("fit")
+        attached, table_w = one_line_attached(fit), sum(widths)   # kinds of attached rows that take the one-line setting
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit, table_w if "unit" in attached else None)
         for k, src in enumerate(sources):  # source rows: transparent merged cells below the table, left-aligned
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit, table_w if attached_row_kind(src) in attached else None)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
@@ -2300,12 +2602,16 @@ class Builder(TocMarks):
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         size_scale = fit_size_scale(self._char_pt(cell_cp), fit)
         height_scale = line_scale * size_scale
+        one_line = one_line_cells(fit, nrow, ncol)   # cells that take the one-line setting. Written as the one-line setting of the cell
+        tight: list[tuple[float, str]] = []   # cells whose estimated letter spacing is below the notice threshold (letter spacing, text)
         heights = [round(h * height_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit) * size_scale,
-                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale))]
+                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale), one_line)]
         total_h = sum(heights)
+        span_end = {(ri, c0): c1 for ri, c0, c1 in hspans}   # last column of a horizontally merged cell (for the cell width)
         for ri, row in enumerate(rows):
             row_h = heights[ri]
             for ci, val in enumerate(row):
+                squeeze = (ri, ci) in one_line and val.strip() not in ("", "^", "<")
                 val, bullet_roles = cell_lines(val, self._cell_line_role)
                 t.set_cell_text(ri + head, ci, val, split_paragraphs=True)
                 cell = t.cell(ri + head, ci)
@@ -2332,6 +2638,17 @@ class Builder(TocMarks):
                         if strong:
                             run_cp = self._run_style(run_cp, bold=True)
                         run.set("charPrIDRef", self._fit_cp(run_cp, fit, sized=True))
+                if squeeze:
+                    sub_list = cell.element.find(f"{HP}subList")
+                    if sub_list is not None:
+                        sub_list.set("lineWrap", HWPX_LINE_WRAP_SQUEEZE)
+                    self.one_line_count += 1
+                    margin = fit_cell_margin(fit)
+                    room = sum(widths[ci:span_end.get((ri, ci), ci) + 1]) - margin[0] - margin[1]
+                    size, ratio, spacing = self._char_metrics(self._fit_cp(cp, fit, sized=True))
+                    lowest = min((spacing + squeeze_spacing(ln, size, ratio, spacing, room), ln) for ln in val.split("\n"))
+                    if lowest[0] < ONE_LINE_WARN_SPACING:
+                        tight.append(lowest)
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # needed for cellMargin values to apply
                 cm = cell.element.find(f"{HP}cellMargin")
@@ -2346,6 +2663,8 @@ class Builder(TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:  # a treat-as-character table follows paragraph alignment, so pos alignment is also set to CENTER to remove interpretation conflicts
             pos.set("horzAlign", "CENTER")
+        if tight:
+            print(one_line_warning(tight, e.text or rows[0][0], "letter spacing", ONE_LINE_WARN_SPACING))
         regions = merge_regions(vspans, hspans, hdr)
         # the library removes from the grid a column merged into the left cell in every row. kept records the manuscript column numbers of the remaining columns
         kept = kept_columns(regions, nrow, ncol)
@@ -2452,8 +2771,9 @@ class Builder(TocMarks):
         margin_tb = sum(int(cm.get(side, "0")) for side in ("top", "bottom")) if cm is not None else 0
         cell_h = h_hu + margin_tb
         cell.set_size(height=cell_h)
+        attached = one_line_attached(e.data.get("fit"))   # kinds of attached rows that take the one-line setting
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"), table_w if attached_row_kind(src) in attached else None)
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -3204,7 +3524,8 @@ PAGE_END_TITLE_CHARS = 30   # upper limit of the characters of a title text show
 NON_OBJECT_RUN_TAGS = tuple(f"{HP}{name}" for name in ("t", "secPr", "ctrl"))
 # Item kinds in the rhwp page layout output that stand for lines of a paragraph. Any other kind (table, partialTable and so on) is the place of an object
 PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
-PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_ITEM_PARTIAL_PARAGRAPH = "partialParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, PAGE_ITEM_PARTIAL_PARAGRAPH)
 PAGE_END_TITLE_SKIPPED = (f"INFO: could not read the page layout output of rhwp {RHWP_PAGES_COMMAND}; the page-end title check is skipped. "
                           "Check the page PNGs for bands, titles and □ placed at the end of a page")
 
@@ -3217,6 +3538,8 @@ class BodyParagraph(NamedTuple):
     has_object: bool   # the paragraph holds an object such as a table or a figure
     text_box: bool     # the paragraph holds a one-cell table with text only (a summary box). A box holds content, so it is not a title
     text: str          # text including the text inside objects
+    unset_title: bool = False   # heading style paragraph with the keep-with-next setting turned off (build --keep-next off)
+    widow: bool = False         # widow and orphan control (build --widow-orphan)
 
 
 UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # an item not found in the document structure counts as body text
@@ -3240,11 +3563,16 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     import lxml.etree as ET
     paras = {}
     with zipfile.ZipFile(path) as z:
-        keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+        keep, widow = set(), set()
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{HH}paraPr"):
             setting = para_pr.find(f".//{HH}breakSetting")
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+            if setting is not None and setting.get("widowOrphan") == "1":
+                widow.add(para_pr.get("id"))
+        # Numbers of the heading styles that carry the keep-with-next setting in the default template. The basis for finding heading paragraphs in a document with the setting turned off
+        title_styles = {st.get("id") for st in header.iter(f"{HH}style") if st.get("name") in KEEP_NEXT_STYLE_NAMES}
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -3252,8 +3580,11 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall(f"{HP}run") for child in run)
                 # a band is a title held in a table, so the text of the cell paragraphs is joined with spaces and used in the report line
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
-                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, is_text_box(para), text)
+                kept = para.get("paraPrIDRef") in keep
+                paras[(si, pi)] = BodyParagraph(kept, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, is_text_box(para), text,
+                                                unset_title=not kept and para.get("styleIDRef") in title_styles,
+                                                widow=para.get("paraPrIDRef") in widow)
     return paras
 
 
@@ -3267,7 +3598,8 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
 
 def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     """Lines that report the pages where paragraphs with the keep-with-next setting (bands, titles, □) sit at the end of the page and the content below starts on the next page. Based on the page layout of rhwp.
-    Why: an approximate renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a title and an object"""
+    Why: an approximate renderer may leave this setting out of its page layout, and the setting alone cannot prevent a layout where an empty paragraph without the setting sits between a title and an object.
+    A heading style paragraph with the setting turned off (build --keep-next off) stays at the page end in 한/글 and Word too, so it is reported as an adjustment target (WARN)"""
     if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
         return [PAGE_END_TITLE_SKIPPED]
     res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -3287,7 +3619,7 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
+                if not (para.keep_next or para.unset_title) or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
                     break   # stop at body text, a summary box, or a paragraph that continues on the next page
                 titles.append(item)
             if not titles:
@@ -3297,11 +3629,46 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # a page that ends at a page break set by the manuscript is left out
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
+            if paras.get((section, titles[0]["paraIndex"]), UNKNOWN_PARAGRAPH).unset_title:   # a layout where the heading next to the content below has the setting turned off
+                lines.append(f"WARN: page {page['pageIndex'] + 1} ends with only {shown} and the content below starts on the next page. "
+                             "The keep-with-next setting is off for these paragraphs, so Hangul and Word also leave them at the end of the page. Adjust the layout so that bands, titles and □ lines share a page with the content below "
+                             "(page-end titles in the Typesetting section of SKILL.md)")
+                continue
             lines.append(f"INFO: page {page['pageIndex'] + 1} ends with only {shown} (rhwp approximate display). "
                          "These paragraphs have the keep-with-next setting, so Hangul and Word place them on the same page as the content below. Keep the manuscript as it is "
                          "(reference layout for page-end titles in the Typesetting section of SKILL.md)")
     except (json.JSONDecodeError, KeyError, TypeError):
         return [PAGE_END_TITLE_SKIPPED]
+    return lines
+
+
+def widow_line_notices(path: str, rhwp: str) -> list[str]:
+    """Lines that report a page where a paragraph with widow and orphan control spans two pages with only its first or last line standing apart. Based on the page layout of rhwp.
+    Why: an approximate renderer may leave this setting out of its page layout. 한/글 and Word move lines of the paragraph to the next page, so blank lines remain at the bottom of the first page and the layout of the later pages changes.
+    An empty list for a document with no paragraph carrying the setting (the default) and when the page layout output cannot be read"""
+    paras = body_paragraphs(path)
+    if not any(para.widow for para in paras.values()) or not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return []
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    lines = []
+    try:
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        for (page, items), (next_page, next_items) in zip(frames, frames[1:]):
+            if not items or not next_items or next_page["section"] != page["section"]:
+                continue
+            head, tail = items[-1], next_items[0]
+            para = paras.get((page["section"], head["paraIndex"]), UNKNOWN_PARAGRAPH)
+            if not para.widow or PAGE_ITEM_PARTIAL_PARAGRAPH not in (head["kind"], tail["kind"]) or head["paraIndex"] != tail["paraIndex"]:
+                continue
+            first_alone = head["startLine"] == 0 and head["endLine"] - head["startLine"] == 1
+            last_alone = tail["endLine"] == tail["lineSegs"]["count"] and tail["endLine"] - tail["startLine"] == 1
+            if first_alone or last_alone:
+                lines.append(f"INFO: the paragraph '{para.text.strip()[:PAGE_END_TITLE_CHARS]}' spans pages {page['pageIndex'] + 1} and {next_page['pageIndex'] + 1} with only its "
+                             f"{'first' if first_alone else 'last'} line apart (rhwp approximate display). The paragraph has widow and orphan control, so Hangul and Word move "
+                             f"lines of the paragraph to the next page and leave blank lines at the bottom of page {page['pageIndex'] + 1}. Keep the manuscript as it is (widow and orphan control in the Typesetting section of SKILL.md)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return []
     return lines
 
 
@@ -3325,7 +3692,7 @@ def cmd_render(a):
     breaks = []
     if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
         rhwp = a.rhwp or find_rhwp()
-        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
+        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp) + widow_line_notices(work, rhwp)
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):

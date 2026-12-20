@@ -353,19 +353,102 @@ def row_label(text: str) -> tuple[str, str]:
 
 
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
+# One-line item of an adjustment line ('one line', 'one line cols 3-6'). Spaces between the words of the item name match with or without them, and the text after it selects the targets
+ONE_LINE_RE = re.compile(r"^(?:%s)(?![A-Za-z])\s*(.*)$" % "|".join(r"\s*".join(map(re.escape, w.split())) for w in C.FIT_ONE_LINE_WORDS),
+                         re.IGNORECASE)
+ONE_LINE_SPAN_RE = re.compile(r"^(\d+)(?:-(\d+))?(\D*)$")   # one number ('3') or a range ('3-6') and a word attached after it ('3-6열')
+
+
+@dataclass(frozen=True)
+class OneLine:
+    """Target of one one-line item. cols and rows are the column numbers and row numbers of the table (from 1, None when not given), attached holds the kinds of attached rows.
+    An item with both columns and rows targets the cells where they cross, and an item with one of them targets every cell of those columns or rows"""
+    cols: frozenset | None = None
+    rows: frozenset | None = None
+    attached: frozenset = frozenset()
+
+    @property
+    def whole(self) -> bool:
+        """An item with no target given. Every cell and attached row of the table is a target"""
+        return self.cols is None and self.rows is None and not self.attached
+
+    @property
+    def picks_cells(self) -> bool:
+        """An item that selects table cells. An item with attached row names only selects no cell"""
+        return self.cols is not None or self.rows is not None or not self.attached
+
+
+def parse_one_line(spec: str) -> OneLine | None:
+    """Reads the target selection of a one-line item ('3-6열', '2-4행', '3-6열 2-4행', '출처', 'cols 3-6 rows 2-4'). Returns None when it cannot be read.
+    A word attached after a number ('3-6열') and a word written before the numbers ('cols 3-6') set the kind of the numbers, and a number with no word is a column number"""
+    picked: dict[str, set[int]] = {"cols": set(), "rows": set()}
+    attached: set[str] = set()
+    pending: list[int] = []   # numbers whose kind is not set yet (the 2 of '2 4-6열')
+    axis, after_name = None, False
+    for token in spec.lower().split():
+        word_axis = "cols" if token in C.FIT_COLUMN_WORDS else "rows" if token in C.FIT_ROW_WORDS else None
+        if word_axis:
+            if pending:   # a word written apart after the numbers, as in '3-6 열'
+                picked[word_axis].update(pending)
+                pending = []
+            elif not (after_name and word_axis == "rows"):   # the '행' of '출처 행' belongs to the attached row name
+                axis = word_axis
+            after_name = False
+            continue
+        after_name = False
+        name = next((token[:-len(w)] for w in C.FIT_ROW_WORDS if token.endswith(w) and token[:-len(w)] in C.FIT_ATTACHED_WORDS), token)
+        if name in C.FIT_ATTACHED_WORDS:
+            attached.add(C.FIT_ATTACHED_WORDS[name])
+            after_name = True
+            continue
+        span = ONE_LINE_SPAN_RE.match(token)
+        if span is None or int(span.group(1)) < 1 or int(span.group(2) or span.group(1)) < int(span.group(1)):
+            return None
+        numbers = range(int(span.group(1)), int(span.group(2) or span.group(1)) + 1)
+        suffix = span.group(3)
+        suffix_axis = "cols" if suffix in C.FIT_COLUMN_WORDS else "rows" if suffix in C.FIT_ROW_WORDS else None
+        if suffix and suffix_axis is None:
+            return None
+        if suffix_axis:
+            picked[suffix_axis].update(pending)
+            picked[suffix_axis].update(numbers)
+            pending = []
+        elif axis:
+            picked[axis].update(numbers)
+        else:
+            pending.extend(numbers)
+    picked["cols"].update(pending)
+    return OneLine(frozenset(picked["cols"]) or None, frozenset(picked["rows"]) or None, frozenset(attached))
 
 
 def parse_fit(spec: str) -> tuple[dict[str, float], list[str]]:
-    """Reads the values of an adjustment line as {item: change}. Pieces it cannot read are returned separately"""
+    """Reads the values of an adjustment line as {item: change}. The one-line item is read as {FIT_ONE_LINE: a tuple holding the target of each item (OneLine)}.
+    Pieces it cannot read are returned separately"""
     vals: dict[str, float] = {}
     bad: list[str] = []
+    specs: list[str] = []   # target selection text of each one-line item
+    open_spec = False       # the piece before was a one-line item with targets. A selection continued after a comma ('한 줄 2, 4-6열') is read as the same item
     for piece in filter(None, (s.strip() for s in re.split(r"[,，]", spec))):
+        one_line = ONE_LINE_RE.match(piece)
+        if one_line is not None:
+            open_spec = parse_one_line(one_line.group(1)) is not None and bool(one_line.group(1).strip())
+            if parse_one_line(one_line.group(1)) is None:
+                bad.append(piece)
+            else:
+                specs.append(one_line.group(1))
+            continue
+        if open_spec and parse_one_line(piece) is not None and parse_one_line(f"{specs[-1]} {piece}") is not None:
+            specs[-1] = f"{specs[-1]} {piece}"
+            continue
+        open_spec = False
         m = FIT_ITEM_RE.match(piece)
         key = C.FIT_KEYS.get(re.sub(r"\s+", "", m.group(1)).lower()) if m else None
         if key is None:
             bad.append(piece)
         else:
             vals[key] = float(m.group(2))
+    if specs:
+        vals[C.FIT_ONE_LINE] = tuple(parse_one_line(s) for s in specs)
     return vals, bad
 
 
@@ -411,6 +494,70 @@ def fit_value(key: str, base: float, fit: dict | None) -> float:
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """Scale that a line spacing adjustment gives to the line height. Multiplied into the minimum table row height"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
+
+
+def one_line_cells(fit: dict | None, nrow: int, ncol: int) -> frozenset:
+    """Table cells that get the one-line setting (row, column, from 0). Row numbers count the rows of the table with the header rows included.
+    An item with both columns and rows selects the cells where they cross, an item with one of them every cell of those columns or rows, and an item with neither every cell. The targets of several items all apply.
+    A merged cell is judged by the position of its first cell (top left)"""
+    cells: set[tuple[int, int]] = set()
+    for item in (fit or {}).get(C.FIT_ONE_LINE) or ():
+        if not item.picks_cells:
+            continue
+        rows = range(nrow) if item.rows is None else [r - 1 for r in item.rows if r <= nrow]
+        cols = range(ncol) if item.cols is None else [c - 1 for c in item.cols if c <= ncol]
+        cells.update((r, c) for r in rows for c in cols)
+    return frozenset(cells)
+
+
+def one_line_attached(fit: dict | None) -> frozenset:
+    """Kinds of attached rows that get the one-line setting (unit, source, note). The kinds named, and every kind for an item with no target given"""
+    kinds: set[str] = set()
+    for item in (fit or {}).get(C.FIT_ONE_LINE) or ():
+        kinds.update(C.FIT_ATTACHED_KINDS if item.whole else item.attached)
+    return frozenset(kinds)
+
+
+def attached_row_kind(text: str) -> str:
+    """Kind of a transparent row under a table or figure. A row that starts with a note mark is note, any other row is source"""
+    return "note" if not source_label(text)[0] and any(text.startswith(m) for m in NOTE_MARK) else "source"
+
+
+def chunk_fit(fit: dict | None, start: int, count: int) -> dict | None:
+    """Adjustment of a chunk table made by a physical split. Moves the row numbers of the one-line setting to the row numbers of the chunk.
+    A chunk is the header row (row 1) followed by count rows of the original table from row start (from 0). Row numbers outside the chunk are left out"""
+    items = (fit or {}).get(C.FIT_ONE_LINE)
+    if not items:
+        return fit
+    moved = tuple(item if item.rows is None else dataclasses.replace(
+        item, rows=frozenset(1 if r == 1 else r - start + 1 for r in item.rows if r == 1 or start < r <= start + count)) for item in items)
+    return {**fit, C.FIT_ONE_LINE: moved}
+
+
+def squeeze_spacing(text: str, style: "LineStyle", inner_w: float, space_em: float, slack: float = 0.0) -> float:
+    """Estimated letter spacing change needed to fit the text on one line of inner width inner_w (%p, 0 or less). 0 for text that already fits on one line.
+    The one-line setting of Hangul narrows the letter spacing to fit the text on one line, so this value estimates how hard the text is squeezed.
+    The total text width is the sum of font size x (glyph width x character width + letter spacing), so the overflow divided by the character count and the font size is the spacing to remove per character"""
+    count = len(shown_text(text))
+    over = style.text_hu(text, space_em) - inner_w
+    return -over * 100 / (count * style.size_hu) if count and over > 0 else 0.0
+
+
+def squeeze_ratio(text: str, style: "LineStyle", inner_w: float, space_em: float, slack: float = 0.0) -> float:
+    """Estimated character width change needed to fit the text on one line of inner width inner_w (%p, an integer of 0 or less). 0 for text that already fits on one line.
+    Only the part of the text width that scales with the character width (glyph width x character width) shrinks, so the change comes from the share of the width left after the letter spacing part.
+    slack is the room left in the line width (share of the line width). The character width is written as an integer %, so the value is rounded down"""
+    text_w = style.text_hu(text, space_em) - style.lead_hu
+    room = inner_w * (1 - slack) - style.lead_hu
+    spacing_w = len(shown_text(text)) * style.size_hu * style.spacing / 100
+    if text_w <= room or text_w - spacing_w <= 0:
+        return 0.0
+    return min(0.0, math.floor(style.ratio * (room - spacing_w) / (text_w - spacing_w)) - style.ratio)
+
+
+def squeezed(fit: dict | None, delta: float) -> dict | None:
+    """Adjustment with the character width change delta added. The format that writes the one-line setting as a character width (DOCX) records it through the same path as the ratio of an adjustment"""
+    return {**(fit or {}), "ratio": (fit or {}).get("ratio", 0) + delta} if delta else fit
 
 
 def _opens_table(line: str) -> bool:
@@ -509,6 +656,12 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             issues.append(msg("lint_summary_title_alone", text=e.text[:30]))
         if e.kind == "table" and not e.text:
             issues.append(msg("lint_no_caption"))
+        for item in (e.data.get("fit", {}).get(C.FIT_ONE_LINE) or ()) if e.kind == "table" and not e.data.get("split_done") else ():
+            nrow, ncol = len(e.data["rows"]), max(len(r) for r in e.data["rows"])
+            if over := sorted(c for c in item.cols or () if c > ncol):
+                issues.append(msg("lint_fit_one_line_cols", title=e.text[:30] or "-", cols=", ".join(map(str, over)), ncol=ncol))
+            if over := sorted(r for r in item.rows or () if r > nrow):
+                issues.append(msg("lint_fit_one_line_rows", title=e.text[:30] or "-", rows=", ".join(map(str, over)), nrow=nrow))
         if e.kind == "colwidth":   # a column width line not absorbed by a table is not used in typesetting
             issues.append(msg("lint_colwidth_alone", text=e.text[:30]))
         if e.kind == "pagesplit":
@@ -593,6 +746,14 @@ def number_prefix_em(text: str, space_em: float) -> float:
     if m is None:
         return 0.0
     return sum(C.GLYPH_EM[d] for d in m.group(1)) + C.GLYPH_EM["."] + len(m.group(2)) * space_em
+
+
+def note_prefix_em(number: str, suffix: str, space_em: float, ratio: float = 100, spacing: float = 0) -> float:
+    """Width of a footnote number, the character after it and one space (multiple of the font size). The hanging indent that starts the second line of a footnote
+    with a space after its number at the text after the space.
+    The character width (%) multiplies the glyph widths and the letter spacing (%) is added per character. A character missing from the width table counts as a digit"""
+    widths = [C.GLYPH_EM.get(ch, C.GLYPH_EM["0"]) for ch in number + suffix] + [space_em]
+    return sum(em * ratio / 100 + spacing / 100 for em in widths)
 
 
 def text_units(text: str, space_em: float = C.SPACE_EM_HWPX, ratio: float = 100, spacing: float = 0) -> float:
@@ -788,25 +949,48 @@ class CellFont:
     def unit_w(self) -> float:
         return self.plain[0].unit_w
 
+    def line_style(self, line: str) -> tuple[LineStyle, str]:
+        """Line style used for one cell line and the text without its leading mark. A plain line uses whichever of the table cell and left-aligned table cell styles gives the wider text"""
+        st = line.lstrip()
+        if self.bullet is not None and st.startswith(CELL_BULLET_MARKS):
+            return self.bullet, CELL_MARK_RE.sub("", line)
+        if self.dash is not None and st.startswith("- "):
+            return self.dash, CELL_MARK_RE.sub("", line)
+        return max(self.plain, key=lambda s: s.text_hu(line, self.space_em)), line
+
     def line_units(self, line: str) -> float:
         """Width of one cell line (in half-Hangul units). A bullet line counts the text without its leading mark plus the symbol width and margins.
         Counting only the text leaves out cell bullet indents and in-cell paragraph margins, so columns come out too narrow and text reaches the cell border"""
-        st = line.lstrip()
-        if self.bullet is not None and st.startswith(CELL_BULLET_MARKS):
-            hu = self.bullet.text_hu(CELL_MARK_RE.sub("", line), self.space_em)
-        elif self.dash is not None and st.startswith("- "):
-            hu = self.dash.text_hu(CELL_MARK_RE.sub("", line), self.space_em)
-        else:
-            hu = max(s.text_hu(line, self.space_em) for s in self.plain)
-        return hu / self.unit_w
+        style, body = self.line_style(line)
+        return style.text_hu(body, self.space_em) / self.unit_w
 
 
-def cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont) -> int:
+def cell_inner_w(row: list[str], ci: int, widths: list[int]) -> float:
+    """Inner width of a cell (HWPUNIT). The sum of the column widths the cell spans minus the left and right cell margins"""
+    return sum(widths[ci:ci + h_span(row, ci)]) - 2 * C.CELL_MARGIN_LR
+
+
+def cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont, one_line: bool = False) -> int:
     """Expected line count of a cell. Counts wrapping for each line (line break) by the number of characters that fit the cell's inner width.
-    Counting fewer lines than actual makes Hangul and Word stretch the row, and counting more leaves empty line height, so the count uses actual character widths."""
-    inner = sum(widths[ci:ci + h_span(row, ci)]) - 2 * C.CELL_MARGIN_LR
+    Counting fewer lines than actual makes Hangul and Word stretch the row, and counting more leaves empty line height, so the count uses actual character widths.
+    A cell with the one-line setting (one_line) does not wrap, so its count is the number of lines separated by line breaks"""
+    if one_line:
+        return row[ci].count("\n") + 1
+    inner = cell_inner_w(row, ci, widths)
     per_line = max(inner / font.unit_w, 1)
     return sum(max(1, math.ceil(round(font.line_units(ln.strip()), 6) / int(per_line))) for ln in row[ci].split("\n"))
+
+
+def tight_cell_lines(row: list[str], ci: int, widths: list[int], font: CellFont) -> list[tuple[float, str]]:
+    """A list with one (letter spacing %, text) when the estimated letter spacing of a cell with the one-line setting is below the notice threshold, an empty list otherwise.
+    Each line (line break) of the cell is estimated and the line with the lowest letter spacing is returned (HWPX)"""
+    inner = cell_inner_w(row, ci, widths)
+    found = []
+    for ln in row[ci].split("\n"):
+        style, body = font.line_style(ln.strip())
+        found.append((style.spacing + squeeze_spacing(body, style, inner, font.space_em), body))
+    lowest = min(found)
+    return [lowest] if lowest[0] < C.ONE_LINE_WARN_SPACING else []
 
 
 def row_height(lines: int, scale: float = 1.0) -> int:
@@ -820,20 +1004,21 @@ def source_row_height(lines: int, line_h: float) -> int:
 
 
 def row_line_counts(rows: list[list[str]], widths: list[int], font: CellFont,
-                    vspans: list[tuple[int, int, int]], hdr: int) -> list[int]:
+                    vspans: list[tuple[int, int, int]], hdr: int, one_line: frozenset = frozenset()) -> list[int]:
     """Expected line count of each row. A row's line count is the most lines among its cells outside vertical merges.
     A vertically merged cell fits into the total height of the rows it spans, and only the missing lines are added to the spanned rows in turn.
-    Adding all of a merged cell's lines to its first row makes the spanned rows taller than needed and uneven"""
+    Adding all of a merged cell's lines to its first row makes the spanned rows taller than needed and uneven.
+    one_line holds the cells with the one-line setting (row, column, from 0)"""
     tops, covered = {}, set()
     for c, r0, r1 in vspans:   # row numbers are body-relative, so add the header row count to get absolute rows
         a, b = hdr + r0, hdr + r1
         tops[(a, c)] = b
         covered.update((r, c) for r in range(a + 1, b + 1))
-    counts = [max((cell_lines(row, ci, widths, font) for ci, v in enumerate(row)
+    counts = [max((cell_lines(row, ci, widths, font, (ri, ci) in one_line) for ci, v in enumerate(row)
                    if v.strip() not in MERGE_MARKS and (ri, ci) not in tops and (ri, ci) not in covered), default=1)
               for ri, row in enumerate(rows)]
     for (a, c), b in tops.items():
-        need = row_height(cell_lines(rows[a], c, widths, font))
+        need = row_height(cell_lines(rows[a], c, widths, font, (a, c) in one_line))
         span = range(a, b + 1)
         k = 0
         while sum(row_height(counts[r]) for r in span) < need:
@@ -1022,10 +1207,11 @@ def split_long_table(e: Element, widths: list[int]) -> list[Element]:
     because sizing each chunk on its own would misalign the column borders between chunks"""
     rows = pad_rows(e.data["rows"])
     step = C.LONG_TABLE_ROWS - 1
-    chunks = [rows[i:i + step] for i in range(1, len(rows), step)]
+    starts = range(1, len(rows), step)
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths})
-            for k, chunk in enumerate(chunks, 1)]
+                    data={**e.data, "rows": [rows[0]] + rows[i:i + step], "split_done": True, "split_widths": widths,
+                          "fit": chunk_fit(e.data.get("fit"), i, step)})
+            for k, i in enumerate(starts, 1)]
 
 
 # ── Figures ──────────────────────────────────────────────────────────────────────

@@ -82,6 +82,8 @@ def cmd_build(a):
         sys.exit(msg("err_docx_builtin_only"))
     if a.binding and a.page_break == "none":
         sys.exit(msg("err_binding_page_break"))
+    if a.skeleton and (a.keep_next != C.DEFAULT_KEEP_NEXT or a.widow_orphan):
+        print(msg("info_break_options_user_form"))
     if a.part:   # the cover and the TOC sit in another section and do not affect the body page layout. A part build takes the options of the full build as they are and leaves these out
         a.toc, a.cover, a.toc_pages, a.binding = False, None, C.DEFAULT_TOC_PAGES, False
     a.toc_page_values = None   # renderer page numbers. None with the bookmark method and in the typeset for page lookup
@@ -103,6 +105,8 @@ def cmd_build(a):
         summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
+    if builder.one_line_count:
+        summary += msg("build_one_line", n=builder.one_line_count)
     print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
     if part_line:
         print(part_line)
@@ -446,6 +450,15 @@ def main():
     b.add_argument("--footnote-page-dedupe", action="store_true",
                    help="same-page footnote cleanup (default OFF): when two or more footnotes with the same text fall on one page, only the first is kept. "
                         "Pages are read from the page layout of the review renderer (rhwp for HWPX, LibreOffice and poppler for DOCX)")
+    b.add_argument("--footnote-space", action="store_true",
+                   help="footnote spacing (default OFF: the text follows the footnote number without a gap): one space after the footnote number, "
+                        "with the second line aligned to the start of the text after the space")
+    b.add_argument("--keep-next", choices=list(C.KEEP_NEXT_CHOICES), default=C.DEFAULT_KEEP_NEXT,
+                   help="keep-with-next setting of headings and □: on=headings stay on the page of the content below (default), off=the setting is removed. "
+                        "The review renderer does not apply this setting, so off makes the renderer and Hangul lay out the pages the same way. Applies to the built-in forms")
+    b.add_argument("--widow-orphan", action="store_true",
+                   help="widow and orphan control (default OFF): keeps a single first or last line of a heading or body-level paragraph from standing alone on another page. "
+                        "Blank lines may remain at the bottom of a page, and the HWPX review renderer does not apply this setting. Applies to the built-in forms")
     b.add_argument("--source-layout", choices=list(C.SOURCE_LAYOUTS), default=C.DEFAULT_SOURCE_LAYOUT,
                    help="line layout of table and figure source rows: auto=lines as written (default), break=one line per source, inline=joined into one line")
     b.add_argument("--toc", action="store_true",

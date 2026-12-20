@@ -10,6 +10,7 @@ HWPX 스켈레톤과 DOCX 스타일을 모두 이 파일의 정의에서 만든�
 """
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 # 한/글 글꼴 슬롯 7종. 글자 모양은 슬롯마다 글꼴, 장평, 자간을 따로 가진다
@@ -104,6 +105,7 @@ class Para:
     break_word: bool = False                      # 한글 줄 나눔 기준 (True: 글자, False: 어절)
     border: str = "brush_ff"                      # BORDER_FILLS 키
     keep_next: bool = False                       # 다음 문단과 같은 쪽에 둠 (제목과 □가 쪽 끝에 홀로 남지 않게)
+    widow: bool = False                           # 외톨이줄 보호 (문단의 첫 줄이나 마지막 줄 하나만 다른 쪽에 놓이지 않게). 기본은 모든 스타일에서 끔
 
 
 @dataclass(frozen=True)
@@ -362,3 +364,30 @@ FLAT = Form(
 )
 
 FORMS = {"chapter": CHAPTER, "flat": FLAT}
+
+# 외톨이줄 보호를 켜는 역할 (build --widow-orphan). 쪽 경계에서 줄 단위로 나뉘는 제목과 본문 계위
+WIDOW_ROLES = ("chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note")
+
+
+def with_break_options(form: Form, keep_next: bool = True, widow: bool = False) -> Form:
+    """문단 나눔 설정을 바꾼 양식. HWPX 스켈레톤과 DOCX 스타일이 같은 양식에서 만들어지므로 두 형식의 설정이 같음.
+    keep_next가 False이면 모든 스타일의 다음 문단과 함께 설정을 해제 (양식에서 이 설정을 가진 스타일은 제목, □, 요약 상자 제목).
+    Why: 검수 렌더러가 이 설정을 쪽 배치에 반영하지 않으므로 설정을 해제한 문서는 렌더러와 한/글의 쪽 배치가 같음.
+    widow가 True이면 WIDOW_ROLES 스타일의 외톨이줄 보호를 켬"""
+    if keep_next and not widow:
+        return form
+
+    def adjusted(st: Style) -> Style:
+        para = st.para
+        if not keep_next and para.keep_next:
+            para = dataclasses.replace(para, keep_next=False)
+        if widow and st.role in WIDOW_ROLES:
+            para = dataclasses.replace(para, widow=True)
+        return st if para is st.para else dataclasses.replace(st, para=para)
+    return dataclasses.replace(form, styles=tuple(adjusted(st) for st in form.styles))
+
+
+def keep_next_style_names() -> frozenset:
+    """내장 양식에서 다음 문단과 함께 설정을 가진 스타일의 이름 (제목, □, 요약 상자 제목).
+    render가 이 설정을 해제한 문서(build --keep-next off)에서 쪽 끝에 놓인 제목을 찾는 기준"""
+    return frozenset(st.name for form in FORMS.values() for st in form.styles if st.para.keep_next)

@@ -81,6 +81,8 @@ def cmd_build(a):
         sys.exit(msg("err_docx_builtin_only"))
     if a.binding and a.page_break == "none":
         sys.exit(msg("err_binding_page_break"))
+    if a.skeleton and (a.keep_next != C.DEFAULT_KEEP_NEXT or a.widow_orphan):
+        print(msg("info_break_options_user_form"))
     if a.part:   # 표지와 목차는 본문과 다른 구역이라 본문 쪽 배치와 무관. 전체 조판과 같은 옵션을 그대로 받되 구간 조판에서는 생략
         a.toc, a.cover, a.toc_pages, a.binding = False, None, C.DEFAULT_TOC_PAGES, False
     a.toc_page_values = None   # 렌더러 쪽번호. 책갈피 방식과 쪽 조회용 조판은 None
@@ -102,6 +104,8 @@ def cmd_build(a):
         summary += msg("build_notes_merged", merged=notes.count(M.NoteState.SCOPE_REPEAT))
     if a.footnote_page_dedupe:
         summary += msg("build_notes_dropped", dropped=notes.count(M.NoteState.PAGE_DROP))
+    if builder.one_line_count:
+        summary += msg("build_one_line", n=builder.one_line_count)
     print(msg("build_ok", out=out, n=len(elems), fn=count_footnotes(out), notes=summary))
     if part_line:
         print(part_line)
@@ -445,6 +449,15 @@ def main():
     b.add_argument("--footnote-page-dedupe", action="store_true",
                    help="쪽 중복 각주 정리 (기본 OFF): 같은 쪽에 문구가 같은 각주가 둘 이상이면 첫 각주만 남김. "
                         "쪽은 검수 렌더러의 쪽 배치로 판별 (HWPX는 rhwp, DOCX는 LibreOffice와 poppler)")
+    b.add_argument("--footnote-space", action="store_true",
+                   help="각주 1칸 띄어쓰기 (기본 OFF: 각주 번호 뒤에 문구를 붙여 씀): 각주 번호 뒤에 빈칸 1칸을 두고 "
+                        "둘째 줄을 빈칸 뒤 글자의 시작 위치에 맞춤")
+    b.add_argument("--keep-next", choices=list(C.KEEP_NEXT_CHOICES), default=C.DEFAULT_KEEP_NEXT,
+                   help="제목과 □의 다음 문단과 함께 설정: on=제목을 아래 내용과 같은 쪽에 둠(기본), off=설정 해제. "
+                        "검수 렌더러가 이 설정을 반영하지 않으므로 off는 렌더러와 한/글의 쪽 배치를 같게 함. 내장 양식에 적용")
+    b.add_argument("--widow-orphan", action="store_true",
+                   help="외톨이줄 보호 (기본 OFF): 제목과 본문 계위 문단의 첫 줄이나 마지막 줄 하나만 다른 쪽에 놓이지 않게 함. "
+                        "쪽 아래에 빈 줄이 남을 수 있고 HWPX 검수 렌더러는 이 설정을 반영하지 않음. 내장 양식에 적용")
     b.add_argument("--source-layout", choices=list(C.SOURCE_LAYOUTS), default=C.DEFAULT_SOURCE_LAYOUT,
                    help="표와 그림의 출처 행 줄 나눔: auto=원고에 쓴 줄 그대로(기본), break=출처마다 줄 나눔, inline=한 줄로 이음")
     b.add_argument("--toc", action="store_true",

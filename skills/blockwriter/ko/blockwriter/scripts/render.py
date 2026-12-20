@@ -20,6 +20,7 @@ from typing import NamedTuple
 import config as C
 import toc_refs
 from config import msg
+from form import keep_next_style_names
 
 
 # ── 렌더러 탐색 ────────────────────────────────────────────────────────────
@@ -242,7 +243,7 @@ def render(src: str, outdir: str | None, dpi: int, engine: str, rhwp_opt: str | 
         used = to_pdf(work, pdf, engine, rhwp_opt, png_mode=png_mode and is_hwpx)
         if is_hwpx and used in (C.ENGINE_RHWP, C.ENGINE_RHWP_PNG):
             rhwp = rhwp_opt or find_rhwp()
-            breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
+            breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp) + widow_line_notices(work, rhwp)
     finally:   # 렌더링이 실패해도 검수 사본을 남기지 않음
         if work != src and os.path.exists(work):
             os.remove(work)
@@ -486,7 +487,8 @@ PARA_TAG = f"{{{HWPX_NS['hp']}}}p"
 NON_OBJECT_RUN_TAGS = tuple(f"{{{HWPX_NS['hp']}}}{name}" for name in ("t", "secPr", "ctrl"))
 # rhwp 쪽 배치 출력에서 문단의 줄을 가리키는 항목 종류. 그 밖의 종류(table, partialTable 등)는 개체가 놓인 자리
 PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
-PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_ITEM_PARTIAL_PARAGRAPH = "partialParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, PAGE_ITEM_PARTIAL_PARAGRAPH)
 
 
 class BodyParagraph(NamedTuple):
@@ -496,6 +498,8 @@ class BodyParagraph(NamedTuple):
     own_text: str      # 문단 자신의 글자 (문단에 담긴 개체 안의 글자 제외)
     has_object: bool   # 표, 그림 등 개체를 담은 문단
     text: str          # 개체 안의 글자를 포함한 문구
+    unset_title: bool = False   # 다음 문단과 같은 쪽에 두는 설정이 꺼진 제목 스타일 문단 (build --keep-next off)
+    widow: bool = False         # 외톨이줄 보호 설정 (build --widow-orphan)
 
 
 UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
@@ -510,11 +514,17 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     """문서의 본문 문단마다 (구역 순번, 문단 순번) → BodyParagraph"""
     paras = {}
     with zipfile.ZipFile(path) as z:
-        keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{{{HWPX_NS['hh']}}}paraPr"):
+        keep, widow = set(), set()
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{{{HWPX_NS['hh']}}}paraPr"):
             setting = para_pr.find(".//hh:breakSetting", HWPX_NS)
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+            if setting is not None and setting.get("widowOrphan") == "1":
+                widow.add(para_pr.get("id"))
+        # 내장 양식에서 다음 문단과 함께 설정을 가지는 스타일(제목, □, 요약 상자 제목)의 번호. 설정이 꺼진 문서에서 제목 문단을 찾는 기준
+        title_names = keep_next_style_names()
+        title_styles = {st.get("id") for st in header.iter(f"{{{HWPX_NS['hh']}}}style") if st.get("name") in title_names}
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -522,8 +532,11 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall("hp:run", HWPX_NS) for child in run)
                 # 밴드처럼 표에 담긴 제목은 셀 문단의 글자를 빈칸으로 이어 붙여 알림 줄의 문구로 사용
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(PARA_TAG)) if part)
-                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, text)
+                kept = para.get("paraPrIDRef") in keep
+                paras[(si, pi)] = BodyParagraph(kept, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, text,
+                                                unset_title=not kept and para.get("styleIDRef") in title_styles,
+                                                widow=para.get("paraPrIDRef") in widow)
     return paras
 
 
@@ -540,7 +553,8 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     rhwp의 쪽 배치 기준.
     Why: 검수 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음.
     제목 바로 다음 문단이 글자나 개체를 담은 문단이면 한/글이 설정에 따라 두 문단을 같은 쪽에 두므로 근사 표시(INFO)로 알리고,
-    설정 없는 빈 문단(표와 그림 앞의 빈 문단 등)이면 한/글에서도 제목이 쪽 끝에 남을 수 있으므로 조정 대상(WARN)으로 알림"""
+    설정 없는 빈 문단(표와 그림 앞의 빈 문단 등)이면 한/글에서도 제목이 쪽 끝에 남을 수 있으므로 조정 대상(WARN)으로 알림.
+    설정이 꺼진 제목 스타일 문단(build --keep-next off)은 한/글도 쪽 끝에 그대로 두므로 조정 대상(WARN)으로 알림"""
     if not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
     res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -560,7 +574,7 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or last_frame[(section, item["paraIndex"])] != fi:
+                if not (para.keep_next or para.unset_title) or last_frame[(section, item["paraIndex"])] != fi:
                     break   # 본문 서술이나 다음 쪽으로 이어지는 문단에서 멈춤
                 titles.append(item)
             if not titles:
@@ -572,10 +586,41 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                      for item in reversed(titles)]
             follower = paras.get((section, titles[0]["paraIndex"] + 1), UNKNOWN_PARAGRAPH)
             kept_by_setting = bool(follower.own_text.strip() or follower.has_object)   # 제목의 설정이 아래 내용 문단에 바로 적용되는 배치
-            lines.append(msg("info_page_end_title" if kept_by_setting else "warn_page_end_title",
+            unset = paras.get((section, titles[0]["paraIndex"]), UNKNOWN_PARAGRAPH).unset_title   # 아래 내용과 맞닿은 제목의 설정이 꺼진 배치
+            lines.append(msg("warn_page_end_title_unset" if unset else "info_page_end_title" if kept_by_setting else "warn_page_end_title",
                              page=page["pageIndex"] + 1, titles=", ".join(f"'{title}'" for title in shown)))
     except (json.JSONDecodeError, KeyError, TypeError):
         return [msg("info_page_end_title_skipped", cmd=C.RHWP_PAGES_COMMAND)]
+    return lines
+
+
+def widow_line_notices(path: str, rhwp: str) -> list[str]:
+    """외톨이줄 보호 설정을 가진 문단이 두 쪽에 걸치고 첫 줄이나 마지막 줄 하나만 떨어져 놓인 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+    Why: 검수 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있음. 한/글은 이 문단의 줄을 다음 쪽으로 옮기므로 앞 쪽 아래에 빈 줄이 남고 뒤 쪽의 배치가 달라짐.
+    설정을 가진 문단이 없는 문서(기본)와 쪽 배치 출력을 읽지 못한 경우는 빈 목록"""
+    paras = body_paragraphs(path)
+    if not any(para.widow for para in paras.values()) or not rhwp_supports(rhwp, C.RHWP_PAGES_COMMAND, C.RHWP_PAGES_JSON_FLAG):
+        return []
+    res = subprocess.run([rhwp, C.RHWP_PAGES_COMMAND, path, C.RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    lines = []
+    try:
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        for (page, items), (next_page, next_items) in zip(frames, frames[1:]):
+            if not items or not next_items or next_page["section"] != page["section"]:
+                continue
+            head, tail = items[-1], next_items[0]
+            para = paras.get((page["section"], head["paraIndex"]), UNKNOWN_PARAGRAPH)
+            if not para.widow or PAGE_ITEM_PARTIAL_PARAGRAPH not in (head["kind"], tail["kind"]) or head["paraIndex"] != tail["paraIndex"]:
+                continue
+            first_alone = head["startLine"] == 0 and head["endLine"] - head["startLine"] == 1
+            last_alone = tail["endLine"] == tail["lineSegs"]["count"] and tail["endLine"] - tail["startLine"] == 1
+            if first_alone or last_alone:
+                lines.append(msg("info_widow_line", page=page["pageIndex"] + 1, next_page=next_page["pageIndex"] + 1,
+                                 text=para.text.strip()[:C.PAGE_END_TITLE_CHARS],
+                                 side=msg("widow_side_first" if first_alone else "widow_side_last")))
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return []
     return lines
 
 

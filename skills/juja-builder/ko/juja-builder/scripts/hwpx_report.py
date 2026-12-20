@@ -33,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import uuid
 import warnings
 import zipfile
@@ -267,6 +268,44 @@ FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio"
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # 한/글이 받는 값의 범위 (%)
               "size": (7, 20), "margin": (10, 200)}   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
+# 조판 조정 줄의 한 줄로 입력 항목. 값 없이 항목 이름만 쓰고 표는 뒤에 열 번호, 행 번호, 부속 행 이름을 붙일 수 있음 ('한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처')
+FIT_ONE_LINE = "oneline"                                  # 조판 조정에 담는 키. 값은 항목마다의 대상(OneLine)을 담은 튜플
+FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # 항목 이름. 낱말 사이 빈칸은 유무와 관계없이 일치 (긴 이름부터 대조)
+FIT_COLUMN_WORDS = ("열", "cols", "col", "columns")        # 열 번호에 붙여 쓰거나 띄어 쓸 수 있는 낱말
+FIT_ROW_WORDS = ("행", "rows", "row")                      # 행 번호에 붙여 쓰거나 띄어 쓸 수 있는 낱말
+# 표와 그림에 붙는 부속 행의 이름. 부속 행은 표의 전체 폭에 걸친 한 칸이므로 번호 대신 이름으로 지정 ('한 줄 출처')
+FIT_ATTACHED_WORDS = {"단위": "unit", "unit": "unit", "출처": "source", "source": "source", "주석": "note", "note": "note"}
+FIT_ATTACHED_KINDS = ("unit", "source", "note")
+ONE_LINE_RE = re.compile(r"^(?:%s)(?![A-Za-z])\s*(.*)$" % "|".join(r"\s*".join(map(re.escape, w.split())) for w in FIT_ONE_LINE_WORDS),
+                         re.IGNORECASE)
+ONE_LINE_SPAN_RE = re.compile(r"^(\d+)(?:-(\d+))?(\D*)$")   # 번호 하나('3') 또는 구간('3-6')과 뒤에 붙여 쓴 낱말('3-6열')
+HWPX_LINE_WRAP_SQUEEZE = "SQUEEZE"   # 한 줄로 입력의 저장값 (문단 모양과 셀의 lineWrap). 한/글이 자간을 줄여 글자를 한 줄에 담음
+# 한 줄로 입력의 알림 기준. 글자를 한 줄에 담는 데 필요한 압축 폭의 추정값이 기준을 넘으면 build가 WARN으로 알림
+# Why 자간 -6: 나눔바른고딕 한글은 글자 폭 0.892em에 글자 모양의 평균 폭이 0.83em이므로 자간 -6% 부근부터 이웃 글자가 맞닿음 (글꼴 파일의 글자 폭과 윤곽선 폭 기준)
+ONE_LINE_WARN_SPACING = -6      # hwpx: 한/글이 줄이는 자간의 추정값 (%)
+# Why 장평 90: 이보다 좁은 글자는 주변 문단과 글자 폭이 구별됨
+ONE_LINE_WARN_RATIO = 90        # docx: build가 계산하여 기록하는 장평 (%)
+ONE_LINE_DOCX_SLACK = 0.02      # docx의 한 줄로 입력이 장평을 계산할 때 줄 폭에서 남기는 여유 (줄 폭 대비 비율). 글자 폭 추정의 오차로 글자가 다음 줄로 넘어가지 않게 함
+ONE_LINE_SAMPLE_CHARS = 20      # 한 줄로 입력 알림 줄에 표시하는 문구의 글자 수 상한
+# 글자 폭 추정용 나눔바른고딕 글자 폭 (글자 크기 배수). 한 줄로 입력의 압축 폭과 각주 내어쓰기 폭 계산에 사용. 굵은 글꼴도 같은 폭
+# 표에 없는 글자는 동아시아 전각과 모호 폭 문자(한글, 한자, 기호)는 한글 폭, 그 밖은 반각 폭으로 셈
+GLYPH_EM = {
+    '!': 0.446, '"': 0.297, '#': 0.583, '$': 0.583, '%': 0.892, '&': 0.892, "'": 0.297, '(': 0.446, ')': 0.446,
+    '*': 0.446, '+': 0.583, ',': 0.297, '-': 0.583, '.': 0.297, '/': 0.446, '0': 0.583, '1': 0.583, '2': 0.583,
+    '3': 0.583, '4': 0.583, '5': 0.583, '6': 0.583, '7': 0.583, '8': 0.583, '9': 0.583, ':': 0.297, ';': 0.297,
+    '<': 0.446, '=': 0.583, '>': 0.446, '?': 0.669, '@': 1.052, 'A': 0.644, 'B': 0.627, 'C': 0.639, 'D': 0.721,
+    'E': 0.596, 'F': 0.554, 'G': 0.71, 'H': 0.718, 'I': 0.247, 'J': 0.41, 'K': 0.626, 'L': 0.529, 'M': 0.884, 'N': 0.71,
+    'O': 0.752, 'P': 0.586, 'Q': 0.752, 'R': 0.61, 'S': 0.592, 'T': 0.621, 'U': 0.696, 'V': 0.635, 'W': 0.961,
+    'X': 0.617, 'Y': 0.611, 'Z': 0.594, '[': 0.446, '\\': 0.961, ']': 0.446, '^': 0.434, '_': 0.446, '`': 0.297,
+    'a': 0.56, 'b': 0.588, 'c': 0.49, 'd': 0.588, 'e': 0.559, 'f': 0.34, 'g': 0.588, 'h': 0.592, 'i': 0.244, 'j': 0.301,
+    'k': 0.53, 'l': 0.244, 'm': 0.892, 'n': 0.592, 'o': 0.577, 'p': 0.588, 'q': 0.588, 'r': 0.383, 's': 0.475,
+    't': 0.357, 'u': 0.592, 'v': 0.53, 'w': 0.788, 'x': 0.528, 'y': 0.53, 'z': 0.473, '{': 0.446, '|': 0.446, '}': 0.446,
+    '~': 0.669, '·': 0.446, '‘': 0.303, '’': 0.303, '“': 0.446, '”': 0.446,
+}
+HANGUL_EM = 0.892               # 한글 1자 폭 (글자 크기 배수)
+SPACE_GLYPH_EM = 0.224          # 글꼴의 빈칸 폭 (글자 크기 배수). Word가 그리는 빈칸 폭
+SPACE_EM = 0.5                  # 한/글의 빈칸 폭 (글자 크기 배수). 스켈레톤 글자 모양이 글꼴 빈칸 폭을 쓰지 않아 글자 크기의 절반. docx는 빈칸에 자간을 더해 같은 폭으로 맞춤
+KEEP_NEXT_STYLE_NAMES: frozenset = frozenset()   # 기본 양식에서 다음 문단과 함께 설정을 가지는 제목 스타일의 이름. 설정을 끈 문서의 쪽 끝 제목 점검에 쓰며 proposal.py가 설정부의 스타일 표로 채움
 LINE_PERCENT_FALLBACK = 100     # 줄 간격이 글자 크기 대비 %가 아닌 스타일의 줄 높이 추정에 쓰는 값 (%)
 SOURCE_PAREN_EXCLUDE = ("주",)   # 괄호형 출처 표지에서 뺄 표기. (주)는 주식회사 약칭이므로 출처 줄로 보지 않음
 LANG_TAG_RE = re.compile(r"[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")
@@ -595,17 +634,96 @@ def source_row_height(text: str, line_h: float) -> int:
     return round(ROW_BASE_H + line_h * text.count("\n"))
 
 
+@dataclass(frozen=True)
+class OneLine:
+    """한 줄로 입력 항목 하나의 대상. cols와 rows는 표의 열 번호와 행 번호 (1부터, None은 지정 없음), attached는 부속 행의 종류.
+    열과 행을 함께 지정한 항목은 겹치는 칸, 한쪽만 지정한 항목은 그 열이나 행의 모든 칸이 대상"""
+    cols: frozenset | None = None
+    rows: frozenset | None = None
+    attached: frozenset = frozenset()
+
+    @property
+    def whole(self) -> bool:
+        """대상 지정이 없는 항목. 표의 모든 칸과 부속 행이 대상"""
+        return self.cols is None and self.rows is None and not self.attached
+
+    @property
+    def picks_cells(self) -> bool:
+        """표의 칸을 고르는 항목. 부속 행 이름만 적은 항목은 칸을 고르지 않음"""
+        return self.cols is not None or self.rows is not None or not self.attached
+
+
+def parse_one_line(spec: str) -> OneLine | None:
+    """한 줄로 입력 항목의 대상 지정 글자('3-6열', '2-4행', '3-6열 2-4행', '출처', 'cols 3-6 rows 2-4')를 읽는다. 읽지 못하면 None.
+    번호 뒤에 붙여 쓴 낱말('3-6열')과 번호 앞에 띄어 쓴 낱말('cols 3-6')이 번호의 종류를 정하고 낱말이 없는 번호는 열 번호"""
+    picked: dict[str, set[int]] = {"cols": set(), "rows": set()}
+    attached: set[str] = set()
+    pending: list[int] = []   # 종류가 아직 정해지지 않은 번호 ('2 4-6열'의 2)
+    axis, after_name = None, False
+    for token in spec.lower().split():
+        word_axis = "cols" if token in FIT_COLUMN_WORDS else "rows" if token in FIT_ROW_WORDS else None
+        if word_axis:
+            if pending:   # '3-6 열'처럼 번호 뒤에 띄어 쓴 낱말
+                picked[word_axis].update(pending)
+                pending = []
+            elif not (after_name and word_axis == "rows"):   # '출처 행'의 '행'은 부속 행 이름에 속한 낱말
+                axis = word_axis
+            after_name = False
+            continue
+        after_name = False
+        name = next((token[:-len(w)] for w in FIT_ROW_WORDS if token.endswith(w) and token[:-len(w)] in FIT_ATTACHED_WORDS), token)
+        if name in FIT_ATTACHED_WORDS:
+            attached.add(FIT_ATTACHED_WORDS[name])
+            after_name = True
+            continue
+        span = ONE_LINE_SPAN_RE.match(token)
+        if span is None or int(span.group(1)) < 1 or int(span.group(2) or span.group(1)) < int(span.group(1)):
+            return None
+        numbers = range(int(span.group(1)), int(span.group(2) or span.group(1)) + 1)
+        suffix = span.group(3)
+        suffix_axis = "cols" if suffix in FIT_COLUMN_WORDS else "rows" if suffix in FIT_ROW_WORDS else None
+        if suffix and suffix_axis is None:
+            return None
+        if suffix_axis:
+            picked[suffix_axis].update(pending)
+            picked[suffix_axis].update(numbers)
+            pending = []
+        elif axis:
+            picked[axis].update(numbers)
+        else:
+            pending.extend(numbers)
+    picked["cols"].update(pending)
+    return OneLine(frozenset(picked["cols"]) or None, frozenset(picked["rows"]) or None, frozenset(attached))
+
+
 def parse_fit(spec: str) -> tuple[dict[str, float], list[str]]:
-    """조판 조정 줄의 값을 {항목: 증감}으로 읽는다. 읽지 못한 조각은 따로 돌려준다"""
+    """조판 조정 줄의 값을 {항목: 증감}으로 읽는다. 한 줄로 입력 항목은 {FIT_ONE_LINE: 항목마다의 대상(OneLine)을 담은 튜플}.
+    읽지 못한 조각은 따로 돌려준다"""
     vals: dict[str, float] = {}
     bad: list[str] = []
+    specs: list[str] = []   # 한 줄로 입력 항목마다의 대상 지정 글자
+    open_spec = False       # 직전 조각이 대상을 지정한 한 줄로 입력 항목. 쉼표로 이어 쓴 지정('한 줄 2, 4-6열')을 같은 항목으로 읽음
     for piece in filter(None, (s.strip() for s in re.split(r"[,，]", spec))):
+        one_line = ONE_LINE_RE.match(piece)
+        if one_line is not None:
+            open_spec = parse_one_line(one_line.group(1)) is not None and bool(one_line.group(1).strip())
+            if parse_one_line(one_line.group(1)) is None:
+                bad.append(piece)
+            else:
+                specs.append(one_line.group(1))
+            continue
+        if open_spec and parse_one_line(piece) is not None and parse_one_line(f"{specs[-1]} {piece}") is not None:
+            specs[-1] = f"{specs[-1]} {piece}"
+            continue
+        open_spec = False
         m = FIT_ITEM_RE.match(piece)
         key = FIT_KEYS.get(re.sub(r"\s+", "", m.group(1)).lower()) if m else None
         if key is None:
             bad.append(piece)
         else:
             vals[key] = float(m.group(2))
+    if specs:
+        vals[FIT_ONE_LINE] = tuple(parse_one_line(s) for s in specs)
     return vals, bad
 
 
@@ -626,7 +744,8 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
             out.append(e)
             continue
         vals, bad = parse_fit(e.data["spec"])
-        issues += [f"[조판 조정 값] '{e.text}'의 '{p}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재" for p in bad]
+        issues += [f"[조판 조정 값] '{e.text}'의 '{p}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
+                   "한 줄로 입력은 '한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처' 형식으로 기재" for p in bad]
         if e.data["range"] == "end":
             if ranged is None:
                 issues.append(f"[조판 조정 구간] '{e.text}' 앞에 시작 줄이 없음")
@@ -676,6 +795,102 @@ def fit_row_pad_scale(fit: dict | None, height_scale: float) -> float:
 def fit_line_scale(base: float | None, fit: dict | None) -> float:
     """조판 조정의 줄 간격 증감이 줄 높이에 주는 배율. 표 행의 최소 높이에 곱한다"""
     return fit_value("line", base, fit) / base if base and (fit or {}).get("line") else 1.0
+
+
+def one_line_cells(fit: dict | None, nrow: int, ncol: int) -> frozenset:
+    """한 줄로 입력을 적용할 표의 칸 (행, 열, 0부터). 행 번호는 머리글 행을 포함한 표의 행.
+    항목 하나에 열과 행을 함께 지정하면 겹치는 칸, 한쪽만 지정하면 그 열이나 행의 모든 칸, 지정이 없으면 모든 칸. 여러 항목의 대상은 모두 적용.
+    병합한 칸은 병합의 첫 칸(왼쪽 위)의 위치로 판단"""
+    cells: set[tuple[int, int]] = set()
+    for item in (fit or {}).get(FIT_ONE_LINE) or ():
+        if not item.picks_cells:
+            continue
+        rows = range(nrow) if item.rows is None else [r - 1 for r in item.rows if r <= nrow]
+        cols = range(ncol) if item.cols is None else [c - 1 for c in item.cols if c <= ncol]
+        cells.update((r, c) for r in rows for c in cols)
+    return frozenset(cells)
+
+
+def one_line_attached(fit: dict | None) -> frozenset:
+    """한 줄로 입력을 적용할 부속 행의 종류 (unit, source, note). 이름을 적은 종류와 대상 지정이 없는 항목의 모든 종류"""
+    kinds: set[str] = set()
+    for item in (fit or {}).get(FIT_ONE_LINE) or ():
+        kinds.update(FIT_ATTACHED_KINDS if item.whole else item.attached)
+    return frozenset(kinds)
+
+
+def attached_row_kind(text: str) -> str:
+    """표와 그림 아래 투명 행의 종류. 주석 표지로 시작하는 행은 note, 그 밖의 행은 source"""
+    return "note" if not source_label(text)[0] and any(text.startswith(m) for m in NOTE_ROW_MARKS) else "source"
+
+
+def chunk_fit(fit: dict | None, start: int, count: int) -> dict | None:
+    """물리 분할한 청크 표의 조판 조정. 한 줄로 입력의 행 번호를 청크의 행 번호로 옮긴다.
+    청크는 머리글 행(1행) 뒤에 원래 표의 start행(0부터)부터 count개 행을 둔 표. 청크 밖의 행 번호는 뺀다"""
+    items = (fit or {}).get(FIT_ONE_LINE)
+    if not items:
+        return fit
+    moved = tuple(item if item.rows is None else OneLine(
+        item.cols, frozenset(1 if r == 1 else r - start + 1 for r in item.rows if r == 1 or start < r <= start + count), item.attached) for item in items)
+    return {**fit, FIT_ONE_LINE: moved}
+
+
+def glyph_em(ch: str, space_em: float) -> float:
+    """글자 1자의 폭 (글자 크기 배수, 장평 100% 기준). 빈칸은 형식별 폭(space_em), 그 밖은 나눔바른고딕 글자 폭"""
+    if ch == " ":
+        return space_em
+    if ch in GLYPH_EM:
+        return GLYPH_EM[ch]
+    return HANGUL_EM if unicodedata.east_asian_width(ch) in ("W", "F", "A") else HALFWIDTH_EM
+
+
+def text_width(text: str, size_hu: float, ratio: float = 100, spacing: float = 0, space_em: float = SPACE_EM) -> float:
+    """글자를 한 줄로 늘어놓은 폭의 추정값 (HWPUNIT). 글자 폭은 글자 크기 x (글꼴 폭 x 장평 + 자간).
+    빈칸은 장평과 관계없이 space_em 폭으로 셈 (한/글의 고정 빈칸과 docx가 자간으로 맞춘 빈칸)"""
+    shown = "".join(seg for kind, seg in inline_segments(text) if kind != "footnote")
+    return sum(size_hu * ((space_em if ch == " " else glyph_em(ch, space_em) * ratio / 100) + spacing / 100) for ch in shown)
+
+
+def squeeze_spacing(text: str, size_hu: float, ratio: float, spacing: float, room: float) -> float:
+    """글자를 폭 room의 한 줄에 담는 데 필요한 자간 증감의 추정값 (%p, 0 이하). 이미 한 줄에 담기는 글자는 0.
+    한/글의 한 줄로 입력은 자간을 줄여 글자를 한 줄에 담으므로 이 값으로 압축의 정도를 추정.
+    넘친 폭을 글자 수와 글자 크기로 나눈 값이 글자마다 줄일 자간"""
+    count = len("".join(seg for kind, seg in inline_segments(text) if kind != "footnote"))
+    over = text_width(text, size_hu, ratio, spacing) - room
+    return -over * 100 / (count * size_hu) if count and over > 0 else 0.0
+
+
+def squeeze_ratio(text: str, size_hu: float, ratio: float, spacing: float, room: float) -> float:
+    """글자를 폭 room의 한 줄에 담는 데 필요한 장평 증감의 추정값 (%p, 0 이하의 정수). 이미 한 줄에 담기는 글자는 0.
+    글자 폭의 합에서 장평에 비례하는 부분(글꼴 폭 x 장평)만 줄어들므로 빈칸과 자간이 차지하는 폭을 뺀 나머지 폭의 비율로 계산.
+    장평은 정수 %로 기록하므로 내림"""
+    total = text_width(text, size_hu, ratio, spacing)
+    scaled = text_width(text.replace(" ", ""), size_hu, ratio, 0)   # 장평에 비례하는 폭 (빈칸과 자간 제외)
+    if total <= room or scaled <= 0:
+        return 0.0
+    return min(0.0, math.floor(ratio * (room - (total - scaled)) / scaled) - ratio)
+
+
+def squeezed(fit: dict | None, delta: float) -> dict | None:
+    """장평 증감 delta를 더한 조판 조정. 한 줄로 입력을 장평으로 옮겨 적는 형식(docx)이 조판 조정의 장평과 같은 경로로 기록"""
+    return {**(fit or {}), "ratio": (fit or {}).get("ratio", 0) + delta} if delta else fit
+
+
+def note_prefix_em(number: str, suffix: str, space_em: float) -> float:
+    """각주 번호, 번호 뒤 문자, 빈칸 1칸의 폭 (글자 크기 배수). 각주 번호 뒤에 빈칸을 둔 각주의 둘째 줄을 빈칸 뒤 글자에 맞추는 내어쓰기 폭"""
+    return sum(glyph_em(ch, space_em) for ch in number + suffix) + space_em
+
+
+def one_line_warning(found: list[tuple[float, str]], title: str | None, item: str, limit: float) -> str:
+    """한 줄로 입력의 압축 폭이 알림 기준을 넘은 대상의 WARN 줄. found는 (추정값, 문구) 목록, title은 표 제목(문단은 None), item은 자간 또는 장평"""
+    value, sample = min(found)
+    sample = "".join(seg for kind, seg in inline_segments(sample) if kind != "footnote")[:ONE_LINE_SAMPLE_CHARS]
+    tail = ("압축 폭이 크므로 렌더링 PNG에서 글자의 겹침과 폭을 확인하고 압축이 부자연스러우면 줄 정리에서 고른 단계의 수단이나 열 폭 조정으로 대체 "
+            "(SKILL.md 조판 절의 한 줄로 입력)")
+    if title is None:
+        return f"WARN: [한 줄로 입력] '{sample}' 추정 {item} {value:.0f}% (알림 기준 {limit}% 미만). {tail}"
+    return (f"WARN: [한 줄로 입력] 표 '{title}'의 칸 {len(found)}개가 알림 기준 {limit}% 미만의 {item} 필요 "
+            f"(최저 추정 {item} {value:.0f}%, '{sample}'). {tail}")
 
 
 def _parse_table(rows: list[str], elems: list[Element]) -> Element:
@@ -748,6 +963,14 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
             issues.append(emphasis_lint(e))
         if e.kind == "table" and not e.text:
             issues.append("[표 캡션 없음] 표 앞 줄에 '<표> 제목' 형식 캡션 권장")
+        for item in (e.data.get("fit", {}).get(FIT_ONE_LINE) or ()) if e.kind == "table" and not e.data.get("split_done") else ():
+            nrow, ncol = len(e.data["rows"]), max(len(r) for r in e.data["rows"])
+            if over := sorted(c for c in item.cols or () if c > ncol):
+                issues.append(f"[조판 조정 값] 표 '{e.text[:30] or '-'}'의 한 줄로 입력 열 번호({', '.join(map(str, over))})가 표의 열 수({ncol})를 넘음. "
+                              f"열 번호는 1부터 {ncol}까지")
+            if over := sorted(r for r in item.rows or () if r > nrow):
+                issues.append(f"[조판 조정 값] 표 '{e.text[:30] or '-'}'의 한 줄로 입력 행 번호({', '.join(map(str, over))})가 표의 행 수({nrow})를 넘음. "
+                              f"행 번호는 머리글 행을 포함하여 1부터 {nrow}까지")
     return [release_escapes(s) for s in issues + lint_source_position(elems)]
 
 
@@ -1031,11 +1254,18 @@ def lines_to_height(lines: int, pad_scale: float = 1.0) -> int:
 
 
 def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list, hspans: list,
-                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0) -> list[int]:
+                char_scale: float = 1.0, margin: tuple = CELL_MARGIN, pad_scale: float = 1.0, one_line: frozenset = frozenset()) -> list[int]:
     """병합을 반영한 행별 최소 높이. 셀 글자 폭과 열 폭으로 접힘 줄 수를 추정 (한/글과 Word는 내용에 맞춰 확장).
     행 인덱스는 머리글 포함 원고 행 기준.
     Why: 자동 세로 병합 구간의 라벨을 행마다 세면 병합된 모든 행이 라벨 줄 수만큼 커짐.
-    세로 병합 라벨은 행 높이 산정에서 빼고, 구간 행 높이 합이 라벨 높이보다 작을 때만 부족분을 구간 행에 고르게 더함."""
+    세로 병합 라벨은 행 높이 산정에서 빼고, 구간 행 높이 합이 라벨 높이보다 작을 때만 부족분을 구간 행에 고르게 더함.
+    one_line은 한 줄로 입력을 적용한 칸(행, 열, 0부터). 그 칸은 접히지 않으므로 개행 단위 줄 수로 셈"""
+
+    def count(ri: int, ci: int) -> int:
+        if (ri, ci) in one_line:
+            return rows[ri][ci].count("\n") + 1
+        return cell_line_count(rows[ri][ci], span_w.get((ri, ci), widths[ci]), char_scale, margin)
+
     anchors_v = {(hdr + r0, c): hdr + r1 for c, r0, r1 in vspans}
     covered = {(r, c) for (a, c), b in anchors_v.items() for r in range(a + 1, b + 1)}
     span_w = {}
@@ -1044,11 +1274,11 @@ def row_heights(rows: list[list[str]], widths: list[int], hdr: int, vspans: list
         covered |= {(r, c) for r in range(ri, anchors_v.get((ri, c0), ri) + 1) for c in range(c0 + 1, c1 + 1)}   # 직사각형 병합은 아래 행의 칸도 제외
     heights = []
     for ri, row in enumerate(rows):
-        lines = [cell_line_count(v, span_w.get((ri, ci), widths[ci]), char_scale, margin) for ci, v in enumerate(row)
+        lines = [count(ri, ci) for ci, v in enumerate(row)
                  if (ri, ci) not in covered and (ri, ci) not in anchors_v]
         heights.append(lines_to_height(max(lines, default=1), pad_scale))
     for (a, c), b in anchors_v.items():
-        need = lines_to_height(cell_line_count(rows[a][c], span_w.get((a, c), widths[c]), char_scale, margin), pad_scale)
+        need = lines_to_height(count(a, c), pad_scale)
         short = need - sum(heights[a:b + 1])
         if short > 0:
             n = b - a + 1
@@ -1219,11 +1449,11 @@ def emphasis_lint(e: Element) -> str:
 def split_table(e: Element, rows: list[list[str]], widths: list[int]) -> list[Element]:
     """장표 물리 분할. 청크마다 제목행을 다시 붙이고 캡션에 (순번)을 덧붙임.
     widths는 분할 전 표 전체로 산정한 열 폭. 청크마다 다시 산정하면 청크 사이의 열 경계가 어긋나므로 모든 청크가 공유"""
-    chunks = [rows[i:i + LONG_TABLE_ROWS - 1] for i in range(1, len(rows), LONG_TABLE_ROWS - 1)]
+    step = LONG_TABLE_ROWS - 1
     return [Element("table", f"{e.text} ({k})" if e.text else "",
-                    data={**e.data, "rows": [rows[0]] + chunk, "split_done": True, "split_widths": widths,
-                          "emphasis_offset": (k - 1) * (LONG_TABLE_ROWS - 1)})
-            for k, chunk in enumerate(chunks, 1)]
+                    data={**e.data, "rows": [rows[0]] + rows[i:i + step], "split_done": True, "split_widths": widths,
+                          "emphasis_offset": (k - 1) * step, "fit": chunk_fit(e.data.get("fit"), i, step)})
+            for k, i in enumerate(range(1, len(rows), step), 1)]
 
 
 def parse_toc_kinds(spec: str, allowed: tuple[str, ...], option: str) -> tuple[str, ...]:
@@ -1652,6 +1882,8 @@ class Builder(TocMarks):
         self.long_table_mode = "engine"
         self.cell_break = False
         self.after_block = False
+        self.note_space = False       # 각주 띄어쓰기 (build --footnote-space): 각주 번호 뒤에 빈칸을 두고 둘째 줄을 빈칸 뒤 글자에 맞춤
+        self.one_line_count = 0       # 한 줄로 입력을 적용한 문단과 셀의 수 (원고의 조판 조정 줄)
         self.notes = NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리. 조판 명령이 옵션에 맞는 기록으로 교체
         self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). 저장 전에 기록
         self.letter = None            # 제출문 (build --letter). 표지와 목차 사이의 한 쪽
@@ -1741,6 +1973,9 @@ class Builder(TocMarks):
             text = self.manual_symbol.get(role, "") + text
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
+        if (self.fit or {}).get(FIT_ONE_LINE):
+            self._note_one_line(text, r["char_pr_id_ref"], self.body_w - self._para_lead(r["para_pr_id_ref"], r["char_pr_id_ref"]))
+            r["para_pr_id_ref"] = self._one_line_pp(r["para_pr_id_ref"])
 
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
@@ -1828,6 +2063,8 @@ class Builder(TocMarks):
         el = p.add_footnote(text).element
         if not el.get("instId"):   # 상호참조가 가리킬 id. 구버전 라이브러리는 기록하지 않음
             el.set("instId", new_object_id())
+        if self.note_space:
+            self._space_note(el)
         self.notes.remember((el.get("instId"), el.get("number"), chr(int(el.get("suffixChar", "41")))))
 
     def find_note_positions(self) -> list[tuple[int, int, bool]]:
@@ -1952,6 +2189,62 @@ class Builder(TocMarks):
         """글자 모양의 글자 크기(pt)"""
         el = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
         return int(el.get("height")) / 100 if el is not None and el.get("height", "").isdigit() else 10.0
+
+    def _one_line_pp(self, pp) -> str:
+        """한 줄로 입력을 켠 문단 모양. 한/글이 문단의 글자를 자간 조정으로 한 줄에 담음 (문단 모양의 한 줄로 입력 설정)"""
+        key = (str(pp), "ONELINE")
+        if key not in self._align_pp:
+            self._align_pp[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, break_setting={"line_wrap": HWPX_LINE_WRAP_SQUEEZE})
+        return self._align_pp[key]
+
+    def _para_lead(self, pp, cp) -> float:
+        """문단의 좌우 여백과 글머리가 줄 폭에서 차지하는 폭 (HWPUNIT). 여백은 새 한/글 값(hp:case), 없으면 구형 값(hp:default)의 절반"""
+        node = self.header.element.find(f".//{HH}paraPr[@id='{pp}']")
+        case = node.find(f".//{HP}case/{HH}margin")
+        margin, scale = (case, 1) if case is not None else (node.find(f".//{HP}default/{HH}margin"), 0.5)
+        side = sum(int(v.get("value")) * scale for v in margin if v.tag.rsplit("}", 1)[-1] in ("left", "right")) if margin is not None else 0
+        head = node.find(f"{HH}heading")
+        bullet = self.header.element.find(f".//{HH}bullet[@id='{head.get('idRef')}']") if head is not None and head.get("type") == "BULLET" else None
+        para_head = bullet.find(f"{HH}paraHead") if bullet is not None else None
+        if para_head is None:
+            return side
+        size = self._char_metrics(cp)[0]
+        offset = int(para_head.get("textOffset", "0"))
+        if para_head.get("textOffsetType", "PERCENT") == "PERCENT":
+            offset = size * offset / 100
+        return side + size * glyph_em(bullet.get("char", "-"), SPACE_EM) + offset
+
+    def _note_one_line(self, text: str, cp, room: float):
+        """한 줄로 입력을 적용한 문단 하나를 집계하고 추정 자간이 알림 기준보다 작으면 WARN으로 알린다.
+        Why: 한/글은 한 줄로 입력의 압축 폭에 하한을 두지 않으므로 넘친 폭이 큰 글자는 서로 겹쳐 표시됨"""
+        self.one_line_count += 1
+        size, ratio, spacing = self._char_metrics(cp)
+        squeezed_spacing = spacing + squeeze_spacing(text, size, ratio, spacing, room)
+        if squeezed_spacing < ONE_LINE_WARN_SPACING:
+            print(one_line_warning([(squeezed_spacing, text)], None, "자간", ONE_LINE_WARN_SPACING))
+
+    def _space_note(self, note):
+        """각주 번호 뒤에 빈칸 1칸을 두고 각주 문단의 내어쓰기 폭을 번호, 번호 뒤 문자, 빈칸의 폭으로 지정. 둘째 줄이 빈칸 뒤 글자의 시작 위치에서 시작.
+        번호 자릿수마다 폭이 다르므로 각주마다 그 각주의 번호로 계산. 구간 조판은 전체 문서의 번호"""
+        para = note.find(f".//{HP}subList/{HP}p")
+        texts = [t for t in para.iter(f"{HP}t")] if para is not None else []
+        if not texts:
+            return
+        texts[0].text = " " + (texts[0].text or "")
+        frame = getattr(self, "part_frame", None)
+        number = str(int(note.get("number")) + (frame.notes if frame and frame.notes else 0))
+        size, ratio, spacing = self._char_metrics(texts[0].getparent().get("charPrIDRef"))
+        hang = round(size * (note_prefix_em(number, chr(int(note.get("suffixChar", "41"))), SPACE_EM) * ratio / 100
+                             + (len(number) + 2) * spacing / 100))
+        key = (para.get("paraPrIDRef"), "NOTESPACE", hang)
+        if key not in self._align_pp:
+            pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=para.get("paraPrIDRef"), margins={"intent": -hang})
+            node = self.header.element.find(f".//{HH}paraPr[@id='{pp}']")
+            for intent in node.iterfind(f".//{HP}default//*"):   # 구형 한/글용 저장값(hp:default)은 새 값의 2배로 기록
+                if intent.tag.endswith("}intent"):
+                    intent.set("value", str(-2 * hang))
+            self._align_pp[key] = pp
+        para.set("paraPrIDRef", self._align_pp[key])
 
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """조판 조정의 줄 간격 증감을 더한 문단 모양. 줄 간격이 글자 크기 대비 %가 아닌 문단 모양은 그대로 둔다"""
@@ -2182,8 +2475,9 @@ class Builder(TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
-        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None, one_line_w: float | None = None):
+        """표 안의 투명 병합 행 (단위, 자료). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리.
+        one_line_w는 한 줄로 입력을 적용한 행의 표 폭 (HWPUNIT). 행의 줄(개행)마다 한 줄에 담김"""
         no_border = self._border_fill([])
         u = self.refs(role)
         cp = self._fit_cp(u["char_pr_id_ref"], fit)
@@ -2193,6 +2487,13 @@ class Builder(TocMarks):
             text = f"{label}\t{body}"
             pp = self._hanging_pp(pp, label_hang_hu(label, *self._char_metrics(cp)))
         t.set_cell_text(ri, 0, text)
+        if one_line_w is not None:   # 셀의 한 줄로 입력 설정으로 기록하고 가장 많이 압축되는 줄로 알림 여부를 판단
+            sub_list = t.cell(ri, 0).element.find(f"{HP}subList")
+            if sub_list is not None:
+                sub_list.set("lineWrap", HWPX_LINE_WRAP_SQUEEZE)
+            metrics = self._char_metrics(cp)
+            room = one_line_w - CELL_MARGIN[0] - CELL_MARGIN[1] - (label_hang_hu(label, *metrics) if label else 0)
+            self._note_one_line(min(body.split("\n"), key=lambda ln: squeeze_spacing(ln, *metrics, room)), cp, room)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style"]))
@@ -2290,10 +2591,11 @@ class Builder(TocMarks):
         t.set_column_widths(widths)
         bf = {}
         fit = e.data.get("fit")
+        attached, table_w = one_line_attached(fit), sum(widths)   # 한 줄로 입력을 적용할 부속 행의 종류
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit, table_w if "unit" in attached else None)
         for k, src in enumerate(sources):  # 자료 행: 표 아래 투명 병합 셀, 좌측 정렬
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit, table_w if attached_row_kind(src) in attached else None)
         for ci in range(ncol):
             sides = edge_sides(ci, ci, ncol)
             bf[(ci, True)] = self._border_fill(sides, HEADER_FILL)
@@ -2303,12 +2605,16 @@ class Builder(TocMarks):
         line_scale = fit_line_scale(self._line_percent(self.refs("table_cell")["para_pr_id_ref"]), fit)
         size_scale = fit_size_scale(self._char_pt(cell_cp), fit)
         height_scale = line_scale * size_scale
+        one_line = one_line_cells(fit, nrow, ncol)   # 한 줄로 입력을 적용할 칸. 셀의 한 줄로 입력 설정으로 기록
+        tight: list[tuple[float, str]] = []   # 추정 자간이 알림 기준보다 작은 칸 (자간, 문구)
         heights = [round(h * height_scale) for h in row_heights(rows, widths, hdr, vspans, hspans, fit_char_scale(fit) * size_scale,
-                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale))]
+                                                                 fit_cell_margin(fit), fit_row_pad_scale(fit, height_scale), one_line)]
         total_h = sum(heights)
+        span_end = {(ri, c0): c1 for ri, c0, c1 in hspans}   # 가로 병합 칸의 끝 열 (칸 폭 계산)
         for ri, row in enumerate(rows):
             row_h = heights[ri]
             for ci, val in enumerate(row):
+                squeeze = (ri, ci) in one_line and val.strip() not in ("", "^", "<")
                 val, bullet_roles = cell_lines(val, self._cell_line_role)
                 t.set_cell_text(ri + head, ci, val, split_paragraphs=True)
                 cell = t.cell(ri + head, ci)
@@ -2335,6 +2641,17 @@ class Builder(TocMarks):
                         if strong:
                             run_cp = self._run_style(run_cp, bold=True)
                         run.set("charPrIDRef", self._fit_cp(run_cp, fit, sized=True))
+                if squeeze:
+                    sub_list = cell.element.find(f"{HP}subList")
+                    if sub_list is not None:
+                        sub_list.set("lineWrap", HWPX_LINE_WRAP_SQUEEZE)
+                    self.one_line_count += 1
+                    margin = fit_cell_margin(fit)
+                    room = sum(widths[ci:span_end.get((ri, ci), ci) + 1]) - margin[0] - margin[1]
+                    size, ratio, spacing = self._char_metrics(self._fit_cp(cp, fit, sized=True))
+                    lowest = min((spacing + squeeze_spacing(ln, size, ratio, spacing, room), ln) for ln in val.split("\n"))
+                    if lowest[0] < ONE_LINE_WARN_SPACING:
+                        tight.append(lowest)
                 cell.element.set("borderFillIDRef", str(bf[(ci, is_head)]))
                 cell.element.set("hasMargin", "1")  # cellMargin 값이 적용되려면 필요
                 cm = cell.element.find(f"{HP}cellMargin")
@@ -2349,6 +2666,8 @@ class Builder(TocMarks):
         pos = t.element.find(f"{HP}pos")
         if pos is not None:  # 글자취급 표는 문단 정렬을 따르므로 pos 정렬도 CENTER로 맞춰 해석 충돌 제거
             pos.set("horzAlign", "CENTER")
+        if tight:
+            print(one_line_warning(tight, e.text or rows[0][0], "자간", ONE_LINE_WARN_SPACING))
         regions = merge_regions(vspans, hspans, hdr)
         # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
         kept = kept_columns(regions, nrow, ncol)
@@ -2455,8 +2774,9 @@ class Builder(TocMarks):
         margin_tb = sum(int(cm.get(side, "0")) for side in ("top", "bottom")) if cm is not None else 0
         cell_h = h_hu + margin_tb
         cell.set_size(height=cell_h)
+        attached = one_line_attached(e.data.get("fit"))   # 한 줄로 입력을 적용할 부속 행의 종류
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"), table_w if attached_row_kind(src) in attached else None)
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -3204,7 +3524,8 @@ PAGE_END_TITLE_CHARS = 30   # 알림 줄에 표시하는 제목 문구의 글자
 NON_OBJECT_RUN_TAGS = tuple(f"{HP}{name}" for name in ("t", "secPr", "ctrl"))
 # rhwp 쪽 배치 출력에서 문단의 줄을 가리키는 항목 종류. 그 밖의 종류(table, partialTable 등)는 개체가 놓인 자리
 PAGE_ITEM_FULL_PARAGRAPH = "fullParagraph"
-PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, "partialParagraph")
+PAGE_ITEM_PARTIAL_PARAGRAPH = "partialParagraph"
+PAGE_ITEM_PARAGRAPH_KINDS = (PAGE_ITEM_FULL_PARAGRAPH, PAGE_ITEM_PARTIAL_PARAGRAPH)
 PAGE_END_TITLE_SKIPPED = (f"INFO: rhwp {RHWP_PAGES_COMMAND} 명령의 쪽 배치 출력을 읽지 못해 쪽 끝 제목 점검 생략. "
                           "쪽 PNG에서 쪽 끝에 놓인 밴드와 제목과 □를 확인")
 
@@ -3217,6 +3538,8 @@ class BodyParagraph(NamedTuple):
     has_object: bool   # 표, 그림 등 개체를 담은 문단
     text_box: bool     # 글자만 담은 1칸 표를 담은 문단 (요약 상자). 내용을 담은 상자이므로 제목에서 제외
     text: str          # 개체 안의 글자를 포함한 문구
+    unset_title: bool = False   # 다음 문단과 함께 설정이 꺼진 제목 스타일 문단 (build --keep-next off)
+    widow: bool = False         # 외톨이줄 보호 설정 (build --widow-orphan)
 
 
 UNKNOWN_PARAGRAPH = BodyParagraph(False, False, "?", False, False, "")   # 문서 구조에서 찾지 못한 항목은 본문 서술로 취급
@@ -3240,11 +3563,16 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
     import lxml.etree as ET
     paras = {}
     with zipfile.ZipFile(path) as z:
-        keep = set()
-        for para_pr in ET.fromstring(z.read("Contents/header.xml")).iter(f"{HH}paraPr"):
+        keep, widow = set(), set()
+        header = ET.fromstring(z.read("Contents/header.xml"))
+        for para_pr in header.iter(f"{HH}paraPr"):
             setting = para_pr.find(f".//{HH}breakSetting")
             if setting is not None and setting.get("keepWithNext") == "1":
                 keep.add(para_pr.get("id"))
+            if setting is not None and setting.get("widowOrphan") == "1":
+                widow.add(para_pr.get("id"))
+        # 기본 양식에서 다음 문단과 함께 설정을 가지는 제목 스타일의 번호. 설정이 꺼진 문서에서 제목 문단을 찾는 기준
+        title_styles = {st.get("id") for st in header.iter(f"{HH}style") if st.get("name") in KEEP_NEXT_STYLE_NAMES}
         sections = sorted((n for n in z.namelist() if re.fullmatch(r"Contents/section\d+\.xml", n)),
                           key=lambda n: int(re.search(r"\d+", n).group()))
         for si, name in enumerate(sections):
@@ -3252,8 +3580,11 @@ def body_paragraphs(path: str) -> dict[tuple[int, int], BodyParagraph]:
                 has_object = any(child.tag not in NON_OBJECT_RUN_TAGS for run in para.findall(f"{HP}run") for child in run)
                 # 밴드는 표에 담긴 제목이므로 셀 문단의 글자를 빈칸으로 이어 붙여 알림 줄의 문구로 사용
                 text = " ".join(part for part in (run_text(inner) for inner in para.iter(f"{HP}p")) if part)
-                paras[(si, pi)] = BodyParagraph(para.get("paraPrIDRef") in keep, "1" in (para.get("pageBreak"), para.get("columnBreak")),
-                                                run_text(para), has_object, is_text_box(para), text)
+                kept = para.get("paraPrIDRef") in keep
+                paras[(si, pi)] = BodyParagraph(kept, "1" in (para.get("pageBreak"), para.get("columnBreak")),
+                                                run_text(para), has_object, is_text_box(para), text,
+                                                unset_title=not kept and para.get("styleIDRef") in title_styles,
+                                                widow=para.get("paraPrIDRef") in widow)
     return paras
 
 
@@ -3267,7 +3598,8 @@ def drawn_here(item: dict, para: BodyParagraph) -> bool:
 
 def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
     """다음 문단과 함께 설정을 가진 문단(밴드, 제목, □)이 쪽 끝에 놓이고 아래 내용이 다음 쪽에서 시작하는 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
-    Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음"""
+    Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있고, 설정이 없는 빈 문단이 제목과 개체 사이에 놓인 배치는 설정만으로 막을 수 없음.
+    설정이 꺼진 제목 스타일 문단(build --keep-next off)은 한/글과 Word도 쪽 끝에 그대로 두므로 조정 대상(WARN)으로 알림"""
     if not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
         return [PAGE_END_TITLE_SKIPPED]
     res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
@@ -3287,7 +3619,7 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 para = paras.get((section, item["paraIndex"]), UNKNOWN_PARAGRAPH)
                 if not drawn_here(item, para):
                     continue
-                if not para.keep_next or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
+                if not (para.keep_next or para.unset_title) or para.text_box or last_frame[(section, item["paraIndex"])] != fi:
                     break   # 본문 서술, 요약 상자, 다음 쪽으로 이어지는 문단에서 멈춤
                 titles.append(item)
             if not titles:
@@ -3297,11 +3629,46 @@ def page_end_title_warnings(path: str, rhwp: str) -> list[str]:
                 continue   # 원고가 정한 쪽 나눔에서 끝난 쪽은 제외
             shown = ", ".join("'" + (item.get("textPreview") or paras[(section, item["paraIndex"])].text).strip()[:PAGE_END_TITLE_CHARS] + "'"
                               for item in reversed(titles))
+            if paras.get((section, titles[0]["paraIndex"]), UNKNOWN_PARAGRAPH).unset_title:   # 아래 내용과 맞닿은 제목의 설정이 꺼진 배치
+                lines.append(f"WARN: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓이고 아래 내용이 다음 쪽에서 시작. "
+                             "이 문단은 다음 문단과 함께 설정이 꺼져 있어 한/글과 Word에서도 쪽 끝에 남음. 밴드와 제목과 □가 아래 내용과 같은 쪽에 놓이도록 조정 "
+                             "(SKILL.md 조판 절의 쪽 끝 제목)")
+                continue
             lines.append(f"INFO: {page['pageIndex'] + 1}쪽 끝에 {shown}만 놓임(rhwp 근사 표시). "
                          "이 문단은 다음 문단과 함께 설정이 있어 한/글과 Word에서 아래 내용과 같은 쪽에 배치됨. 원고 유지 "
                          "(SKILL.md 조판 절의 쪽 끝 제목의 기준 배치)")
     except (json.JSONDecodeError, KeyError, TypeError):
         return [PAGE_END_TITLE_SKIPPED]
+    return lines
+
+
+def widow_line_notices(path: str, rhwp: str) -> list[str]:
+    """외톨이줄 보호 설정을 가진 문단이 두 쪽에 걸치고 첫 줄이나 마지막 줄 하나만 떨어져 놓인 쪽을 알리는 줄. rhwp의 쪽 배치 기준.
+    Why: 근사 렌더러가 이 설정을 쪽 배치에 반영하지 않을 수 있음. 한/글과 Word는 이 문단의 줄을 다음 쪽으로 옮기므로 앞 쪽 아래에 빈 줄이 남고 뒤 쪽의 배치가 달라짐.
+    설정을 가진 문단이 없는 문서(기본)와 쪽 배치 출력을 읽지 못한 경우는 빈 목록"""
+    paras = body_paragraphs(path)
+    if not any(para.widow for para in paras.values()) or not rhwp_supports(rhwp, RHWP_PAGES_COMMAND, RHWP_PAGES_JSON_FLAG):
+        return []
+    res = subprocess.run([rhwp, RHWP_PAGES_COMMAND, path, RHWP_PAGES_JSON_FLAG], capture_output=True, text=True)
+    lines = []
+    try:
+        frames = [(page, [item for item in column["items"] if not item.get("isEndnote")])
+                  for page in json.loads(res.stdout)["pages"] for column in page["columns"]]
+        for (page, items), (next_page, next_items) in zip(frames, frames[1:]):
+            if not items or not next_items or next_page["section"] != page["section"]:
+                continue
+            head, tail = items[-1], next_items[0]
+            para = paras.get((page["section"], head["paraIndex"]), UNKNOWN_PARAGRAPH)
+            if not para.widow or PAGE_ITEM_PARTIAL_PARAGRAPH not in (head["kind"], tail["kind"]) or head["paraIndex"] != tail["paraIndex"]:
+                continue
+            first_alone = head["startLine"] == 0 and head["endLine"] - head["startLine"] == 1
+            last_alone = tail["endLine"] == tail["lineSegs"]["count"] and tail["endLine"] - tail["startLine"] == 1
+            if first_alone or last_alone:
+                lines.append(f"INFO: {page['pageIndex'] + 1}쪽과 {next_page['pageIndex'] + 1}쪽에 걸친 문단 '{para.text.strip()[:PAGE_END_TITLE_CHARS]}'의 "
+                             f"{'첫' if first_alone else '마지막'} 한 줄만 떨어져 놓임(rhwp 근사 표시). 이 문단은 외톨이줄 보호 설정이 있어 한/글과 Word에서 "
+                             f"문단의 줄이 다음 쪽으로 옮겨지고 {page['pageIndex'] + 1}쪽 아래에 빈 줄이 남음. 원고 유지 (SKILL.md 조판 절의 외톨이줄 보호)")
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return []
     return lines
 
 
@@ -3325,7 +3692,7 @@ def cmd_render(a):
     breaks = []
     if used in (ENGINE_RHWP, ENGINE_RHWP_PNG):
         rhwp = a.rhwp or find_rhwp()
-        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp)
+        breaks = table_break_warnings(work, rhwp) + page_end_title_warnings(work, rhwp) + widow_line_notices(work, rhwp)
     if work != src:
         os.remove(work)
     if shutil.which("pdftoppm"):

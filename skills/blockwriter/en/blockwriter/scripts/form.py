@@ -10,6 +10,7 @@ Units
 """
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 # Hangul's 7 font slots. A character shape has its own font, width ratio, and spacing per slot
@@ -104,6 +105,7 @@ class Para:
     break_word: bool = False                      # Hangul line-break unit (True: character, False: word)
     border: str = "brush_ff"                      # BORDER_FILLS key
     keep_next: bool = False                       # keep on the same page as the next paragraph (so headings and □ are not stranded at a page bottom)
+    widow: bool = False                           # widow and orphan control (keeps a single first or last line of a paragraph from standing alone on another page). Off in every style by default
 
 
 @dataclass(frozen=True)
@@ -362,3 +364,30 @@ FLAT = Form(
 )
 
 FORMS = {"chapter": CHAPTER, "flat": FLAT}
+
+# Roles that get widow and orphan control (build --widow-orphan). Headings and body levels that break line by line at a page boundary
+WIDOW_ROLES = ("chapter", "section", "subsection", "ganada", "square", "circle", "dash", "dot", "note")
+
+
+def with_break_options(form: Form, keep_next: bool = True, widow: bool = False) -> Form:
+    """Form with changed paragraph break settings. The HWPX skeleton and the DOCX styles come from the same form, so both formats get the same settings.
+    When keep_next is False, the keep-with-next setting is removed from every style (in the forms, headings, □ and the summary box title carry it).
+    Why: the review renderer does not apply this setting to the page layout, so a document without it is laid out the same way by the renderer and by Hangul.
+    When widow is True, widow and orphan control is turned on for the WIDOW_ROLES styles"""
+    if keep_next and not widow:
+        return form
+
+    def adjusted(st: Style) -> Style:
+        para = st.para
+        if not keep_next and para.keep_next:
+            para = dataclasses.replace(para, keep_next=False)
+        if widow and st.role in WIDOW_ROLES:
+            para = dataclasses.replace(para, widow=True)
+        return st if para is st.para else dataclasses.replace(st, para=para)
+    return dataclasses.replace(form, styles=tuple(adjusted(st) for st in form.styles))
+
+
+def keep_next_style_names() -> frozenset:
+    """Names of the built-in form styles that carry the keep-with-next setting (headings, □, summary box title).
+    render uses them to find headings at the end of a page in a document built without the setting (build --keep-next off)"""
+    return frozenset(st.name for form in FORMS.values() for st in form.styles if st.para.keep_next)

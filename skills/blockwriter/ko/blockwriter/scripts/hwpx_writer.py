@@ -19,7 +19,7 @@ import config as C
 import manuscript as M
 import toc_refs
 from config import msg
-from form import FORMS
+from form import FORMS, with_break_options
 from hwpx_form import write_skeleton
 
 HP = "{http://www.hancom.co.kr/hwpml/2011/paragraph}"
@@ -63,9 +63,10 @@ def hwpx_document_class():
     return hwpx.HwpxDocument
 
 
-def builtin_skeleton(form_name: str, workdir: str) -> str:
+def builtin_skeleton(form_name: str, workdir: str, keep_next: bool = True, widow: bool = False) -> str:
+    """내장 양식의 스켈레톤. keep_next와 widow는 문단 나눔 설정 (build --keep-next, --widow-orphan)"""
     path = os.path.join(workdir, f"_skeleton_{form_name}.hwpx")
-    return write_skeleton(FORMS[form_name], path)
+    return write_skeleton(with_break_options(FORMS[form_name], keep_next, widow), path)
 
 
 class Builder(M.TocMarks):
@@ -116,6 +117,8 @@ class Builder(M.TocMarks):
         self.merge_mode = "auto"
         self.long_table_mode = "engine"
         self.cell_break = False
+        self.note_space = False     # 각주 1칸 띄어쓰기 (build --footnote-space): 각주 번호 뒤에 빈칸을 두고 둘째 줄을 빈칸 뒤 글자에 맞춤
+        self.one_line_count = 0     # 한 줄로 입력을 적용한 문단과 셀의 수 (원고의 조판 조정 줄)
         self.notes = M.NoteRegistry(None)   # 출처 각주 통합과 쪽 중복 각주 정리 (build --footnote-merge, --footnote-page-dedupe)
         self.note_positions: list[tuple[int, int, bool]] = []   # 인용 순번 → (구역 순번, 문단 순번, 문단 끝 여부). build가 저장 전에 기록
         self.binding = False        # 제본용 쪽 맞춤 (build --binding): 표지, 목차, 본문, 장을 홀수 쪽에서 시작하고 사이의 짝수 쪽은 빈 쪽
@@ -199,6 +202,9 @@ class Builder(M.TocMarks):
             text = self.manual_symbol.get(role, "") + text
         r["para_pr_id_ref"] = self._fit_pp(r["para_pr_id_ref"], self.fit)
         r["char_pr_id_ref"] = self._fit_cp(r["char_pr_id_ref"], self.fit)
+        if (self.fit or {}).get(C.FIT_ONE_LINE):
+            r["para_pr_id_ref"] = self._one_line_pp(r["para_pr_id_ref"])
+            self._note_one_line(text, self._line_style(role).fitted(self.fit), self.body_w)
         p = self.doc.add_paragraph("", **r)
         p.page_break = self._take_break()
         cp = str(r["char_pr_id_ref"])
@@ -255,6 +261,10 @@ class Builder(M.TocMarks):
         empty_t = run.find(f"{HP}t")
         if empty_t is not None:
             run.remove(empty_t)
+        if self.note_space:   # 번호 뒤 빈칸 1칸. 둘째 줄은 번호 자릿수에 맞춘 내어쓰기로 빈칸 뒤 글자의 시작 위치에 맞춤
+            note_p = run.getparent()
+            note_p.set("paraPrIDRef", self._note_space_pp(note_p.get("paraPrIDRef"), base_cp, number, chr(int(note.element.get("suffixChar", str(ord(")")))))))
+            text = " " + text
         for kind, seg in M.inline_segments(text):
             if kind == "footnote":   # 각주 안의 각주 참조는 쓰지 않음
                 continue
@@ -424,6 +434,41 @@ class Builder(M.TocMarks):
         """문단 모양의 줄 간격 (글자 크기 대비 %). 줄 간격 종류가 다르면 None"""
         ls = self.header.element.find(f".//{HH}paraPr[@id='{pp}']//{HH}lineSpacing")
         return int(ls.get("value")) if ls is not None and ls.get("type") == "PERCENT" else None
+
+    def _one_line_pp(self, pp) -> str:
+        """한 줄로 입력을 켠 문단 모양. 한/글이 문단의 글자를 자간 조정으로 한 줄에 담음 (문단 모양의 한 줄로 입력 설정)"""
+        key = (str(pp), "ONELINE")
+        if key not in self._pp_cache:
+            self._pp_cache[key] = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, break_setting={"line_wrap": C.HWPX_LINE_WRAP_SQUEEZE})
+        return self._pp_cache[key]
+
+    def _note_one_line(self, text: str, style: M.LineStyle, inner_w: float) -> float:
+        """한 줄로 입력을 적용한 문단 하나를 집계하고 추정 자간이 알림 기준보다 작으면 WARN으로 알린다. 반환: 스타일 자간에 추정 증감을 더한 자간 (%).
+        Why: 한/글은 한 줄로 입력의 압축 폭에 하한을 두지 않으므로 넘친 폭이 큰 글자는 서로 겹쳐 표시됨"""
+        self.one_line_count += 1
+        spacing = style.spacing + M.squeeze_spacing(text, style, inner_w, C.SPACE_EM_HWPX)
+        if spacing < C.ONE_LINE_WARN_SPACING:
+            print(msg("warn_one_line_para", text=M.shown_text(text)[:C.ONE_LINE_SAMPLE_CHARS], item=msg("one_line_item_spacing"),
+                      value=f"{spacing:.0f}", limit=C.ONE_LINE_WARN_SPACING))
+        return spacing
+
+    def _note_space_pp(self, pp, cp, number: str, suffix: str) -> str:
+        """각주 번호 뒤에 빈칸을 둔 각주의 문단 모양. 내어쓰기 폭을 번호, 번호 뒤 문자, 빈칸의 폭으로 두어 둘째 줄을 빈칸 뒤 글자에 맞춘다.
+        번호 자릿수마다 폭이 다르므로 각주 번호로 계산"""
+        char = self.header.element.find(f".//{HH}charPr[@id='{cp}']")
+        ratio, spacing = char.find(f"{HH}ratio"), char.find(f"{HH}spacing")
+        # 숫자와 번호 뒤 문자는 영문 글꼴 칸의 장평과 자간을 따름
+        hang = round(int(char.get("height")) * M.note_prefix_em(number, suffix, C.SPACE_EM_HWPX,
+                                                                int(ratio.get("latin")) if ratio is not None else 100,
+                                                                int(spacing.get("latin")) if spacing is not None else 0))
+        key = (str(pp), "NOTESPACE", hang)
+        if key not in self._pp_cache:
+            new_pp = self.doc.styles.ensure_paragraph_format(base_para_pr_id_ref=pp, margins={"intent": -hang})
+            legacy = self.header.element.find(f".//{HH}paraPr[@id='{new_pp}']//{HP}default/{HH}margin/{HC}intent")
+            if legacy is not None:   # 구형 한/글용 저장값(hp:default)은 새 값의 2배로 기록 (양식 생성 규칙과 동일)
+                legacy.set("value", str(-2 * hang))
+            self._pp_cache[key] = new_pp
+        return self._pp_cache[key]
 
     def _fit_pp(self, pp, fit: dict | None) -> str:
         """조판 조정의 줄 간격 증감을 더한 문단 모양. 줄 간격이 글자 크기 대비 %가 아닌 문단 모양은 그대로 둔다"""
@@ -635,8 +680,9 @@ class Builder(M.TocMarks):
                     b.set("type", "SOLID" if side in sides else "NONE")
         return str(bid)
 
-    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None):
-        """표 안의 투명 병합 행 (단위, 출처). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리"""
+    def _transparent_row(self, t, ri: int, ncol: int, text: str, role: str, align: str, fit: dict | None = None, one_line_w: float | None = None):
+        """표 안의 투명 병합 행 (단위, 출처). 수동 편집 때 표와 함께 이동하도록 표 내부에 둔다. 조판 조정의 장평과 자간은 본문 셀과 같이 적용하여 투명 행도 같은 수단으로 줄 정리.
+        one_line_w는 한 줄로 입력을 적용한 행의 표 폭 (HWPUNIT). 행의 줄(개행)마다 한 줄에 담김"""
         no_border = self._border_fill([])
         u = self.refs(role)
         cp = self._fit_cp(u["char_pr_id_ref"], fit)
@@ -646,6 +692,13 @@ class Builder(M.TocMarks):
             text = f"{label}\t{body}"
             pp = self._hanging_pp(pp, self._line_style(role).fitted(fit).label_hang_hu(label, C.SPACE_EM_HWPX))
         t.set_cell_text(ri, 0, text)
+        if one_line_w is not None:   # 셀의 한 줄로 입력 설정으로 기록하고 가장 많이 압축되는 줄로 알림 여부를 판단
+            sub_list = t.cell(ri, 0).element.find(f"{HP}subList")
+            if sub_list is not None:
+                sub_list.set("lineWrap", C.HWPX_LINE_WRAP_SQUEEZE)
+            style = self._line_style(role).fitted(fit)
+            inner_w = one_line_w - 2 * C.CELL_MARGIN_LR - (style.label_hang_hu(label, C.SPACE_EM_HWPX) if label else 0)
+            self._note_one_line(min(body.split("\n"), key=lambda ln: M.squeeze_spacing(ln, style, inner_w, C.SPACE_EM_HWPX)), style, inner_w)
         for pe in t.cell(ri, 0).element.iter(f"{HP}p"):
             pe.set("paraPrIDRef", pp)
             pe.set("styleIDRef", str(u["style"]))
@@ -792,12 +845,15 @@ class Builder(M.TocMarks):
         left_pp = str(left_ref["para_pr_id_ref"])
         if self._pp_align(left_pp) not in ("LEFT", "JUSTIFY"):   # 왼쪽 정렬 스타일이 없는 양식은 표 내용 스타일을 왼쪽으로 파생
             left_pp = self._aligned_pp(left_pp, "LEFT")
+        attached = M.one_line_attached(fit)   # 한 줄로 입력을 적용할 부속 행의 종류
         if unit:
-            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit)
+            self._transparent_row(t, 0, ncol, unit, "unit", "RIGHT", fit, table_w if "unit" in attached else None)
         for k, src in enumerate(sources):   # 출처 행: 표 아래 투명 병합 셀, 왼쪽 정렬
-            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit)
+            self._transparent_row(t, head + nrow + k, ncol, src, "source", "LEFT", fit, table_w if M.attached_row_kind(src) in attached else None)
         total_h = 0
-        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr)
+        one_line = M.one_line_cells(fit, nrow, ncol)   # 한 줄로 입력을 적용할 칸. 셀의 한 줄로 입력 설정으로 기록
+        tight: list[tuple[float, str]] = []     # 추정 자간이 알림 기준보다 작은 칸 (자간, 문구)
+        line_counts = M.row_line_counts(rows, widths, font, plan["vspans"], hdr, one_line)
         line_scale = M.fit_line_scale(self._line_percent(cell_ref["para_pr_id_ref"]), fit)
         for ri, row in enumerate(rows):
             row_h = M.row_height(line_counts[ri], line_scale)
@@ -831,6 +887,12 @@ class Builder(M.TocMarks):
                 cell.element.set("hasMargin", "1")   # cellMargin 값이 적용되려면 필요
                 if is_head:
                     cell.element.set("header", "1")
+                if (ri, ci) in one_line and val.strip() not in M.MERGE_MARKS:
+                    sub_list = cell.element.find(f"{HP}subList")
+                    if sub_list is not None:
+                        sub_list.set("lineWrap", C.HWPX_LINE_WRAP_SQUEEZE)
+                    self.one_line_count += 1
+                    tight += M.tight_cell_lines(row, ci, widths, font)
         sz = t.element.find(f"{HP}sz")
         if sz is not None:   # 표 높이가 행 높이 합보다 크면 렌더러가 마지막 행을 늘여 그린다
             sz.set("height", str(total_h + C.ROW_BASE_H * head + sum(map(self._source_row_h, sources))))
@@ -839,6 +901,10 @@ class Builder(M.TocMarks):
             pos.set("horzAlign", "CENTER")
         for ri, c0, c1 in plan["skipped"]:
             print(msg("warn_hmerge_overlap", row=ri, c0=c0, c1=c1))
+        if tight:
+            spacing, sample = min(tight)
+            print(msg("warn_one_line_table", title=e.text or rows[0][0], n=len(tight), limit=C.ONE_LINE_WARN_SPACING,
+                      item=msg("one_line_item_spacing"), value=f"{spacing:.0f}", text=M.shown_text(sample)[:C.ONE_LINE_SAMPLE_CHARS]))
         regions = plan["regions"]
         # 모든 행에서 왼쪽 칸에 병합된 열은 라이브러리가 병합할 때 격자에서 지움. 남은 열의 원고 열 번호를 kept에 기록
         kept = M.kept_columns(regions, nrow, ncol)
@@ -924,12 +990,16 @@ class Builder(M.TocMarks):
         inner_w = self.table_max_w - C.SUMMARY_CELL_MARGIN["left"] - C.SUMMARY_CELL_MARGIN["right"]
         for pe, text, fit in zip(cell.element.iter(f"{HP}p"), lines, e.data["fits"]):
             line_pp, line_cp = self._fit_pp(pp, fit), self._fit_cp(cp, fit)
+            one_line = bool((fit or {}).get(C.FIT_ONE_LINE))
+            if one_line:
+                line_pp = self._one_line_pp(line_pp)
+                self._note_one_line(text, style.fitted(fit), inner_w)
             pe.set("paraPrIDRef", line_pp)
             pe.set("styleIDRef", str(ref["style"]))
             for run in pe.iter(f"{HP}run"):
                 run.set("charPrIDRef", line_cp)
             self._inline_runs(pe, line_cp)
-            heights.append(M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_HWPX)
+            heights.append((1 if one_line else M.wrapped_lines(text, style.fitted(fit), inner_w, C.SPACE_EM_HWPX))
                            * style.size_hu * (self._line_percent(line_pp) or C.LINE_PERCENT_FALLBACK) / 100)
         cell.element.set("borderFillIDRef", self._border_fill(list(C.SUMMARY_BORDER_SIDES), C.SUMMARY_FILL,
                                                               C.SUMMARY_BORDER_WIDTH_MM))
@@ -994,8 +1064,9 @@ class Builder(M.TocMarks):
             cm.set("bottom", str(C.CELL_MARGIN_TB))
         cell_h = h_hu + 2 * C.CELL_MARGIN_TB   # 그림 높이 + 셀 위아래 여백. 셀 안의 여유는 셀 여백이 담당
         cell.set_size(height=cell_h)
+        attached = M.one_line_attached(e.data.get("fit"))   # 한 줄로 입력을 적용할 부속 행의 종류
         for k, src in enumerate(sources):
-            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"))
+            self._transparent_row(t, 1 + k, 1, src, "source", "LEFT", e.data.get("fit"), table_w if M.attached_row_kind(src) in attached else None)
         t.element.set("numberingType", "PICTURE")
         pos = t.element.find(f"{HP}pos")
         if pos is not None:
@@ -1172,7 +1243,7 @@ def build_hwpx(a, elems, footnotes, out: str, notes: M.NoteRegistry) -> Builder:
 
 def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegistry) -> Builder:
     profile = load_profile(a.profile)
-    skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir) if a.profile in FORMS else None)
+    skeleton = a.skeleton or (builtin_skeleton(a.profile, workdir, a.keep_next == "on", a.widow_orphan) if a.profile in FORMS else None)
     if not skeleton or not os.path.exists(skeleton):
         sys.exit(msg("err_no_skeleton", path=skeleton))
     b = Builder(skeleton, profile, page_break=a.page_break)
@@ -1186,6 +1257,7 @@ def _build_hwpx(a, elems, footnotes, out: str, workdir: str, notes: M.NoteRegist
     b.merge_mode = a.merge
     b.long_table_mode = a.long_table
     b.cell_break = a.cell_break
+    b.note_space = a.footnote_space
     b.notes = notes
     b.part_frame = getattr(a, "part_frame", None)
     b.binding, b.binding_plan = a.binding, a.binding_plan
