@@ -361,7 +361,7 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"\d+\s*종(?!류|합|료|목|사)", "N-kinds declaration (list material and target names by their real names. Allowed only when a list table is in the same place)"),
              (r"(쓰임새|쓰임|짜임새|얼개|뼈대|밑그림|출발점|손질|채비|매만지|다듬|목표 ?값|(일정|보고|회의|과업)[을를의]? ?동기화|일정[을를]? ?정렬)", "unconventional vocabulary (use the replacements in references/lexicon.md)"),
              (r"\d+\s*(대|가지)\s*(전략|방안|과제|핵심|원칙|방향)", "count declaration (present the items themselves without declaring a count. If it quotes an external plan verbatim, record it as a misjudgment reason)"),
-             (r"본 (과업|연구|제안|사업|용역|제안서)", "\"this engagement\" declaration (enter with content without self-reference. If a reference is needed, '과업' or the real project name)"),
+             (r"(?<![가-힣])본 (과업|연구|제안|사업|용역|제안서)", "\"this engagement\" declaration (enter with content without self-reference. If a reference is needed, '과업' or the real project name)"),
              (r"(발주처|주관기관|주관부처)[^.\n]{0,20}(협조|제공|지원)[^.\n]{0,12}(전제|조건)|(을|를)\s*전제로|(확보|제공)(되어야|돼야)\s*(수행|추진|착수)", "precondition statement (a sentence that sets conditions for the client. Describe how to obtain materials as the proposer's procedure)"),
              (r"(범위|과업|연구)(에|에서)\s*(포함하지|포함되지|다루지)\s*않|제외\s*범위", "exclusion declaration (do not declare exclusions the client did not ask about. Reflect only exclusions the RFP states in the scope table)"),
              (r"(RFP|제안요청서|과업지시서|공고문?|작성요령)(가|는|이|에서)\s*(제시|요구|명시|규정|정)", "RFP as subject (do not make the RFP or the announcement the subject of a sentence. Describe the presented content itself)"),

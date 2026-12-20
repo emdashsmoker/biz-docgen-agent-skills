@@ -219,8 +219,9 @@
 | 5 Checks | 05_점검기록.md | `check all` PASS, one self-review, zero `[확인]` |
 | 6 Typesetting and review | 납품/연구개발계획서.hwpx or .docx, and for a copy of the designated form the form copy | Render review passed |
 
-- The kickoff order is dependency installation, renderer setup, `init workspace --kind rnd`, `selftest workspace`, conversion of input materials, and the kickoff questions
-    + `init --kind rnd` places assets/rnd-design.md as 00_과제설계.md
+- The kickoff order is dependency installation, renderer setup, identifying the nature of the project, `init`, `selftest workspace`, conversion of input materials, and the kickoff questions
+    + (Identifying the nature of the project) The type of `init` depends on the nature of the project, so before `init` identify technology development type or consulting type from the request wording, the project name, and the content of the RFP (the identification signal is in the Consulting-Type Projects section). When it is hard to identify, ask the user about the nature of the project first, before `init`
+    + The technology development type is created with `init workspace --kind rnd`, which places assets/rnd-design.md as 00_과제설계.md
     + A consulting-type project creates the workspace as the proposal type (`init workspace --kind proposal`) and copies the project design file template for use (Consulting-Type Projects section)
     + The sample of `selftest` is for confirming the render path and is typeset in the proposal template. The `ledger` command is proposal-only
     + Convert the RFP with `rfp RFP-file workspace`. This command places new empty tables for the requirement item table and the scoring table, so run it only once per workspace
@@ -232,7 +233,7 @@
 - Ask the items below at once in the kickoff questions. The criteria for presenting the choices of selection items are in the Chat Replies section of SKILL.md
     + Scope of application. One of application version of a national R&D project (default), agreement version (revised R&D plan), R&D plan outside the national system, or non-R&D business plan on the R&D plan form
     + Input materials in hand. Announcement text, RFP, designated form, evaluation sheet, current laws and guidelines, parent program materials (program briefing materials, strategic plan, and so on), prior project and paper materials, R&D institution materials, figure materials (concept diagram, configuration diagram, implementation structure diagram, and so on)
-    + Nature of the project. Technology development type (default, the content performed is developing technology and products) or consulting type (performed through surveys, analysis, planning, strategy development, operation support, and so on without technology development, with reports and plans as the results). The consulting type applies the Consulting-Type Projects section
+    + Nature of the project. Technology development type (default, the content performed is developing technology and products) or consulting type (performed through surveys, analysis, planning, strategy development, operation support, and so on without technology development, with reports and plans as the results). Present the result identified in the kickoff order for confirmation, and the consulting type applies the Consulting-Type Projects section
     + Writing scope. The whole body (default) or some sections, and attached forms (cover, summary, institution status and R&D budget forms, and so on)
     + Typesetting method. Skill template (default, a new document written with the hierarchy and table typesetting of the skill) or copy of the designated form (content entered in a copy of the submitted form so that the look of the form is kept). The copy of the designated form can be chosen when a form file is submitted
     + Starting manuscripts for the skill template. Manuscripts of the example forms (default, recommended) or a newly designed composition. When the designated form has chapters and sections, that composition comes first
@@ -460,6 +461,7 @@
     + The placement section is entered in every row of the requirement item table (`check rfp` PASS) and an answering section is set for every evaluation item
     + The alignment table has no row with an empty cell
     + The indicators of the goal system table conform to the criteria of the Indicator Design section
+    + All technical terms to be used in the manuscripts (names of the components, specifications, and performance items of the target technology, and so on) are entered in the key wording dictionary. The first `check tone` after approval fixes the whitelist, so present the list of terms to enter together with the approval request (the criteria are in the Checks section)
     + A specialized measure remains in each implementation strategy judgment statement after the obligations of the announcement and the system are removed
 - Present in one turn. Deliver the project design file with the file delivery function and state at most three items for confirmation
     + Include in the items for confirmation the facts only the user knows, the figures that need the user's decision, and the unmet rows of the requirements table
