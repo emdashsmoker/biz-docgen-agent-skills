@@ -14,7 +14,7 @@
 ## Hero Elements
 
 - The elements a reader should see first when skimming the document and remember after reading. The number is 1-3 or so for a document of 30-50 pages and follows the volume of the document. Criteria in the Hero Elements section of SKILL.md
-- The form is one of sentence, table, and figure. Write a figure only in work where the user asked for figures or adopted source images
+- The form is one of sentence, table, and figure. Write a figure in work where the user asked for figures or adopted source images, and in work where image generation or image collection is applied
 - The location is the chapter and section with the □ judgment statement or table title. Typesetting means include placement, table width, and so on. In work where emphasis typesetting was chosen in the kickoff questions, also write the chosen items (emphasis sentence, emphasis cells)
 
 | Order | Form | Location | Message held (span of the one-line storyline) | Typesetting means |

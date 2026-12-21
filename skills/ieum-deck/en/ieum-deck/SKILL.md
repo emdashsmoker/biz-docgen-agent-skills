@@ -157,6 +157,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
     + (Trace tag decks) Add the matched requirements, or the contents items and pages of the plan, to the headline of each slide (criteria in the Trace tags section)
+    + (Image generation decks) Add the image list (number, slide, message, form) (criteria in `references/images.md`)
 - Responses contain only file paths, progress status and items that need confirmation
 - Deliver files for review and delivery files with the file delivery tool of the runtime environment
     + (Reason) In runtime environments where the work folder is not visible to the user, a path alone does not let the user open the file
@@ -170,6 +171,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - When a deck sets the Key Point band in the label cell format, the completion report lists the label of each slide for user review
 - For a deck with trace tags, the completion report lists the INFO output of lint for body slides without a trace tag and the basis of the page numbers
 - When the PDF is included, repeat the approximate rendering notice of kickoff question 15 in one line of the completion report
+- In a deck with image generation or image collection applied, write the completion report items of the Image review and insertion section of `references/images.md` in the completion report
 - Record the progress point in `state.json` for session handover
 
 ## Kickoff question items
@@ -252,6 +254,28 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Risk notice) Present the risks of missing sources (an item based on external material may remain without a source) and untraceable sources (readers, evaluators and others cannot follow the item back to its source material) with the on option. When the request itself turned the option on and this question was skipped, give the same notice in the kickoff response
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
 22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
+23. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
+    + (Off choice) Builds images from the files the user provided and the images adopted from the originals
+    + (On choice) Fixes an image list in the step 3 structure confirmation, then makes the images and inserts them
+    + (Production location) Ask with the on choice. Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history (the subagent feature of the execution environment, a separate session and so on)
+    + (Note for delegation) With the delegation choice, state that the records of image production stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
+    + (Note for main session production) With the main session production choice, state that the records of image production take up the working context of the main session, so the quality of text, images and typesetting can drop together
+    + (Image style) Ask with the on choice. Choose flat (default), dimensional, diffusion model or user-designated means
+    + (Flat choice) Flat diagrams built from solid fills and simple shapes
+    + (Dimensional choice) Diagrams that show depth with overlapping color areas, soft shadows and 3D shapes
+    + (Diffusion model choice) Photo-like or illustration-like images drawn by an image generation model
+    + (User-designated means choice) Images made in the style of a drawing skill or tool that the user names
+    + (Prompt handling) Ask with the diffusion model choice. Placeholder (default) or external route generation
+    + (Placeholder choice) Puts a placeholder figure that holds the generation prompt at the image position, and the user generates the image and replaces it
+    + (External route generation choice) Generates the image through an image generation skill, MCP tool, API and so on that the user names. State the call cost of the external service and that the prompt is sent outside
+    + (Image color) Ask with the on choice. Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme)
+    + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
+    + (Style files) `references/image-flat.md` and `references/image-dimensional.md` are read by the execution unit that `references/images.md` names
+24. (Image collection) Off (default) or on. The extra feature that collects outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research and inserts them. Ask it as an item separate from image generation
+    + (Off choice) Builds images from the files the user provided and the images adopted from the originals
+    + (On choice) Collects images whose source quality and usage terms are confirmed by web search and inserts them with their sources. State that the user makes the final confirmation of the usage rights of collected images
+    + (Collection location) Ask with the on choice. Subagent delegation (default) or main session collection. With the delegation choice, state that the records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
+    + (When on is chosen) Read and apply the Image collection section and the Image review and insertion section of `references/images.md` right after the answers arrive
 
 ## Company facts
 
@@ -388,6 +412,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
+- In a deck where on was chosen in kickoff question 23 or 24, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
 
 ## Execution structure selection
 
@@ -677,7 +702,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Choose the hero element from the body elements that directly hold the conclusion of the headline
     + (Examples) The recommended option column of an option comparison table, the bar a chart message points to, the result column of a flow, a goal box, the conclusion strip of a synthesis box, a key figure, a conclusion sentence and so on
     + (Form) A sentence, table, chart, diagram or picture, whichever fits the slide content
-    + (Pictures) Choose a picture only in a deck where the user asked for pictures or adopted source images
+    + (Pictures) Choose a picture in a deck where the user asked for pictures or adopted source images, and in a deck with image generation or image collection applied
     + (Specific to the engagement) Replace an element that would still hold in another deck after the engagement name is swapped with an element that holds real names, measured values or the conclusion of this engagement
     + (Text slides) The hero element is one conclusion sentence. Place it in an existing element that holds a sentence, such as a conclusion band, the conclusion strip of a synthesis box, a goal box or a Key Point band that gives a selection reason or judgment criterion
 - Select hero slides from the body slides that directly hold the conclusion of the one-line storyline
@@ -1188,6 +1213,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Writing a defect in the completion report does not replace fixing it
 - 100% coverage in the section ledger (RFP work items, Tasks, slides)
 - Placeholders in company facts resolved
+- In a deck with image generation or image collection applied, every image passes the review of `references/images.md`
 - A WARN passes only when it is fixed or `--allow-warn "reason for keeping"` is added
 - If `--allow-warn` is used, write the reason as is in the completion report
 - The last step is the PNG visual review
@@ -1228,7 +1254,7 @@ ieum-deck/
 │   ├── compare.py           Comparison of a source PDF and reproduced PNGs
 │   └── setup_deps.py        Dependency installation and --check
 ├── assets/  labels.json (label defaults), font-metrics.json, company.md, diagnosis.md (diagnosis sheet form), diagnosis-storyline.md (pre-diagnosis report storyline form), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md (image generation and collection), image-flat.md and image-dimensional.md (image style standards, read by the execution unit that makes the images)
 ```
 
 ## Common failures
@@ -1251,5 +1277,7 @@ ieum-deck/
     + Identify the structure unit with it-project.md or rnd-plan.md before step 2
 - (Notes without superscripts) Adding a note in a deck with footnote superscripts without writing `[^N]` in the body
     + Write `[^N]` after what each note item supplements in the body and check with lint
+- (Inserting unreviewed images) Inserting a generated or collected image after checking only the reply of the execution unit
+    + View the image file directly and check the items of the Image review and insertion section of `references/images.md` before inserting
 - (Confusing the use of extracted slides) Presenting extracted slides as a way to replace the deck style when the user asks to apply their own style
     + Explain what extracted slides reuse (the diagram and shape layout of individual slides) and the supported means
