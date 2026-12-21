@@ -1,6 +1,6 @@
 ---
 name: blockwriter
-description: "정책, 연구, 기획 보고서를 Markdown 원고 하나에서 HWPX(한/글) 또는 DOCX(Word) 파일로 조판하고 렌더링으로 검수하는 스킬. 유저 HWPX 양식 추출과 빈칸 채우기, 유저가 요청한 위치의 HWPX 메모 삽입, DOCX, XLSX, HWPX 문서의 원고화도 지원한다. hwpx와 docx 보고서를 작성하거나 편집할 때 사용한다. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽는다. 원고 표기와 작성 규칙은 references/manuscript.md에 있다. 양식 수치, 조판 규범, DOCX 대응, 목차, 유저 양식, 검수 항목은 references/layout.md에 있다. 렌더러 확보, 렌더러 한계, 글꼴은 references/renderers.md에 있다. 유저가 쪽 채움 강도의 엄격을 고른 작업의 추가 기준은 references/page-fill-strict.md에 있다. 검수 렌더가 50쪽을 넘는 문서의 구간 검수는 references/segment-review.md에 있다. 유저가 이미지 생성이나 이미지 수집을 고른 작업의 절차는 references/images.md에 있다. 이미지 스타일 기준은 references/image-flat.md와 references/image-dimensional.md에 있다."
+description: "정책, 연구, 기획 보고서를 Markdown 원고 하나에서 HWPX(한/글) 또는 DOCX(Word) 파일로 조판하고 렌더링으로 검수하는 스킬. 유저 HWPX 양식 추출과 빈칸 채우기, 유저가 요청한 위치의 HWPX 메모 삽입, DOCX, XLSX, HWPX 문서의 원고화도 지원한다. hwpx와 docx 보고서를 작성하거나 편집할 때 사용한다. 참조 파일은 SKILL.md가 정한 시점에 빠짐없이 읽는다. 원고 표기와 작성 규칙은 references/manuscript.md에 있다. 양식 수치, 조판 규범, DOCX 대응, 목차, 유저 양식, 검수 항목은 references/layout.md에 있다. 렌더러 확보, 렌더러 한계, 글꼴은 references/renderers.md에 있다. 유저가 쪽 채움 강도의 엄격을 고른 작업의 추가 기준은 references/page-fill-strict.md에 있다. 검수 렌더가 50쪽을 넘는 문서의 구간 검수는 references/segment-review.md에 있다. 유저가 이미지 생성이나 이미지 수집을 고른 작업의 절차는 references/images.md에 있다. 도해 스타일 기준은 references/image-flat.md와 references/image-dimensional.md에, 확산모델 이미지 기준은 references/image-diffusion.md에 있다."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -252,7 +252,7 @@ check의 `--expect` 값은 rhwp verify의 기대 조건 인자로 그대로 전�
         - (미적용) 그림을 유저가 제공한 파일과 URL로 구성
         - (적용) 이미지 목록을 유저와 확정한 뒤 그림을 제작하여 삽입
         - (분량 안내) 적용 선택지에 그림이 문서 쪽수에 포함된다는 내용을 함께 안내
-        - (스타일 파일) references/image-flat.md와 references/image-dimensional.md는 references/images.md가 정한 실행 단위가 읽음
+        - (제작 기준 파일) references/image-flat.md, references/image-dimensional.md, references/image-diffusion.md는 references/images.md가 정한 실행 단위가 읽음
     - (이미지 제작 위치) 이미지를 제작하는 실행 단위. 이미지 생성에서 적용의 하위 선택지이며 질문에 그 관계를 안내. 이미지 생성과 같은 질문 묶음에서 함께 질문하고 답은 적용을 고른 경우에 적용. 서브 에이전트 위임(기본, 권장), 메인 세션 제작(비권장) 중 택일
         - (서브 에이전트 위임) 현재 대화 이력을 공유하지 않는 별도 실행 단위(실행 환경의 하위 에이전트 기능, 별도 세션 등)가 이미지를 제작. 이미지 제작의 기록이 별도 실행 단위에 남으므로 메인 세션의 작업 문맥(컨텍스트)이 원고와 조판에 유지됨
         - (메인 세션 제작) 메인 세션이 이미지를 제작. 이미지 제작의 기록이 메인 세션의 작업 문맥을 차지하여 글, 그림, 조판의 품질이 함께 낮아질 수 있음

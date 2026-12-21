@@ -263,7 +263,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (글자와 도해 포함 선택지) 한글 문구와 도해를 정확히 그리는 고성능 이미지 생성 모델을 사용하는 경우의 선택지. 이미지에 표기할 문구와 도해의 구성을 프롬프트에 지정. 생성 결과의 모든 글자를 슬라이드와 대조하는 검수와 재생성이 추가됨을 함께 안내
     + (이미지 색) 덱 색 테마(기본, 6번에서 고른 색 테마의 색) 또는 사용자 지정 색(테마와 관계없이 사용자가 지정한 색이나 배색. 색상 코드나 색 이름을 선택과 함께 입력)
     + (적용 선택 시) 답변을 받은 직후 `references/images.md` 의 이미지 생성 절과 이미지 검수와 삽입 절을 읽고 적용
-    + (스타일 파일) `references/image-flat.md` 와 `references/image-dimensional.md` 는 `references/images.md` 가 정한 실행 단위가 읽음
+    + (제작 기준 파일) `references/image-flat.md`, `references/image-dimensional.md`, `references/image-diffusion.md` 는 `references/images.md` 가 정한 실행 단위가 읽음
 24. (이미지 수집) 미적용(기본) 또는 적용. 자료 조사 과정에서 슬라이드의 내용을 뒷받침하는 외부 이미지(사업 개념도, 현장 사진, 지도 등)를 수집하여 삽입하는 부가 기능. 이미지 생성과 별개의 항목으로 질의
     + (미적용 선택지) 이미지를 사용자가 제공한 파일과 원본에서 채택한 이미지로 구성
     + (적용 선택지) 출처의 품질과 사용 조건을 확인한 이미지를 웹검색으로 수집하여 출처와 함께 삽입. 수집한 이미지의 사용 권한은 사용자가 최종 확인함을 함께 안내
@@ -1246,7 +1246,7 @@ ieum-deck/
 │   ├── compare.py           원본 PDF 와 재현 PNG 대조
 │   └── setup_deps.py        의존성 설치와 --check
 ├── assets/  labels.json(라벨 기본값), font-metrics.json, company.md, diagnosis.md(진단서 양식), diagnosis-storyline.md(사전진단보고서 스토리라인 양식), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md(이미지 생성과 수집), image-flat.md 와 image-dimensional.md(이미지 스타일 기준. 이미지를 제작하는 실행 단위가 읽음)
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md(이미지 생성과 수집), image-flat.md 와 image-dimensional.md(도해 스타일 기준), image-diffusion.md(확산모델 이미지 기준. 세 파일은 이미지를 제작하는 실행 단위가 읽음)
 ```
 
 ## 흔한 실패

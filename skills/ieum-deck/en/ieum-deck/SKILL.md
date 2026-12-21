@@ -276,7 +276,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Text and diagrams included choice) A choice for a high-performance image generation model that draws Korean text and diagrams accurately. The prompt specifies the text to show in the image and the composition of the diagram. State that the review adds a comparison of every character of the result with the slide, and regeneration
     + (Image color) Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme. The user enters color codes or color names with the choice)
     + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
-    + (Style files) `references/image-flat.md` and `references/image-dimensional.md` are read by the execution unit that `references/images.md` names
+    + (Production standards files) `references/image-flat.md`, `references/image-dimensional.md` and `references/image-diffusion.md` are read by the execution unit that `references/images.md` names
 24. (Image collection) Off (default) or on. The extra feature that collects outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research and inserts them. Ask it as an item separate from image generation
     + (Off choice) Builds images from the files the user provided and the images adopted from the originals
     + (On choice) Collects images whose source quality and usage terms are confirmed by web search and inserts them with their sources. State that the user makes the final confirmation of the usage rights of collected images
@@ -1261,7 +1261,7 @@ ieum-deck/
 │   ├── compare.py           Comparison of a source PDF and reproduced PNGs
 │   └── setup_deps.py        Dependency installation and --check
 ├── assets/  labels.json (label defaults), font-metrics.json, company.md, diagnosis.md (diagnosis sheet form), diagnosis-storyline.md (pre-diagnosis report storyline form), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md (image generation and collection), image-flat.md and image-dimensional.md (image style standards, read by the execution unit that makes the images)
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md (image generation and collection), image-flat.md and image-dimensional.md (diagram style standards), image-diffusion.md (diffusion model image standards. The three files are read by the execution unit that makes the images)
 ```
 
 ## Common failures

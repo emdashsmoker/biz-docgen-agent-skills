@@ -29,6 +29,10 @@
 - (Diffusion model range) The range of content put in diffusion model images. It applies when the user chose placeholder or external route generation. Illustrations without text (default) or text and diagrams included
     + (Illustrations without text) Shows scenes, objects, and moods without text or values. Put the information that needs text in the caption and the slide body
     + (Text and diagrams included) A choice for work that uses a high-performance image generation model that draws Korean text and diagrams accurately. Specify the text to show in the image and the composition of the diagram in the prompt, and compare every character of the result with the slide
+- (Reading the diffusion model standards file) references/image-diffusion.md holds the standards for deciding the subject, writing the prompt, the placeholder figure, and judging and handling defects for diffusion model images. It is a file read by the execution unit in charge of the diffusion model images
+    + (Delegated work) The main session leaves this file unread and writes the file path in the brief
+    + (Main session production) The main session reads it right before the work on the first diffusion model image
+    + (Separate briefs) Hand over code drawing images and diffusion model images in separate briefs (one execution unit uses one standards file)
 - (Image color) Deck color theme (default) or user-specified colors
     + (Deck color theme) Apply the colors of the color theme chosen in kickoff question 6. Look up the color values in the theme palette of `scripts/tokens.js` and write them in the brief (base color, chart base color, accent color, and so on)
     + (User-specified colors) Apply the color or palette that the user names regardless of the theme. A free palette of several colors is allowed. Take the color values from the answer to the kickoff questions
@@ -51,25 +55,16 @@
 | Insertion place | Headline and body gist of the slide, caption, insertion width (mm), aspect ratio |
 | Text | Font, minimum font size (pt), recommended size of plain labels (pt), deck language |
 | Color | Color values of the theme or the user-specified colors, accent color, background color |
-| Production means | For code drawing, the absolute path of the one diagram style file and the instruction to read only that file (for a user-designated means, the name of the means). For the diffusion model, the prompt, the range, the generation route, and the cap on regeneration attempts |
+| Production means | For code drawing, the absolute path of the one diagram style file and the instruction to read only that file (for a user-designated means, the name of the means). For the diffusion model, the absolute path of the diffusion model standards file, the range, the generation method (placeholder, or the external route and the name of the route), the cap on regeneration attempts, and the save path of the prompt list file |
 | Output | PNG format, pixel width, saving of the drawing source |
 | Reply | File path, defaults applied, result for each review item of the style file, points made differently from the brief, unchecked items |
 
 - (Values for the brief) The insertion width and ratio are the width and height of the image block that holds the image. Check the block size in the build result and write it in mm converted from inches (`inches × 25.4`). The font is the body typeface of the deck. The minimum font size is the minimum of the body-level font sizes in the design system. The pixel width is about 300 dpi at the insertion width (`insertion width (mm) ÷ 25.4 × 300`)
-- (Diffusion model prompt) The main session writes the prompt from the message of the image list
-    + (Composition) List concrete noun phrases in the order of subject, composition, art style, color, and background. Build one scene from 1-3 subjects
-    + (Writing for illustrations without text) A diffusion model is unstable at reproducing text, numbers, logos, charts, and exact counts and placements. Build the prompt as a scene without text, and replace the specific information of the deck, such as organization names, project names, and personal names, with generic nouns. Put the information that needs text in the caption and the slide body
-    + (Writing for text and diagrams included) Specify the text to show in the image in quotation marks, exactly as the slide writes it, and state the language, position, and number of the texts. Describe a diagram in order: elements, placement, and connections. Keep the number of texts to an amount that the review can compare in full
-    + (Excluded elements) Name the elements to exclude, such as watermarks, signatures, and text that was not specified, in the way the generation means supports (a negative prompt and so on)
-    + (Color and art style) Name the color family of the image color item by color names. Use the same art style phrase and color phrase in every prompt of one deck (one look across the images)
-    + (Frame) Set the aspect ratio and the background (a plain background and so on)
-    + (Language) Write in the language that the generation means recommends. Write in English when the recommended language cannot be confirmed. Specify the text to show in its original language
-- (Placeholder figure) A PNG file with the same aspect ratio as the image to generate. Make it with code and write the image number, the gist of the figure, and the prompt on a pale background
+- (Placeholder figure) For an image whose generation method is placeholder, the execution unit writes the prompt and makes the placeholder figure. The standards are in references/image-diffusion.md
     + Set it in the `src` of the image block in the storyboard like a normal image (the ratio is the same, so the layout holds when the user replaces the image)
-    + Deliver the prompt list file (image_prompts.md in the image folder) with the delivery files. The columns are number, slide, message, prompt, and aspect ratio
-- (External route generation) The execution unit generates the image by entering the prompt of the brief into the named route
-    + The execution unit views the result and compares it with the elements of the prompt. When a defect exists (unintended traces of text, distorted forms, a cut-off subject, and so on), it adjusts the prompt and regenerates within the cap
-    + For an image in the text and diagrams included range, it compares every text and value with the notation of the brief character by character. Switch an image whose notation does not match within the cap to code drawing or a placeholder and tell the user the reason
+    + Write the save path of the prompt list file (image_prompts.md in the image folder) in the brief and deliver the file with the delivery files
+- (External route generation) For an image whose generation method is external route generation, the execution unit writes the prompt, generates the image through the named route, and judges and handles the defects. The standards are in references/image-diffusion.md
+    + Switch an image whose reply leaves a defect, and an image in the text and diagrams included range whose notation does not match within the cap, to code drawing or a placeholder and tell the user the reason
     + When the route cannot be used (missing means, permission denial, failed call, and so on), switch that image to a placeholder and tell the user the reason
 - (User-designated means) The execution unit loads the named means and makes the figure from the message and content of the brief. The look follows the standards of that means, and the inserted size, minimum font size, and deck language follow the brief
     + When the named means is missing from the execution environment, tell the user and proceed with flat or off, whichever the user chooses
@@ -108,7 +103,8 @@
     + (Content match) Do the terms, organization names, values, units, and reference dates of the image match the notation of the slide
     + (Editing) Does the aspect ratio fit the image block, and does the text read at or above the minimum font size at the inserted size. Do the caption, the cell title, and the text inside the image avoid repeating the same content
     + (Look) Are the chosen style, colors, font, and deck language applied, and is the look unified with the other images of the deck
-    + (Defects) Is the image free of overflowing or clipped text, overlapping elements, broken characters, and low resolution. Is a diffusion model image free of unintended traces of text, distorted forms, and watermarks
+    + (Defects) Is the image free of overflowing or clipped text, overlapping elements, broken characters, and low resolution
+    + (Defects of diffusion model images) Is the image free of form defects (faces, the number of fingers and limbs, body forms, the connections and structures of objects and buildings), count defects (duplicated objects, objects and people that were not requested), and frame element defects (unintended traces of text, signatures, watermarks, borders). Enlarge the defect-prone parts (face, hands and feet, joints of parts, and so on) to check them
     + (Text of diffusion model images) For an image in the text and diagrams included range, does every text and value match the notation of the slide character by character
     + (Collected images) Is every item of the collection list recorded, and does the content of the image support the content of its slide
 - (Action) For an image that does not pass, request or make it again with the defect and the direction of the fix. Build a place that still does not pass after that from the blocks of templates and recipes and tell the user
