@@ -1,6 +1,6 @@
 ---
 name: "ieum-deck"
-description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 정보화 사업 발표자료, 연구개발계획서와 사업계획서 발표자료, 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드에서 도식과 도형 배치를 추출하여 추출 슬라이드로 재사용 (덱의 서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '발표평가 자료', '보고서형 PPT', '사전진단보고서', '사전진단 PPT', '보고서를 PPT 로 작성', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 참조 파일은 사전진단보고서의 착수 질의 전 diagnosis.md, 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, 정보화 사업은 RFP 해부 전 it-project.md, 연구개발계획 발표와 비R&D 공모 발표는 RFP 해부 전 rnd-plan.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 추출 슬라이드 등록 시 extracted-slides.md, 검수에서 review.md 를 읽을 것."
+description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 정보화 사업 발표자료, 연구개발계획서와 사업계획서 발표자료, 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드에서 도식과 도형 배치를 추출하여 추출 슬라이드로 재사용 (덱의 서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '발표평가 자료', '보고서형 PPT', '사전진단보고서', '사전진단 PPT', '보고서를 PPT 로 작성', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 참조 파일은 사전진단보고서의 착수 질의 전 diagnosis.md, 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, 정보화 사업은 RFP 해부 전 it-project.md, 연구개발계획 발표와 계획서 원본을 받은 공모 발표는 RFP 해부 전 rnd-plan.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 추출 슬라이드 등록 시 extracted-slides.md, 검수에서 review.md 를 읽을 것."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -84,7 +84,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (정보화 골격) 정보화 기획, 요건 정의, IT 기획. 시스템 구축과 운영 및 유지관리는 `references/it-project.md` 의 구성 단위를 적용
     + (지원사업 운영 골격) 기업지원, 사업화, 창업 분야의 운영기관 공모
     + (연구개발계획 발표) 국가연구개발 신규과제 공모, 연구개발계획서 발표. 기준은 `references/rnd-plan.md`
-    + (비R&D 공모 발표) 실증, 컨설팅, 바우처, 수요기반 지원사업 공모. 기준은 `references/rnd-plan.md`
+    + (비R&D 공모 발표) 실증, 컨설팅, 바우처, 수요기반 지원사업 공모. 기준은 `references/methods.md` 비R&D 공모 발표 절 (연구개발계획서 양식을 준용한 사업계획서는 `references/rnd-plan.md` 를 함께 적용)
 - 기술개발사업 기획연구, 사전기획, 상세기획은 사업기획 골격에 연구개발계획서 목차를 결합 (`references/rnd-plan.md` 의 컨설팅형)
 - 기업 R&D 과제와 상용화 지원사업 신청은 사업기획 골격의 신청형 변형을 사용
 - 서비스 기획과 IT 기획은 골격을 대상에 맞게 변형 (시장 및 사용자 조사, 기능 정의, 아키텍처, 출시 계획)
@@ -111,7 +111,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 1 입력 변환                   python3 scripts/parse_input.py <RFP 또는 원고> <작업 폴더/출력.md> [--pdf] → md (hwpx 는 --pdf 로 배치 확인용 PDF 추가 생성)
                               python3 scripts/extract_images.py <원본> <img_dir> → 삽입 후보 이미지와 manifest.json (pdf, hwpx, pptx, docx)
 2 RFP 해부와 제안전략          00_rfp.md, 00_strategy.md (양식은 references/strategy.md). 변환 경로는 원고에서 역추출. 제안이 아니면 생략
-                              정보화 사업은 references/it-project.md, 계획서 발표는 references/rnd-plan.md 를 먼저 읽고 요구사항이나 계획서 목차 항목을 등재
+                              정보화 사업은 references/it-project.md, 연구개발계획 발표와 계획서 원본을 받은 공모 발표는 references/rnd-plan.md 를 먼저 읽고 요구사항이나 계획서 목차 항목을 등재
                               사전진단보고서는 00_rfp.md 와 00_diagnosis.md 로 진단 설계 (references/diagnosis.md)
 3 구성 확정 (사용자 확인 2)    references/methods.md 를 읽고 모듈과 Task 를 구성 (원고에 구성이 있는 변환 경로 포함)
                               00_storyline.md(1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인과 히어로 요소, 히어로 슬라이드)를 제시. 공공 제안은 ledger.json(섹션대장)과 배점 귀속 표를 함께 제시 → 승인 후 4단계 착수
@@ -137,7 +137,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (원고에 구성이 있는 과업) 제안 발표자료 변환처럼 원고에 모듈과 Task 구성이 있어도 같은 범위를 읽음 (원고 구성을 옮길 때도 골격의 적용 방식과 공통 규범의 명칭, 모듈 개요, Task 항목 기준을 적용)
 - 정보화 사업과 계획서 발표는 2단계 전에 해당 참조 파일을 읽음
     + (정보화 사업) `references/it-project.md` 로 사업 유형과 구성 단위를 판별
-    + (연구개발계획 발표, 비R&D 공모 발표) `references/rnd-plan.md` 로 과제 성격과 구성 단위를 판별
+    + (연구개발계획 발표) `references/rnd-plan.md` 로 과제 성격과 구성 단위를 판별
+    + (비R&D 공모 발표) 계획서 원본을 받은 작업과 연구개발계획서 양식을 준용한 작업은 `references/rnd-plan.md` 의 계획서 대응 절과 연구개발계획서 양식의 준용 절을 읽음
 - 00_storyline.md 의 기본 기재 항목은 1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인, 슬라이드별 히어로 요소, 히어로 슬라이드
     + (히어로 요소와 히어로 슬라이드) 본문 슬라이드마다 히어로 요소 1줄을 헤드라인에 병기하고 히어로 슬라이드에는 선정 사유를 병기 (기준은 히어로 요소 절)
     + (모듈과 Task 구조 덱) 슬라이드 목록에 모듈 구조 개관 슬라이드를 포함하도록 권장 (기준은 목차 절)
@@ -558,12 +559,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (계획서 대응 표기) 사용자가 계획서 원본을 제출한 연구개발계획 발표와 비R&D 공모 발표 덱. `meta.trace` 는 `{"kind": "plan", "doc": "연구개발계획서"}` 형식이며 doc 은 원본의 문서 이름 (`references/rnd-plan.md` 계획서 대응 절)
 - 원문 항목은 `meta.rfp.tasks` 에 등재하고 슬라이드의 `rfpTasks` 로 대응 (모듈과 Task 구조의 덱은 `meta.rfp.moduleTasks[].rfp` 의 대응을 사용)
 - 표기 문구는 빌드가 등재 내용으로 조판하고 원문의 명칭을 줄이지 않음 (Task 마커의 표기 방식과 같음)
-    + (요구사항) 고유번호와 명칭의 쌍 (예: "요구사항 SFR-001 통합 회원 관리"). 2건 이상은 쌍을 앞뒤 공백을 둔 가운뎃점(` · `)으로 연결 (예: "요구사항 SFR-001 통합 회원 관리 · SFR-002 권한 관리")
+    + (요구사항) 괄호 제목 "(요구사항)" 뒤에 고유번호와 명칭의 쌍 (예: "(요구사항) SFR-001 통합 회원 관리"). 2건 이상은 쌍을 앞뒤 공백을 둔 가운뎃점(` · `)으로 연결 (예: "(요구사항) SFR-001 통합 회원 관리 · SFR-002 권한 관리")
     + (계획서) 문서 이름 뒤에 목차 항목과 쪽의 쌍 (예: "연구개발계획서 2-3) 연구개발과제의 내용 13-17쪽"). 2건 이상은 쌍을 가운뎃점으로 연결
     + (쪽 범위) 슬라이드의 `tracePages` 가 있으면 그 범위, 없으면 등재 항목의 `pages` (`tracePages` 는 대응 항목이 1건인 슬라이드에 지정)
 - 슬라이드 1장은 헤드라인의 결론 1개를 전달하고 그 결론에 속한 원문 항목을 대응 (1장 1메시지. 결론이 다른 항목은 슬라이드를 나누어 구성)
 - 표기는 밴드 폭 안의 1줄로 조판 (한 줄을 넘으면 빌드 경고)
-    + (한 줄을 넘는 표기) 결론 1개에 속한 항목의 표기가 한 줄을 넘으면 `traceTag` 에 범위 번호와 요구사항군의 명칭을 기재 (예: "요구사항 SFR-003~014 민원 답변 지원 기능"). 본문에는 요구사항별 고유번호와 명칭을 제시
+    + (한 줄을 넘는 표기) 결론 1개에 속한 항목의 표기가 한 줄을 넘으면 `traceTag` 에 범위 번호와 요구사항군의 명칭을 기재 (예: "(요구사항) SFR-003~014 민원 답변 지원 기능"). 본문에는 요구사항별 고유번호와 명칭을 제시
     + (직접 지정) `traceTag` 의 문구는 그대로 조판 (요구사항 덱의 직접 지정 문구에는 그 슬라이드의 대응 고유번호를 직접 쓰거나 범위 표기로 모두 포함)
     + (항목별 쪽 범위) 대응 항목이 2건 이상인 계획서 덱 슬라이드의 쪽 범위는 `traceTag` 에 항목별로 기재
 - 고유번호, 명칭, 목차 항목, 쪽은 원문의 표기를 그대로 등재하고 등재 내용을 코드로 원문과 대조

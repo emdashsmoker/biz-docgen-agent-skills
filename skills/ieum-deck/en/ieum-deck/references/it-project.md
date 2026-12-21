@@ -50,7 +50,7 @@
 - (Name with ID) When the body refers to a requirement, write the ID and the name together (example: "SFR-001 통합 회원 관리". The reader checks what the number means on that slide)
 - (One message per slide) One slide delivers one conclusion in its headline and matches the requirements under that conclusion
     + Requirements with different conclusions go to separate slides (slides divided by message also keep the band tag short)
-    + When the tag of the requirements under one conclusion exceeds one line, write the ID range and the name of the requirement group in `traceTag` (example: "요구사항 SFR-003~014 민원 답변 지원 기능")
+    + When the tag of the requirements under one conclusion exceeds one line, write the ID range and the name of the requirement group in `traceTag` (example: "(요구사항) SFR-003~014 민원 답변 지원 기능")
     + Write an ID range as the first ID and the last number joined with a tilde, and write the IDs of requirements outside a continuous run directly (lint checks that the text includes every matched ID of the slide)
     + The body of a slide tagged with an ID range presents the ID and name of each requirement
 - (Requirement lookup table) A table slide that shows the page where every requirement is covered

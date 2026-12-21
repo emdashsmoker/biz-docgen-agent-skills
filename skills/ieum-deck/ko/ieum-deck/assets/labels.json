@@ -1,5 +1,5 @@
 {
- "common": {"pointLabel": "", "company": "회사명", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "요구사항", "tracePages": "{p}쪽"},
+ "common": {"pointLabel": "", "company": "회사명", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "(요구사항)", "tracePages": "{p}쪽"},
  "cover": {"label": "제안발표자료"},
  "contents": {"title": "목차"},
  "end": {"title": "감사합니다"},

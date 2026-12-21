@@ -173,7 +173,7 @@
 |---|---|---|
 | common | pointLabel (the slide pointLabel and meta.pointLabel take precedence. An empty string sets the tint box format without a label cell) | "" (empty string) |
 | common | company (the slide company and meta.company take precedence) | 회사명 |
-| common | traceRequirement (lead word of the requirement trace tag) | 요구사항 |
+| common | traceRequirement (lead of the requirement trace tag, typeset before the IDs as a parenthesized title) | (요구사항) |
 | common | tracePages (page format of the plan trace tag. `{p}` is the page range) | {p}쪽 |
 | common | footnoteLabel (label a number-style deck adds to a note the author wrote without a label. Two or more such notes at one spot get 1) 2) after the label on the first line. The slide footnoteLabel takes precedence) | Note: |
 | common | sourceLabel (label before a source line that starts without a source mark. Both styles. A ※-style deck with footnoteSourceMark puts ※ instead of the label. In the line-broken form, the second source onward aligns after the source mark. The slide sourceLabel takes precedence) | Source: |
@@ -224,7 +224,7 @@
 
 ```json
 {"meta": {"labels": {
- "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "Requirement", "tracePages": "p. {p}"},
+ "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "(Requirement)", "tracePages": "p. {p}"},
  "cover": {"label": "Proposal"},
  "contents": {"title": "Contents"},
  "end": {"title": "Thank you"},

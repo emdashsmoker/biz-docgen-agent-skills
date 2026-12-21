@@ -1,14 +1,15 @@
 # Plan presentation decks
 
-- Applies to R&D plan presentations and non-R&D open call presentations (used together with SKILL.md)
-- (Kinds of decks) Presentation decks of the R&D plan for calls for new national R&D projects, presentation decks of the project plan for calls for demonstration, consulting, voucher and demand-based support programs, and kickoff presentation decks after selection
-- (When to read) After the engagement type is identified as R&D plan presentation or non-R&D open call presentation, before step 2
+- Applies to R&D plan presentations and to presentations of project plans that borrow the R&D plan form (used together with SKILL.md)
+- (Kinds of decks) Presentation decks of the R&D plan for calls for new national R&D projects, presentation decks of project plans that borrow the R&D plan form, and kickoff presentation decks after selection
+- (Non-R&D open call presentations) The structure criteria are in the Non-R&D open call presentation section of `references/methods.md`. This document applies the Plan matching section to work with the original plan and the Borrowing the R&D plan form section to work that borrows the R&D plan form
+- (When to read) After the engagement type is identified as R&D plan presentation, before step 2 (for non-R&D open call presentations, before step 2 in work that the two sections above cover)
 - (Basis material) The notice, the RFP, the designated forms, the evaluation table, and the original plan the user submitted (the structure and terms of this document are the defaults for work without a designation)
 - (Relation to the plan) The deck delivers the content of the submitted plan to the evaluators
     + Present goals, indicators, schedule, amounts and the participation structure with the same wording and figures as the plan (the answers and the overall opinion of the presentation evaluation become the basis for supplementing the revised plan)
     + Check the deck writing criteria of the notice (volume, presentation time, writing within what the plan contains and the like) at step 2 and apply them
     + Where a target value or amount that is not in the plan is needed, confirm it with the user before writing it
-- The chapter structure and volume of the contents are in the R&D plan presentation and Non-R&D open call presentation sections of `references/skeletons.md`
+- The chapter structure and volume of the contents are in the R&D plan presentation section of `references/skeletons.md`
 
 ## Structure units by project nature
 
@@ -18,7 +19,6 @@
 |---|---|---|---|---|
 | Technology development type | The execution content is the development of technology and products | Chapters of the plan with stages and years | plan | `[1차년도]`, `[세부과제 1]` |
 | Consulting type | Performed by survey, analysis, planning, strategy development and operation support, with reports and plans as outputs (기획연구, 사전기획, 상세기획, 기획과제, 동향조사, 실태조사 in the engagement name, a planning report as the deliverable, and the like) | Modules and Tasks | module | `[Module 1] 모듈명` |
-| Non-R&D open call | Calls for demonstration, consulting, voucher and demand-based support programs, and consortium calls | Chapters of the RFP with execution parts | sections | `[수행부문 1] 부문명` |
 
 - (Technology development type) Numbers and the section structure follow the chapter structure of the plan, and the chapters and sections of the contents place the plan items as they are (full coverage of plan items is managed with the section ledger)
     + Register plan items in `meta.rfp.tasks` and match slides with `rfpTasks` (an item without a matching slide is a lint FAIL)
@@ -30,7 +30,7 @@
 
 ## Plan matching
 
-- Work for which the user submitted the original plan gets the plan trace tag (SKILL.md Trace tags section)
+- Work for which the user submitted the original plan gets the plan trace tag (common to R&D plan presentations and non-R&D open call presentations. SKILL.md Trace tags section)
 - (Registration) Register the contents items of the plan in `meta.rfp.tasks` and set `meta.trace` to `{"kind": "plan", "doc": "document name"}`
     + `id` is an internal tracking number, `text` is the number and name of the contents item as written, and `pages` is the page range of the original (example: "13-22")
     + `doc` is the document name the original uses for itself (연구개발계획서, 사업계획서 and the like)
@@ -91,7 +91,7 @@
 
 - (R&D content) For each stage and year, present the goal, the content items per institution, and the deliverables
     + Name a content item as the subject followed by an action word (analysis, design, fabrication, test, verification and the like) and use the same wording in the schedule and the deliverables
-    + Place at least one table or diagram per year that shows the method or the form of the deliverables (example: design specification table, test condition table, deliverable specification table, table of deliverable handover between institutions)
+    + Place at least one table or diagram per year that shows the method or the form of the deliverables (table examples: design specification table, test condition table, table of deliverable handover between institutions and the like. Diagram examples: system configuration diagram, test setup diagram, development procedure flow and the like)
     + Make each content item concrete with five elements: what, with what, how, how much, and with whom
     + Present the relation in which the deliverable of an earlier year is used in the next year by the name of the deliverable
 - (Implementation strategy) The implementation strategy of an institutional document is the way the goals are achieved
@@ -135,21 +135,14 @@
 
 - Apply the rnd wording track (`references/wording.md`)
 
-## Non-R&D open call presentation
+## Borrowing the R&D plan form
 
-- Numbers and the section structure follow the chapter structure of the RFP, and the chapters and sections of the contents use the order and names of the RFP work items as they are
-- Manage full coverage of RFP items with the section ledger (register RFP items in `meta.rfp.tasks` and match slides with `rfpTasks`. An item without a matching slide is a lint FAIL)
-- When there are two or more execution parts, give each part its own chapter and repeat the same sub-section structure (discovery, execution, verification, operation) in each part chapter
-    + Place an effectiveness verification plan and a test verification plan in each part
-- For programs that divide demand and supply (voucher, demonstration), present the demand institution and the supplier company separately
-    + An example structure is the status and needs of the demand institution, the capability and track record of the supplier company, the execution content and goals, and the implementation structure with schedule and budget
-    + Show the division of roles between the demand institution and the supplier company in a table
-    + Mark deliverable examples made before execution as drafts
-- Present the target system and the adoption plan with a configuration diagram and a phased adoption procedure
-- Write market and demand grounds with the source and year, and state the basis of calculation for growth rates
-- Present results with quantitative indicators (counts, sales, employment, market entry) together with the diffusion path
-- Tell the nature of each piece of content apart (technology development, demonstration, infrastructure building, dissemination, workforce training, commercialization, business support and the like) and use verbs that fit the nature (build, operate, support, disseminate, train and the like)
-- A project plan that borrows the R&D plan form replaces the terms with the wording of the notice of that program
+- Applies to presentation decks of R&D plans outside the national framework and of non-R&D project plans that borrow the R&D plan form
+- The criteria for non-R&D open call presentations composed with the RFP chapter structure and execution parts are in the Non-R&D open call presentation section of `references/methods.md`
+- The structure unit is the chapters of the borrowed plan, and `meta.structure` is plan
+- Use the per-chapter content criteria and the design checks of this document as a reference structure; the criteria follow the user's designation and the notice of the program
+- Confirm the unit of the subject (project, program) with the user and keep one subject term across the deck
+- Replace the terms with the wording of the notice of the program
 
 | Word in the R&D plan | Word in program-level documents |
 |---|---|
@@ -160,8 +153,8 @@
 | 주관연구개발기관, 공동연구개발기관 (lead R&D institution, joint R&D institution) | 주관기관, 참여기관 (lead institution, participating institution) |
 | 기관부담연구개발비 (institution-borne R&D budget) | The matching name in the funding structure (local government funds, private contribution and the like) |
 
+- Tell the nature of each piece of content apart (technology development, demonstration, infrastructure building, dissemination, workforce training, commercialization, business support and the like) and use verbs that fit the nature (build, operate, support, disseminate, train and the like)
 - The regulations of the national R&D framework (R&D budget criteria, outcome indicator guidelines and the like) apply within the scope the notice of the program requires
-- (Matching layouts) purpose, scope, strategy, process, company_profile, target_model, poc_plan, goal_hierarchy, key_numbers, funding_plan, budget_plan, gantt, org, report_plan
 
 ## Review
 

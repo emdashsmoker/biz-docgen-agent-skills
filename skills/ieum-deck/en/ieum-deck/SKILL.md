@@ -97,7 +97,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Informatization skeleton) Informatization planning, requirements definition, IT planning. System build and operation and maintenance use the structure units of `references/it-project.md`
     + (Support program operation skeleton) Calls for operating agencies in business support, commercialization and startup programs
     + (R&D plan presentation) Calls for new national R&D projects, R&D plan presentations. Criteria in `references/rnd-plan.md`
-    + (Non-R&D call presentation) Calls for demonstration, consulting, voucher and demand-based support programs. Criteria in `references/rnd-plan.md`
+    + (Non-R&D call presentation) Calls for demonstration, consulting, voucher and demand-based support programs. Criteria in the Non-R&D open call presentation section of `references/methods.md` (a project plan that borrows the R&D plan form also applies `references/rnd-plan.md`)
 - Technology development planning studies, pre-planning and detailed planning combine the business planning skeleton with the contents of an R&D plan (the consulting type in `references/rnd-plan.md`)
 - Company R&D projects and commercialization support applications use the application variant of the business planning skeleton
 - Service planning and IT planning adapt the skeleton to the subject (market and user research, feature definition, architecture, launch plan)
@@ -124,7 +124,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 1 Input conversion                          python3 scripts/parse_input.py <RFP or manuscript> <work folder/output.md> [--pdf] → md (for hwpx, --pdf also creates a PDF for checking layout)
                                             python3 scripts/extract_images.py <source> <img_dir> → candidate images and manifest.json (pdf, hwpx, pptx, docx)
 2 RFP analysis and proposal strategy        00_rfp.md, 00_strategy.md (format in references/strategy.md). The conversion path extracts them back from the manuscript. Skip if not a proposal
-                                           For an IT project read references/it-project.md first, for a plan presentation references/rnd-plan.md, then register the requirements or the contents items of the plan
+                                           For an IT project read references/it-project.md first, for an R&D plan presentation or a call presentation with the original plan references/rnd-plan.md, then register the requirements or the contents items of the plan
                                             A pre-diagnosis report designs the diagnosis in 00_rfp.md and 00_diagnosis.md (references/diagnosis.md)
 3 Structure confirmation (user confirmation 2)  Read references/methods.md, then compose the modules and Tasks (also on the conversion path, where the manuscript already has a structure)
                                             Present 00_storyline.md (one-line storyline, message per chapter, headline and hero element per slide, hero slides). For public-sector proposals, also present ledger.json (section ledger) and the score attribution table → start step 4 after approval
@@ -150,7 +150,8 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Manuscripts that already have a structure) Read the same scope even when the manuscript already has a module and Task structure, as in a proposal deck conversion (carrying that structure over still applies how the skeleton is used and the Common norms criteria for names, module overviews and Task items)
 - For IT projects and plan presentations, read the matching reference file before step 2
     + (IT projects) Identify the project type and the structure unit with `references/it-project.md`
-    + (R&D plan presentations, non-R&D call presentations) Identify the project nature and the structure unit with `references/rnd-plan.md`
+    + (R&D plan presentations) Identify the project nature and the structure unit with `references/rnd-plan.md`
+    + (Non-R&D call presentations) For work with the original plan and work that borrows the R&D plan form, read the Plan matching section and the Borrowing the R&D plan form section of `references/rnd-plan.md`
 - The basic items of 00_storyline.md are the one-line storyline, chapter messages, per-slide headlines, per-slide hero elements and hero slides
     + (Hero elements and hero slides) Add one line for the hero element to the headline of every body slide and add the selection reason to the hero slides (criteria in the Hero elements section)
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
@@ -571,12 +572,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Plan trace tag) R&D plan presentation and non-R&D call presentation decks for which the user submitted the original plan. `meta.trace` has the form `{"kind": "plan", "doc": "연구개발계획서"}`, where doc is the document name of the original (Plan matching section of `references/rnd-plan.md`)
 - Register the original items in `meta.rfp.tasks` and match slides with `rfpTasks` (decks of the module and Task structure use the matching in `meta.rfp.moduleTasks[].rfp`)
 - The build typesets the tag text from the registered content and keeps the original names unshortened (same as the Task marker notation)
-    + (Requirements) Pairs of ID and name (example: "요구사항 SFR-001 통합 회원 관리"). Two or more pairs are joined with a middle dot with a space on each side (` · `) (example: "요구사항 SFR-001 통합 회원 관리 · SFR-002 권한 관리")
+    + (Requirements) Pairs of ID and name after the parenthesized title "(요구사항)" (example: "(요구사항) SFR-001 통합 회원 관리"). Two or more pairs are joined with a middle dot with a space on each side (` · `) (example: "(요구사항) SFR-001 통합 회원 관리 · SFR-002 권한 관리")
     + (Plan) Pairs of contents item and pages after the document name (example: "연구개발계획서 2-3) 연구개발과제의 내용 13-17쪽"). Two or more pairs are joined with the middle dot
     + (Page range) The slide `tracePages` when given, otherwise the `pages` of the registered item (set `tracePages` on a slide with one matched item)
 - One slide delivers one conclusion in its headline and matches the original items under that conclusion (one message per slide. Items with different conclusions go to separate slides)
 - The tag is typeset in one line within the band width (the build warns when it exceeds one line)
-    + (Tags over one line) When the tag of the items under one conclusion exceeds one line, write the ID range and the name of the requirement group in `traceTag` (example: "요구사항 SFR-003~014 민원 답변 지원 기능"). Present the ID and name of each requirement in the body
+    + (Tags over one line) When the tag of the items under one conclusion exceeds one line, write the ID range and the name of the requirement group in `traceTag` (example: "(요구사항) SFR-003~014 민원 답변 지원 기능"). Present the ID and name of each requirement in the body
     + (Direct text) The text of `traceTag` is typeset as written (in a requirement deck the direct text includes every matched ID of the slide, written directly or inside a range)
     + (Per-item page ranges) On a plan deck slide with two or more matched items, write the page range of each item in `traceTag`
 - Register IDs, names, contents items and pages exactly as written in the original and check the registered content against the original with code

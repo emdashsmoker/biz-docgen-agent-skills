@@ -16,7 +16,7 @@
     + (Conditional framework) IT planning applies the framework procedure if it is a statutory ISP
     + (Discretionary) Management strategy, organization diagnosis, new business discovery, facility feasibility, support program performance analysis and problem solving use the type skeleton as a reference example (the structure differs by contracting agency and engagement)
 - For IT projects, identify the project type first with `references/it-project.md`. The IT planning section of this document is the module skeleton for informatization planning and requirements definition
-- The criteria for R&D plan presentations and non-R&D open call presentations are in `references/rnd-plan.md`
+- The criteria for R&D plan presentations are in `references/rnd-plan.md` (including presentations of project plans that borrow the R&D plan form)
 - A statutory ISP is the preliminary ISP for building an information system above a set amount
 - Judge statutory ISP status by the governing law, program budget size and output list
 - A statutory ISP uses the procedure and output names of the institutional ISP as is (check the current standard at kickoff)
@@ -323,7 +323,39 @@ M5 운영 및 집행 (operation and execution)                                 G
 - Place output indicators (counts, number of companies) and outcome indicators (sales, investment attracted, employment) separately
 - Present the budget as an allocation table per item and a quarterly execution plan
 
-## Plan presentations
+## R&D plan presentation (open calls for new national R&D projects)
 
-- For R&D plan presentations and non-R&D open call presentations, the project nature identification, structure units and per-chapter content criteria are in `references/rnd-plan.md`
-- The chapter structure and volume of the contents are in `references/skeletons.md`
+- The project nature identification, structure units, plan trace tags and per-chapter content criteria are in `references/rnd-plan.md`
+- The chapter structure and volume of the contents are in the R&D plan presentation section of `references/skeletons.md`
+
+## Non-R&D open call presentation (pilot, consulting, voucher, demand-based support programs)
+
+```
+1 사업 개요 (program overview)          Background, program goal and scope, strategy, proposal features
+2 참여자 현황 (participants)             Lead and participating organizations, participating staff, program track record (both sides for demand and supply structures)
+3 수행부문 (execution divisions)         Target discovery, execution plan, verification plan and operation plan for each division the RFP defines
+4 확산과 성과 (diffusion and outcomes)   Ecosystem and regional activation, industrialization and commercialization, jobs and ripple effects, future plans
+5 운영관리 (operation management)        Performance reporting, governance, budget
+```
+
+- The numbers are the chapter numbers of the RFP items
+- The section structure uses the RFP chapter structure
+- The execution units are the execution divisions the RFP defines, so section titles take the `[수행부문 1] 부문명` format
+- Manage full coverage of RFP items with the section ledger (`meta.structure` value sections)
+- List the RFP items in `meta.rfp.tasks` and match them with the slides' `rfpTasks`
+- The chapters and sections of the table of contents use the order and names of the RFP work items as is
+- With two or more execution divisions, give each division its own chapter
+- Each division chapter repeats the same sub-section composition (discovery, execution, verification, operation)
+- Place an effectiveness verification plan and a test verification plan in each division
+- Programs split into demand and supply (vouchers, pilots) present the demand organizations and supply companies separately
+- Show the role split between demand organizations and supply companies in a table
+- An example structure for programs that divide demand and supply is the status and needs of the demand organization, the capability and track record of the supply company, the execution content and goals, and the governance with schedule and budget
+- Mark output examples made before execution as drafts
+- Present the target system and adoption plan as an architecture diagram and a phased adoption procedure
+- Market and demand evidence carries source and year
+- Growth rates state their calculation basis
+- Present outcomes as quantitative indicators (counts, sales, employment, market entry) together with the diffusion path
+- An RFP item without a matching slide is a lint FAIL
+- When the original project plan is provided, apply the plan trace tag to each slide (Plan matching section of `references/rnd-plan.md`)
+- A presentation of a project plan that borrows the R&D plan form also applies the Borrowing the R&D plan form section of `references/rnd-plan.md`
+- (Matching layouts) purpose, scope, strategy, process, company_profile, target_model, poc_plan, goal_hierarchy, key_numbers, funding_plan, budget_plan, gantt, org, report_plan

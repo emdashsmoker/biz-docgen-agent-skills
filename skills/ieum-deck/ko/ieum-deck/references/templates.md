@@ -173,7 +173,7 @@
 |---|---|---|
 | common | pointLabel (슬라이드 pointLabel 과 meta.pointLabel 이 우선. 빈 문자열이면 라벨 칸 없는 틴트 상자 형식) | "" (빈 문자열) |
 | common | company (슬라이드 company 와 meta.company 가 우선) | 회사명 |
-| common | traceRequirement (요구사항 대응 표기의 머리말) | 요구사항 |
+| common | traceRequirement (요구사항 대응 표기의 머리말. 괄호 제목 형태로 고유번호 앞에 조판) | (요구사항) |
 | common | tracePages (계획서 대응 표기의 쪽 표기 형식. `{p}` 는 쪽 범위) | {p}쪽 |
 | common | footnoteLabel (번호 표기 덱에서 작성자가 라벨을 쓰지 않은 주석에 붙는 라벨. 같은 위치의 라벨 없는 주석 2개 이상은 첫 줄 라벨 뒤에 1) 2) 를 붙임. 슬라이드 footnoteLabel 이 우선) | Note: |
 | common | sourceLabel (출처 표기 없이 시작하는 출처 행에 붙는 라벨. 두 표기 공통. footnoteSourceMark 를 지정한 ※ 표기 덱은 라벨 대신 ※ 를 붙임. 줄 나눔 출처는 둘째 출처부터 출처 표기 뒤에 정렬. 슬라이드 sourceLabel 이 우선) | Source: |
@@ -224,7 +224,7 @@
 
 ```json
 {"meta": {"labels": {
- "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "Requirement", "tracePages": "p. {p}"},
+ "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "(Requirement)", "tracePages": "p. {p}"},
  "cover": {"label": "Proposal"},
  "contents": {"title": "Contents"},
  "end": {"title": "Thank you"},
