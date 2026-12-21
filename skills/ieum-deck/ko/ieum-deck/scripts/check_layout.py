@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_layout.py: 빌드된 pptx 의 구조 검수 (python-pptx 는 검수에만 사용).
 사용: python3 check_layout.py <deck.pptx> [--layout 16:9|A4|10.83|4:3]
-검사: 텍스트 넘침 추정(빌드와 같은 나눔고딕 실측 폭과 어절 단위 줄바꿈으로 소요 높이 산정. 셰브론과 홈플레이트는 꼭짓점을 제외한 글 영역 폭 적용, FAIL), 표와 글 겹침(늘어난 표 행이 덮은 각주나 출처 행. 표 높이는 finalize 재저장 기록 기준, FAIL), 아이콘과 텍스트 겹침(FAIL), 헤드라인 글꼴 일관성(WARN), 표 열과 나란한 상자의 정렬 혼재(WARN), 가장자리 여백(0.42인치), 밴드 이탈(본문 도형이 헤드라인 밴드 침범), 본문 계열 11pt 미만 텍스트(각주, 출처, 쪽번호 제외. 커스텀 슬라이드 재생 슬라이드는 build.json 의 ownSlides 로, VISION 과 SCOPE 같은 영문 대문자 구조 라벨은 원문 크기로 제외),
+검사: 텍스트 넘침 추정(빌드와 같은 나눔고딕 실측 폭과 어절 단위 줄바꿈으로 소요 높이 산정. 셰브론과 홈플레이트는 꼭짓점을 제외한 글 영역 폭 적용, FAIL), 표와 글 겹침(늘어난 표 행이 덮은 각주나 출처 행. 표 높이는 finalize 재저장 기록 기준, FAIL), 아이콘과 텍스트 겹침(FAIL), 헤드라인 글꼴 일관성(WARN), 표 열과 나란한 상자의 정렬 혼재(WARN), 가장자리 여백(0.42인치), 밴드 이탈(본문 도형이 헤드라인 밴드 침범), 본문 계열 11pt 미만 텍스트(각주, 출처, 쪽번호 제외. 추출 슬라이드 재생 슬라이드는 build.json 의 ownSlides 로, VISION 과 SCOPE 같은 영문 대문자 구조 라벨은 원문 크기로 제외),
       텍스트 상자 상호 겹침(20% 초과 WARN, 30% 초과나 그림이 걸리면 FAIL), 내용 상자 안 라벨과 본문의 줄 단위 글자 겹침(30% 초과 WARN), 표·차트·그림·채움 상자의 상호 겹침(15% 초과, FAIL), 어절 중간 줄바꿈 추정(글 상자와 표 셀 안쪽 폭보다 넓은 어절, WARN. 빌드 기록의 lineBreak 가 char 이면 제외), 어절 안 줄바꿈 추정(LibreOffice 가 숫자와 단위 사이, 괄호와 쉼표 앞 등에서 나누는 줄 끝 어절. 글 상자와 표 셀, WARN. 빌드 기록의 lineBreak 가 char 이면 제외), 본문 상하좌우 여백 과다(내용이 한쪽으로 몰림), 상자 내용 부족(테두리 상자와 테두리 패널 안 글 상자의 채움 비율 45% 미만), Key Point 문장 분량 부족(밴드 문구 칸 안쪽 폭 대비 문장별 한 줄 폭 50% 미만, WARN), 본문 세로 채움 부족(내용 묶음이 본문 높이의 70% 미만), 빈 패널(테두리 상자 안에 텍스트 없음), 다중 줄 텍스트의 불릿 누락
 결과: FAIL 과 WARN 목록. 종료 코드 1 이면 FAIL 존재
 """
@@ -20,6 +20,7 @@ BODY_MIN = LIM.get("SIZE", {}).get("BODY_MIN", 11)
 OWN_BASE_SIZE = (13.333, 7.5)  # own-deck.json 에 원본 판형(slideW, slideH)이 없을 때의 기준 판형 16:9 (tokens.js BASE_W, BASE_H)
 LABEL_INK_RATIO = 0.3  # 상자 안 라벨과 본문 글자의 겹침 검사 기준 (작은 쪽 글자 면적 대비)
 POINT_TAG = "keypoint"  # Key Point 밴드 문구 칸의 도형 이름 (templates.js CALLOUT_TAG)
+TRACE_TAG = "trace"  # 대응 표기 글 상자의 도형 이름 (atoms.js TRACE_TAG). 헤드라인 탐지에서 제외
 POINT_FILL_MIN = LIM.get("LIMIT", {}).get("pointFillMin", 0.5)  # 문장별 한 줄 폭이 문구 칸 안쪽 폭에서 차지해야 하는 최소 비율
 # 이 크기 이상인 글은 제목으로 보고 불릿 없는 여러 줄 검사에서 제외 (표지 제목 40pt 를 축소 하한 0.6배로 줄여도 24pt, 본문 계열 상한은 목차 항목 20pt)
 TITLE_PT = 24
@@ -39,10 +40,10 @@ def _build_record(pptx_path):
 
 
 def _own_small_boxes(record):
-    """커스텀 슬라이드 원문에서 본문 하한보다 작은 글꼴로 조판된 도형의 좌표 집합과 원본 판형 (폭, 높이).
+    """추출 슬라이드 원문에서 본문 하한보다 작은 글꼴로 조판된 도형의 좌표 집합과 원본 판형 (폭, 높이).
 
-    커스텀 슬라이드 재생은 원본 글꼴 크기를 따르므로 본문 하한 검사에서 제외한다.
-    슬롯을 치환해도 좌표는 원본 그대로이므로 좌표로 식별한다. 커스텀 슬라이드 미등록이면 빈 집합.
+    추출 슬라이드 재생은 원본 글꼴 크기를 따르므로 본문 하한 검사에서 제외한다.
+    슬롯을 치환해도 좌표는 원본 그대로이므로 좌표로 식별한다. 추출 슬라이드 미등록이면 빈 집합.
     원본 판형은 own-deck.json 의 slideW, slideH 이며 값이 없는 이전 추출본은 16:9 기준 (빌드 atoms.js playOwn 과 같은 규칙).
     """
     f = record.get("ownDeck")
@@ -224,7 +225,7 @@ def main():
     W, H = inch(prs.slide_width), inch(prs.slide_height)
     sy = H / 7.5
     sx = W / 13.333  # 16:9 기준 대비 가로 배율
-    own_sx, own_sy = W / own_size[0], H / own_size[1]  # 커스텀 슬라이드 원본 판형 대비 배율 (OWN_SMALL 좌표 대조용, 빌드 playOwn 과 같은 값)
+    own_sx, own_sy = W / own_size[0], H / own_size[1]  # 추출 슬라이드 원본 판형 대비 배율 (OWN_SMALL 좌표 대조용, 빌드 playOwn 과 같은 값)
     fails, warns, headline_pts = [], [], []
     for n, slide in enumerate(prs.slides, start=1):
         rects, texts, icons, ink, ink_lines = [], [], [], [], []
@@ -248,7 +249,7 @@ def main():
                 for p in tf.paragraphs:
                     for run in p.runs:
                         sz = run.font.size.pt if run.font.size else None
-                        # 구조 라벨(VISION, SCOPE 등 영문 대문자 단독)은 커스텀 슬라이드 원문 크기를 따르므로 제외
+                        # 구조 라벨(VISION, SCOPE 등 영문 대문자 단독)은 추출 슬라이드 원문 크기를 따르므로 제외
                         txt_all = tf.text.strip()
                         struct_label = bool(re.fullmatch(r"[A-Z][A-Z0-9&/. -]{1,13}", txt_all))
                         # ※ 로 시작하면 주석 표기가 이미 붙어 있으므로 용도 확인 대상이 아님
@@ -446,7 +447,7 @@ def main():
                 warns.append(f"[{n}] Key Point 문장 분량 부족 {', '.join(short)} (문장 보강, 문장 삭제, footnotes 이동 중 선택. 보강은 대상, 기준, 시점, 주체의 구체화로 수행. 수식어, 평가어, 연결어로 길이를 늘리지 않음. 보강할 정보가 없으면 문장 삭제. 한 줄짜리 산식이나 단서는 footnotes 로 이동)")
 
         # 본문 하단이 크게 비는 경우 (내용이 위로 몰림). 표지와 목차와 간지는 위쪽 정렬 설계이므로 제외
-        has_headline = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None and sh.width is not None
+        has_headline = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None and sh.width is not None and sh.name != TRACE_TAG
                            and 0.85 <= sh.top / 914400 <= 1.45 and sh.width / 914400 >= W * 0.6 for sh in slide.shapes)
         # 본문 밴드를 조판 기준과 맞춤 (검사 기준이 실제보다 넓으면 가운데 배치가 쏠림으로 잡힘)
         has_marker = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None
@@ -484,8 +485,9 @@ def main():
                 warns.append(f"[{n}] 본문 세로 채움 {cover:.0%} (내용 보강이나 구성 교체)")
 
         # 헤드라인 글꼴 수집 (덱 전체 일관성 검사용)
+        # 대응 표기 상자는 폭이 밴드 폭 전체이고 판형에 따라 탐지 구간의 경계에 놓이므로 이름으로 제외
         for sh in slide.shapes:
-            if not sh.has_text_frame or not sh.text_frame.text.strip(): continue
+            if not sh.has_text_frame or not sh.text_frame.text.strip() or sh.name == TRACE_TAG: continue
             y = sh.top / 914400 if sh.top else 0
             w = sh.width / 914400 if sh.width else 0
             if 0.85 <= y <= 1.45 and w >= W * 0.6:
@@ -615,7 +617,7 @@ def main():
         mode_pt = Counter(pt for _, pt in headline_pts).most_common(1)[0][0]
         odd = [(n, pt) for n, pt in headline_pts if abs(pt - mode_pt) > 0.1]
         if odd and len(odd) <= len(headline_pts) / 2:
-            warns.append(f"헤드라인 글꼴 불일치: 기준 {mode_pt:g}pt, 다른 슬라이드 {[f'{n}({pt:g}pt)' for n, pt in odd[:8]]} → 커스텀 슬라이드 재생이 아니면 헤드라인 크기를 18pt 로 맞출 것")
+            warns.append(f"헤드라인 글꼴 불일치: 기준 {mode_pt:g}pt, 다른 슬라이드 {[f'{n}({pt:g}pt)' for n, pt in odd[:8]]} → 추출 슬라이드 재생이 아니면 헤드라인 크기를 18pt 로 맞출 것")
 
     for f in fails: print("FAIL", f)
     for w in warns: print("WARN", w)

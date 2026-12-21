@@ -6,7 +6,7 @@
 // --digest : summary keeping only headline and template per slide (for quick structure review)
 // A slide's byLayout replaces the values at its paths only when building with that page size (page-size-specific text)
 // Fixed template and block labels resolve from the slide slot, then meta.labels, then assets/labels.json (labels.js)
-// Custom slides (own:N) play back the own-deck.json at the meta.ownDeck path (relative to the storyboard allowed) or the IEUM_DECK_OWN environment variable
+// Extracted slides (own:N) play back the own-deck.json at the meta.ownDeck path (relative to the storyboard allowed) or the IEUM_DECK_OWN environment variable
 
 const fs = require("fs");
 const path = require("path");
@@ -20,6 +20,10 @@ const OWN_ENV = "IEUM_DECK_OWN";
 // Line break unit (meta.lineBreak). word is word-level (default), char is character-level. finalize.py reads the build record and writes it on every paragraph property
 const LINE_BREAKS = ["word", "char"];
 // Footnote style (meta.footnoteStyle) is atoms.NOTE_STYLES. number (default) adds the note and source labels and numbers two or more notes from 1) after the label; mark puts ※ on each item
+// Footnote superscript (meta.footnoteRef) typesets [^N] in the body as a superscript in a number-style deck (atoms.runsOf)
+// Trace tag (meta.trace.kind). requirement typesets the requirement ID and name, plan typesets the contents item and pages of the plan in the band (same list as TRACE_KINDS in lint.py)
+const TRACE_KINDS = ["requirement", "plan"];
+const TRACE_SEP = " · "; // Joins the matched items (a middle dot with a space on each side, as in the Task marker notation)
 
 function parseArgs(argv) {
   const o = { layout: null, digest: false, marker: null, theme: null, args: [] };
@@ -34,7 +38,7 @@ function parseArgs(argv) {
   return o;
 }
 
-/** Custom slide path. null if absent (decks without own:N build without custom slides) */
+/** Extracted slide path. null if absent (decks without own:N build without extracted slides) */
 function ownPath(meta, storyPath) {
   const p = meta.ownDeck || process.env[OWN_ENV];
   if (!p) return null;
@@ -42,32 +46,69 @@ function ownPath(meta, storyPath) {
 }
 function loadOwn(p) {
   if (!p) return null;
-  if (!fs.existsSync(p)) throw new Error(`Custom slide file ${p} not found. Create it with own_extract.py`);
+  if (!fs.existsSync(p)) throw new Error(`Extracted slide file ${p} not found. Create it with own_extract.py`);
   const d = JSON.parse(fs.readFileSync(p, "utf8"));
   const byN = {};
   d.slides.forEach((s) => (byN[s.n] = s));
   byN.__colorMap = d.colorMap || {};
-  // Source page size (inches). Denominator of the custom slide playback scale. Older extracts without slideW, slideH are treated as 16:9
+  // Source page size (inches). Denominator of the extracted slide playback scale. Older extracts without slideW, slideH are treated as 16:9
   byN.__slideSize = { W: d.slideW || T.BASE_W, H: d.slideH || T.BASE_H };
   return byN;
 }
 
+/** Validates meta.trace. null when unset (builds without trace tags) */
+function traceSpec(meta) {
+  const tr = meta.trace;
+  if (tr == null) return null;
+  if (typeof tr !== "object" || !TRACE_KINDS.includes(tr.kind)) throw new Error(`Trace tag meta.trace.kind is undefined. Choose: ${TRACE_KINDS.join(", ")}`);
+  if (tr.kind === "plan" && !(typeof tr.doc === "string" && tr.doc.trim())) throw new Error("A plan trace tag needs the document name of the original in meta.trace.doc");
+  return tr;
+}
+/** Matched items of the slide (registered items of meta.rfp.tasks in registration order)
+ *  The slide rfpTasks decide; a slide of the module and Task structure without rfpTasks merges the RFP items matched by the Tasks in moduleTasks (meta.rfp.moduleTasks[].rfp) */
+function traceItems(sb, rfp) {
+  const own = sb.rfpTasks && sb.rfpTasks.length ? sb.rfpTasks : (rfp.moduleTasks || []).filter((m) => (sb.moduleTasks || []).includes(m.id)).flatMap((m) => m.rfp || []);
+  const ids = new Set(own);
+  return (rfp.tasks || []).filter((t) => ids.has(t.id));
+}
+/** Trace tag text. The slide traceTag when given, otherwise the automatic text composed from the registered content. null when the slide has no matched item
+ *  A requirement tag joins ID and name pairs after the lead word; a plan tag joins contents item and page pairs after the document name, both with TRACE_SEP
+ *  Pages are the tracePages of a slide with one matched item, otherwise the pages of the registered item
+ *  Why: typesetting from the registered content prevents miswritten IDs and pages and keeps the original names unshortened (text over one line gets a warning and the author handles it with traceTag) */
+function traceTag(sb, meta, tr) {
+  if (typeof sb.traceTag === "string" && sb.traceTag.trim()) return sb.traceTag.trim();
+  const items = traceItems(sb, meta.rfp || {});
+  if (!items.length) return null;
+  if (tr.kind === "plan") {
+    const pages = (t) => LB.format(LB.label("common", "tracePages"), { p: (items.length === 1 && sb.tracePages) || t.pages });
+    return `${tr.doc.trim()} ${items.map((t) => `${t.text} ${pages(t)}`).join(TRACE_SEP)}`;
+  }
+  return `${LB.label("common", "traceRequirement")} ${items.map((t) => `${t.id} ${t.text}`).join(TRACE_SEP)}`;
+}
 /** Typesets one slide. Returns: warning list */
-function buildSlide(pres, sb, meta, own, S, index, warnings) {
+function buildSlide(pres, sb, meta, own, S, index, warnings, traced) {
   const slide = pres.addSlide();
   const tpl = sb.template || sb.type || "free";
   const ctx = { pres, S, T, A, own, meta, sb, index, warn: (m) => warnings.push(`[${sb.id || index}] ${m}`) };
   // Registers this slide's note style. A number-style deck turns the remaining ※ into this slide's note labels (the slide footnoteLabel and sourceLabel take precedence over the deck labels)
   // footnoteInline runs this slide's notes and source line on in one paragraph
   const ns = TEMPLATES.helpers.noteStyle(ctx);
-  A.setNoteStyle(ns.style, ns.labels, ns.inline, ns.markSource);
+  A.setNoteStyle(ns.style, ns.labels, ns.inline, ns.markSource, ns.ref);
   // Normalize the section number to the "1." form (add a missing period as in 01 or 1, and drop leading zeros)
   const secNo = sb.secNo == null ? sb.secNo : String(sb.secNo).trim().replace(/^0+(\d)/, "$1").replace(/^([\dIVXivx①-⑮]+)$/, "$1.");
-  const band = { secNo, secTitle: sb.section, tracker: sb.tracker || sb.chapter, headline: sb.headline, marker: sb.marker, markerNote: sb.markerNote };
-  // Custom slide playback: template "own:N"
+  // The trace tag is typeset only on slides that draw the band; text over one line (band width) is kept unshortened with a warning
+  const tr = traceSpec(meta);
+  const trace = tr ? traceTag(sb, meta, tr) : null;
+  const band = { secNo, secTitle: sb.section, tracker: sb.tracker || sb.chapter, headline: sb.headline, marker: sb.marker, markerNote: sb.markerNote, trace };
+  const noteTrace = (mode) => {
+    if (!trace || mode === "blank") return;
+    if (A.lineWidthIn(trace, T.SIZE.trace) > S.trace.w) ctx.warn(`Trace tag over one line (${trace.slice(0, 30)}...). Split items with different conclusions into separate slides; for items under one conclusion, write the ID range and the group name in traceTag`);
+    traced.push({ slide: index + 1, id: sb.id || null, tag: trace });
+  };
+  // Extracted slide playback: template "own:N"
   const m = /^own:(\d+)$/.exec(tpl);
   if (m) {
-    if (!own) throw new Error(`${tpl} used: no custom slides registered (set own-deck.json with meta.ownDeck or ${OWN_ENV})`);
+    if (!own) throw new Error(`${tpl} used: no extracted slides registered (set own-deck.json with meta.ownDeck or ${OWN_ENV})`);
     const s = own[+m[1]];
     if (!s) throw new Error(`own:${m[1]} not found`);
     const b0 = { ...s.band, ...stripUndefined(band) };
@@ -77,6 +118,7 @@ function buildSlide(pres, sb, meta, own, S, index, warnings) {
     const company = (sb.slots && sb.slots.company) || meta.company || LB.label("common", "company");
     const b = b0;
     Object.keys(b).forEach((k) => { if (b[k]) b[k] = A.scrub(b[k], company); });
+    noteTrace(mode);
     if (mode !== "blank") A.bodyBand(pres, slide, S, b, mode, { accentHeadline: headlineAccent(sb, meta) });
     A.playOwn(pres, slide, s, sb.slots, ctx);
     if (mode !== "blank") A.pageNo(slide, S, index + 1);
@@ -87,6 +129,7 @@ function buildSlide(pres, sb, meta, own, S, index, warnings) {
   const spec = TEMPLATES.SPEC[tpl] || {};
   const mode0 = sb.bandMode || spec.band || "full";
   const mode = sb.bandMode || (String(band.marker || "").trim() ? mode0 : bandNoMarker(mode0));
+  noteTrace(mode);
   if (mode !== "blank") A.bodyBand(pres, slide, S, band, mode, { accentHeadline: headlineAccent(sb, meta) });
   fn(ctx, slide, sb);
   if (mode !== "blank" || spec.pageNo) A.pageNo(slide, S, index + 1);
@@ -147,6 +190,8 @@ async function main() {
   const lineBreak = meta.lineBreak || LINE_BREAKS[0];
   if (!LINE_BREAKS.includes(lineBreak)) throw new Error(`Line break unit ${lineBreak} is undefined. Choose: ${LINE_BREAKS.join(", ")}`);
   if (meta.footnoteStyle != null && !A.NOTE_STYLES.includes(meta.footnoteStyle)) throw new Error(`Footnote style ${meta.footnoteStyle} is undefined. Choose: ${A.NOTE_STYLES.join(", ")}`);
+  if (meta.footnoteRef != null && typeof meta.footnoteRef !== "boolean") throw new Error(`Footnote superscript meta.footnoteRef is true or false. Input: ${meta.footnoteRef}`);
+  traceSpec(meta);
   if (meta.chartEmphasis != null && !A.CHART_EMPHASES.includes(meta.chartEmphasis)) throw new Error(`Chart emphasis mode ${meta.chartEmphasis} is undefined. Choose: ${A.CHART_EMPHASES.join(", ")}`);
   A.setChartEmphasis(meta.chartEmphasis);
   A.setImageBase(path.dirname(path.resolve(inPath)));
@@ -170,10 +215,11 @@ async function main() {
   const warnings = [];
   let slides = (story.slides || []).map((sb) => applyLayoutPatch(sb, layoutKey));
   if (argv.digest) slides = slides.map((s) => ({ id: s.id, template: "digest", headline: s.headline, section: s.section, chapter: s.chapter, secNo: s.secNo, marker: s.marker, digestOf: s.template || s.type, digest: s.digest }));
-  slides.forEach((sb, i) => buildSlide(pres, sb, meta, own, S, i, warnings));
+  const traced = []; // Slides typeset with a trace tag { slide, id, tag }
+  slides.forEach((sb, i) => buildSlide(pres, sb, meta, own, S, i, warnings, traced));
   await pres.writeFile({ fileName: outPath });
   T.writeLimits(path.join(__dirname));
-  // Custom slide playback keeps the source font and width-absorbing shrink, so those slides skip the body minimum check (read by check_layout)
+  // Extracted slide playback keeps the source font and width-absorbing shrink, so those slides skip the body minimum check (read by check_layout)
   const ownSlides = slides.map((s, i) => (String(s.template || "").startsWith("own:") ? i + 1 : 0)).filter(Boolean);
   // palette records custom theme colors so they count as allowed table cell colors (read by check_layout)
   // language holds the language tags written into the PPTX (meta.labels.language, read by finalize)
@@ -183,6 +229,8 @@ async function main() {
   const inline = slides.map((s, i) => (s.footnoteInline === true ? `${i + 1}(${s.id || "-"})` : null)).filter(Boolean);
   const themeLabel = meta.themeColors && meta.themeColors.base ? `custom #${T.COLOR.navy}` : theme;
   const report = { out: outPath, slides: slides.length, layout: layoutKey, theme: themeLabel, palette: T.themePalette(), language: LB.language(), lineBreak, noteLabels: [...new Set([LB.label("common", "footnoteLabel"), LB.label("common", "sourceLabel"), ...slides.flatMap((s) => [s.footnoteLabel, s.sourceLabel]).filter(Boolean), ...A.noteLeads()])], themeAdjusted: themeResult.adjusted, ownDeck: ownFile, ownSlides, footnoteInline: inline, warnings };
+  // trace is the trace tag kind and the typeset text per slide (a record for checking against the original and for the user to check). Recorded only for a deck with meta.trace
+  if (meta.trace) report.trace = { kind: meta.trace.kind, tags: traced };
   // chartLabels holds per-series data label positions and hiding (series[].labelPos, written into the chart XML by finalize). Omitted when nothing is set
   if (Object.keys(A.chartLabels()).length) report.chartLabels = A.chartLabels();
   // chartSeriesFill holds the series default fill color of single-series bar charts with highlighted bars (written into the c:ser spPr fill by finalize). Omitted when there is no such chart

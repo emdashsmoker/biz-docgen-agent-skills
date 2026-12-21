@@ -9,7 +9,7 @@ Checks
 - Company facts: remaining check markers and placeholders (WARN, FAIL with meta.final), missing factSource on fact slides (WARN)
 - Contents item count: more than 12 contents items is FAIL (the range of the numbers Ⅰ-Ⅹ, XI, XII. Merge chapters to keep 12 or fewer)
 - Character counts: headline 1-line limit 50 (WARN above) and 2-line limit 100 (FAIL above), marker 30, leftover slots {{ }} and [확인]. If the 1-line limit of the page size (--layout or meta.layout, limits.json HEADLINE_LINE_CHARS, the 16:9 limit scaled by the headline width ratio) is below 50, the 1-line limit is that value and the 2-line limit is double it
-  Characters are Hangul-equivalent characters: the width measured with the build's width model (text_metrics.py: measured NanumGothic widths and the gap between Hangul and Latin characters) divided by the width of one Hangul syllable (text written only in Hangul counts as its character count; Latin letters and spaces count less, by their width). The custom slide slot volume comparison uses the same measure
+  Characters are Hangul-equivalent characters: the width measured with the build's width model (text_metrics.py: measured NanumGothic widths and the gap between Hangul and Latin characters) divided by the width of one Hangul syllable (text written only in Hangul counts as its character count; Latin letters and spaces count less, by their width). The extracted slide slot volume comparison uses the same measure
 - Style: headline style (meta.headlineStyle: noun | polite), noun-ending body text (no polite endings). Headlines without Hangul (English decks) skip the style check
 - Sentence norms: em dash, contrast constructions, number declarations, empty filler, exaggeration, meta narration, internal vocabulary, connectives (FAIL) / discouraged vocabulary (WARN)
   Source strings (source, factSource) quote document titles, so they skip sentence norms other than em dash, discouraged vocabulary, style, RFP wording and institutional wording checks
@@ -26,7 +26,7 @@ Checks
 - Section ledger match: ledger.slides[].id matches the list and order of storyboard slide ids (FAIL). Other fields are not compared
 - Institutional wording: terms from a column other than meta.track (rnd | mgmt | general) WARN. Outside R&D, a literal match with a methods sample module name WARNs
 - Duplicate numbers and symbols: WARN if section repeats secNo or a bullet slot item starts with a symbol
-- Custom slide substitution volume: WARN if substituted text still overflows its box after the builder shrinks the font to the body minimum (11pt) and adjusts spacing (when meta.ownDeck is registered. Line counts and height reflect the box insets, icon overlap and page size scale)
+- Extracted slide substitution volume: WARN if substituted text still overflows its box after the builder shrinks the font to the body minimum (11pt) and adjusts spacing (when meta.ownDeck is registered. Line counts and height reflect the box insets, icon overlap and page size scale)
 - Background and purpose evidence: WARN if an evidence item has a line break (move evidence to the note slot to get ※)
 - Background and purpose volume: WARN over 4 leads or over 12 leads and evidence items combined
 - Empty table cells: WARN if a leading category column has 2 or more empty cells without merged
@@ -35,6 +35,8 @@ Checks
 - Note notation: WARN if a body item starts with ※, "출처:", "자료:", "Source:", "Note:" or a token added with meta.labels.notation.source (※ on note-type slots and source is added by the build, so they are not checked. The slide footnoteLabel and sourceLabel are label settings like meta.labels.common, so they are not checked)
 - Emphasis settings: value format of headline keyword emphasis (meta.headlineAccent: true | false) and the chart emphasis mode (meta.chartEmphasis: off | tone | contrast) (FAIL). accent the build does not typeset (deck without emphasis turned on, phrase missing from the headline) and highlight the build does not typeset (chart other than a single-series bar chart, index out of range) (WARN)
 - Note run-on: prints the slides that use footnoteInline as INFO (not part of the verdict; reported for the user to check)
+- Footnote superscript: value type of meta.footnoteRef, footnoteRef true in a ※-style deck, [^N] without a matching note item in a footnote superscript deck (FAIL). Note items without a body superscript, [^N] written in the headline, section title, source line, note items or chart category and series names, a box note (note) with two or more items, the note slot of roadmap (WARN). The count of [^N] in a deck without footnote superscripts is INFO (not typeset)
+- Trace tag: kind and doc of meta.trace, pages of the registered items in a plan deck, unregistered rfpTasks, format, range and matched item count of tracePages, requirement IDs missing from traceTag in a requirement deck (FAIL). Body slides without a matched item, and tracePages or traceTag written without meta.trace, are INFO (not part of the verdict)
 - Module notation: WARN if section titles and contents items use the "Module N." format ([Module N] recommended)
 - Subject term: WARN for mixed subject terms, 과업 left after changing the subject term, engagement labels left in non-proposal outputs, and "본 기획"
 - Leader titles: WARN if the titles of the overall leader and quality leader are mixed within one deck
@@ -65,6 +67,11 @@ BASE_LAYOUT = "16:9"  # Base page size when none is set
 LINE_BREAKS = ("word", "char")  # Line break unit (meta.lineBreak). Same list as LINE_BREAKS in build.js
 CHART_EMPHASES = ("off", "tone", "contrast")  # Chart emphasis mode (meta.chartEmphasis). The first value is the default. Same list as CHART_EMPHASES in atoms.js
 FOOTNOTE_STYLES = ("number", "mark")  # Footnote style (meta.footnoteStyle). The first value is the default. Same list as NOTE_STYLES in atoms.js
+REF_RE = re.compile(r"\[\^(\d+)\]")  # Footnote superscript mark. N is the position in the slide footnotes (same format as REF_MARK in atoms.js)
+NOTE_LEAD_RE = re.compile(r"^(※|\*|\d+\))\s*")  # Mark the author put in front of a note (NOTE_LEAD in atoms.js. The build strips it and adds the number)
+TRACE_KINDS = ("requirement", "plan")  # Trace tag (meta.trace.kind). Same list as TRACE_KINDS in build.js
+PAGES_RE = re.compile(r"(\d+)(?:-(\d+))?")  # Page range format ("13" or "13-22")
+TRACE_KEYS = ("tracePages", "traceTag")  # Slide fields of the trace tag
 CONTENTS_ITEMS_MAX = 12  # Contents item limit. Same value as the count of templates.js CONTENTS_NUMERALS (Ⅰ-Ⅹ, XI, XII)
 # Chart series label settings (series[].labelPos). A string is a position, an object is a position (pos) and a move distance in pt (dx, dy). none hides the label
 # Positions are the values ECMA-376 and MS-OI29500 allow per chart type
@@ -79,9 +86,9 @@ LABEL_POSITIONS = {
 }
 LABEL_OBJECT_KEYS = ("pos", "dx", "dy")
 HANGUL_RE = re.compile(r"[가-힣]")
-# Overflow check for substituted custom slide text. Computes the paragraph spacing and font size the builder (playOwn, shape, fitParas in atoms.js) will set with the same rules, then measures the rendered height
+# Overflow check for substituted extracted slide text. Computes the paragraph spacing and font size the builder (playOwn, shape, fitParas in atoms.js) will set with the same rules, then measures the rendered height
 # Box typesetting values are those of the build (shape, mgPt, playOwn, fitParas in atoms.js) and tokens.js
-# Why: compared with 2,052 renders (16:9, 4:3, and 16:9 with line spacing values removed) of custom slides extracted from a 16:9 build of the 30 sample slides,
+# Why: compared with 2,052 renders (16:9, 4:3, and 16:9 with line spacing values removed) of extracted slides extracted from a 16:9 build of the 30 sample slides,
 #      with substituted text of varied length (0.6-3 times the original) and script mix (Hangul, mixed, English). The previous check (Hangul 1.0em, others 0.55em,
 #      box width - 0.5 in, width x0.75 on slides with icons, line height 1.15em, above 125% of the box height, no page size scale) missed 91 of 306 overflows
 #      and warned on 100 boxes that did not overflow (693 of 3,415 substituted paragraphs had a line count different from the render)
@@ -240,7 +247,7 @@ def apply_layout_patch(sl, layout, fails):
 
 TEMPLATES = {"cover", "contents", "divider", "end", "digest", "free", "purpose", "scope", "features", "strategy", "process", "module_overview", "task", "task_multi", "bullets", "table", "chart_text", "chart_two", "compare", "roadmap", "gantt", "org", "orgchart", "staff_card", "swot", "cards", "steps", "illustrative", "conclusion", "composite"}
 BAND_TEMPLATES = {"cover", "contents", "divider", "end"}
-OWN_ENV = "IEUM_DECK_OWN"  # Custom slide path environment variable (same as build.js)
+OWN_ENV = "IEUM_DECK_OWN"  # Extracted slide path environment variable (same as build.js)
 TEXT_BLOCKS = {"bullets", "text", "stack", "summary", "labeled"}  # composite blocks without tables, charts or diagrams
 # composite recipes that hold company facts and organization and staff information
 FACT_RECIPES = {"company_profile", "finance_status", "record_cards", "infra_tiles", "pm_profile", "case_card"}
@@ -248,7 +255,7 @@ ORG_RECIPES = {"pm_profile", "collaboration_structure"}
 
 
 def load_own(meta, story_path):
-    """Custom slides (own-deck.json). meta.ownDeck or the environment variable. None if not registered"""
+    """Extracted slides (own-deck.json). meta.ownDeck or the environment variable. None if not registered"""
     p = meta.get("ownDeck") or os.environ.get(OWN_ENV)
     if not p:
         return None
@@ -288,7 +295,7 @@ def own_slot_value(slots, slot_id, text):
 
 
 def layout_scale(layout, geo=None):
-    """Horizontal and vertical scale of the page size (relative to the custom slide source page size). The builder multiplies custom slide coordinates by this scale
+    """Horizontal and vertical scale of the page size (relative to the extracted slide source page size). The builder multiplies extracted slide coordinates by this scale
     The source page size is slideW, slideH in own-deck.json. Older extracts without them are treated as 16:9 (same rule as atoms.js playOwn)"""
     lays = LIMITS.get("LAYOUTS", {})
     base, cur = lays.get(BASE_LAYOUT), lays.get(layout)
@@ -447,7 +454,7 @@ def own_overflows(own_slide, slots, layout, geo=None):
 
 
 def chart_specs(v):
-    """Chart specs in a slide. Objects with a series array (chart slots, chart blocks, chart slots of custom slides)"""
+    """Chart specs in a slide. Objects with a series array (chart slots, chart blocks, chart slots of extracted slides)"""
     if isinstance(v, dict):
         if isinstance(v.get("series"), list):
             yield v
@@ -533,6 +540,172 @@ def highlight_warns(sid, spec, mode):
     return [f"[{sid}] highlight index error: {bad} (an integer or integer array of categories indexes 0-{n_values - 1})"] if bad else []
 
 
+def ref_plain(txt, ref_on):
+    """Text with [^N] replaced by the characters the build typesets. \"N)\" in a footnote superscript deck, an empty string in other decks (refPlain in atoms.js)"""
+    return REF_RE.sub((lambda m: m.group(1) + ")") if ref_on else "", txt)
+
+
+def ref_sites(sl):
+    """Places of [^N] in a slide. Returns (list of N in the body area, list of (place name, N) outside the target places)
+    Places outside the target are the headline, section title, chapter tracker, sources, note items, and chart category and series names
+    Why: the headline has its own accent typesetting and length check, and chart text is typeset as chart XML outside the superscript path"""
+    body, off = [], []
+    def walk(v, where):
+        if isinstance(v, str):
+            for n in REF_RE.findall(v): (off.append((where, int(n))) if where else body.append(int(n)))
+        elif isinstance(v, list):
+            for x in v: walk(x, where)
+        elif isinstance(v, dict):
+            chart = isinstance(v.get("series"), list)
+            for k, x in v.items():
+                if k in CITATION_KEYS: walk(x, "source")
+                elif chart and k == "categories": walk(x, "chart category")
+                elif chart and k == "series": walk([s.get("name") for s in x if isinstance(s, dict)], "chart series name")
+                else: walk(x, where)
+    for k, v in sl.items():
+        walk(v, {"headline": "headline", "section": "section title", "chapter": "chapter tracker", "tracker": "chapter tracker", "footnotes": "note item", "source": "source", "factSource": "source"}.get(k))
+    return body, off
+
+
+def note_items(v):
+    """Number of items with content in a note value (string or list). Same basis as the items the build numbers (noteBlock in atoms.js)"""
+    return sum(1 for t in (v if isinstance(v, list) else [v]) if isinstance(t, str) and NOTE_LEAD_RE.sub("", t.strip()))
+
+
+def box_notes(v):
+    """Values of the box notes (note slots) in a slide"""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k == "note" and isinstance(x, (str, list)): yield x
+            else: yield from box_notes(x)
+    elif isinstance(v, list):
+        for x in v: yield from box_notes(x)
+
+
+def ref_checks(sid, sl, ref_on):
+    """Slide checks of a footnote superscript deck. Returns (fails, warns)"""
+    fails, warns = [], []
+    if not ref_on:
+        return fails, warns
+    body, off = ref_sites(sl)
+    n_notes = note_items(sl.get("footnotes") or [])
+    bad = sorted({n for n in body if not 1 <= n <= n_notes})
+    if bad:
+        fails.append(f"[{sid}] footnote superscript {', '.join(f'[^{n}]' for n in bad)} has no matching note item (footnotes has {n_notes} item(s). Add the note or fix the number)")
+    missing = [n for n in range(1, n_notes + 1) if n not in body]
+    if missing:
+        warns.append(f"[{sid}] note {', '.join(f'{n})' for n in missing)} has no body superscript (write [^N] right after what the note supplements)")
+    for where in sorted({w for w, _ in off}):
+        warns.append(f"[{sid}] footnote superscript mark in the {where} (write it in body text such as the marker, cell titles, body items, and table headers and cells)")
+    if any(note_items(v) >= 2 for v in box_notes(sl.get("slots") or {})) or any(note_items(v) >= 2 for v in box_notes(sl.get("blocks") or [])):
+        warns.append(f"[{sid}] box note (note) with two or more items (with two numbered lists a superscript reads as pointing to two notes. Move them to the slide footnotes and link them with superscripts)")
+    if (sl.get("template") or "") == "roadmap" and (sl.get("slots") or {}).get("note"):
+        warns.append(f"[{sid}] the note slot of roadmap is typeset as the first footnote and raises the typeset number of each footnotes item by one (write its content in footnotes)")
+    return fails, warns
+
+
+def ref_ignored(story):
+    """Count of [^N] in a deck without footnote superscripts (marks the build does not typeset). 0 for a footnote superscript deck"""
+    meta = story.get("meta") or {}
+    if meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]:
+        return 0
+    return sum(len(body) + len(off) for body, off in (ref_sites(s) for s in story.get("slides", [])))
+
+
+def parse_pages(v):
+    """(first page, last page) of a page range string. None when the format differs or the first page is after the last page"""
+    m = PAGES_RE.fullmatch(v.strip()) if isinstance(v, str) else None
+    if not m:
+        return None
+    a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (a, b) if a <= b else None
+
+
+def tag_covers(tag, rid):
+    """Whether the direct text (traceTag) includes the requirement ID rid
+    True when the ID is written as is or a range with the same head (SFR-003~014, SFR-003~SFR-014) includes its number"""
+    if re.search(r"(?<![A-Za-z0-9])" + re.escape(rid) + r"(?!\d)", tag):
+        return True
+    m = re.fullmatch(r"(.*?)(\d+)", rid)
+    if not m:
+        return False
+    head, num = re.escape(m.group(1)), int(m.group(2))
+    return any(int(a) <= num <= int(b) for a, b in re.findall(r"(?<![A-Za-z0-9])" + head + r"(\d+)\s*[~∼～]\s*(?:" + head + r")?(\d+)", tag))
+
+
+def trace_items(sl, rfp):
+    """IDs of the matched items of a slide. rfpTasks decide; without them, the RFP items matched by the Tasks in moduleTasks (same rule as traceItems in build.js)"""
+    own = sl.get("rfpTasks") or []
+    if own:
+        return list(own)
+    mine = set(sl.get("moduleTasks") or [])
+    return [t for m in rfp.get("moduleTasks", []) if m.get("id") in mine for t in m.get("rfp", [])]
+
+
+def trace_body(sl, own_n):
+    """Whether the slide draws the band (a slide that holds a trace tag). Templates without a band, bandMode blank and extracted slides without a band are excluded"""
+    tpl = sl.get("template") or sl.get("type") or ""
+    if tpl in BAND_TEMPLATES or sl.get("bandMode") == "blank":
+        return False
+    m = re.fullmatch(r"own:(\d+)", tpl)
+    return not (m and not sl.get("bandMode") and (own_n.get(int(m.group(1))) or {}).get("mode") == "blank")
+
+
+def trace_checks(meta, slides, own_n):
+    """Trace tag checks. Returns (fails, infos). infos are reports for the user to check (not part of the verdict)"""
+    fails, infos = [], []
+    tr = meta.get("trace")
+    if tr is None:
+        used = [f"{i}({s.get('id') or '-'})" for i, s in enumerate(slides, 1) if any(k in s for k in TRACE_KEYS)]
+        if used: infos.append(f"Trace tag fields (tracePages, traceTag) in {len(used)} slide(s) are not typeset: {', '.join(used)} (typeset only in a deck with meta.trace)")
+        return fails, infos
+    kind = tr.get("kind") if isinstance(tr, dict) else None
+    if kind not in TRACE_KINDS:
+        return [f"meta.trace.kind must be {' or '.join(TRACE_KINDS)}. Input: {str(tr)[:40]}"], infos
+    rfp = meta.get("rfp") or {}
+    reg = {t.get("id"): t for t in rfp.get("tasks", []) if isinstance(t, dict)}
+    if not reg:
+        fails.append("meta.rfp.tasks missing in a deck with meta.trace (register the requirements or the contents items of the plan)")
+    pages = {}
+    if kind == "plan":
+        if not (isinstance(tr.get("doc"), str) and tr["doc"].strip()):
+            fails.append("meta.trace.doc missing (a plan trace tag needs the document name of the original. Example: R&D plan)")
+        for tid, t in reg.items():
+            pages[tid] = parse_pages(t.get("pages"))
+            if pages[tid] is None:
+                fails.append(f"pages of meta.rfp.tasks {tid} must be a page range (for example \"13\" or \"13-22\"). Input: {t.get('pages')}")
+    blank = []
+    for i, sl in enumerate(slides, 1):
+        sid = sl.get("id", "?")
+        unknown = [t for t in (sl.get("rfpTasks") or []) if t not in reg]
+        if unknown and reg:
+            fails.append(f"[{sid}] {', '.join(map(str, unknown))} in rfpTasks is not in meta.rfp.tasks (not typeset in the trace tag. Register it as written in the original or fix the id)")
+        ids = [t for t in trace_items(sl, rfp) if t in reg]
+        tag, tp = sl.get("traceTag"), sl.get("tracePages")
+        if tag is not None and not (isinstance(tag, str) and tag.strip()):
+            fails.append(f"[{sid}] traceTag must be a non-empty string. Input: {str(tag)[:30]}")
+            tag = None
+        if tp is not None:
+            span = parse_pages(tp)
+            if kind != "plan":
+                infos.append(f"[{sid}] tracePages is typeset only in a plan trace tag deck")
+            elif span is None:
+                fails.append(f"[{sid}] tracePages must be a page range (for example \"13\" or \"13-17\"). Input: {tp}")
+            elif len(ids) != 1:
+                fails.append(f"[{sid}] tracePages belongs on a slide with one matched item ({len(ids)} matched item(s). Write per-item page ranges in traceTag)")
+            elif pages.get(ids[0]) and not (pages[ids[0]][0] <= span[0] and span[1] <= pages[ids[0]][1]):
+                fails.append(f"[{sid}] tracePages {tp} is outside pages {reg[ids[0]].get('pages')} of {ids[0]}")
+        if kind == "requirement" and tag:
+            lost = [t for t in ids if not tag_covers(tag, str(t))]
+            if lost:
+                fails.append(f"[{sid}] traceTag misses matched requirement(s) {', '.join(map(str, lost))} (write the ID directly or include it in a range)")
+        if trace_body(sl, own_n) and not ids and not tag:
+            blank.append(f"{i}({sid})")
+    if blank:
+        infos.append(f"{len(blank)} body slide(s) without a trace tag: {', '.join(blank)} (slides without a matched original. Include in the report for the user to check)")
+    return fails, infos
+
+
 def blocks_of(sl):
     regs = ((sl.get("slots") or {}).get("regions")) or []
     return [b for r in regs for b in (r.get("blocks") or ([r["block"]] if r.get("block") else []))]
@@ -611,7 +784,7 @@ def texts_of(sl):
             for x in v: walk(x, key)
         elif isinstance(v, dict):
             for k, x in v.items():
-                if k in ("id", "template", "type", "chapter", "section", "secNo", "tracker", "notes", "digest", "rfpTasks", "moduleTasks", "evalItems", "bandMode", "kind", "dir", "src", "image", "logo", "photo", "fill", "line", "color", "align", "accent"):
+                if k in ("id", "template", "type", "chapter", "section", "secNo", "tracker", "notes", "digest", "rfpTasks", "moduleTasks", "evalItems", "bandMode", "kind", "dir", "src", "image", "logo", "photo", "fill", "line", "color", "align", "accent") + TRACE_KEYS:  # Trace tag text holds original names, so it is excluded from the sentence checks
                     continue
                 walk(x, k)
     walk({k: v for k, v in sl.items() if k != "headline"})
@@ -675,8 +848,8 @@ def label_checks(labels):
                 continue
             else:
                 texts = [v]
-                for tok in ("{n}", "{t}"):
-                    if tok in d and tok not in v: warns.append(f"{path}: format string without {tok} (default '{d}'; the number or title will not show)")
+                for tok in ("{n}", "{t}", "{p}"):
+                    if tok in d and tok not in v: warns.append(f"{path}: format string without {tok} (default '{d}'; the number, title or pages will not show)")
             for tx in texts:
                 if re.search(r"—|–", tx): fails.append(f"{path}: em dash used ({tx[:30]})")
     return fails, warns
@@ -709,7 +882,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
     hl1, hl2 = headline_limits(layout)
     geo = load_own(meta, story_path)
     if (meta.get("ownDeck") or os.environ.get(OWN_ENV)) and geo is None:
-        fails.append("A custom slide path is set but the file is missing (check meta.ownDeck or IEUM_DECK_OWN)")
+        fails.append("An extracted slide path is set but the file is missing (check meta.ownDeck or IEUM_DECK_OWN)")
     own_n = {s["n"]: s for s in (geo or {}).get("slides", [])}
     # build.js reads custom theme colors as color codes, so check the format first (base is the input for computing all theme keys)
     for key, val in (meta.get("themeColors") or {}).items():
@@ -721,6 +894,12 @@ def lint(story, ledger=None, story_path=".", layout=None):
         fails.append(f"meta.lineBreak is {' or '.join(LINE_BREAKS)}. Input: {meta.get('lineBreak')}")
     if meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) not in FOOTNOTE_STYLES:
         fails.append(f"meta.footnoteStyle is {' or '.join(FOOTNOTE_STYLES)}. Input: {meta.get('footnoteStyle')}")
+    if "footnoteRef" in meta and not isinstance(meta["footnoteRef"], bool):
+        fails.append(f"meta.footnoteRef must be true or false. Input: {meta['footnoteRef']}")
+    if meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) != FOOTNOTE_STYLES[0]:
+        fails.append(f"meta.footnoteRef true belongs in a number-style deck (meta.footnoteStyle {FOOTNOTE_STYLES[0]}). Input: footnoteStyle {meta.get('footnoteStyle')}")
+    # Whether the deck uses footnote superscripts (a deck where the build typesets [^N] in the body as a superscript)
+    ref_on = meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]
     if "headlineAccent" in meta and not isinstance(meta["headlineAccent"], bool):
         fails.append(f"meta.headlineAccent is true or false. Input: {meta['headlineAccent']}")
     emphasis = meta.get("chartEmphasis", CHART_EMPHASES[0])
@@ -749,7 +928,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if not (tpl in TEMPLATES or re.match(r"^own:\d+$", tpl)):
             fails.append(f"[{sid}] template {tpl} is undefined")
         elif tpl.startswith("own:") and int(tpl[4:]) not in own_n:
-            fails.append(f"[{sid}] {tpl} used: no such number among the custom slides (without registered custom slides, replace it with a parametric template or composite recipe)")
+            fails.append(f"[{sid}] {tpl} used: no such number among the extracted slides (without registered extracted slides, replace it with a parametric template or composite recipe)")
         key = tpl_key(s)
         if key == run_tpl: run_n += 1
         else: run_tpl, run_n = key, 1
@@ -769,9 +948,11 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if tpl not in BAND_TEMPLATES and not tpl.startswith("own:") and s.get("bandMode") != "blank" and not hl:
             fails.append(f"[{sid}] no headline")
         if tpl.startswith("own:") and not hl and (own_n.get(int(tpl[4:])) or {}).get("mode", "full") != "blank":
-            warns.append(f"[{sid}] {tpl} uses the custom slide's original headline as is. Setting headline is recommended")
+            warns.append(f"[{sid}] {tpl} uses the extracted slide's original headline as is. Setting headline is recommended")
+        rf, rw = ref_checks(sid, s, ref_on)
+        fails.extend(rf); warns.extend(rw)
         if hl:
-            n_hl = han_len(hl)
+            n_hl = han_len(ref_plain(hl, ref_on))  # [^N] counts by the width of the characters to be typeset
             if n_hl > hl2: fails.append(f"[{sid}] headline {n_hl:.1f} chars (Hangul equivalent) > 2-line limit {hl2}")
             elif n_hl > hl1: warns.append(f"[{sid}] headline {n_hl:.1f} chars (Hangul equivalent) > 1-line limit {hl1}")
             polite = bool(POLITE_END.search(hl))
@@ -780,7 +961,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if re.fullmatch(r"[가-힣A-Za-z ]{2,12}", hl.strip()) and " " not in hl.strip():
                 warns.append(f"[{sid}] headline looks like a topic label: {hl}")
         mk = s.get("marker")
-        if isinstance(mk, str) and han_len(mk) > L.get("markerTitle", 30): fails.append(f"[{sid}] marker {han_len(mk):.1f} chars (Hangul equivalent) > {L.get('markerTitle', 30)}")
+        if isinstance(mk, str) and han_len(ref_plain(mk, ref_on)) > L.get("markerTitle", 30): fails.append(f"[{sid}] marker {han_len(ref_plain(mk, ref_on)):.1f} chars (Hangul equivalent) > {L.get('markerTitle', 30)}")
         for key, tx in texts_of(s) + [("headline", hl)]:
             if not isinstance(tx, str): continue
             if "{{" in tx: fails.append(f"[{sid}] leftover slot: {tx[:30]}")
@@ -792,7 +973,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
                 if ph in tx:
                     (fails if meta.get("final") else warns).append(f"[{sid}] item awaiting user confirmation '{ph}': {tx[:30]}")
             cited = key in CITATION_KEYS
-            norm_tx = mask_standards(tx, standards)  # Sentence norms and discouraged vocabulary are checked on text with registered RFP names masked (reports quote the original)
+            norm_tx = mask_standards(REF_RE.sub("", tx), standards)  # Sentence norms and discouraged vocabulary are checked on text with footnote superscript marks removed and registered RFP names masked (reports quote the original)
             for pat, name in FAIL_PATTERNS:
                 if cited and name not in CITATION_CHECKED: continue
                 if name.startswith("number declaration") and s.get("allowCount"): continue  # Counts set by the RFP are exempt with allowCount: true
@@ -800,7 +981,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if cited: continue
             for w in WARN_WORDS:
                 if re.search(r"(?<![가-힣])" + w + r"(?![가-힣])", norm_tx): warns.append(f"[{sid}] discouraged word '{w}': {tx[:30]}")
-            if key != "headline" and tpl not in BAND_TEMPLATES and POLITE_END.search(tx): fails.append(f"[{sid}] polite ending in body text: {tx[:30]}")
+            if key != "headline" and tpl not in BAND_TEMPLATES and POLITE_END.search(REF_RE.sub("", tx)): fails.append(f"[{sid}] polite ending in body text: {tx[:30]}")
             for wd in rfp.get("wording", []):
                 for v in wd.get("variants", []):
                     if v and v in tx: fails.append(f"[{sid}] RFP wording variant '{v}' (standard '{wd.get('standard')}')")
@@ -824,7 +1005,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if orig is None:
                 if k.startswith("~"): warns.append(f"[{s.get('id')}] {tpl} no original text matches slot key '{k}'")
                 continue
-            n_o, n_v = han_len(orig, False), han_len(v, False)
+            n_o, n_v = han_len(orig, False), han_len(ref_plain(v, ref_on), False)
             if n_o >= 6 and n_v > max(n_o * 1.4, n_o + 6): warns.append(f"[{s.get('id')}] {tpl} slot '{k}' {n_v:.0f} chars > original {n_o:.0f} chars x1.4 (Hangul equivalent, shrinks sibling boxes)")
     if free_n > L.get("freeSlidesMax", 8): warns.append(f"free slides {free_n} > {L.get('freeSlidesMax', 8)}")
     # Score attribution
@@ -926,7 +1107,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
         "overall": ["총괄책임자", "연구책임자", "과제책임자", "사업책임자", "총괄PM"],
         "quality": ["품질관리자", "품질책임자", "품질담당자"],
     }
-    # Custom slide source text uses "연구책임자" in the sense of a survey target, so only project organization and lead profile slides are checked
+    # Extracted slide source text uses "연구책임자" in the sense of a survey target, so only project organization and lead profile slides are checked
     ORG_T = {"org", "orgchart", "staff_card"} | own_role(geo, "org_project") | own_role(geo, "people_table") | own_role(geo, "pm_profile") | own_role(geo, "collaboration")
     org_slides = [sl for sl in slides if (sl.get("template") or "") in ORG_T or ((sl.get("slots") or {}).get("recipe") in ORG_RECIPES)]
     for kind, names in LEADER.items():
@@ -942,7 +1123,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
     tint, labeled = point_band_formats(meta, slides)
     if tint and labeled:
         warns.append(f"mixed Key Point band formats {{'tint box': {tint}, 'label cell': {labeled}}} (use one format across the deck)")
-    # Custom slide engagement labels left in a non-proposal output
+    # Extracted slide engagement labels left in a non-proposal output
     if not proposal:
         for sl in slides:
             for k, v in texts_of(sl):
@@ -1010,14 +1191,15 @@ def lint(story, ledger=None, story_path=".", layout=None):
         elif len(leads) + subs > 12:
             warns.append(f"[{sl.get('id')}] background and purpose has {len(leads) + subs} items (12 or fewer leads and evidence combined recommended)")
 
-    # Custom slide slot substitution volume: substituted text overflows the box (mostly text much longer than the original)
+    # Extracted slide slot substitution volume: substituted text overflows the box (mostly text much longer than the original)
     if geo:
         for sl in slides:
             tpl = str(sl.get("template") or "")
             if not tpl.startswith("own:") or not isinstance(sl.get("slots"), dict): continue
             own = own_n.get(int(tpl.split(":")[1]))
             if not own: continue
-            over = [f"{t.replace(chr(10), ' ')[:10]}→{n} lines" for t, n in own_overflows(own, sl["slots"], layout, geo)]
+            plain_slots = {k: ref_plain(v, ref_on) if isinstance(v, str) else v for k, v in sl["slots"].items()}  # [^N] is measured by the width of the characters to be typeset
+            over = [f"{t.replace(chr(10), ' ')[:10]}→{n} lines" for t, n in own_overflows(own, plain_slots, layout, geo)]
             if over:
                 warns.append(f"[{sl.get('id')}] {tpl} substituted text exceeds box capacity {over[:3]} (cut characters or items. Font shrinking is not used)")
 
@@ -1226,6 +1408,8 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if org_mod and len(org_mod) < len(mods):
             fails.append(f"organization chart has {len(org_mod)} module boxes < {len(mods)} designed modules (show every module as a box)")
         if teams and len(teams) > 8: warns.append(f"organization chart has {len(teams)} module boxes (2-row layout limit 8)")
+    # Trace tag (main gets the INFO lines again from trace_checks and prints them)
+    fails.extend(trace_checks(meta, slides, own_n)[0])
     # Section ledger
     if ledger is not None:
         lids = [x.get("id") for x in ledger.get("slides", [])]
@@ -1240,6 +1424,16 @@ def inline_slides(story):
     return [f"{i}({s.get('id') or '-'})" for i, s in enumerate(story.get("slides", []), 1) if s.get("footnoteInline") is True]
 
 
+def info_lines(story, story_path="."):
+    """Report lines for the user to check (not part of the verdict). Body slides without a trace tag, and trace tag fields and footnote superscript marks that are not typeset"""
+    meta = story.get("meta") or {}
+    own_n = {s["n"]: s for s in (load_own(meta, story_path) or {}).get("slides", [])}
+    out = trace_checks(meta, story.get("slides", []), own_n)[1]
+    n_ref = ref_ignored(story)
+    if n_ref: out.append(f"{n_ref} footnote superscript mark(s) [^N] are not typeset (typeset only in a number-style deck with meta.footnoteRef true)")
+    return out
+
+
 def main():
     args = sys.argv[1:]
     if not args: raise SystemExit(__doc__)
@@ -1251,9 +1445,11 @@ def main():
     for w in warns: print("WARN", w)
     inline = inline_slides(story)
     if inline: print(f"INFO Notes run on in {len(inline)} slide(s): {', '.join(inline)} (footnoteInline. Include in the report for the user to check)")
+    infos = info_lines(story, args[0])
+    for x in infos: print("INFO", x)
     print(f"lint: FAIL {len(fails)} WARN {len(warns)} slides {len(story.get('slides', []))}")
     if "--report" in args:
-        json.dump({"fails": fails, "warns": warns, "footnoteInline": inline}, open(args[args.index("--report") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        json.dump({"fails": fails, "warns": warns, "footnoteInline": inline, "infos": infos}, open(args[args.index("--report") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # Warnings also fail by default. To pass with a stated reason, add --allow-warn "reason"
     allow = args[args.index("--allow-warn") + 1] if "--allow-warn" in args else None
     if fails:

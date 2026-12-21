@@ -18,6 +18,7 @@
 | labels | Object that sets the fixed template and block labels, language tags and extra note tokens for the whole deck. The form is {template or block: {slot: label}} (meta.labels section below). Omitted, the Korean default labels apply |
 | lineBreak | Line break unit. word (word-level, default), char (character-level). finalize.py writes it on every paragraph property (eaLnBrk, latinLnBrk) |
 | footnoteStyle | Style of notes (footnotes, note slots) and the source line. Applies to the whole deck. number (default) gives a note without a label common.footnoteLabel (labels the author wrote before a note, such as "Source:" or "Formula:", are kept). In number, two or more notes at one spot with the same label or none get numbers from 1) after the label on the first line, and items from 2) onward align with the start of 1) (notes that start with the same source mark get no numbers and are separated with semicolons). In number, notes with different labels keep their own labels line by line without numbers. In number, the source line starts without numbers, with the source mark the author wrote (common.sourceLabel without one). mark puts ※ before notes without a label. In mark, the source line and notes that start with a label ("Source:", "출처:", "Formula:" and similar) start without ※ (※ the author wrote is kept; see footnoteSourceMark) |
+| footnoteRef | Footnote superscript. false (default), true. Set true in a deck whose footnoteStyle is number (true in a mark deck is a lint FAIL). A deck with true typesets `[^N]` in the body as the superscript `N)` and numbers every item of the slide footnotes (kickoff question 17) |
 | footnoteSourceMark | When true, a ※-style deck also puts ※ before the source line and source notes (e.g. "※ Source: A; B"). Default false (sources start with their source mark without ※). Not asked at kickoff. Set only when the user asks for it, for example to follow an RFP template. Not applied in a number-style deck |
 | theme | navy (default), mono. Custom colors go in themeColors |
 | headlineAccent | Headline keyword emphasis. false (default), true. Only a deck with true typesets the slide accent in the theme emphasis color (kickoff item 19) |
@@ -25,11 +26,12 @@
 | themeColors | Custom theme colors. Put a 6-digit base color hex code in base and the build computes the full theme except textMuted. textMuted, left out of the computation, follows the meta.theme value (navy 52596C, mono 595959). A custom color deck writes the achromatic 595959 in textMuted (e.g. {"base": "1B4332", "textMuted": "595959"}). Color keys written alongside take priority over computed values (the color key list and contrast minimums are in the themeColors color keys section below). Without navyRamp, the chart series colors are the final navy, navyPastel, navyPastel2 and a computed 4th color. A format error gives a lint FAIL and a build error. A contrast below the minimum gives a lint WARN |
 | track | Wording track. rnd, mgmt, general |
 | final | If true, lint checks remaining placeholders as FAIL (set right before the completion report) |
-| ownDeck | Path to the custom slide own-deck.json. A path relative to the storyboard file is allowed. If unset, the IEUM_DECK_OWN environment variable is used (`references/custom-slides.md`) |
+| ownDeck | Path to the extracted slide own-deck.json. A path relative to the storyboard file is allowed. If unset, the IEUM_DECK_OWN environment variable is used (`references/extracted-slides.md`) |
 | pageLimit | Page limit (slide count) set by the contracting agency. Setting it allows task_multi bundle slides |
-| structure | module (default), plan (R&D plan presentation), sections (non-R&D open call presentation, report-style PPT, briefing deck). plan and sections check full item coverage instead of the module and Task checks |
+| structure | module (default), plan (technology development type R&D plan presentation), sections (non-R&D open call presentation, system build and operation and maintenance, report-style PPT, briefing deck). plan and sections check full item coverage instead of the module and Task checks |
+| trace | Trace tag. Unset (default) means no tag. `{"kind": "requirement"}` is the requirement trace tag and `{"kind": "plan", "doc": "document name"}` is the plan trace tag (SKILL.md Trace tags section) |
 | chapters | Chapter list. e.g. ["Ⅰ. 제안개요", ...] |
-| rfp.tasks | [{id: "T1", text, module}] Every RFP work item (과업 세부내용). With structure plan, list the plan items. With sections, list the RFP required items. The ID is for internal tracking in the section ledger |
+| rfp.tasks | [{id: "T1", text, module}] Every RFP work item (과업 세부내용). With structure plan, list the plan items. With sections, list the RFP required items. The ID is for internal tracking in the section ledger. A requirement trace tag deck registers the requirement ID as written in the RFP in id and the requirement name in text. A plan trace tag deck registers the number and name of the contents item as written in text and the page range of the original ("13" or "13-22") in pages |
 | rfp.moduleTasks | [{id: "M1-T2", title, rfp: ["T1", "T3"], rfpNamed}] Tasks designed by the bidder. rfpNamed is true when title is the name set by the RFP (exempt from the sample module name check) |
 | rfp.evalItems | [{id: "A-1", name, score, quantitative}] Detailed evaluation items |
 | rfp.wording | [{standard, variants: []}] Standard spelling of key wording and the variant spellings to replace. lint masks spans that exactly match standard before the sentence norm and discouraged vocabulary checks (words outside the matched spans are checked as usual) |
@@ -75,7 +77,7 @@
 | Field | Description |
 |---|---|
 | id | Unique ID. S001 format recommended |
-| template | Template name (`references/templates.md`). Layout samples for composite are in `references/recipes.md`. For a registered custom slide, "own:N" |
+| template | Template name (`references/templates.md`). Layout samples for composite are in `references/recipes.md`. For a registered extracted slide, "own:N" |
 | secNo | Section number. "1." format recommended. The builder corrects "01" or "1" to "1." |
 | section, chapter | Section title in the band and the chapter tracker on the right. For module slides, section takes the `[Module 1] 모듈명` format |
 | headline | Conclusion sentence in 1-2 lines (50 characters per line, 100 for 2 lines. On A4, 43 characters per line. On 10.83, 40 characters per line. On 4:3, 37 characters per line. Hangul-equivalent characters). Omit it for templates without a band (cover, contents, divider, end) and for bandMode blank slides |
@@ -84,12 +86,14 @@
 | bandMode | Forced band mode. full (default), noMarker, headerOnly, blank |
 | slots, panels, blocks | Content per template (`references/templates.md`) |
 | source | Source line. String or array (a string is split into sources at semicolons). Start the first item with the same source mark as the deck sourceLabel ("Source:" by default). In both styles the source line starts without ※, with its first source mark, as in "Source: A; B" ("※ Source: A; B" in a ※-style deck with footnoteSourceMark). A source line without a source mark starts with common.sourceLabel. From the second item on, the build removes the ※ and source marks (출처:, 자료:, Source:, `meta.labels.notation.source` tokens and similar). A source line longer than one line is set one source per line (the second source onward aligned with the start of the first source) |
-| footnotes | Footnote array. Placed above the source line (without a source line, the last line takes the source line position). The build adds the ※, number or label of `meta.footnoteStyle`. A ※, * or number written before an item is replaced with the deck style. Content type labels ("Source:", "Formula:" and similar) are kept (in a ※-style deck, so is ※ written before a label) |
+| footnotes | Footnote array. Placed above the source line (without a source line, the last line takes the source line position). The build adds the ※, number or label of `meta.footnoteStyle`. A ※, * or number written before an item is replaced with the deck style. Content type labels ("Source:", "Formula:" and similar) are kept (in a ※-style deck, so is ※ written before a label). In a footnote superscript deck, `[^N]` in the body matches the Nth item and every item gets a number |
 | footnoteLabel, sourceLabel | Labels this slide adds to notes without a label (number-style deck) and to a source line without a source mark (both styles). Take precedence over `meta.labels.common` |
 | footnoteInline | When true, the run-on targets of this slide are set in one paragraph. The targets are the same-label notes of a number-style deck (e.g. "Note: 1) A   2) B", 3 spaces between items) and the source line (e.g. "Source: A; B"). Different-label notes of a number-style deck and notes of a ※-style deck are not targets (they keep the line-broken form, each line with its own label or ※). Default false. Conditions are in the Notes section of `references/writing-rules.md`. lint and build print the list of these slides as INFO |
 | pointLabel | Dedicated label of this slide's Key Point band. Set only in a label cell format deck (writing principles in the Key Point labels section of `references/writing-rules.md`). When omitted, meta.pointLabel applies. Without a label the format is the tint box |
 | markerNote | Subtitle to the right of the marker (unit, reference date, etc.) |
 | rfpTasks, moduleTasks, evalItems | Lists of matching IDs. lint checks full coverage and score attribution |
+| tracePages | In a plan trace tag deck, the page range this slide matches. A value inside the pages of the registered item. When omitted, the pages of the registered item. Set it on a slide with one matched item (a lint FAIL on a slide with two or more) |
+| traceTag | Direct text of the trace tag. When omitted, the build typesets it from the registered content. Used on slides whose automatic text exceeds one line and on slides that narrow the page range per item (SKILL.md Trace tags section) |
 | allowCount | true when the headline uses a count set by the RFP (exempt from the number declaration check) |
 | notes, digest | Speaker notes, --digest summary sentence |
 | factSource | Source of company facts. Name of the user-provided material or the confirmation date |
@@ -98,7 +102,7 @@
 - A proposal storyboard (kind starts with proposal, or meta.rfp exists) requires meta.rfp.tasks (lint FAIL if missing)
 - If a proposal storyboard has structure module, meta.rfp.moduleTasks is also required (lint FAIL if missing)
 - The module ID is taken from the moduleTasks id prefix (M1 in M1-T2)
-- The template of a module overview slide is module_overview or a custom slide in the module_overview role
+- The template of a module overview slide is module_overview or an extracted slide in the module_overview role
 - The moduleTasks of a module overview slide list every Task of that module
 - The moduleTasks of module overview slides are excluded from the Task slide appearance count
 - Place the project organization chart (org) and the staffing table together

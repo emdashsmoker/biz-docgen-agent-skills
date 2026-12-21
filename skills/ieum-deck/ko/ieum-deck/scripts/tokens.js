@@ -23,6 +23,10 @@ const BAND = {
   SECNO: { x: 0.39, y: 0.29, w: 0.49, h: 0.44 }, // 절 번호 32pt
   SECTITLE: { x: 0.93, y: 0.43, w: 6.49, h: 0.31 }, // 절 제목 20pt
   TRACKER: { x: 7.55, y: 0.44, w: 5.36, h: 0.31 }, // 장 추적기 18pt 우측 정렬
+  // 대응 표기(meta.trace)의 자리. 장 추적기 아래에서 TRACE_GAP 만큼 띄운 높이 TRACE_H 의 1줄 상자이며 폭은 밴드 폭 전체 (scaled 의 trace)
+  // Why: 장 추적기 아래 자리는 마커 우측 부제(markerNote)와 겹치지 않고 마커 없는 밴드 모드에서도 같은 자리에 놓임
+  TRACE_GAP: 0.02,
+  TRACE_H: 0.22,
   RULE_TOP_Y: 1.05, // 헤드라인 밴드 상단 선
   HEADLINE: { x: 0.42, y: 1.05, w: 12.5, h: 0.75 }, // 밴드 두 선 사이의 헤드라인 18pt Bold 가운데
   // 상자 세로 중앙 정렬은 행 상자 기준이므로 서체에 따라 글자가 위아래로 치우칠 수 있음
@@ -302,14 +306,14 @@ function themePalette() {
   return [...new Set([...keys.map((k) => COLOR[k]), ...COLOR.navyRamp].map((c) => String(c).toUpperCase()))];
 }
 
-// 커스텀 슬라이드의 원본 색 → COLOR 키 대응 (own-deck.json 의 colorMap). 테마를 바꾸면 함께 바뀜
+// 추출 슬라이드의 원본 색 → COLOR 키 대응 (own-deck.json 의 colorMap). 테마를 바꾸면 함께 바뀜
 const OWN_COLOR_MAP = {};
 function setOwnColorMap(m) {
   Object.keys(OWN_COLOR_MAP).forEach((k) => { delete OWN_COLOR_MAP[k]; });
   Object.entries(m || {}).forEach(([hex, key]) => { OWN_COLOR_MAP[String(hex).replace("#", "").toUpperCase()] = key; });
 }
 
-/** 원본 색 치환표. 기본 네이비 팔레트 값을 현재 테마 값으로 바꾸고 커스텀 슬라이드 colorMap 을 더함 */
+/** 원본 색 치환표. 기본 네이비 팔레트 값을 현재 테마 값으로 바꾸고 추출 슬라이드 colorMap 을 더함 */
 function buildRemap() {
   const r = {
     "1F3864": COLOR.navy,
@@ -333,7 +337,7 @@ const FONT = {
   INSTALL: "운영체제 패키지(Debian 계열의 fonts-nanum 등) 또는 https://hangeul.naver.com 의 나눔고딕 설치",
 };
 
-// 크기(pt). 커스텀 슬라이드 재생(own 템플릿)은 원본 글꼴 크기를 그대로 사용
+// 크기(pt). 추출 슬라이드 재생(own 템플릿)은 원본 글꼴 크기를 그대로 사용
 const SIZE = {
   coverTitle: 40,
   coverSub: 16,
@@ -345,6 +349,7 @@ const SIZE = {
   secNo: 32,
   secTitle: 20,
   tracker: 18,
+  trace: 11, // 대응 표기. 본문 계열 하한과 같은 크기
   headline: 18, // 1줄과 2줄 모두 동일 크기. 슬라이드 간 위계를 일정하게 유지
   marker: 18,
   goalBand: 16, // 추진전략 지붕(목표) 문구. 헤드라인(18)보다 한 단계 낮고 기둥 제목(14)보다 한 단계 높음
@@ -356,7 +361,7 @@ const SIZE = {
   pageNo: 11,
   stat: 28,
   BODY_MIN: 11, // 본문 계열 하한. 각주와 출처와 쪽번호는 제외
-  OWN_MIN: 9, // 커스텀 슬라이드 재생에서 서체 폭 차이를 흡수할 때의 축소 하한
+  OWN_MIN: 9, // 추출 슬라이드 재생에서 서체 폭 차이를 흡수할 때의 축소 하한
 };
 
 const PARA = {
@@ -457,6 +462,7 @@ function scaled(layoutKey) {
     ruleTopY: +(BAND.RULE_TOP_Y * sy).toFixed(3),
     ruleY: +(BAND.RULE_Y * sy).toFixed(3),
     ruleW: +(L.W - 2 * BAND.MARGIN_X * sx).toFixed(3),
+    trace: { x: BAND.MARGIN_X, y: +((BAND.TRACKER.y + BAND.TRACKER.h + BAND.TRACE_GAP) * sy).toFixed(3), w: +(L.W - 2 * BAND.MARGIN_X * sx).toFixed(3), h: +(BAND.TRACE_H * sy).toFixed(3) },
     markerShape: box(BAND.MARKER_SHAPE),
     markerText: { ...box(BAND.MARKER_TEXT), w: +(L.W - BAND.MARGIN_X * sx - BAND.MARKER_TEXT.x * sx).toFixed(3) },
     contentY: +(BAND.CONTENT_Y * sy).toFixed(3),

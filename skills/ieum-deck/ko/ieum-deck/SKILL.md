@@ -1,6 +1,6 @@
 ---
 name: "ieum-deck"
-description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드 배치를 커스텀 슬라이드로 등록하여 재사용 (서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '보고서형 PPT', '사전진단보고서', '사전진단 PPT', '보고서를 PPT 로 작성', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 참조 파일은 사전진단보고서의 착수 질의 전 diagnosis.md, 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 커스텀 슬라이드 등록 시 custom-slides.md, 검수에서 review.md 를 읽을 것."
+description: "기획과 컨설팅 발표자료를 storyboard.json 하나로 설계하여 pptxgenjs 로 편집 가능한 PPTX 를 조판하는 스킬. 주 용도는 공공 용역의 제안 발표자료와 보고회 발표자료. 정보화 사업 발표자료, 연구개발계획서와 사업계획서 발표자료, 민간 기획서, 사내 보고, 교육 자료에도 같은 절차를 적용. 슬라이드는 파라메트릭 템플릿과 composite 레시피로 조판. 사용자 PPTX 의 개별 슬라이드에서 도식과 도형 배치를 추출하여 추출 슬라이드로 재사용 (덱의 서체와 상단 밴드는 스킬 양식). 판형, 색 테마, 헤드라인 문체는 착수 질의로 선택. 사용자가 'PPT', '슬라이드', '발표자료', '기획서', '제안 발표자료', '착수보고 자료', '중간보고 자료', '최종보고회 발표자료', '발표평가 자료', '보고서형 PPT', '사전진단보고서', '사전진단 PPT', '보고서를 PPT 로 작성', '장표 만들어줘', 'RFP 대응 PPT', '컨설팅 PPT', 'storyboard', 'ieum-deck' 을 언급하면 이 스킬을 사용할 것. RFP, 원고, 자료를 첨부한 PPT 산출 요청에도 용도 질문 없이 이 스킬을 사용할 것. 참조 파일은 사전진단보고서의 착수 질의 전 diagnosis.md, 착수 후 storyboard-schema.md 와 templates.md, RFP 해부와 제안전략 단계에서 strategy.md, 정보화 사업은 RFP 해부 전 it-project.md, 연구개발계획 발표와 비R&D 공모 발표는 RFP 해부 전 rnd-plan.md, 수행계획 설계 전 methods.md 와 wording.md, storyline 확정 시 headline-patterns.md, skeletons.md, recipes.md, storyboard 작성 시 writing-rules.md, 추출 슬라이드 등록 시 extracted-slides.md, 검수에서 review.md 를 읽을 것."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -52,11 +52,13 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | 레시피 | composite 템플릿의 격자와 블록 조합 견본 (`references/recipes.md`) |
 | 구성 | 슬라이드 1장의 템플릿 이름. composite 는 레시피 이름으로 구분 (레시피가 없으면 격자 칸 수와 블록 종류 조합으로 구분) |
 | 견본 | 문구와 수치를 교체하여 쓰는 예시 슬라이드 묶음 (`assets/*.json`) |
-| 커스텀 슬라이드 | 사용자가 제공한 PPTX 의 개별 슬라이드에서 도형 배치를 추출하여 `own:N` 템플릿으로 재사용하는 슬라이드. 서체와 밴드는 스킬 양식을 따름 (`references/custom-slides.md`) |
+| 추출 슬라이드 | 사용자가 제공한 PPTX 의 개별 슬라이드에서 도식과 도형 배치를 추출하여 `own:N` 템플릿으로 다시 조판하는 슬라이드. 덱의 서체와 밴드는 스킬 양식을 따름 (`references/extracted-slides.md`) |
 | 논지 파트 | 과업마다 새로 쓰는 슬라이드 (배경, 전략, 수행계획, 산출물) |
 | 공통 파트 | 과업이 바뀌어도 내용이 같은 제안사 소개와 사업관리 슬라이드 |
 | 자리 표기 | 확인하지 못한 값을 대괄호로 표시한 문구. 예: `[회사 확인]`, `[확인 필요]`, `[N]명` |
 | 섹션대장 | 슬라이드별 RFP 과업, Task, 평가항목 대응을 기록한 `ledger.json` |
+| 대응 표기 | 본문 슬라이드의 밴드에 조판하는 원문 위치 표기. 정보화 사업은 대응 요구사항의 고유번호와 명칭, 계획서 발표는 계획서의 목차 항목과 쪽 |
+| 주석 위첨자 | 번호 표기 덱에서 본문의 보충 대상 뒤에 붙여 하단 주석의 번호와 대응시키는 위첨자 `1)` (착수 질의 17번의 선택 사항) |
 | 본문 슬라이드 | 표지, 목차, 간지, 종료를 제외한 슬라이드. 구성 다양성과 배점 귀속 비중 계산의 분모 |
 | 채움 비율 | 테두리 상자 안쪽 높이에서 글자가 차지하는 높이의 비율 |
 | 본문 세로 채움 | 본문 영역 높이에서 내용 묶음이 차지하는 높이의 비율 |
@@ -79,14 +81,15 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (전략기획 골격) 중장기 계획, 조직 전략, 로드맵
     + (성과분석과 평가 골격) 성과 진단, 지표 설계
     + (문제해결 골격) 현행 문제의 원인 규명과 개선안 도출. 실태조사, 동향조사, 수요조사 중심 과업 포함
-    + (정보화 골격) 시스템 구축 기획, IT 기획
+    + (정보화 골격) 정보화 기획, 요건 정의, IT 기획. 시스템 구축과 운영 및 유지관리는 `references/it-project.md` 의 구성 단위를 적용
     + (지원사업 운영 골격) 기업지원, 사업화, 창업 분야의 운영기관 공모
-    + (연구개발계획 발표 골격) 국가연구개발 신규과제 공모, 연구개발계획서 발표
-    + (비R&D 공모 발표 골격) 실증, 컨설팅, 바우처, 수요기반 지원사업 공모
-- 기술개발사업 기획연구, 사전기획, 상세기획은 사업기획 골격에 연구개발계획서 목차를 결합
+    + (연구개발계획 발표) 국가연구개발 신규과제 공모, 연구개발계획서 발표. 기준은 `references/rnd-plan.md`
+    + (비R&D 공모 발표) 실증, 컨설팅, 바우처, 수요기반 지원사업 공모. 기준은 `references/rnd-plan.md`
+- 기술개발사업 기획연구, 사전기획, 상세기획은 사업기획 골격에 연구개발계획서 목차를 결합 (`references/rnd-plan.md` 의 컨설팅형)
 - 기업 R&D 과제와 상용화 지원사업 신청은 사업기획 골격의 신청형 변형을 사용
 - 서비스 기획과 IT 기획은 골격을 대상에 맞게 변형 (시장 및 사용자 조사, 기능 정의, 아키텍처, 출시 계획)
 - RFP 해부, 배점 귀속, 섹션대장은 공공 제안에만 적용
+- 대응 표기는 요구사항을 고유번호로 제시한 정보화 사업과 사용자가 계획서 원본을 제출한 계획서 발표에 적용 (대응 표기 절)
 - RFP 로 작성하는 사전진단보고서는 RFP 해부 가운데 과업 세부내용의 전수 이관만 적용 (`references/diagnosis.md`)
 - 워딩 트랙 선택은 공공 제안, 보고회 발표자료, 사전진단보고서에 적용 (그 외 산출 대상은 general)
 
@@ -108,6 +111,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 1 입력 변환                   python3 scripts/parse_input.py <RFP 또는 원고> <작업 폴더/출력.md> [--pdf] → md (hwpx 는 --pdf 로 배치 확인용 PDF 추가 생성)
                               python3 scripts/extract_images.py <원본> <img_dir> → 삽입 후보 이미지와 manifest.json (pdf, hwpx, pptx, docx)
 2 RFP 해부와 제안전략          00_rfp.md, 00_strategy.md (양식은 references/strategy.md). 변환 경로는 원고에서 역추출. 제안이 아니면 생략
+                              정보화 사업은 references/it-project.md, 계획서 발표는 references/rnd-plan.md 를 먼저 읽고 요구사항이나 계획서 목차 항목을 등재
                               사전진단보고서는 00_rfp.md 와 00_diagnosis.md 로 진단 설계 (references/diagnosis.md)
 3 구성 확정 (사용자 확인 2)    references/methods.md 를 읽고 모듈과 Task 를 구성 (원고에 구성이 있는 변환 경로 포함)
                               00_storyline.md(1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인과 히어로 요소, 히어로 슬라이드)를 제시. 공공 제안은 ledger.json(섹션대장)과 배점 귀속 표를 함께 제시 → 승인 후 4단계 착수
@@ -131,10 +135,14 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 모듈과 Task 는 `references/methods.md` 를 읽은 뒤에 구성
     + (읽는 범위) 적용 규칙, 유형 판별, 공통 규범 절과 과업 유형에 해당하는 절
     + (원고에 구성이 있는 과업) 제안 발표자료 변환처럼 원고에 모듈과 Task 구성이 있어도 같은 범위를 읽음 (원고 구성을 옮길 때도 골격의 적용 방식과 공통 규범의 명칭, 모듈 개요, Task 항목 기준을 적용)
+- 정보화 사업과 계획서 발표는 2단계 전에 해당 참조 파일을 읽음
+    + (정보화 사업) `references/it-project.md` 로 사업 유형과 구성 단위를 판별
+    + (연구개발계획 발표, 비R&D 공모 발표) `references/rnd-plan.md` 로 과제 성격과 구성 단위를 판별
 - 00_storyline.md 의 기본 기재 항목은 1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인, 슬라이드별 히어로 요소, 히어로 슬라이드
     + (히어로 요소와 히어로 슬라이드) 본문 슬라이드마다 히어로 요소 1줄을 헤드라인에 병기하고 히어로 슬라이드에는 선정 사유를 병기 (기준은 히어로 요소 절)
     + (모듈과 Task 구조 덱) 슬라이드 목록에 모듈 구조 개관 슬라이드를 포함하도록 권장 (기준은 목차 절)
     + (헤드라인 키워드 강조 덱) 덱의 강조 기준과 슬라이드별 강조 어구를 함께 기재 (기준은 헤드라인 절)
+    + (대응 표기 덱) 슬라이드별 대응 요구사항이나 계획서 목차 항목과 쪽을 헤드라인에 병기 (기준은 대응 표기 절)
 - 응답에는 파일 경로, 진행 상태, 확인 필요 항목만 기재
 - 검토 요청 파일과 납품 파일은 실행 환경의 파일 전달 도구로 전달
     + (전달 이유) 작업 폴더가 사용자에게 보이지 않는 실행 환경에서는 경로 안내만으로 파일을 열 수 없음
@@ -146,6 +154,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 완료 보고에는 파일 경로, 검수 결과, 남은 사용자 확인 항목을 기재
 - 주석과 출처 행을 이어 쓴 슬라이드(`footnoteInline`)가 있으면 lint 와 build 가 출력한 INFO 목록을 완료 보고에 기재
 - Key Point 밴드를 라벨 칸 형식으로 조판한 덱은 사용자 검토를 위해 슬라이드별 라벨 목록을 완료 보고에 기재
+- 대응 표기를 적용한 덱은 lint 가 출력한 표기 없는 본문 슬라이드의 INFO 목록과 쪽의 기준을 완료 보고에 기재
 - PDF 를 동봉하면 착수 질의 15번의 근사 렌더링 안내를 완료 보고에 1줄로 다시 기재
 - 진행 지점은 세션 인계를 위해 `state.json` 에 기록
 
@@ -167,8 +176,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 5. (헤드라인 문체) 명사형(기본) 또는 존댓말. 본문은 문체 선택과 관계없이 명사형
 6. (색 테마) navy(네이비 블루, 기본), mono(블랙 그레이), 사용자 지정 색 중 선택. 사용자 지정 색은 색상 코드(예: #1B4332)나 색 이름(예: 진녹색)으로 받음
 7. (과업 유형과 워딩 트랙) 공공 제안, 보고회 발표자료, 사전진단보고서에만 해당
-    + 과업 유형은 전략기획, 사업기획, 성과분석과 평가, 문제해결, 정보화(법정 ISP 대상 여부 확인), 지원사업 운영, 연구개발계획 발표, 비R&D 공모 발표, 혼합
+    + 과업 유형은 전략기획, 사업기획, 성과분석과 평가, 문제해결, 정보화(사업 유형과 법정 ISP 대상 여부 확인), 지원사업 운영, 연구개발계획 발표, 비R&D 공모 발표, 혼합
     + 워딩 트랙은 rnd(국가연구개발 성과평가, 사업기획점검, R&D 사업기획), mgmt(공공기관 경영평가), general(기관 자체 평가, 비R&D 예비타당성조사, 일반 용역)
+    + (정보화 사업 유형) 정보화는 사업 유형(정보화 기획, 요건 정의, 시스템 구축, 운영 및 유지관리, 복합)의 판별 결과와 근거를 제시하여 확인 (`references/it-project.md`)
+    + (요구사항 대응 표기) 요구사항을 고유번호로 제시한 정보화 사업은 슬라이드마다 대응 요구사항의 고유번호와 명칭을 표기함을 안내
+    + (과제 성격) 연구개발계획 발표는 과제 성격(기술개발형, 컨설팅형)의 판별 결과를 제시하여 확인 (`references/rnd-plan.md`)
+    + (계획서 원본) 연구개발계획 발표와 비R&D 공모 발표는 제출한 계획서 원본의 제공 여부를 확인 (제출본 PDF 권장). 원본을 받은 작업은 슬라이드마다 계획서의 목차 항목과 쪽을 표기
 8. (발표 시간과 분량) 발주기관 분량 상한이 있으면 `meta.pageLimit` 에 기록
 9. (목차 지정) 지정 목차의 유무를 확인. 지정 목차는 RFP 지정 목차, 평가항목 순서, 사용자가 정한 목차 등. 지정 목차가 있으면 그 순서를 사용
     + (지정 목차가 없는 덱) 목차는 3단계 구성 확정에서 storyline 과 함께 설계
@@ -185,8 +198,11 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 16. (줄바꿈 단위) 단어 단위(기본) 또는 글자 단위. 선택 값은 `meta.lineBreak` 에 word 나 char 로 기록
     + 단어 단위는 줄 끝에서 한글 어절과 영문 단어를 나누지 않음
     + 글자 단위는 줄 끝 글자에서 줄을 바꾸므로 단어 중간 줄바꿈을 허용
-17. (주석 표기) 번호(기본) 또는 ※ 기호. 선택 값은 `meta.footnoteStyle` 에 number 나 mark 로 기록 (미지정은 number)
+17. (주석 표기) 번호(기본), 번호와 본문 위첨자, ※ 기호 중 선택. 선택 값은 `meta.footnoteStyle` 에 number 나 mark, `meta.footnoteRef` 에 false 나 true 로 기록 (미지정은 number 와 false)
     + (적용 대상) 덱 전체의 각주, 상자 아래 주석, 출처 행 등
+    + (번호 선택지) 하단 주석에 번호를 붙이고 본문은 그대로 조판
+    + (번호와 본문 위첨자 선택지) 본문의 보충 대상 뒤에 위첨자 1) 2) 를 붙여 하단 주석의 번호와 대응 (`meta.footnoteStyle` 은 number, `meta.footnoteRef` 는 true. 작성 기준은 `references/writing-rules.md` 주석 절)
+    + (위첨자 선택 시의 번호 매김) 슬라이드 각주는 항목이 1개여도 번호를 붙임
     + (번호 표기의 라벨) 라벨이 없는 주석에 "Note:" 를 붙임 (작성자가 주석 앞에 쓴 "출처:", "산식:" 등의 라벨은 유지)
     + (번호 표기의 번호 매김) 같은 위치의 주석이 2개 이상이고 라벨이 같거나 모두 없으면 라벨을 첫 줄에만 붙여 1) 부터 번호를 매김 (둘째 번호부터 첫 번호의 시작 위치에 정렬)
     + (번호 표기의 서로 다른 라벨) 같은 위치 주석의 라벨이 서로 다르면 번호 없이 줄마다 각자의 라벨을 붙임
@@ -194,7 +210,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (※ 표기의 주석) 라벨 없는 주석 앞에 ※ 를 붙임 (조판 예: "※ 단서 문구")
     + (※ 표기의 라벨) 출처 행과 라벨(예: "출처:", "자료:", "산식:")로 시작하는 주석은 ※ 없이 storyboard 에 쓴 라벨로 시작 (조판 예: "출처: 기관명 또는 저자명(연도), 자료명")
     + (번호 선택지의 라벨) 질의에서는 번호 선택지 설명 안에 라벨 사용 방식을 기재 (예: 주석은 "Note:", 출처는 "Source:", 수치 카드처럼 상자 안 설명은 "산식:" 같은 내용 라벨)
-    + (직접 쓴 ※) 번호 표기 덱에서는 커스텀 슬라이드 원문, 본문 칸, 제목 등에 직접 쓴 ※ 도 빌드가 변환
+    + (직접 쓴 ※) 번호 표기 덱에서는 추출 슬라이드 원문, 본문 칸, 제목 등에 직접 쓴 ※ 도 빌드가 변환
     + (줄 앞의 ※) ※ 로 시작하는 줄은 ※ 를 위 번호나 라벨로 교체
     + (문장 중간의 ※) 문장 중간의 ※ 는 삭제 (예: "(※ 시안)" → "(시안)")
     + (덱 라벨) 라벨이 없는 주석과 출처 표기가 없는 출처 행에 붙는 라벨(기본 "Note:", "Source:")은 발주기관 관행(예: "주:", "자료:")이나 한글 표기(예: "참조:", "출처:")에 맞춰 `meta.labels.common` 의 footnoteLabel 과 sourceLabel 을 함께 변경
@@ -239,7 +255,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 사실 정보 슬라이드에는 `factSource` 에 자료명이나 확인 일자를 기재
     + (템플릿) features, staff_card
     + (레시피) company_profile, finance_status, record_cards, infra_tiles, pm_profile, case_card
-    + (커스텀 슬라이드) 역할이 company_fact, people_table, pm_profile 인 슬라이드
+    + (추출 슬라이드) 역할이 company_fact, people_table, pm_profile 인 슬라이드
 - `factSource` 가 없으면 lint WARN
 - 자리 표기가 남으면 lint WARN
 - 완료 보고 직전에 `meta.final` 을 true 로 두면 남은 자리 표기가 lint FAIL 로 바뀜
@@ -258,6 +274,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 법정 대상 밖 IT 기획(발주기관이 자체 필요로 발주한 과업)은 RFP 가 정한 범위로 구성
     + 법정 대상 여부는 RFP 의 근거 법령, 사업비 규모, 산출물 목록으로 판별
     + 판별이 불명확하면 착수 질의에서 확인
+    + 시스템 구축과 운영 및 유지관리의 평가부문, 요구사항 분류, 서비스 수준 지표는 공고와 제안요청서의 표기를 적용 (`references/it-project.md`)
 - (재량) 경영전략, 조직진단, 신사업 발굴, 시설 타당성, 비R&D 지원사업 성과분석, 문제해결 과업은 발주기관과 과업마다 구조가 다름
     + methods 골격은 참고 예시로 사용
     + 모듈과 Task 는 RFP 과업 세부내용과 `00_strategy.md` 의 핵심이슈에서 도출
@@ -354,7 +371,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 미채택 유형은 템플릿과 레시피로 다시 조판
 - 채택 결정은 사람이 수행
 - 스크립트는 후보 목록만 제시
-- 채택한 이미지는 composite 와 free 의 image 블록 `src` 에 경로로 지정 (커스텀 슬라이드는 `img{k}` 슬롯)
+- 채택한 이미지는 composite 와 free 의 image 블록 `src` 에 경로로 지정 (추출 슬라이드는 `img{k}` 슬롯)
 - 이미지 상대 경로는 storyboard 파일이 있는 폴더 기준
 - 원본 이미지의 저작권과 사용 권한은 제안사가 확인
 
@@ -362,9 +379,9 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 - 기본 구조는 모듈과 Task (`meta.structure` 값 module)
 - 산출 대상별 기본 구조는 질의 없이 적용
-    + (plan) 연구개발계획 발표의 계획서 장 구조
-    + (sections) 비R&D 공모 발표의 RFP 장 구조, 보고서형 PPT 와 브리핑 덱의 보고서 절 구조
-    + (module) 제안 발표자료, 보고회 발표자료, 기획연구, 일반 기획 PPT
+    + (plan) 연구개발계획 발표 가운데 기술개발형 과제의 계획서 장 구조
+    + (sections) 비R&D 공모 발표의 RFP 장 구조, 정보화 사업 가운데 시스템 구축과 운영 및 유지관리의 RFP 장 구조, 보고서형 PPT 와 브리핑 덱의 보고서 절 구조
+    + (module) 제안 발표자료, 보고회 발표자료, 정보화 기획과 요건 정의, 컨설팅형 연구개발과제, 일반 기획 PPT
 - 목록에 없는 문서와 기본 구조가 맞지 않아 보이는 문서만 착수 질의에서 확인
 - 모듈과 Task 구조가 맞지 않는 신호
     + 발주기관이 목차를 지정
@@ -379,19 +396,18 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 연구개발계획 발표와 비R&D 공모 발표는 계획서와 RFP 의 장 구조를 그대로 사용
 - 연구개발계획 발표의 수행 단위 표기는 `[1차년도]`, `[세부과제 1]`
 - 비R&D 공모 발표의 수행 단위 표기는 `[수행부문 1] 부문명`
+- 시스템 구축의 수행 단위 표기는 요구사항군의 이름, 운영 및 유지관리의 수행 단위 표기는 서비스 영역의 이름 (`references/it-project.md`)
 - 두 유형은 계획서 항목이나 RFP 항목의 전수 대응을 섹션대장으로 관리 (`meta.structure` 가 plan 이나 sections 이면 lint 는 모듈과 Task 검사 대신 항목 전수 대응을 검사)
 - 계획서 항목과 RFP 항목은 `meta.rfp.tasks` 에 등재
 - 슬라이드는 `rfpTasks` 로 해당 항목에 대응
-- (기획연구 예외) R&D 예산으로 발주된 조사와 기획 과제
-    + 목차는 연구개발계획서를 따름
-    + 내용 설계는 사업기획 골격을 사용
-    + `meta.structure` 는 module
+- (컨설팅형 연구개발과제) R&D 예산으로 발주된 조사와 기획 과제는 목차에 연구개발계획서를, 내용 설계에 과업 유형 골격을 사용하고 `meta.structure` 는 module (`references/rnd-plan.md`)
 
 ## Task 전수 대응
 
 ### ID 체계
 
 - RFP 과업 ID(`T1`)는 섹션대장의 내부 추적에만 사용
+    + 요구사항 대응 표기 덱의 RFP 과업 ID 는 RFP 의 요구사항 고유번호 원문이며 밴드의 대응 표기로 조판됨 (대응 표기 절)
 - Task ID(`M1-T2`)는 제안사가 설계한 식별자
 - Task ID 는 절 제목과 마커에 표기
 - 섹션대장은 RFP 과업 ID, Task ID, 슬라이드 ID 의 대응을 보관
@@ -407,7 +423,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 모듈마다 1장 배치 (없거나 2장 이상이면 lint FAIL)
 - 템플릿은 `module_overview` (열은 Task, 행은 추진과정, 활용자료, 산출물)
 - 추진과정, 활용자료, 산출물 상자는 항목이 1개여도 불릿 좌측 정렬로 조판 (표의 비교 줄 조건과 표 전체 조건이 늘 성립하는 표로 봄, 빌더가 자동 적용. 기준은 `references/writing-rules.md` 표 절)
-- 모듈 개요용 커스텀 슬라이드는 등록 설정의 역할 module_overview 에 번호를 적어 사용 (`references/custom-slides.md`)
+- 모듈 개요용 추출 슬라이드는 등록 설정의 역할 module_overview 에 번호를 적어 사용 (`references/extracted-slides.md`)
 - 해당 모듈의 Task 전건을 표기 (누락은 lint FAIL)
 - 모듈 개요 슬라이드는 Task 슬라이드 출현 집계에서 제외
 
@@ -534,6 +550,27 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (위치) 문서의 전개 순서, RFP 요구사항, 작업 목적에 맞춰 선택 (예: 제안개요의 추진전략 뒤, 사업수행계획 장의 첫머리 등)
     + (모듈 개요 슬라이드와의 구분) 모듈 개요 슬라이드는 모듈 1개의 Task 를 다루므로 개관 슬라이드와 별도로 배치
 
+## 대응 표기
+
+- 대응 표기는 슬라이드가 대응하는 원문 위치를 밴드의 장 추적기 아래에 조판한 표기 (평가위원이 슬라이드를 제안요청서나 계획서와 대조하는 자리)
+- 적용 대상은 `meta.trace` 를 지정한 덱의 본문 슬라이드
+    + (요구사항 대응 표기) 요구사항을 고유번호로 제시한 RFP 의 정보화 사업 덱. `meta.trace` 는 `{"kind": "requirement"}` (`references/it-project.md` 요구사항 대응 절)
+    + (계획서 대응 표기) 사용자가 계획서 원본을 제출한 연구개발계획 발표와 비R&D 공모 발표 덱. `meta.trace` 는 `{"kind": "plan", "doc": "연구개발계획서"}` 형식이며 doc 은 원본의 문서 이름 (`references/rnd-plan.md` 계획서 대응 절)
+- 원문 항목은 `meta.rfp.tasks` 에 등재하고 슬라이드의 `rfpTasks` 로 대응 (모듈과 Task 구조의 덱은 `meta.rfp.moduleTasks[].rfp` 의 대응을 사용)
+- 표기 문구는 빌드가 등재 내용으로 조판하고 원문의 명칭을 줄이지 않음 (Task 마커의 표기 방식과 같음)
+    + (요구사항) 고유번호와 명칭의 쌍 (예: "요구사항 SFR-001 통합 회원 관리"). 2건 이상은 쌍을 앞뒤 공백을 둔 가운뎃점(` · `)으로 연결 (예: "요구사항 SFR-001 통합 회원 관리 · SFR-002 권한 관리")
+    + (계획서) 문서 이름 뒤에 목차 항목과 쪽의 쌍 (예: "연구개발계획서 2-3) 연구개발과제의 내용 13-17쪽"). 2건 이상은 쌍을 가운뎃점으로 연결
+    + (쪽 범위) 슬라이드의 `tracePages` 가 있으면 그 범위, 없으면 등재 항목의 `pages` (`tracePages` 는 대응 항목이 1건인 슬라이드에 지정)
+- 슬라이드 1장은 헤드라인의 결론 1개를 전달하고 그 결론에 속한 원문 항목을 대응 (1장 1메시지. 결론이 다른 항목은 슬라이드를 나누어 구성)
+- 표기는 밴드 폭 안의 1줄로 조판 (한 줄을 넘으면 빌드 경고)
+    + (한 줄을 넘는 표기) 결론 1개에 속한 항목의 표기가 한 줄을 넘으면 `traceTag` 에 범위 번호와 요구사항군의 명칭을 기재 (예: "요구사항 SFR-003~014 민원 답변 지원 기능"). 본문에는 요구사항별 고유번호와 명칭을 제시
+    + (직접 지정) `traceTag` 의 문구는 그대로 조판 (요구사항 덱의 직접 지정 문구에는 그 슬라이드의 대응 고유번호를 직접 쓰거나 범위 표기로 모두 포함)
+    + (항목별 쪽 범위) 대응 항목이 2건 이상인 계획서 덱 슬라이드의 쪽 범위는 `traceTag` 에 항목별로 기재
+- 고유번호, 명칭, 목차 항목, 쪽은 원문의 표기를 그대로 등재하고 등재 내용을 코드로 원문과 대조
+- 대응 원문이 없는 본문 슬라이드(제안사 현황, 추진전략 등)는 표기 없이 조판 (lint 가 목록을 INFO 로 출력)
+- 슬라이드별 대응은 3단계 구성 확정에서 섹션대장과 00_storyline.md 로 제시
+- 사용자가 표기의 생략을 지시한 덱은 `meta.trace` 를 지정하지 않음
+
 ## 배점 귀속
 
 - 비정량 세부평가항목 전건은 1개 이상 슬라이드의 `evalItems` 에 귀속 (0건은 lint FAIL)
@@ -558,6 +595,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 주석 항목은 기본적으로 라벨 없이 작성
     + (번호 표기 덱) 빌드가 주석 라벨을 붙여 범례, 기준, 단서 등의 표기를 하나로 맞춤
     + (출처 인용 항목) 출처를 인용하는 항목은 출처 표기 규칙을 따름
+- (주석 위첨자) 착수 질의 17번에서 번호와 본문 위첨자를 고른 덱은 본문의 보충 대상 뒤에 `[^N]` 을 기재 (N 은 슬라이드 `footnotes` 의 순번. 작성 기준은 `references/writing-rules.md` 주석 절)
 - 상자 안에서 수치나 항목명 바로 아래 붙는 설명은 내용 라벨로 시작하도록 권장 (라벨 형식은 공백 없는 한 단어 뒤 콜론)
     + (대상 예) 수치 카드(numbers)의 note 등 상자 내용의 일부로 읽히는 문구 (각주 라벨 "Note:" 와 성격이 맞지 않음)
     + (라벨 예) "산식:"(수치의 계산식), "기준:"(수치의 기준 시점) 등 (수치를 가져온 자료는 덱의 출처 표기로 시작)
@@ -693,6 +731,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 본문 영역은 y 2.32-6.92 (각주와 출처 행은 y 6.78 기준)
     + 마커 텍스트를 비우면 마커 도형도 생략
     + 마커를 생략해도 본문 영역은 유지
+    + 대응 표기는 장 추적기 아래에 11pt 보조 회색 글자로 우측 정렬하여 1줄로 조판 (한 줄의 폭은 밴드 폭 전체. `meta.trace` 를 지정한 덱)
     + 출처는 10pt, 쪽번호는 우측 하단 11pt
     + 위 좌표는 16:9 기준 인치 (다른 판형은 판형 높이 비율로 환산)
 - (판형) 판형별 좌표는 `tokens.scaled()` 가 환산
@@ -740,7 +779,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + 본문 12pt, 밀도 높은 표 11pt, 패널 헤더 14pt
     + 본문 계열 글꼴 크기 하한은 11pt (각주, 출처, 쪽번호 예외)
     + VISION, SCOPE 같은 영문 대문자 구조 라벨은 원문 크기를 유지하므로 11pt 하한 검사에서 제외
-    + 커스텀 슬라이드 재생의 글꼴 처리는 `references/custom-slides.md` 의 재생 보정을 따름
+    + 추출 슬라이드 재생의 글꼴 처리는 `references/extracted-slides.md` 의 재생 보정을 따름
 - (여백) 도형 사이 0.20인치, 슬라이드 가장자리 0.42인치
     + 도형 안 여백은 글 상자 0.07인치, 테마 색 라벨 셀 좌우 0.045인치, 표 셀 좌우 0.05인치와 위아래 0.03인치
 - (표)
@@ -890,7 +929,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 다양성 검사의 단위는 구성
     + composite 는 레시피 이름이 같으면 같은 구성
     + 레시피 이름이 없는 composite 는 격자 칸 수와 블록 종류 조합으로 구분
-    + 커스텀 슬라이드는 `own:N` 번호별로 구분
+    + 추출 슬라이드는 `own:N` 번호별로 구분
 - 비중 검사는 본문 슬라이드(digest 슬라이드 제외)가 8장 이상일 때 적용
     + 구성 종류 수는 본문 슬라이드 수의 30%(최소 3종) 이상 (미만이면 lint WARN)
     + 구성 1개의 비중은 본문 슬라이드의 40% 이하 (초과면 lint WARN)
@@ -909,8 +948,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 복사한 slots 의 문구와 수치는 과업 내용으로 교체
 - 레시피에 없는 단순 구조는 table, chart_text, chart_two, cards, steps 를 사용
 - free 템플릿은 템플릿과 레시피로 담기지 않는 슬라이드에만 사용 (발표자료 1건당 3-8장 권장, 8장 초과는 lint WARN)
-- 사용자가 자사 PPTX 를 제공하면 `references/custom-slides.md` 절차로 커스텀 슬라이드를 등록
-- 내용이 맞는 커스텀 슬라이드가 있으면 `own:N` 을 먼저 사용
+- 사용자가 재사용할 슬라이드가 든 PPTX 를 제공하면 `references/extracted-slides.md` 절차로 추출 슬라이드를 등록 (재사용 대상은 개별 슬라이드의 도식과 도형 배치)
+- 내용이 맞는 추출 슬라이드가 있으면 `own:N` 을 먼저 사용
+- (서식 적용 요청) 사용자가 자사 서식, 회사 템플릿, 지정 디자인의 적용을 요청하면 지원 수단을 안내하고 선택을 받음
+    + (지원 수단) 사용자 지정 색 테마, 로고와 회사명, 라벨, 판형, 개별 슬라이드의 도식과 배치를 재사용하는 추출 슬라이드
+    + (덱의 양식) 서체, 밴드, 여백은 스킬 양식으로 조판
+    + (원본 서식의 유지가 필요한 작업) 원본 PPTX 의 마스터와 디자인을 그대로 유지해야 하는 작업은 원본 파일을 직접 편집하는 수단이 적합함을 안내
 - 목록형 상자(경험, 실적, 강점, 역할)는 상자 높이의 70% 이상을 채움 (디자인 시스템의 목표 채움 비율)
 - 자료가 모자라면 추가 근거를 찾아 사실을 확보
 - 확보한 사실은 역할, 산출물, 성과 수치 관점으로 나누어 기재
@@ -962,7 +1005,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 완료 확인의 근거는 렌더링 PNG 의 검수 결과와 결함 조치
 - (lint) `scripts/lint.py` 의 검사 항목 (WARN 이 남으면 실패)
     + (구조) 스키마, Task 전수 대응, 섹션대장 일치, 배점 귀속, 분량 상한, 판형 전용 문구(`byLayout`)의 판형 이름과 경로
-    + (표기) 문장 규범, RFP 워딩, 대상 지칭어, 절 번호, 주석 ※, 접두 중복, 테마 색 글자 대비, 강조 지정(`accent`, `highlight`)
+    + (표기) 문장 규범, RFP 워딩, 대상 지칭어, 절 번호, 주석 ※, 접두 중복, 테마 색 글자 대비, 강조 지정(`accent`, `highlight`), 대응 표기(`meta.trace`), 주석 위첨자(`[^N]`)
     + (조판) 구성 다양성, 불릿 편중, 표 빈 셀, 치환 문구 분량, 남은 슬롯 표기
 - (구조 검수) `scripts/check_layout.py` 의 검사 항목 (WARN 이 남으면 실패)
     + (넘침) 텍스트 넘침 추정, 글 상자와 표 셀의 어절 중간 줄바꿈 추정과 어절 안 줄바꿈 추정, 표의 슬라이드 이탈
@@ -1057,6 +1100,9 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 한 상자 안 불릿 중 하나만 글꼴이 달라 튀어 보이는가
 - 본문의 제목, 칸 제목, 첫 줄이 마커와 같은 문구를 반복하는가
 - 캡션이 본문, 칸 제목, 이미지 안의 글자와 같은 내용을 되풀이하는가 (디자인 시스템의 이미지 캡션 항목)
+- 본문 위첨자의 번호가 하단 주석의 번호와 대응하고 읽는 순서(왼쪽에서 오른쪽, 위에서 아래)로 커지는가 (주석 위첨자를 적용한 덱)
+- 대응 표기의 고유번호, 명칭, 목차 항목, 쪽이 원문과 같고 한 줄로 조판되었는가 (대응 표기를 적용한 덱)
+- 범위 번호로 표기한 슬라이드의 본문에 요구사항별 고유번호와 명칭이 있는가 (대응 표기를 적용한 덱)
 
 #### 색상
 
@@ -1145,7 +1191,7 @@ ieum-deck/
 ├── scripts/
 │   ├── tokens.js            판형, 밴드, 색상, 서체, 상한 (limits.json 으로 lint 와 공유)
 │   ├── limits.json          tokens.js 의 상한과 검사 기준값 사본 (빌드할 때 갱신, lint 와 check_layout 이 읽음)
-│   ├── atoms.js             원자 요소(텍스트, 도형, 선, 표, 차트, 이미지), 밴드, 커스텀 슬라이드 재생, 실측 폭 기반 축소
+│   ├── atoms.js             원자 요소(텍스트, 도형, 선, 표, 차트, 이미지), 밴드, 추출 슬라이드 재생, 실측 폭 기반 축소
 │   ├── templates.js         파라메트릭 템플릿과 free
 │   ├── composite.js         composite 템플릿의 격자와 블록
 │   ├── labels.js            템플릿과 블록의 고정 라벨 조회 (슬라이드 슬롯, meta.labels, assets/labels.json 순)
@@ -1161,12 +1207,12 @@ ieum-deck/
 │   ├── extract_images.py    원본 문서 → 삽입 후보 이미지와 manifest.json
 │   ├── md2storyboard.py     계층 표기 md → storyboard 초안
 │   ├── company2slides.py    company.md → common-slides.json
-│   ├── own_extract.py       커스텀 슬라이드용 pptx → own-deck.json (--inspect, --config)
+│   ├── own_extract.py       추출 슬라이드용 pptx → own-deck.json (--inspect, --config)
 │   ├── own_catalog.py       own-deck.json → 슬롯 목록 문서
 │   ├── compare.py           원본 PDF 와 재현 PNG 대조
 │   └── setup_deps.py        의존성 설치와 --check
 ├── assets/  labels.json(라벨 기본값), font-metrics.json, company.md, diagnosis.md(진단서 양식), diagnosis-storyline.md(사전진단보고서 스토리라인 양식), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, diagnosis.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
 ```
 
 ## 흔한 실패
@@ -1187,3 +1233,11 @@ ieum-deck/
     + 빌드 직후 finalize.py 를 실행
 - (판형 변경 후 넘침) 16:9 보다 좁은 판형에서 같은 문구의 줄 수 증가
     + 문구를 본문 폭 비율만큼 줄이거나 열 수를 줄임
+- (대응 표기의 오기) 요구사항 고유번호나 계획서의 쪽을 기억으로 등재
+    + RFP 와 계획서 원본의 표기를 그대로 등재하고 코드로 원문과 대조
+- (구성 단위의 혼용) 시스템 구축 덱을 모듈과 Task 로 구성하거나 기술개발형 과제를 모듈과 Task 로 구성
+    + 2단계 전에 it-project.md 나 rnd-plan.md 로 구성 단위를 판별
+- (위첨자 없는 주석) 주석 위첨자를 적용한 덱에서 주석을 추가하고 본문의 `[^N]` 을 지정하지 않음
+    + 주석 항목마다 본문의 보충 대상 뒤에 `[^N]` 을 기재하고 lint 로 확인
+- (추출 슬라이드의 용도 혼동) 자사 서식의 적용 요청에 추출 슬라이드를 덱 양식의 교체 기능으로 안내
+    + 추출 슬라이드의 재사용 대상(개별 슬라이드의 도식과 도형 배치)과 지원 수단을 안내

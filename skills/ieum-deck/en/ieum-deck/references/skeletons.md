@@ -26,6 +26,7 @@
 - Management evaluation items are attributed to project management slides
 - Quantitative evaluation items (credit rating, number of track records) are excluded from slide allocation
 - The writing order is background and need, strategy, execution plan per module, outputs and expected effects, then placing the common part
+- For system build and operation and maintenance among IT projects, the chapter structure is in the Structure by type section of `references/it-project.md`
 
 ## Report meeting decks
 
@@ -55,14 +56,14 @@
 | Ⅵ. 연구개발비와 보안 (R&D budget and security) | R&D budget by cost item (budget_plan), safety and security measures plan | 1-3 |
 
 - `meta.structure` is plan (full coverage of plan items is checked instead of modules and Tasks)
-- Planning research (survey and planning tasks commissioned under R&D budgets) is the exception
+- Consulting type projects (survey and planning tasks commissioned under R&D budgets) are the exception (Structure units by project nature section of `references/rnd-plan.md`)
     + `meta.structure` is module
     + Modules and Tasks go in the research content of chapter Ⅱ
 - The chapter and section order follows the RFP and the evaluation table
 - The chapter composition in the table is an example for designated calls
 - Place every item and year set by the plan
 - For projects that went through a written evaluation, place 1 table contrasting findings and how they were reflected before chapter Ⅰ (comment_response)
-- Put the matching page number of the R&D plan in `markerNote` on each slide
+- When the original plan is provided, apply the plan trace tag to each slide (Plan matching section of `references/rnd-plan.md`)
 
 ## Non-R&D open call presentation
 
@@ -81,6 +82,7 @@
 - Chapter and section names use the RFP work items as is
 - For programs split into demand and supply, split chapter Ⅱ into demand organizations and supply companies
 - Manage the correspondence between RFP required items and slides with the section ledger
+- When the original project plan is provided, apply the plan trace tag to each slide (Plan matching section of `references/rnd-plan.md`)
 
 ## Support program operation proposal
 

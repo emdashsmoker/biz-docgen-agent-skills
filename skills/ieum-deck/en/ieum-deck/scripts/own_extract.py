@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """own_extract.py
 Extracts every slide shape of a user-provided PPTX as a list of atoms in absolute coordinates (inches)
-and creates an own-deck.json that build.js can play back. The distributed skill has no custom slide data,
+and creates an own-deck.json that build.js can play back. The distributed skill has no extracted slide data,
 and this path is used only when an organization wants to reuse its own slide layouts as reference coordinates.
 
 Why it is needed: approximating coordinates from catalog descriptions cannot reproduce the source slide layout. Moving measured

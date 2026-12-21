@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_layout.py: structural review of a built pptx (python-pptx is used for review only).
 Usage: python3 check_layout.py <deck.pptx> [--layout 16:9|A4|10.83|4:3]
-Checks: estimated text overflow (needed height from the build's measured NanumGothic widths and word wrapping. Chevrons and home plates use the text area width without the points, FAIL), overlap of a table and text (footnotes or source rows covered by a grown table row. The table height follows the finalize re-save, FAIL), icon and text overlap (FAIL), headline font consistency (WARN), mixed alignment in table columns and side-by-side boxes (WARN), edge margin (0.42 inch), band intrusion (body shapes entering the headline band), body text under 11pt (footnotes, sources and page numbers excluded. Custom slide playback slides are excluded through ownSlides in build.json, and uppercase English structure labels such as VISION and SCOPE by their original size),
+Checks: estimated text overflow (needed height from the build's measured NanumGothic widths and word wrapping. Chevrons and home plates use the text area width without the points, FAIL), overlap of a table and text (footnotes or source rows covered by a grown table row. The table height follows the finalize re-save, FAIL), icon and text overlap (FAIL), headline font consistency (WARN), mixed alignment in table columns and side-by-side boxes (WARN), edge margin (0.42 inch), band intrusion (body shapes entering the headline band), body text under 11pt (footnotes, sources and page numbers excluded. Extracted slide playback slides are excluded through ownSlides in build.json, and uppercase English structure labels such as VISION and SCOPE by their original size),
         text boxes overlapping each other (WARN over 20%, FAIL over 30% or when a picture is involved), line-level glyph overlap between a label and body text inside a content box (WARN over 30%), tables, charts, pictures and filled boxes overlapping each other (FAIL over 15%), estimated mid-word line breaks (a word wider than the inner width of a text box or table cell, WARN. Skipped when lineBreak in the build record is char), estimated line breaks inside a word (where LibreOffice splits a word caught at the line end, for example between a number and its unit or before a closing bracket or comma. Text boxes and table cells, WARN. Skipped when lineBreak in the build record is char), excessive body margin on one side (content crowded to one side), thin box content (fill ratio under 45% for bordered boxes and text boxes inside bordered panels), short Key Point sentence (one-line width of a sentence under 50% of the inner width of the band text cell, WARN), low body vertical fill (content group under 70% of the body height), empty panels (no text inside a bordered box), missing bullets on multi-line text
 Result: FAIL and WARN lists. Exit code 1 means a FAIL exists
 """
@@ -20,6 +20,7 @@ BODY_MIN = LIM.get("SIZE", {}).get("BODY_MIN", 11)
 OWN_BASE_SIZE = (13.333, 7.5)  # Base page size 16:9 when own-deck.json has no source page size (slideW, slideH) (tokens.js BASE_W, BASE_H)
 LABEL_INK_RATIO = 0.3  # Overlap threshold between a label and body glyphs inside a box (relative to the smaller glyph area)
 POINT_TAG = "keypoint"  # Shape name of the Key Point text cell (templates.js CALLOUT_TAG)
+TRACE_TAG = "trace"  # Shape name of the trace tag text box (atoms.js TRACE_TAG). Excluded from headline detection
 POINT_FILL_MIN = LIM.get("LIMIT", {}).get("pointFillMin", 0.5)  # Minimum share of the inner text cell width that one line of each sentence must fill
 # Text at or above this size is a title and is excluded from the multi-line no-bullet check (the 40pt cover title shrunk to the 0.6 floor is 24pt; the largest body-family size is the 20pt contents item)
 TITLE_PT = 24
@@ -39,10 +40,10 @@ def _build_record(pptx_path):
 
 
 def _own_small_boxes(record):
-    """Coordinate set of shapes typeset below the body minimum font size in the custom slide source, and the source page size (width, height).
+    """Coordinate set of shapes typeset below the body minimum font size in the extracted slide source, and the source page size (width, height).
 
-    Custom slide playback keeps the source font sizes, so these shapes are excluded from the body minimum check.
-    Slot substitution keeps the source coordinates, so shapes are identified by coordinates. Empty set without registered custom slides.
+    Extracted slide playback keeps the source font sizes, so these shapes are excluded from the body minimum check.
+    Slot substitution keeps the source coordinates, so shapes are identified by coordinates. Empty set without registered extracted slides.
     The source page size is slideW, slideH in own-deck.json. Older extracts without them are treated as 16:9 (same rule as the build's atoms.js playOwn).
     """
     f = record.get("ownDeck")
@@ -222,7 +223,7 @@ def main():
     W, H = inch(prs.slide_width), inch(prs.slide_height)
     sy = H / 7.5
     sx = W / 13.333  # Horizontal scale against the 16:9 base
-    own_sx, own_sy = W / own_size[0], H / own_size[1]  # Scale against the custom slide source page size (for matching OWN_SMALL coordinates, same values as the build's playOwn)
+    own_sx, own_sy = W / own_size[0], H / own_size[1]  # Scale against the extracted slide source page size (for matching OWN_SMALL coordinates, same values as the build's playOwn)
     fails, warns, headline_pts = [], [], []
     for n, slide in enumerate(prs.slides, start=1):
         rects, texts, icons, ink, ink_lines = [], [], [], [], []
@@ -246,7 +247,7 @@ def main():
                 for p in tf.paragraphs:
                     for run in p.runs:
                         sz = run.font.size.pt if run.font.size else None
-                        # Structure labels (standalone uppercase English such as VISION, SCOPE) keep the custom slide source size, so they are excluded
+                        # Structure labels (standalone uppercase English such as VISION, SCOPE) keep the extracted slide source size, so they are excluded
                         txt_all = tf.text.strip()
                         struct_label = bool(re.fullmatch(r"[A-Z][A-Z0-9&/. -]{1,13}", txt_all))
                         # Text starting with ※ already carries the note mark, so its use needs no check
@@ -444,7 +445,7 @@ def main():
                 warns.append(f"[{n}] Short Key Point sentence {', '.join(short)} (lengthen, delete or move to footnotes. Lengthen by making the subject, criterion, timing and owner more specific. Do not lengthen with modifiers, evaluative words or connectives. Delete the sentence when there is nothing to add. Move one-line formulas or caveats to footnotes)")
 
         # Large empty area at the body bottom (content crowded upward). Cover, contents and dividers are top-aligned by design and skipped
-        has_headline = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None and sh.width is not None
+        has_headline = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None and sh.width is not None and sh.name != TRACE_TAG
                            and 0.85 <= sh.top / 914400 <= 1.45 and sh.width / 914400 >= W * 0.6 for sh in slide.shapes)
         # Match the body band to the typesetting reference (a check band wider than the real one flags centered layouts as crowded)
         has_marker = any(sh.has_text_frame and sh.text_frame.text.strip() and sh.top is not None
@@ -482,8 +483,9 @@ def main():
                 warns.append(f"[{n}] Body vertical fill {cover:.0%} (add content or change the layout type)")
 
         # Collect headline fonts (for the deck-wide consistency check)
+        # The trace tag box is as wide as the band and, depending on the layout, sits at the edge of the detection range, so it is excluded by name
         for sh in slide.shapes:
-            if not sh.has_text_frame or not sh.text_frame.text.strip(): continue
+            if not sh.has_text_frame or not sh.text_frame.text.strip() or sh.name == TRACE_TAG: continue
             y = sh.top / 914400 if sh.top else 0
             w = sh.width / 914400 if sh.width else 0
             if 0.85 <= y <= 1.45 and w >= W * 0.6:
@@ -613,7 +615,7 @@ def main():
         mode_pt = Counter(pt for _, pt in headline_pts).most_common(1)[0][0]
         odd = [(n, pt) for n, pt in headline_pts if abs(pt - mode_pt) > 0.1]
         if odd and len(odd) <= len(headline_pts) / 2:
-            warns.append(f"Headline font mismatch: base {mode_pt:g}pt, differing slides {[f'{n}({pt:g}pt)' for n, pt in odd[:8]]} → unless these are custom slide playback, set the headline size to 18pt")
+            warns.append(f"Headline font mismatch: base {mode_pt:g}pt, differing slides {[f'{n}({pt:g}pt)' for n, pt in odd[:8]]} → unless these are extracted slide playback, set the headline size to 18pt")
 
     for f in fails: print("FAIL", f)
     for w in warns: print("WARN", w)

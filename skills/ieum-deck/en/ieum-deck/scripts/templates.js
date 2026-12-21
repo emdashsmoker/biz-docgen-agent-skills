@@ -2,7 +2,7 @@
 // templates.js
 // Slot templates. Called by the storyboard template name, they typeset slots (or panels, blocks) values in the body under the band.
 // Coordinates are computed from the body area of tokens.scaled(layout) and rearranged by item count (modules 2-5, Tasks 2-6, columns 2-4, rows variable).
-// With registered custom slides, the own:N template (atoms.playOwn) plays back source coordinates, and this file handles templates whose layout changes with the content.
+// With registered extracted slides, the own:N template (atoms.playOwn) plays back source coordinates, and this file handles templates whose layout changes with the content.
 
 const T = require("./tokens.js");
 const A = require("./atoms.js");
@@ -368,7 +368,7 @@ function tableMetrics(tb, w, szOpt) {
   const colOf = (i) => tb.rows.map((r) => r[i]).filter(inCol);
   const listCols = Array.from({ length: ncol }, (_, i) => tb.rows.some((r, ri) => inCol(r[i]) && isBulletCell(tb, ri, i, r[i])));
   const isNum = (t) => /^[\d.,%+\-~ ]+$/.test(t);
-  const textsOf = (i) => colOf(i).map((c) => cellList(c).join(" ")).filter(Boolean);
+  const textsOf = (i) => colOf(i).map((c) => A.refStrip(cellList(c).join(" ")).trim()).filter(Boolean); // The column kind is decided on content without footnote superscript marks ([^N])
   // Data column kinds: Harvey balls, numbers, symbols of two characters or less (other columns are text columns)
   const kindOf = (ts) => (!ts.length ? "" : ts.every(isHarvey) ? "harvey" : ts.every(isNum) ? "num" : ts.every((t) => t.length <= DATA_CELL_MAX_CHARS) ? "code" : "");
   const dataCols = listCols.map((l, i) => (l ? "" : kindOf(textsOf(i))));
@@ -505,7 +505,7 @@ function chevronRow(ctx, slide, box, steps, opt) {
 /** Marks and line counts of the slide bottom notes { notes, src, noteLines, srcLines }. The body bottom (body) and the setting (source) share this calculation */
 function bottomNotes(ctx, sb) {
   const S = ctx.S, sz = T.SIZE.note;
-  const notes = A.notePlan(A.noteBlock(sb.footnotes), S.bodyW, sz);
+  const notes = A.notePlan(A.noteBlock(sb.footnotes, undefined, true), S.bodyW, sz); // Slide footnotes (a footnote superscript deck numbers every item)
   const src = sb.source ? A.notePlan(A.sourceBlock(sb.source, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
   return { notes, src, noteLines: notes.lines, srcLines: src.lines };
 }
@@ -564,10 +564,11 @@ function calloutW(ctx, text, w0, maxW) {
   return w;
 }
 /** Note style of the slide. style is meta.footnoteStyle (number when unset); labels come from the slide footnoteLabel and sourceLabel, meta.labels.common, then the defaults
- *  inline is the slide footnoteInline (notes and the source line run on in one paragraph), markSource is meta.footnoteSourceMark (※ on sources in a ※-style deck). build.js registers it per slide with atoms.setNoteStyle */
+ *  inline is the slide footnoteInline (notes and the source line run on in one paragraph), markSource is meta.footnoteSourceMark (※ on sources in a ※-style deck)
+ *  ref is the footnote superscript (meta.footnoteRef. [^N] in the body is typeset as a superscript only in a number-style deck). build.js registers it per slide with atoms.setNoteStyle */
 function noteStyle(ctx) {
   const sb = ctx.sb || {};
-  return { style: (ctx.meta && ctx.meta.footnoteStyle) || A.NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel", sb.footnoteLabel), source: LB.label("common", "sourceLabel", sb.sourceLabel) }, inline: sb.footnoteInline === true, markSource: !!(ctx.meta && ctx.meta.footnoteSourceMark) };
+  return { ref: !!(ctx.meta && ctx.meta.footnoteRef === true), style: (ctx.meta && ctx.meta.footnoteStyle) || A.NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel", sb.footnoteLabel), source: LB.label("common", "sourceLabel", sb.sourceLabel) }, inline: sb.footnoteInline === true, markSource: !!(ctx.meta && ctx.meta.footnoteSourceMark) };
 }
 /** Paragraphs and line count of a note under a box (atoms.noteBlock, notePlan). w is the note box width */
 function boxNote(v, w) {

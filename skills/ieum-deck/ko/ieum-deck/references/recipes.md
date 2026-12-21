@@ -235,7 +235,7 @@
 #### labelPos 지정
 
 - 계열(`series[]`)의 `labelPos` 는 데이터 레이블의 위치, 이동 거리, 숨김을 지정
-- 적용 대상은 chart 블록, chart_text, chart_two, task 표본, 커스텀 슬라이드의 차트 슬롯
+- 적용 대상은 chart 블록, chart_text, chart_two, task 표본, 추출 슬라이드의 차트 슬롯
 - (값 개수) labelPos 는 값 1개나 values 와 같은 순서의 배열로 지정
     + 값 1개는 계열 전체에 적용
     + 배열은 각 값을 같은 순서의 항목에 적용

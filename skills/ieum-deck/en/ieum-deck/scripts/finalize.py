@@ -373,7 +373,7 @@ def pin_indent_after_hanging(xml: str) -> tuple[str, int]:
     """Writes marL="0" indent="0" on paragraphs without bullets and without marL in text boxes that hold a hanging paragraph
 
     WHY: the soffice re-serialized package writes no marL or indent of 0. When LibreOffice 24.2 imports a paragraph without marL it keeps
-         the left margin of the previous paragraph, so plain paragraphs after a hanging group (body text after a ※ group in custom slide text) get indented.
+         the left margin of the previous paragraph, so plain paragraphs after a hanging group (body text after a ※ group in extracted slide text) get indented.
          Bullet paragraph margins are list level properties and are not carried over, so only boxes with a hanging paragraph without bullets are changed
     """
     count = 0

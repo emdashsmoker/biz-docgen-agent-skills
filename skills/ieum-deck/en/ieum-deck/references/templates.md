@@ -1,13 +1,14 @@
 # Template list
 
-- Templates are grouped into parametric templates, the composite template, the free template and custom slide templates (`own:N`)
+- Templates are grouped into parametric templates, the composite template, the free template and extracted slide templates (`own:N`)
 - Parametric templates handle slides with a fixed structure: cover, contents, background and purpose, strategy, module overview, schedule, project organization
 - The composite template handles analysis and method slides with a cell grid and blocks (layout samples are the recipes in `references/recipes.md`)
 - The free template places diagrams that templates and recipes cannot hold directly by coordinate ratios
-- Custom slide templates are used only when custom slides are registered (`references/custom-slides.md`)
+- Extracted slide templates are used only when extracted slides are registered (`references/extracted-slides.md`)
 - The band fields are common to all body templates (secNo, section, chapter, headline, marker, source, accent)
     + Write accent only in decks with headline keyword emphasis on (SKILL.md Headlines section)
     + Body titles and first lines do not repeat the marker text (Notation section of `references/writing-rules.md`)
+    + In a deck with `meta.trace`, the build typesets the trace tag from the registered content of `rfpTasks` (direct text in `traceTag`, page range in `tracePages`. SKILL.md Trace tags section)
 - The page size is set with `meta.layout`
 - The builder converts coordinates for each page size
 - Text volume in the samples is based on 16:9 (text volume for narrower page sizes is in the page size item of the SKILL.md design system)
@@ -172,6 +173,8 @@
 |---|---|---|
 | common | pointLabel (the slide pointLabel and meta.pointLabel take precedence. An empty string sets the tint box format without a label cell) | "" (empty string) |
 | common | company (the slide company and meta.company take precedence) | 회사명 |
+| common | traceRequirement (lead word of the requirement trace tag) | 요구사항 |
+| common | tracePages (page format of the plan trace tag. `{p}` is the page range) | {p}쪽 |
 | common | footnoteLabel (label a number-style deck adds to a note the author wrote without a label. Two or more such notes at one spot get 1) 2) after the label on the first line. The slide footnoteLabel takes precedence) | Note: |
 | common | sourceLabel (label before a source line that starts without a source mark. Both styles. A ※-style deck with footnoteSourceMark puts ※ instead of the label. In the line-broken form, the second source onward aligns after the source mark. The slide sourceLabel takes precedence) | Source: |
 | cover | label | 제안발표자료 |
@@ -211,7 +214,7 @@
 - The company name is content, so set it with `meta.company`. Without it, the placeholder is the `common.company` label (default "회사명")
 - The fixed text that is not a label slot is placeholders that show only while the content is empty, and numbering symbols unrelated to language
     + Image placeholder box text (이미지, 사진, 표본 화면, 산출물 화면, 로고) and staff placeholders ([인력A], [인력]) disappear once the content is filled
-    + The stand-in text of empty custom slide image slots ([기관명], "접수 → 검토 → 승인 → 처리 → 통보", and a description when the source text contains "파쇄") and the sample items of empty chart slots (항목 A, B, C) also disappear once the slot is filled
+    + The stand-in text of empty extracted slide image slots ([기관명], "접수 → 검토 → 승인 → 처리 → 통보", and a description when the source text contains "파쇄") and the sample items of empty chart slots (항목 A, B, C) also disappear once the slot is filled
     + Contents Roman numerals (Ⅰ-Ⅹ, XI, XII), circled numbers (①-⑩), 1., 1-1. and 1) numbering and the ※ mark stay fixed
 
 ### English label example
@@ -221,7 +224,7 @@
 
 ```json
 {"meta": {"labels": {
- "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:"},
+ "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "Requirement", "tracePages": "p. {p}"},
  "cover": {"label": "Proposal"},
  "contents": {"title": "Contents"},
  "end": {"title": "Thank you"},

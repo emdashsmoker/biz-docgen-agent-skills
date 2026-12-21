@@ -1,6 +1,6 @@
 ---
 name: "ieum-deck"
-description: "English edition of the Korean ieum-deck skill. Designs planning and consulting decks as one storyboard.json and typesets editable PPTX, mainly Korean public-sector proposal and report meeting decks, also private plans, internal reports and training material. Slides use parametric templates, composite recipes and custom slides from user PPTX. Kickoff sets page size, theme and headline style. Use when the user mentions 'PPT', 'slides', 'deck', 'presentation', 'proposal deck', 'report meeting deck', 'report-style PPT', 'pre-diagnosis report', 'RFP response PPT', 'storyboard' or 'ieum-deck', and for PPT requests attaching an RFP, manuscript or sources, without asking the purpose. Read diagnosis.md first for a pre-diagnosis report, storyboard-schema.md and templates.md after kickoff, strategy.md at RFP analysis, methods.md and wording.md before planning, headline-patterns.md, skeletons.md and recipes.md for the storyline, writing-rules.md for the storyboard, custom-slides.md for custom slides, review.md at review."
+description: "English edition of the Korean ieum-deck skill. Designs planning and consulting decks as one storyboard.json and typesets editable PPTX: Korean public-sector proposal, report meeting, IT project and plan pitch decks, private plans and internal reports. Slides use parametric templates, composite recipes and layouts extracted from user PPTX slides. Use when the user mentions 'PPT', 'slides', 'deck', 'presentation', 'report meeting deck', 'report-style PPT', 'pre-diagnosis report', 'RFP response PPT', 'storyboard' or 'ieum-deck', and for PPT requests with an RFP, manuscript or sources, without asking the purpose. Read diagnosis.md first for a pre-diagnosis report, storyboard-schema.md and templates.md after kickoff, strategy.md at RFP analysis, it-project.md for IT projects, rnd-plan.md for plan pitches, methods.md and wording.md before planning, headline-patterns.md, skeletons.md and recipes.md for the storyline, writing-rules.md for the storyboard, extracted-slides.md for extracted slides, review.md at review."
 license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE.md
 ---
 
@@ -65,11 +65,13 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | Recipe | A sample combination of grid and blocks for the composite template (`references/recipes.md`) |
 | Layout type | The template name of one slide. composite is distinguished by recipe name (without a recipe, by the number of grid cells and the combination of block kinds) |
 | Sample | A set of example slides used by replacing text and figures (`assets/*.json`) |
-| Custom slide | A slide that reuses the shape layout extracted from an individual slide of a user PPTX as the `own:N` template. Font and band follow the skill style (`references/custom-slides.md`) |
+| Extracted slide | A slide that extracts the diagram and shape layout from an individual slide of a user PPTX and typesets it again as the `own:N` template. The fonts and band of the deck follow the skill style (`references/extracted-slides.md`) |
 | Argument part | Slides written anew for each engagement (background, strategy, execution plan, deliverables) |
 | Common part | Bidder introduction and project management slides whose content stays the same across engagements |
 | Placeholder | Text that marks an unconfirmed value in square brackets. Examples: `[회사 확인]`, `[확인 필요]`, `[N]명` |
 | Section ledger | `ledger.json`, which records the mapping of RFP work items, Tasks and evaluation items per slide |
+| Trace tag | A mark of the original location typeset in the band of a body slide. For IT projects, the ID and name of the matched requirements; for plan presentations, the contents item and pages of the plan |
+| Footnote superscript | In a number-style deck, the superscript `1)` placed after what a note supplements in the body so that it matches the number of the bottom note (an option of kickoff question 17) |
 | Body slide | Any slide except the cover, contents, dividers and closing. The denominator for layout variety and score attribution ratios |
 | Fill ratio | The share of the inner height of a bordered box taken by text |
 | Body vertical fill | The share of the body area height taken by the content group |
@@ -92,14 +94,15 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Strategic planning skeleton) Mid- to long-term plans, organizational strategy, roadmaps
     + (Performance analysis and evaluation skeleton) Performance diagnosis, indicator design
     + (Problem solving skeleton) Identifying causes of current problems and deriving improvements. Includes engagements centered on status surveys, trend surveys and demand surveys
-    + (Informatization skeleton) System development planning, IT planning
+    + (Informatization skeleton) Informatization planning, requirements definition, IT planning. System build and operation and maintenance use the structure units of `references/it-project.md`
     + (Support program operation skeleton) Calls for operating agencies in business support, commercialization and startup programs
-    + (R&D plan presentation skeleton) Calls for new national R&D projects, R&D plan presentations
-    + (Non-R&D call presentation skeleton) Calls for demonstration, consulting, voucher and demand-based support programs
-- Technology development planning studies, pre-planning and detailed planning combine the business planning skeleton with the contents of an R&D plan
+    + (R&D plan presentation) Calls for new national R&D projects, R&D plan presentations. Criteria in `references/rnd-plan.md`
+    + (Non-R&D call presentation) Calls for demonstration, consulting, voucher and demand-based support programs. Criteria in `references/rnd-plan.md`
+- Technology development planning studies, pre-planning and detailed planning combine the business planning skeleton with the contents of an R&D plan (the consulting type in `references/rnd-plan.md`)
 - Company R&D projects and commercialization support applications use the application variant of the business planning skeleton
 - Service planning and IT planning adapt the skeleton to the subject (market and user research, feature definition, architecture, launch plan)
 - RFP analysis, score attribution and the section ledger apply only to public-sector proposals
+- Trace tags apply to IT projects whose RFP lists requirements with IDs and to plan presentations for which the user submitted the original plan (Trace tags section)
 - A pre-diagnosis report written from an RFP applies only the full carry-over of work details from RFP analysis (`references/diagnosis.md`)
 - Wording track selection applies to public-sector proposals, report meeting decks and pre-diagnosis reports (other output types use general)
 
@@ -121,6 +124,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 1 Input conversion                          python3 scripts/parse_input.py <RFP or manuscript> <work folder/output.md> [--pdf] → md (for hwpx, --pdf also creates a PDF for checking layout)
                                             python3 scripts/extract_images.py <source> <img_dir> → candidate images and manifest.json (pdf, hwpx, pptx, docx)
 2 RFP analysis and proposal strategy        00_rfp.md, 00_strategy.md (format in references/strategy.md). The conversion path extracts them back from the manuscript. Skip if not a proposal
+                                           For an IT project read references/it-project.md first, for a plan presentation references/rnd-plan.md, then register the requirements or the contents items of the plan
                                             A pre-diagnosis report designs the diagnosis in 00_rfp.md and 00_diagnosis.md (references/diagnosis.md)
 3 Structure confirmation (user confirmation 2)  Read references/methods.md, then compose the modules and Tasks (also on the conversion path, where the manuscript already has a structure)
                                             Present 00_storyline.md (one-line storyline, message per chapter, headline and hero element per slide, hero slides). For public-sector proposals, also present ledger.json (section ledger) and the score attribution table → start step 4 after approval
@@ -144,10 +148,14 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Compose the modules and Tasks after reading `references/methods.md`
     + (Reading scope) The Application rules, Type judgment and Common norms sections, plus the section for the engagement type
     + (Manuscripts that already have a structure) Read the same scope even when the manuscript already has a module and Task structure, as in a proposal deck conversion (carrying that structure over still applies how the skeleton is used and the Common norms criteria for names, module overviews and Task items)
+- For IT projects and plan presentations, read the matching reference file before step 2
+    + (IT projects) Identify the project type and the structure unit with `references/it-project.md`
+    + (R&D plan presentations, non-R&D call presentations) Identify the project nature and the structure unit with `references/rnd-plan.md`
 - The basic items of 00_storyline.md are the one-line storyline, chapter messages, per-slide headlines, per-slide hero elements and hero slides
     + (Hero elements and hero slides) Add one line for the hero element to the headline of every body slide and add the selection reason to the hero slides (criteria in the Hero elements section)
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
+    + (Trace tag decks) Add the matched requirements, or the contents items and pages of the plan, to the headline of each slide (criteria in the Trace tags section)
 - Responses contain only file paths, progress status and items that need confirmation
 - Deliver files for review and delivery files with the file delivery tool of the runtime environment
     + (Reason) In runtime environments where the work folder is not visible to the user, a path alone does not let the user open the file
@@ -159,6 +167,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - The completion report lists file paths, review results and remaining user confirmation items
 - When slides run notes and the source line on (`footnoteInline`), the completion report lists the INFO output of lint and build
 - When a deck sets the Key Point band in the label cell format, the completion report lists the label of each slide for user review
+- For a deck with trace tags, the completion report lists the INFO output of lint for body slides without a trace tag and the basis of the page numbers
 - When the PDF is included, repeat the approximate rendering notice of kickoff question 15 in one line of the completion report
 - Record the progress point in `state.json` for session handover
 
@@ -180,8 +189,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 5. (Headline style) Noun-ending style (default) or polite style. The body uses the noun-ending style regardless of the choice
 6. (Color theme) Choose navy (navy blue, default), mono (black and gray) or a user-specified color. A user-specified color is taken as a color code (for example #1B4332) or a color name (for example dark green)
 7. (Engagement type and wording track) Only for public-sector proposals, report meeting decks and pre-diagnosis reports
-    + Engagement types are strategic planning, business planning, performance analysis and evaluation, problem solving, informatization (check whether it is a statutory ISP), support program operation, R&D plan presentation, non-R&D call presentation, mixed
+    + Engagement types are strategic planning, business planning, performance analysis and evaluation, problem solving, informatization (check the project type and whether it is a statutory ISP), support program operation, R&D plan presentation, non-R&D call presentation, mixed
     + Wording tracks are rnd (national R&D performance evaluation, R&D program planning review, R&D business planning), mgmt (public institution management evaluation), general (institutional self-evaluation, non-R&D preliminary feasibility study, general services)
+    + (IT project type) For informatization, present the identified project type (informatization planning, requirements definition, system build, operation and maintenance, combined) with its grounds and confirm it (`references/it-project.md`)
+    + (Requirement trace tag) For an IT project whose RFP lists requirements with IDs, tell the user that each slide shows the ID and name of its matched requirements
+    + (Project nature) For an R&D plan presentation, present the identified project nature (technology development type, consulting type) and confirm it (`references/rnd-plan.md`)
+    + (Original plan) For R&D plan presentations and non-R&D call presentations, confirm whether the submitted original plan is provided (the submitted PDF is recommended). When the original is provided, each slide shows the contents item and pages of the plan
 8. (Presentation time and volume) If the contracting agency sets a page limit, record it in `meta.pageLimit`
 9. (Contents designation) Check whether designated contents exist. Designated contents are RFP-designated contents, an evaluation item order, contents the user has set, and so on. If designated contents exist, use that order
     + (Decks without designated contents) Design the contents at step 3 structure confirmation together with the storyline
@@ -198,8 +211,11 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 16. (Line break unit) Word-level (default) or character-level. Record the choice in `meta.lineBreak` as word or char
     + Word-level keeps Korean words and English words whole at line ends
     + Character-level breaks at the last character on the line, so mid-word breaks are allowed
-17. (Note style) Numbers (default) or ※ mark. Record the choice in `meta.footnoteStyle` as number or mark (number when unset)
+17. (Note style) Choose numbers (default), numbers with body superscripts, or ※ mark. Record the choice in `meta.footnoteStyle` as number or mark and in `meta.footnoteRef` as false or true (number and false when unset)
     + (Scope) Footnotes, notes under boxes, source lines and similar text across the deck
+    + (Numbers choice) Numbers the bottom notes and typesets the body as written
+    + (Numbers with body superscripts choice) Places superscripts 1) 2) after what the notes supplement in the body so that they match the numbers of the bottom notes (`meta.footnoteStyle` is number and `meta.footnoteRef` is true. Writing criteria in the Notes section of `references/writing-rules.md`)
+    + (Numbering with superscripts) Slide footnotes get a number even when there is one item
     + (Number-style labels) A note without a label gets "Note:" (labels the author wrote before a note, such as "Source:" or "Formula:", are kept)
     + (Number-style numbering) When a spot has two or more notes with the same label or none, the label appears on the first line only, followed by numbers from 1) (from the second number on, items align with the start of the first)
     + (Number-style different labels) When the notes at a spot have different labels, each line keeps its own label without numbers
@@ -207,7 +223,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (※-style notes) A note without a label gets ※ before it (typeset example: "※ caveat text")
     + (※-style labels) The source line and notes that start with a label (e.g. "Source:", "출처:", "Formula:") start without ※, with the label written in the storyboard (typeset example: "Source: organization or author (year), material name")
     + (Labels of the numbers choice) In the question, describe how labels work inside the numbers choice description (e.g. notes get "Note:", sources get "Source:", an explanation inside a box such as a number card starts with a content label such as "Formula:")
-    + (※ typed directly) In a number-style deck, the build also converts ※ typed directly in custom slide originals, body cells, titles and similar places
+    + (※ typed directly) In a number-style deck, the build also converts ※ typed directly in extracted slide originals, body cells, titles and similar places
     + (※ at line start) A line starting with ※ gets the number or label above in place of the ※
     + (※ in mid-sentence) A ※ in mid-sentence is removed (e.g. "(※ 시안)" becomes "(시안)")
     + (Deck labels) Change the labels added to notes without a label and to source lines without a source mark (default "Note:", "Source:") as a pair, with footnoteLabel and sourceLabel in `meta.labels.common`, to fit the client's practice (e.g. "주:", "자료:") or Korean labels (e.g. "참조:", "출처:")
@@ -252,7 +268,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - On fact slides, write the material name or confirmation date in `factSource`
     + (Templates) features, staff_card
     + (Recipes) company_profile, finance_status, record_cards, infra_tiles, pm_profile, case_card
-    + (Custom slides) Slides whose role is company_fact, people_table or pm_profile
+    + (Extracted slides) Slides whose role is company_fact, people_table or pm_profile
 - Missing `factSource` is a lint WARN
 - Remaining placeholders are a lint WARN
 - Setting `meta.final` to true right before the completion report turns remaining placeholders into lint FAIL
@@ -271,6 +287,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + IT planning outside the statutory scope (engagements the contracting agency orders for its own needs) is structured within the scope set by the RFP
     + Identify statutory cases from the legal basis, budget and deliverable list in the RFP
     + If the identification is unclear, confirm in the kickoff questions
+    + For system build and operation and maintenance, the evaluation areas, requirement categories and service level indicators follow the wording of the notice and the RFP (`references/it-project.md`)
 - (Discretionary) Management strategy, organizational diagnosis, new business discovery, facility feasibility, non-R&D support program performance analysis and problem solving engagements differ in structure by contracting agency and engagement
     + Use the methods skeletons as reference examples
     + Derive modules and Tasks from the RFP work details and the key issues in `00_strategy.md`
@@ -367,7 +384,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Typeset non-adopted kinds again with templates and recipes
 - A person makes the adoption decision
 - The script only presents the candidate list
-- Set adopted images as paths in `src` of image blocks in composite and free (custom slides use the `img{k}` slot)
+- Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
 
@@ -375,9 +392,9 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 - The default structure is modules and Tasks (`meta.structure` value module)
 - Apply the default structure of each output type without asking
-    + (plan) The plan chapter structure of R&D plan presentations
-    + (sections) The RFP chapter structure of non-R&D call presentations, and the report section structure of report-style PPTs and briefing decks
-    + (module) Proposal decks, report meeting decks, planning studies, general planning PPTs
+    + (plan) The plan chapter structure of technology development type projects among R&D plan presentations
+    + (sections) The RFP chapter structure of non-R&D call presentations, the RFP chapter structure of system build and operation and maintenance among IT projects, and the report section structure of report-style PPTs and briefing decks
+    + (module) Proposal decks, report meeting decks, informatization planning and requirements definition, consulting type R&D projects, general planning PPTs
 - Confirm in the kickoff questions only for documents not in the list and documents that do not seem to fit the default structure
 - Signs that the module and Task structure does not fit
     + The contracting agency designates the contents
@@ -392,19 +409,18 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - R&D plan presentations and non-R&D call presentations use the chapter structure of the plan and the RFP as it is
 - Execution units in R&D plan presentations are written as `[1차년도]`, `[세부과제 1]`
 - Execution units in non-R&D call presentations are written as `[수행부문 1] 부문명`
+- Execution units in system build are written with the name of the requirement group, and in operation and maintenance with the name of the service area (`references/it-project.md`)
 - Both types manage full coverage of plan items or RFP items with the section ledger (if `meta.structure` is plan or sections, lint checks full item coverage instead of the module and Task checks)
 - List plan items and RFP items in `meta.rfp.tasks`
 - Slides map to those items with `rfpTasks`
-- (Planning study exception) Survey and planning projects ordered with an R&D budget
-    + Contents follow the R&D plan
-    + Content design uses the business planning skeleton
-    + `meta.structure` is module
+- (Consulting type R&D projects) Survey and planning projects ordered with an R&D budget use the R&D plan for the contents and the engagement type skeleton for content design, and `meta.structure` is module (`references/rnd-plan.md`)
 
 ## Full Task coverage
 
 ### ID scheme
 
 - RFP work item IDs (`T1`) are used only for internal tracking in the section ledger
+    + In a requirement trace tag deck, the RFP work item ID is the requirement ID as written in the RFP and is typeset in the trace tag of the band (Trace tags section)
 - Task IDs (`M1-T2`) are identifiers designed by the bidder
 - Task IDs appear in section titles and markers
 - The section ledger keeps the mapping of RFP work item IDs, Task IDs and slide IDs
@@ -420,7 +436,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Place one per module (none or two or more is lint FAIL)
 - The template is `module_overview` (columns are Tasks, rows are process, data used, deliverables)
 - The process, data used and deliverables boxes are typeset as left-aligned bullets even with a single item (treated as a table where the comparison line condition and the whole table condition always hold, applied by the builder. Criteria in the `references/writing-rules.md` tables section)
-- For a custom slide used as a module overview, write its number under the module_overview role of the registration settings (`references/custom-slides.md`)
+- For an extracted slide used as a module overview, write its number under the module_overview role of the registration settings (`references/extracted-slides.md`)
 - Show every Task of the module (omissions are lint FAIL)
 - Module overview slides are excluded from the Task slide appearance count
 
@@ -547,6 +563,27 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Position) Choose it to fit the order of the document, the RFP requirements and the purpose of the work (e.g. after the strategy slide in 제안개요, at the start of the 사업수행계획 chapter and so on)
     + (Difference from module overview slides) A module overview slide covers the Tasks of one module, so place it separately from the overview slide
 
+## Trace tags
+
+- A trace tag shows the original location a slide matches, typeset below the chapter tracker of the band (where evaluators compare the slide with the RFP or the plan)
+- It applies to the body slides of a deck with `meta.trace`
+    + (Requirement trace tag) IT project decks whose RFP lists requirements with IDs. `meta.trace` is `{"kind": "requirement"}` (Requirement matching section of `references/it-project.md`)
+    + (Plan trace tag) R&D plan presentation and non-R&D call presentation decks for which the user submitted the original plan. `meta.trace` has the form `{"kind": "plan", "doc": "연구개발계획서"}`, where doc is the document name of the original (Plan matching section of `references/rnd-plan.md`)
+- Register the original items in `meta.rfp.tasks` and match slides with `rfpTasks` (decks of the module and Task structure use the matching in `meta.rfp.moduleTasks[].rfp`)
+- The build typesets the tag text from the registered content and keeps the original names unshortened (same as the Task marker notation)
+    + (Requirements) Pairs of ID and name (example: "요구사항 SFR-001 통합 회원 관리"). Two or more pairs are joined with a middle dot with a space on each side (` · `) (example: "요구사항 SFR-001 통합 회원 관리 · SFR-002 권한 관리")
+    + (Plan) Pairs of contents item and pages after the document name (example: "연구개발계획서 2-3) 연구개발과제의 내용 13-17쪽"). Two or more pairs are joined with the middle dot
+    + (Page range) The slide `tracePages` when given, otherwise the `pages` of the registered item (set `tracePages` on a slide with one matched item)
+- One slide delivers one conclusion in its headline and matches the original items under that conclusion (one message per slide. Items with different conclusions go to separate slides)
+- The tag is typeset in one line within the band width (the build warns when it exceeds one line)
+    + (Tags over one line) When the tag of the items under one conclusion exceeds one line, write the ID range and the name of the requirement group in `traceTag` (example: "요구사항 SFR-003~014 민원 답변 지원 기능"). Present the ID and name of each requirement in the body
+    + (Direct text) The text of `traceTag` is typeset as written (in a requirement deck the direct text includes every matched ID of the slide, written directly or inside a range)
+    + (Per-item page ranges) On a plan deck slide with two or more matched items, write the page range of each item in `traceTag`
+- Register IDs, names, contents items and pages exactly as written in the original and check the registered content against the original with code
+- Body slides without a matching original (bidder profile, strategy and the like) are typeset without a tag (lint prints the list as INFO)
+- Present the matching of each slide in the section ledger and 00_storyline.md at step 3 structure confirmation
+- When the user tells you to leave the tags out, do not set `meta.trace`
+
 ## Score attribution
 
 - Attribute every non-quantitative detailed evaluation item to `evalItems` of at least one slide (zero is lint FAIL)
@@ -571,6 +608,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Write note items without a label by default
     + (Number-style deck) The build adds the note label, so legends, bases, caveats and similar notes share one style
     + (Items citing a source) An item that cites a source follows the source mark rule
+- (Footnote superscript) In a deck that chose numbers with body superscripts in kickoff question 17, write `[^N]` after what the note supplements in the body (N is the position in the slide `footnotes`. Writing criteria in the Notes section of `references/writing-rules.md`)
 - Starting with a content label is recommended for an explanation that sits inside a box right under a figure or item name (a label is one word without spaces followed by a colon)
     + (Where, for example) Text read as part of the box, such as the note of a number card (numbers), which does not suit the footnote label "Note:"
     + (Label examples) "Formula:" (the calculation of a figure), "Basis:" (the reference point of a figure) and similar labels (the material a figure comes from starts with the deck source mark)
@@ -706,6 +744,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + The body area is y 2.32-6.92 (the footnote and source rows are based on y 6.78)
     + If the marker text is empty, the marker shape is omitted
     + The body area stays the same even when the marker is omitted
+    + The trace tag is typeset in one line below the chapter tracker, right-aligned in 11pt secondary gray (one line spans the full band width. Decks with `meta.trace`)
     + Source 10pt, page number 11pt at the bottom right
     + The coordinates above are inches for 16:9 (other page sizes are converted by the page height ratio)
 - (Page size) `tokens.scaled()` converts coordinates per page size
@@ -753,7 +792,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + Body 12pt, dense tables 11pt, panel headers 14pt
     + The minimum font size for body text is 11pt (footnotes, sources and page numbers are exceptions)
     + Uppercase English structural labels such as VISION and SCOPE keep their original size, so they are excluded from the 11pt minimum check
-    + Font handling in custom slide playback follows the playback corrections in `references/custom-slides.md`
+    + Font handling in extracted slide playback follows the playback corrections in `references/extracted-slides.md`
 - (Spacing) 0.20 inch between shapes, 0.42 inch from slide edges
     + Inner margins are 0.07 inch for text boxes, 0.045 inch left and right for theme color label cells, 0.05 inch left and right and 0.03 inch top and bottom for table cells
 - (Tables)
@@ -903,7 +942,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - The unit of the variety check is the layout type
     + composite slides with the same recipe name are the same layout type
     + composite slides without a recipe name are distinguished by the number of grid cells and the combination of block kinds
-    + Custom slides are distinguished by `own:N` number
+    + Extracted slides are distinguished by `own:N` number
 - The share checks apply when there are eight or more body slides (excluding digest slides)
     + The number of layout types is at least 30% of the number of body slides (at least 3 types; below is lint WARN)
     + The share of one layout type is 40% or less of body slides (above is lint WARN)
@@ -922,8 +961,12 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Replace the text and figures of copied slots with engagement content
 - For simple structures without a recipe, use table, chart_text, chart_two, cards and steps
 - Use the free template only for slides that templates and recipes cannot hold (3-8 slides per deck recommended; more than 8 is lint WARN)
-- If the user provides their own PPTX, register custom slides with the procedure of `references/custom-slides.md`
-- If a custom slide fits the content, use `own:N` first
+- If the user provides a PPTX that holds slides to reuse, register extracted slides with the procedure of `references/extracted-slides.md` (what is reused is the diagram and shape layout of individual slides)
+- If an extracted slide fits the content, use `own:N` first
+- (Requests to apply a style) When the user asks to apply their own style, a company template or a designated design, explain the supported means and get the choice
+    + (Supported means) Custom color theme, logo and company name, labels, page size, and extracted slides that reuse the diagram and layout of individual slides
+    + (Deck style) Fonts, band and margins are typeset in the skill style
+    + (Work that must keep the original style) For work that must keep the master and design of the original PPTX as they are, explain that a means of editing the original file directly is the fit
 - List boxes (experience, track record, strengths, roles) fill 70% or more of the box height (the target fill ratio of the design system)
 - If material is short, find additional grounds to secure facts
 - Write the secured facts split by role, deliverable and performance figure
@@ -976,7 +1019,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Completion is judged from the review results of the rendered PNGs and the defect fixes
 - (lint) Checks of `scripts/lint.py` (remaining WARNs are a failure)
     + (Structure) Schema, full Task coverage, section ledger consistency, score attribution, volume limits, page size names and paths of page-size-specific text (`byLayout`)
-    + (Notation) Writing rules, RFP wording, subject term, section numbers, ※ notes, duplicated prefixes, text contrast on theme colors, emphasis settings (`accent`, `highlight`)
+    + (Notation) Writing rules, RFP wording, subject term, section numbers, ※ notes, duplicated prefixes, text contrast on theme colors, emphasis settings (`accent`, `highlight`), trace tags (`meta.trace`), footnote superscripts (`[^N]`)
     + (Typesetting) Layout variety, bullet overuse, empty table cells, volume of replaced text, remaining slot markers
 - (Structural check) Checks of `scripts/check_layout.py` (remaining WARNs are a failure)
     + (Overflow) Estimated text overflow, estimated mid-word line breaks and line breaks inside a word in text boxes and table cells, tables leaving the slide
@@ -1071,6 +1114,9 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Does one bullet in a box use a different font and stand out?
 - Does a body title, cell title or first line repeat the marker text?
 - Does a caption repeat what the body, a cell title or text inside the image conveys? (image captions item of the Design system section)
+- Do the numbers of the body superscripts match the numbers of the bottom notes and increase in reading order (left to right, top to bottom)? (decks with footnote superscripts)
+- Do the IDs, names, contents items and pages of the trace tags match the original and fit in one line? (decks with trace tags)
+- Does the body of a slide tagged with an ID range show the ID and name of each requirement? (decks with trace tags)
 
 #### Color
 
@@ -1160,7 +1206,7 @@ ieum-deck/
 ├── scripts/
 │   ├── tokens.js            Page sizes, band, colors, typeface, limits (shared with lint through limits.json)
 │   ├── limits.json          Copy of the limits and judgment values of tokens.js (updated on build, read by lint and check_layout)
-│   ├── atoms.js             Atomic elements (text, shapes, lines, tables, charts, images), band, custom slide playback, shrinking based on measured widths
+│   ├── atoms.js             Atomic elements (text, shapes, lines, tables, charts, images), band, extracted slide playback, shrinking based on measured widths
 │   ├── templates.js         Parametric templates and free
 │   ├── composite.js         Grid and blocks of the composite template
 │   ├── labels.js            Lookup of the fixed template and block labels (slide slot, then meta.labels, then assets/labels.json)
@@ -1176,12 +1222,12 @@ ieum-deck/
 │   ├── extract_images.py    Source document → candidate images and manifest.json
 │   ├── md2storyboard.py     Hierarchical md → storyboard draft
 │   ├── company2slides.py    company.md → common-slides.json
-│   ├── own_extract.py       pptx for custom slides → own-deck.json (--inspect, --config)
+│   ├── own_extract.py       pptx for extracted slides → own-deck.json (--inspect, --config)
 │   ├── own_catalog.py       own-deck.json → slot list document
 │   ├── compare.py           Comparison of a source PDF and reproduced PNGs
 │   └── setup_deps.py        Dependency installation and --check
 ├── assets/  labels.json (label defaults), font-metrics.json, company.md, diagnosis.md (diagnosis sheet form), diagnosis-storyline.md (pre-diagnosis report storyline form), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, custom-slides.md, headline-patterns.md, strategy.md, diagnosis.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
 ```
 
 ## Common failures
@@ -1198,3 +1244,11 @@ ieum-deck/
     + Fix them at the storyline step by pattern replacement or by writing conclusion sentences
 - (No hero element set) Choosing the element to emphasize for the first time at the review step, or applying tint and bold text evenly to several boxes
     + Set the hero element of each slide and the hero slides with the headlines at the storyline step
+- (Miswritten trace tags) Registering requirement IDs or plan pages from memory
+    + Register them as written in the RFP and the original plan and check them against the original with code
+- (Mixed structure units) Structuring a system build deck, or a technology development type project, with modules and Tasks
+    + Identify the structure unit with it-project.md or rnd-plan.md before step 2
+- (Notes without superscripts) Adding a note in a deck with footnote superscripts without writing `[^N]` in the body
+    + Write `[^N]` after what each note item supplements in the body and check with lint
+- (Confusing the use of extracted slides) Presenting extracted slides as a way to replace the deck style when the user asks to apply their own style
+    + Explain what extracted slides reuse (the diagram and shape layout of individual slides) and the supported means

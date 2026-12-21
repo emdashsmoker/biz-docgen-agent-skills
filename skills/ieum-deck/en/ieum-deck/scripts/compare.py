@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """compare.py: builds contrast images with a source PDF page and a reproduction PNG side by side and prints the pixel difference ratio
 
-WHY: When custom slides are extracted to a coordinate file and played back, this finds slides that drift from the source both by eye and by number.
+WHY: When extracted slides are extracted to a coordinate file and played back, this finds slides that drift from the source both by eye and by number.
      The difference ratio is the share of pixels whose brightness difference between the two images exceeds a threshold. A larger value means more drift
 
 Usage: python3 compare.py <source.pdf> <reproduction png dir> <output dir> <pair list> [dpi]
