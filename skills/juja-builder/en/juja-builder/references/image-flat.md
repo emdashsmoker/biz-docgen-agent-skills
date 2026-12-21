@@ -78,9 +78,9 @@
 - Build the figure from simple geometric shapes such as rectangles, circles, and straight lines, and from chevrons
 - Express stages and order with chevrons (the chevron shape shows the direction, so arrows are not needed)
 - Express relations with straight or orthogonal connectors. Use arrows where a direction must be conveyed and keep one arrowhead shape and size
-- Fill areas with solid flat colors (build without shadows, gradients, 3D effects, or translucent glass effects)
+- Fill areas with solid flat colors (build without effects such as shadows, gradients, 3D effects, and translucent glass effects)
 - Use square corners by default and use rounded corners with a minimal radius only to tell element kinds apart
-- Express the content with the placement of shapes and with text (build without icons, emoji, clip art, or pictures that borrow the look of unrelated objects)
+- Express the content with the placement of shapes and with text (build without icons, emoji, clip art, pictures that borrow the look of unrelated objects, and so on)
 - Keep line weights within three steps: hairline, base outline, and accent outline
 
 ## Layout

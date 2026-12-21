@@ -18,10 +18,10 @@
 
 | Class | Kind of instruction | Handling |
 |---|---|---|
-| Reflected reliably | subject nouns, art style, color, background, time of day | use as the core of the prompt |
-| Reflected unreliably | counts, relations among elements, states and actions, directions | convey through a subject that implies the meaning, and put exact values in the caption and the body text |
-| Reflected unreliably | text, numbers, logos, charts | leave out of the prompt for an image in the illustrations without text range |
-| Recognized unreliably | unfamiliar proper nouns, technical terms, names of specific products | replace with a common object or describe with 2-3 features of shape, material, and color |
+| Reflected reliably | subject nouns, art style, color, background, time of day, and so on | use as the core of the prompt |
+| Reflected unreliably | counts, relations among elements, states and actions, directions, and so on | convey through a subject that implies the meaning, and put exact values in the caption and the body text |
+| Reflected unreliably | text, numbers, logos, charts, and so on | leave out of the prompt for an image in the illustrations without text range |
+| Recognized unreliably | unfamiliar proper nouns, technical terms, names of specific products, and so on | replace with a common object or describe with 2-3 features of shape, material, and color |
 
 - For an image in the text and diagrams included range, include the text and the diagram in the instructions. The other limits and the form defects also occur with high-performance image generation models, so check them by the same standards
 
@@ -34,13 +34,13 @@
     + Keep the elements to a minimum (omissions and placement errors grow with the number of elements)
     + Check that the usual impression of the subject points the same way as the message
     + To change the subject, go back to the original message and choose another one
-- (Real geography and places) Leave maps that show geography, regional landmarks, and the look of real places out of the subjects to draw (a diffusion model draws the form and position of a real subject differently from the facts and distorts the information of the document)
-    + For a message about a region or a place, build a generic scene that points to no specific region, and put the names of the region and the place in the caption and the body text
-    + For an image whose brief names real geography or a real place as the subject, follow the brief and state the parts drawn differently from the facts in the reply
+- (Subjects that need exact depiction) Leave out of the subjects to draw anything whose inaccurate depiction distorts the information of the document. This covers maps that show geography, regional landmarks, the look of real places, real people, the look of actual products and facilities, and so on (a diffusion model draws the form and position of a real subject differently from the facts)
+    + For a message about a specific region, place, person, and so on, build a generic scene or object that points to no specific subject, and put the name of the subject in the caption and the body text
+    + For an image whose brief names such a subject, follow the brief and state the parts drawn differently from the facts in the reply
 - (Composition) Choose the icon type or the scene type, whichever fits the insertion place
     + (Icon type) One object in the middle of the frame on a plain background. It fits illustrations in the body
     + (Scene type) A scene of 2-3 common subjects with one time of day and one color family. It fits covers, divider pages, and backgrounds
-- (Elements whose form breaks easily) Include the faces, hands, and feet of people, animals, the joints of parts in precise objects and machines, buildings with much repeated structure, and background crowds when the message needs them
+- (Elements whose form breaks easily) Include the faces, hands, and feet of people, animals, the joints of parts in precise objects and machines, buildings with much repeated structure, background crowds, and so on when the message needs them
 - (Composing around defect-prone parts) For an image that includes an element whose form breaks easily, choose a composition that keeps the defect-prone parts out of view, in the order below
     + A form without the part (a wheel without spokes, an outer wall with few windows and ornaments, and so on)
     + A framing that puts the part outside the frame (an upper-body shot with the hands outside the frame, a distant view, a back view, and so on)
@@ -69,21 +69,21 @@
 
 ## Judging Defects
 
-- (Form anomaly) A form that differs from the real look or from the look of the named art style and is not explained by a cause visible in the frame. Visible causes are an object in front, the edge of the frame, the angle and pose, and the omission and exaggeration that the art style intends
+- (Form anomaly) A form that differs from the real look or from the look of the named art style and is not explained by a cause visible in the frame. Visible causes are an object in front, the edge of the frame, the angle and pose, the omission and exaggeration that the art style intends, and so on
 - (Rule of judgment) Treat a form that is hard to judge as a defect. Apply the same definition to a form anomaly that the table below does not list
 - (How to view) Check the whole frame, then shrink it to the inserted size and check that the forms are recognizable. Enlarge each defect-prone part (face, hands and feet, joints of parts, and so on) and check it (a defect in a part drawn small does not show in the whole frame)
 
 | Type | What to judge |
 |---|---|
-| Instruction not reflected | a result whose subject, art style, color, or background differs from the prompt |
-| Count | more objects than intended, a duplicate of the same subject, an object or a person that was not requested |
-| Face | a smeared face, missing eyes, nose, or mouth, distorted position and spacing of the features, left-right asymmetry, mismatched gaze |
-| Body count | a body whose number of fingers, toes, arms, or legs differs from the real one. Fingers stuck or clumped so that they cannot be counted one by one |
-| Body form | a joint direction that does not match the pose, a body whose outline breaks or blends into clothes or the background, distorted features of an animal |
-| Connection and structure | a broken glasses frame or strap, tangled wheel spokes, a distorted machine structure, a roof floating without columns, misaligned repeated windows |
-| Real subjects | a map that was not specified, a landmark of a specific region, or a look that reads as a real place |
-| Frame elements | unintended traces of text, a fake signature, a watermark, a frame or border, paper texture, a halo or round ornament, misaligned reflections and grids |
-| Text and diagram | for an image in the text and diagrams included range, typos, missing or duplicated texts, missing diagram elements and connections |
+| Instruction not reflected | a result whose subject, art style, color, background, and so on differ from the prompt |
+| Count | more objects than intended, a duplicate of the same subject, an object or a person that was not requested, and so on |
+| Face | a smeared face, missing eyes, nose, or mouth, distorted position and spacing of the features, left-right asymmetry, mismatched gaze, and so on |
+| Body count | a body whose number of fingers, toes, arms, or legs differs from the real one. Fingers stuck or clumped so that they cannot be counted one by one, and so on |
+| Body form | a joint direction that does not match the pose, a body whose outline breaks or blends into clothes or the background, distorted features of an animal, and so on |
+| Connection and structure | a broken glasses frame or strap, tangled wheel spokes, a distorted machine structure, a roof floating without columns, misaligned repeated windows, and so on |
+| Subjects that need exact depiction | a map that was not specified, a landmark of a specific region, a look that reads as a real place or a real person, and so on |
+| Frame elements | unintended traces of text, a fake signature, a watermark, a frame or border, paper texture, a halo or round ornament, misaligned reflections and grids, and so on |
+| Text and diagram | for an image in the text and diagrams included range, typos, missing or duplicated texts, missing diagram elements and connections, and so on |
 
 - Count fingers and toes one by one for each hand and foot in the enlarged view. Count arms and legs in the whole frame
 - Leave out of the judgment a distant person drawn so small in the background that the fingers and facial features are not drawn individually even when enlarged

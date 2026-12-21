@@ -75,7 +75,7 @@
 - (Depth) Design depth within three levels: the background, the content areas, and the elements floating above them. Express depth with overlapping shapes and wide, soft shadows. Set the shadow color close to a dark step of the primary and keep one direction and distance. Apply the same shadow to elements on the same depth level
 - (3D shapes) Use 3D for the object that takes the lead (a base, blocks, steps, and so on). Shade each face with a solid color and keep one projection method. Keep the labels, bands, arrows, and panels that carry information flat. Put the text that belongs to a 3D shape in a flat label next to the shape
 - (Quantity misreading of 3D) The height and size of a 3D shape drawn without data can be read as a quantity, so show only the direction of increase or decrease, without scales or values
-- (Text) Write text in solid flat color (build without gradients, outlines, or shadows on text)
+- (Text) Write text in solid flat color (build without effects on text such as gradients, outlines, and shadows)
 
 ## Form
 
