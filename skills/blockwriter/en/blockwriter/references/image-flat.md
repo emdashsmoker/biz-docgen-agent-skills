@@ -11,7 +11,7 @@
 2. (Identify the relation) Choose the one relation that the message claims from the table in the Relations and Forms section
 3. (Design note) Before drawing, write the message, relation, form, and accent target in 3-5 lines (a form drawn without the note converges on common habitual forms)
 4. (Draw) Choose a drawing means that the execution environment offers (writing an SVG document and converting it to PNG, a Python drawing library, and so on)
-5. (Check the rendering) Render the result to a PNG file and view it directly. Check the items of the Review section and repeat fixing and viewing until no defect remains
+5. (Check the rendering) Render the result to a PNG file and view it directly. Check the items of the Review section and repeat fixing and viewing until no defect remains. For a figure with a large empty area or with content crowded into a narrow area, adjust the canvas height to the content and state the adjusted ratio in the reply (the ratio of the brief is a reference value set before the content was laid out). Keep the ratio for a figure whose ratio the brief marks as fixed
 6. (Reply) Reply with the items that the brief sets. State an item you could not check as unchecked
 
 - (Notes on SVG drawing) Write text with text elements and keep the file self-contained with no reference to external images or web fonts. Converters support different attributes, so check the result in the converted PNG file
@@ -85,7 +85,7 @@
 
 ## Layout
 
-- Apply the aspect ratio and the pixel width that the brief sets to the canvas
+- Apply the pixel width that the brief sets to the canvas. Start from the aspect ratio of the brief (the Check the rendering step gives the adjustment rule)
 - Keep the same edge margin on all four sides
 - Align elements to a grid and unify the sizes and gaps of elements on the same level. Pick gaps from a few steps such as 8, 16, 24, and 40
 - Match the visual hierarchy to the importance of the information. Give the most important element the largest area or the accent color

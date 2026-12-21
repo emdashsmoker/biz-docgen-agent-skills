@@ -17,7 +17,7 @@
 3. (Assign effects) Decide the color roles, the lead element, one gradient method, and one shadow method
 4. (Design note) Before drawing, write the message, relation, lead element, and effect assignment in 3-5 lines (drawing without the note lets elements multiply on impulse)
 5. (Draw) Choose a drawing means that the execution environment offers (writing an SVG document and converting it to PNG, a Python drawing library, and so on)
-6. (Check the rendering) Render the result to a PNG file and view it directly. Check the items of the Review section and repeat fixing and viewing until no defect remains
+6. (Check the rendering) Render the result to a PNG file and view it directly. Check the items of the Review section and repeat fixing and viewing until no defect remains. For a figure with a large empty area or with content crowded into a narrow area, adjust the canvas height to the content and state the adjusted ratio in the reply (the ratio of the brief is a reference value set before the content was laid out). Keep the ratio for a figure whose ratio the brief marks as fixed
 7. (Reply) Reply with the items that the brief sets. State an item you could not check as unchecked
 
 - (Notes on SVG drawing) Write text with text elements and keep the file self-contained with no reference to external images or web fonts. Converters differ in their support for shadows and gradients, so check the result in the converted PNG file

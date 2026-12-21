@@ -31,7 +31,7 @@
 - (Substituting a message) For an image that has only a message, substitute once with one object or one scene that carries the message
     + Choose a subject with a simple outline that is widely known (the simpler and more common the subject, the more stable the result)
     + Convey directions and states through a subject that implies the meaning (rising stairs for ascent, a bridge for connection, a balance scale for balance, and so on)
-    + Keep the elements to a minimum (omissions and placement errors grow with the number of elements)
+    + Keep the elements to a minimum (omissions and placement errors grow with the number of elements). Even when the message has several parties, compose one object or one scene that stands for the whole relation (a diffusion model does not reflect the number of objects or the relations among them as instructed)
     + Check that the usual impression of the subject points the same way as the message
     + To change the subject, go back to the original message and choose another one
 - (Subjects that need exact depiction) Leave out of the subjects to draw anything whose inaccurate depiction distorts the information of the document. This covers maps that show geography, regional landmarks, the look of real places, real people, the look of actual products and facilities, and so on (a diffusion model draws the form and position of a real subject differently from the facts)
@@ -61,11 +61,11 @@
 - (Language) Write in the language that the generation means recommends. Write in English when the recommended language cannot be confirmed. Specify the text to show in its original language
 - (Consistency) Use the same art style phrase and color phrase in every prompt of one brief
 - (Reproduction) When the generation means supports setting a seed, record the prompt and the seed of the adopted result
+- (Prompt list) Whatever the generation method (placeholder or external route generation), record the number, insertion place, message, prompt, excluded elements, and aspect ratio in the prompt list file. For external route generation, record the adopted prompt. Write the excluded elements apart from the prompt (the way to enter excluded elements differs by generation means). Apply the save path that the brief sets
 
 ## Placeholder Figure
 
 - A PNG file with the same aspect ratio as the image to generate. Make it with code and write the image number, the gist of the figure, and the prompt on a pale background
-- Record the number, insertion place, message, prompt, excluded elements, and aspect ratio in the prompt list file. Write the excluded elements apart from the prompt (the way to enter excluded elements differs by generation means). Apply the save path that the brief sets
 
 ## Judging Defects
 
