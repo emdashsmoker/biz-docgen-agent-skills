@@ -139,15 +139,18 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (정보화 사업) `references/it-project.md` 로 사업 유형과 구성 단위를 판별
     + (연구개발계획 발표) `references/rnd-plan.md` 로 과제 성격과 구성 단위를 판별
     + (비R&D 공모 발표) 계획서 원본을 받은 작업과 연구개발계획서 양식을 준용한 작업은 `references/rnd-plan.md` 의 계획서 대응 절과 연구개발계획서 양식의 준용 절을 읽음
+- 착수 질의 22번이나 23번에서 적용을 고른 작업은 답변을 받은 직후 `references/images.md` 의 공통 절, 편입 절, 고른 기능의 절을 읽음
+    + (스타일 파일) `references/image-style-*.md` 는 이미지를 만드는 제작 주체가 배정받은 파일 1개만 읽음. 서브 에이전트에 위임한 작업의 메인 세션은 요청서와 반환 보고로 작업
 - 00_storyline.md 의 기본 기재 항목은 1줄 스토리라인, 장별 메시지, 슬라이드별 헤드라인, 슬라이드별 히어로 요소, 히어로 슬라이드
     + (히어로 요소와 히어로 슬라이드) 본문 슬라이드마다 히어로 요소 1줄을 헤드라인에 병기하고 히어로 슬라이드에는 선정 사유를 병기 (기준은 히어로 요소 절)
     + (모듈과 Task 구조 덱) 슬라이드 목록에 모듈 구조 개관 슬라이드를 포함하도록 권장 (기준은 목차 절)
     + (헤드라인 키워드 강조 덱) 덱의 강조 기준과 슬라이드별 강조 어구를 함께 기재 (기준은 헤드라인 절)
     + (대응 표기 덱) 슬라이드별 대응 요구사항이나 계획서 목차 항목과 쪽을 헤드라인에 병기 (기준은 대응 표기 절)
+    + (이미지 생성과 수집 덱) 착수 질의 22번이나 23번에서 적용을 고른 덱은 이미지 자리 목록을 기재 (기준은 `references/images.md` 자리 확정 절)
 - 응답에는 파일 경로, 진행 상태, 확인 필요 항목만 기재
 - 검토 요청 파일과 납품 파일은 실행 환경의 파일 전달 도구로 전달
     + (전달 이유) 작업 폴더가 사용자에게 보이지 않는 실행 환경에서는 경로 안내만으로 파일을 열 수 없음
-    + (전달 시점) 3단계 구성 확정의 제시와 재제시(00_strategy.md 또는 00_diagnosis.md, 00_storyline.md), 8단계 납품(PPTX, 동봉 시 PDF), 사용자의 파일 요청
+    + (전달 시점) 3단계 구성 확정의 제시와 재제시(00_strategy.md 또는 00_diagnosis.md, 00_storyline.md), 수집 이미지의 후보 확인, 8단계 납품(PPTX, 동봉 시 PDF), 사용자의 파일 요청
     + 재제시에는 바뀐 파일만 전달
     + 지정 폴더의 파일만 전달하는 도구는 사본을 그 폴더에 둔 뒤 전달 (기준본은 작업 폴더의 원본)
     + 전달 도구가 없는 실행 환경에서는 파일 경로를 안내
@@ -238,7 +241,16 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (생략 범위) 대상 장과 슬라이드의 source, 출처 주석, 수치의 출처 기관 병기 등 출처 표기 전반 (생략 여부는 슬라이드마다 판단)
     + (위험 안내) 적용 선택지에 출처 누락(외부 자료에 근거한 내용이 출처 없이 남을 수 있음)과 출처 추적 불가(독자와 심사위원 등이 근거 자료를 찾아갈 수 없음)의 위험을 함께 안내. 요청 문구로 적용을 지정하여 이 항목의 질의를 생략한 경우에는 같은 안내를 착수 응답에 기재
     + (공통 규칙) 표지, 목차, 간지 등에 출처를 달지 않는 규칙과 출처를 외부 자료로 한정하는 규칙은 선택과 관계없이 적용
-22. (사전진단보고서 추가 항목) 산출 대상이 사전진단보고서이면 `references/diagnosis.md` 착수 질의 추가 항목을 같은 질의에 포함
+22. (이미지 생성) 덱에 삽입할 이미지를 새로 만들지의 여부와 제작 위치. 미적용(기본), 서브 에이전트 위임(권장), 메인 세션 동시 제작(비권장) 중 택일. 정의와 절차는 `references/images.md`
+    + (미적용 선택지) 시각 요소는 템플릿, 레시피, 사용자가 제출한 이미지로 구성
+    + (위임 선택지) 대화 이력과 분리된 실행 단위가 이미지를 만들어 메인 세션의 작업 문맥이 storyboard 작성과 조판에 남음
+    + (동시 제작 선택지) 한 세션이 storyboard, 이미지, 조판을 함께 수행하여 작업 문맥이 소모되고 세 작업의 품질이 함께 떨어질 수 있음
+    + (실행 수단) 실행 환경에 서브 에이전트 실행 수단이 없으면 메인 세션 동시 제작만 제시하고 사유를 기재
+    + (이미지 스타일) 같은 질의에서 함께 묻고 생성을 고른 경우에 적용. 플랫(기본, 테마 색 계열과 강조색 1개로 그린 평면 도해와 차트), 입체(역할 배색, 그라데이션, 빛, 입체 오브젝트로 연출한 격식 있는 도해와 삽화), 확산모델 자리 표시(확산모델용 프롬프트를 담은 자리 표시 이미지와 프롬프트 목록을 산출하고 사용자가 생성한 이미지로 교체), 확산모델 외부 경로 생성(프롬프트 작성 후 사용자가 지정한 이미지 생성 스킬, MCP 도구, API, 코드 도식 스킬 등으로 생성) 중 택일. 외부 경로 생성은 경로를 함께 질의. 사용자가 확산모델만 답하면 자리 표시를 적용
+    + (이미지 색) 같은 질의에서 함께 묻고 생성을 고른 경우에 적용. 테마 색(기본, 6번의 색 테마에서 배색을 도출), 사용자 지정 색(사용자가 답한 색과 배색을 테마와 관계없이 사용) 중 택일
+23. (이미지 수집) 리서치 과정에서 덱에 삽입할 사진, 지도, 발행 기관의 원본 도식 등을 웹에서 수집할지의 여부와 수집 위치. 이미지 생성과 별개 항목. 미적용(기본), 서브 에이전트 위임(대화 이력과 분리된 실행 단위가 수집하여 메인 세션의 작업 문맥을 유지), 메인 세션 수집 중 택일. 사용자가 적용만 답하면 서브 에이전트 위임을 적용
+    + (안내) 적용 선택지에 이미지 탐색용 웹검색을 포함한다는 내용과 사용 조건을 확인한 이미지만 후보로 제시하고 최종 사용 권한은 제안사가 확인한다는 내용을 함께 제시
+24. (사전진단보고서 추가 항목) 산출 대상이 사전진단보고서이면 `references/diagnosis.md` 착수 질의 추가 항목을 같은 질의에 포함
 
 ## 회사 사실 정보
 
@@ -375,6 +387,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - 채택한 이미지는 composite 와 free 의 image 블록 `src` 에 경로로 지정 (추출 슬라이드는 `img{k}` 슬롯)
 - 이미지 상대 경로는 storyboard 파일이 있는 폴더 기준
 - 원본 이미지의 저작권과 사용 권한은 제안사가 확인
+- (생성 이미지와 수집 이미지) 착수 질의 22번이나 23번에서 적용을 고른 작업의 이미지는 사용자가 제출한 이미지와 같이 이 절의 규칙으로 다룸. 자리 확정, 제작, 수집, 배치 검수, 출처 표기는 `references/images.md`
 
 ## 수행 구조 선택
 
@@ -1039,6 +1052,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (확인 방법) 본문 슬라이드 전체를 `scripts/sheet.py` 시트 한 장에 담아 열람 (예: `--cols 6`). 판별이 어려우면 이미지 도구로 축소하거나 흐리게 처리한 사본을 추가로 열람
     + (조치) 다른 요소가 먼저 보이면 히어로 요소의 면적, 위치, 강조 수단을 조정하고 다른 요소의 강조를 기본 서식으로 변경 (조치 후 재빌드와 재열람)
     + (기록) 히어로 슬라이드의 번호와 흐린 눈 확인에서 조치한 슬라이드를 완료 보고의 검수 결과에 기재
+- (이미지 배치 검수) 생성 이미지와 수집 이미지가 있는 덱은 `references/images.md` 배치 검수 절의 항목으로 이미지가 놓인 슬라이드를 확인
 
 ### 시각적 확인 항목
 
@@ -1213,7 +1227,7 @@ ieum-deck/
 │   ├── compare.py           원본 PDF 와 재현 PNG 대조
 │   └── setup_deps.py        의존성 설치와 --check
 ├── assets/  labels.json(라벨 기본값), font-metrics.json, company.md, diagnosis.md(진단서 양식), diagnosis-storyline.md(사전진단보고서 스토리라인 양식), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md(이미지 생성과 수집), image-style-flat.md, image-style-depth.md, image-style-diffusion.md(이미지 스타일별 제작 기준)
 ```
 
 ## 흔한 실패

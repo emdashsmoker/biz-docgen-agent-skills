@@ -152,15 +152,18 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (IT projects) Identify the project type and the structure unit with `references/it-project.md`
     + (R&D plan presentations) Identify the project nature and the structure unit with `references/rnd-plan.md`
     + (Non-R&D call presentations) For work with the original plan and work that borrows the R&D plan form, read the Plan matching section and the Borrowing the R&D plan form section of `references/rnd-plan.md`
+- In work where the user chose on in kickoff question 22 or 23, read the Common section, the Intake section and the section of each chosen feature of `references/images.md` right after receiving the answers
+    + (Style files) The producer that makes the images reads only the one `references/image-style-*.md` file assigned to it. In work delegated to a subagent, the main session works from the image requests and return reports
 - The basic items of 00_storyline.md are the one-line storyline, chapter messages, per-slide headlines, per-slide hero elements and hero slides
     + (Hero elements and hero slides) Add one line for the hero element to the headline of every body slide and add the selection reason to the hero slides (criteria in the Hero elements section)
     + (Module and Task structure decks) Including the module structure overview slide in the slide list is recommended (criteria in the Contents section)
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
     + (Trace tag decks) Add the matched requirements, or the contents items and pages of the plan, to the headline of each slide (criteria in the Trace tags section)
+    + (Image generation and collection decks) In a deck where the user chose on in kickoff question 22 or 23, write the image place list (criteria in the Fixing the places section of `references/images.md`)
 - Responses contain only file paths, progress status and items that need confirmation
 - Deliver files for review and delivery files with the file delivery tool of the runtime environment
     + (Reason) In runtime environments where the work folder is not visible to the user, a path alone does not let the user open the file
-    + (When) Presenting and re-presenting the step 3 structure confirmation (00_strategy.md or 00_diagnosis.md, 00_storyline.md), step 8 delivery (PPTX, and the PDF when included), and file requests from the user
+    + (When) Presenting and re-presenting the step 3 structure confirmation (00_strategy.md or 00_diagnosis.md, 00_storyline.md), confirmation of collected image candidates, step 8 delivery (PPTX, and the PDF when included), and file requests from the user
     + When re-presenting, deliver only the changed files
     + With a tool that delivers only files from a designated folder, place a copy in that folder and deliver it (the reference version is the original in the work folder)
     + In runtime environments without a delivery tool, give the file path
@@ -251,7 +254,16 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Omission scope) Every source notation on the target chapters and slides, such as `source`, source notes and the source organization given with a number (the omission is judged slide by slide)
     + (Risk notice) Present the risks of missing sources (an item based on external material may remain without a source) and untraceable sources (readers, evaluators and others cannot follow the item back to its source material) with the on option. When the request itself turned the option on and this question was skipped, give the same notice in the kickoff response
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
-22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
+22. (Image generation) Whether to make new images to insert in the deck and where to make them. Choose one of off (default), subagent delegation (recommended) and simultaneous production in the main session (not recommended). Definitions and procedure in `references/images.md`
+    + (Off option) Visual elements consist of templates, recipes and images the user submitted
+    + (Delegation option) An execution unit separate from the conversation history makes the images, so the main session's working context stays on storyboard writing and typesetting
+    + (Simultaneous production option) One session handles the storyboard, images and typesetting together, which uses up the working context and can lower the quality of all three
+    + (Means) If the runtime environment has no means to run a subagent, offer only simultaneous production in the main session and state the reason
+    + (Image style) Ask in the same question set. The answer applies when generation is chosen. Choose one of flat (default, flat diagrams and charts drawn in the theme color family with one accent color), depth (formal diagrams and illustrations staged with role colors, gradients, light and three-dimensional objects), diffusion model placeholder (produces placeholder images carrying diffusion model prompts and a prompt list, and the user replaces them with images they generate) and diffusion model generation through an external route (after writing the prompts, generates through an image generation skill, MCP tool, API, code drawing skill and so on that the user names). For generation through an external route, ask for the route as well. If the user answers only diffusion model, apply the placeholder
+    + (Image colors) Ask in the same question set. The answer applies when generation is chosen. Choose one of theme colors (default, derives the colors from the color theme of item 6) and user-specified colors (uses the colors and color scheme the user gives regardless of the theme)
+23. (Image collection) Whether to collect from the web, during research, photos, maps, original diagrams of issuing organizations and so on to insert in the deck, and where to collect them. A separate item from image generation. Choose one of off (default), subagent delegation (an execution unit separate from the conversation history collects, keeping the main session's working context) and collection in the main session. If the user answers only on, apply subagent delegation
+    + (Notice) With the on choices, state that they include web search for images and that only images whose usage conditions are confirmed are offered as candidates, with the bidder confirming the final usage rights
+24. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
 
 ## Company facts
 
@@ -388,6 +400,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
+- (Generated and collected images) In work where the user chose on in kickoff question 22 or 23, handle those images by the rules of this section, like images the user submitted. Fixing the places, production, collection, placement review and source notation are in `references/images.md`
 
 ## Execution structure selection
 
@@ -1053,6 +1066,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (How to check) View all body slides on one `scripts/sheet.py` sheet (example: `--cols 6`). When it is hard to tell, also view a copy reduced or blurred with an image tool
     + (Fix) When another element is seen first, adjust the area, position and emphasis of the hero element and return the emphasis of the other element to the default format (rebuild and view again after the fix)
     + (Record) Give the hero slide numbers and the slides fixed in the squint check in the review results of the completion report
+- (Image placement review) In a deck with generated or collected images, check the slides that hold them with the items of the Placement review section of `references/images.md`
 
 ### Visual check items
 
@@ -1228,7 +1242,7 @@ ieum-deck/
 │   ├── compare.py           Comparison of a source PDF and reproduced PNGs
 │   └── setup_deps.py        Dependency installation and --check
 ├── assets/  labels.json (label defaults), font-metrics.json, company.md, diagnosis.md (diagnosis sheet form), diagnosis-storyline.md (pre-diagnosis report storyline form), common-slides.json, proposal-templates.json, recipe-demos.json
-└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md
+└── references/  storyboard-schema.md, templates.md, recipes.md, extracted-slides.md, headline-patterns.md, strategy.md, diagnosis.md, it-project.md, rnd-plan.md, methods.md, review.md, wording.md, skeletons.md, writing-rules.md, images.md (image generation and collection), image-style-flat.md, image-style-depth.md, image-style-diffusion.md (production criteria per image style)
 ```
 
 ## Common failures

@@ -153,6 +153,7 @@
     + Document title, report recipient (approver, committee, board, investors, external organizations, and so on. There may be none), users of the result
     + Volume and input materials. If the volume is not set, present the model's design at step 1
     + Whether web search is allowed. If not, figures outside the materials get the `[확인]` marker
+    + Image generation (off default, subagent delegation, simultaneous production in the main session), image style (flat default, depth, diffusion model placeholder, diffusion model generation through an external route), image colors (theme colors default, user-specified colors), image collection (off default, subagent delegation, collection in the main session. Applies when web search is allowed). Choice descriptions and notes are in the kickoff question list of the Procedure section of SKILL.md. If the user chooses on, read references/images.md right after receiving the answers
     + Delivery format (one of hwpx or docx recommended. Both is allowed after the notice in the SKILL.md Output Types section), page breaks (chapter, none), band color theme (navy by default, mono is black and gray)
     + Whether to include a PDF. Not included by default. The approximate rendering notice is in PDF Copy of the SKILL.md Render Review section
     + PNG mode. Ask when the work produces an hwpx. Choose one of off (default) and on. The option descriptions are in the kickoff question list of the SKILL.md Procedure section, and the steps to apply it are in the PNG mode item of the SKILL.md Preparation section
