@@ -19,7 +19,7 @@
 | Class | Kind of instruction | Handling |
 |---|---|---|
 | Reflected reliably | subject nouns, art style, color, background, time of day, and so on | use as the core of the prompt |
-| Reflected unreliably | counts, relations among elements, states and actions, directions, and so on | convey through a subject that implies the meaning, and put exact values in the caption and the body text |
+| Reflected unreliably | counts, relations among elements, states and actions, directions, and so on | convey through a subject that implies the meaning |
 | Reflected unreliably | text, numbers, logos, charts, and so on | leave out of the prompt for an image in the illustrations without text range |
 | Recognized unreliably | unfamiliar proper nouns, technical terms, names of specific products, and so on | replace with a common object or describe with 2-3 features of shape, material, and color |
 
@@ -35,7 +35,7 @@
     + Check that the usual impression of the subject points the same way as the message
     + To change the subject, go back to the original message and choose another one
 - (Subjects that need exact depiction) Leave out of the subjects to draw anything whose inaccurate depiction distorts the information of the document. This covers maps that show geography, regional landmarks, the look of real places, real people, the look of actual products and facilities, and so on (a diffusion model draws the form and position of a real subject differently from the facts)
-    + For a message about a specific region, place, person, and so on, build a generic scene or object that points to no specific subject, and put the name of the subject in the caption and the body text
+    + For a message about a specific region, place, person, and so on, build a generic scene or object that points to no specific subject
     + For an image whose brief names such a subject, follow the brief and state the parts drawn differently from the facts in the reply
 - (Composition) Choose the icon type or the scene type, whichever fits the insertion place
     + (Icon type) One object in the middle of the frame on a plain background. It fits illustrations in the body

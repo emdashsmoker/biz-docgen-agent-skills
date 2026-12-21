@@ -27,7 +27,7 @@
     + (External route generation) Generate the image by entering the prompt into the generation route that the user names (an image generation skill of the execution environment, an MCP tool, an API, and so on). Take the name of the route and the cap on regeneration attempts from the answer to the kickoff questions. The default cap is three attempts per image
     + (Note for the external route) With the external route generation choice, state the call cost of the external service and that the prompt is sent outside
 - (Diffusion model range) The range of content put in diffusion model images. It applies when the user chose placeholder or external route generation. Illustrations without text (default) or text and diagrams included
-    + (Illustrations without text) Shows scenes, objects, and moods without text or values. Put the information that needs text in the caption and the slide body
+    + (Illustrations without text) Shows scenes, objects, and moods without text or values
     + (Text and diagrams included) A choice for work that uses a high-performance image generation model that draws Korean text and diagrams accurately. Specify the text to show in the image and the composition of the diagram in the prompt, and compare every character of the result with the slide
 - (Reading the diffusion model standards file) references/image-diffusion.md holds the standards for deciding the subject, writing the prompt, the placeholder figure, and judging and handling defects for diffusion model images. It is a file read by the execution unit in charge of the diffusion model images
     + (Delegated work) The main session leaves this file unread and writes the file path in the brief
