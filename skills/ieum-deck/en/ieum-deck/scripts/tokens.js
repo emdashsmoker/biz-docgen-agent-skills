@@ -23,6 +23,10 @@ const BAND = {
   SECNO: { x: 0.39, y: 0.29, w: 0.49, h: 0.44 }, // Section number 32pt
   SECTITLE: { x: 0.93, y: 0.43, w: 6.49, h: 0.31 }, // Section title 20pt
   TRACKER: { x: 7.55, y: 0.44, w: 5.36, h: 0.31 }, // Chapter tracker 18pt right-aligned
+  // Position of the trace tag (meta.trace). A one-line box of height TRACE_H placed TRACE_GAP below the chapter tracker, as wide as the band (trace in scaled)
+  // Why: the position below the chapter tracker does not overlap the marker subtitle (markerNote) and stays the same in the band mode without a marker
+  TRACE_GAP: 0.02,
+  TRACE_H: 0.22,
   RULE_TOP_Y: 1.05, // Top rule of the headline band
   HEADLINE: { x: 0.42, y: 1.05, w: 12.5, h: 0.75 }, // Headline 18pt Bold centered between the two band rules
   // Vertical centering in a box works on line boxes, so glyphs can sit high or low depending on the font
@@ -302,14 +306,14 @@ function themePalette() {
   return [...new Set([...keys.map((k) => COLOR[k]), ...COLOR.navyRamp].map((c) => String(c).toUpperCase()))];
 }
 
-// Custom slide source color → COLOR key mapping (colorMap in own-deck.json). Changes along with the theme
+// Extracted slide source color → COLOR key mapping (colorMap in own-deck.json). Changes along with the theme
 const OWN_COLOR_MAP = {};
 function setOwnColorMap(m) {
   Object.keys(OWN_COLOR_MAP).forEach((k) => { delete OWN_COLOR_MAP[k]; });
   Object.entries(m || {}).forEach(([hex, key]) => { OWN_COLOR_MAP[String(hex).replace("#", "").toUpperCase()] = key; });
 }
 
-/** Source color replacement table. Maps default navy palette values to current theme values and adds the custom slide colorMap */
+/** Source color replacement table. Maps default navy palette values to current theme values and adds the extracted slide colorMap */
 function buildRemap() {
   const r = {
     "1F3864": COLOR.navy,
@@ -333,7 +337,7 @@ const FONT = {
   INSTALL: "Install an operating system package (fonts-nanum on Debian-based systems and so on) or NanumGothic from https://hangeul.naver.com",
 };
 
-// Sizes (pt). Custom slide playback (own template) keeps the source font sizes
+// Sizes (pt). Extracted slide playback (own template) keeps the source font sizes
 const SIZE = {
   coverTitle: 40,
   coverSub: 16,
@@ -345,6 +349,7 @@ const SIZE = {
   secNo: 32,
   secTitle: 20,
   tracker: 18,
+  trace: 11, // Trace tag. Same size as the body lower bound
   headline: 18, // Same size for 1 and 2 lines. Keeps the hierarchy constant across slides
   marker: 18,
   goalBand: 16, // Strategy roof (goal) text. One step below the headline (18) and one step above pillar titles (14)
@@ -356,7 +361,7 @@ const SIZE = {
   pageNo: 11,
   stat: 28,
   BODY_MIN: 11, // Body text minimum. Footnotes, sources and page numbers excluded
-  OWN_MIN: 9, // Shrink minimum when custom slide playback absorbs font width differences
+  OWN_MIN: 9, // Shrink minimum when extracted slide playback absorbs font width differences
 };
 
 const PARA = {
@@ -457,6 +462,7 @@ function scaled(layoutKey) {
     ruleTopY: +(BAND.RULE_TOP_Y * sy).toFixed(3),
     ruleY: +(BAND.RULE_Y * sy).toFixed(3),
     ruleW: +(L.W - 2 * BAND.MARGIN_X * sx).toFixed(3),
+    trace: { x: BAND.MARGIN_X, y: +((BAND.TRACKER.y + BAND.TRACKER.h + BAND.TRACE_GAP) * sy).toFixed(3), w: +(L.W - 2 * BAND.MARGIN_X * sx).toFixed(3), h: +(BAND.TRACE_H * sy).toFixed(3) },
     markerShape: box(BAND.MARKER_SHAPE),
     markerText: { ...box(BAND.MARKER_TEXT), w: +(L.W - BAND.MARGIN_X * sx - BAND.MARKER_TEXT.x * sx).toFixed(3) },
     contentY: +(BAND.CONTENT_Y * sy).toFixed(3),

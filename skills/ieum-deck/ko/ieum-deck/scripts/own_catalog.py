@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""own_catalog.py: 커스텀 슬라이드(own-deck.json)의 슬롯 목록 문서(own-slots.md) 생성
+"""own_catalog.py: 추출 슬라이드(own-deck.json)의 슬롯 목록 문서(own-slots.md) 생성
 
 WHY: own:N 슬라이드의 슬롯 키는 원자 순서로 매겨지므로 사람이 좌표 파일을 읽고 키를 셀 수 없다.
      build.js(atoms.playOwn)와 같은 규칙으로 키를 매겨 문서화해야 슬롯 치환이 재현된다.
@@ -31,7 +31,7 @@ def catalog(geo):
         for n in nums:
             role_of.setdefault(int(n), []).append(role)
     lines = [
-        f"# 커스텀 슬라이드 슬롯 목록 ({len(geo['slides'])}장)",
+        f"# 추출 슬라이드 슬롯 목록 ({len(geo['slides'])}장)",
         "",
         f"- 원본 파일: {geo.get('source', '')}",
         "- 텍스트 슬롯은 t{k} 와 \"~원문 앞부분\" 의 2종이며 원문 키를 권장",

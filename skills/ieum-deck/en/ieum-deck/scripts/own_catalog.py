@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""own_catalog.py: generates the slot list document (own-slots.md) for custom slides (own-deck.json)
+"""own_catalog.py: generates the slot list document (own-slots.md) for extracted slides (own-deck.json)
 
 WHY: Slot keys of own:N slides are numbered in atom order, so a person cannot count keys by reading the coordinate file.
      Numbering and documenting keys with the same rules as build.js (atoms.playOwn) makes slot substitution reproducible.
@@ -31,7 +31,7 @@ def catalog(geo):
         for n in nums:
             role_of.setdefault(int(n), []).append(role)
     lines = [
-        f"# Custom slide slot list ({len(geo['slides'])} slides)",
+        f"# Extracted slide slot list ({len(geo['slides'])} slides)",
         "",
         f"- Source file: {geo.get('source', '')}",
         "- Text slots come in 2 kinds, t{k} and \"~start of original text\". The text key is recommended",

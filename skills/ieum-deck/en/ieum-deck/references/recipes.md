@@ -235,7 +235,7 @@
 #### labelPos settings
 
 - `labelPos` on a series (`series[]`) sets the position, move distance or hiding of data labels
-- It applies to chart blocks, chart_text, chart_two, task samples and chart slots of custom slides
+- It applies to chart blocks, chart_text, chart_two, task samples and chart slots of extracted slides
 - (Value count) labelPos takes a single value or an array in the same order as values
     + A single value applies to the whole series
     + An array applies each value to the point in the same position

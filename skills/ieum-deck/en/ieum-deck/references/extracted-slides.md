@@ -1,10 +1,11 @@
-# Custom slides
+# Extracted slides
 
-- A custom slide reuses the shape layout extracted from an individual slide of a PPTX the user provides
+- An extracted slide extracts the diagram and shape layout from an individual slide of a PPTX the user provides and typesets it again in the skill style
+- What is reused is the diagram, the table and chart structure, and the shape layout of individual slides. The fonts and band of the deck are typeset in the one skill style (how colors are handled is in the Scope section)
 - The storyboard calls it with `"template": "own:N"` (N is the slide number in the source PPTX)
 - Registration requires a PPTX from the user and confirmation of the right to use it
-- The distributed skill contains no custom slide data
-- The whole procedure works with composite recipes and parametric templates even without registered custom slides
+- The distributed skill contains no extracted slide data
+- The whole procedure works with composite recipes and parametric templates even without registered extracted slides
 
 ## Scope
 
@@ -15,6 +16,8 @@
 | Used as in the source | Shape position and size, line and fill colors, table and chart structure, positions of text boxes and images |
 | Replaced with the skill style | Font (NanumGothic), band (section number, headline, marker), colors set in `colorMap`, bullet characters of symbol fonts (Wingdings, Symbol) |
 | Not extracted | Shapes and backgrounds on the slide master and layouts |
+
+- When the user asks to apply their own style or a company template, follow the Requests to apply a style item of the SKILL.md Layout type selection section
 
 ## Registration procedure
 
@@ -40,12 +43,12 @@
     + Correct mismatched slides with the config file (`dropAtoms`, `dropTexts`, `layoutModes`, `bandPlaceholders`)
 6. Register
     + Put the own-deck.json path in `meta.ownDeck` of the storyboard (a path relative to the storyboard file is allowed)
-    + To use the same custom slides in several storyboards, set the environment variable `IEUM_DECK_OWN`
+    + To use the same extracted slides in several storyboards, set the environment variable `IEUM_DECK_OWN`
     + `meta.ownDeck` takes priority over the environment variable
 
 - Using `own:N` without registration stops the build
 - Using `own:N` without registration is a lint FAIL
-- Using a number that is not among the registered custom slides is a lint FAIL
+- Using a number that is not among the registered extracted slides is a lint FAIL
 
 ## Config keys
 
@@ -70,7 +73,7 @@
 ## Roles
 
 - lint judges the function of a slide by the template name
-- For custom slides, register slide numbers per function in `roles` (the `own:N` number alone cannot tell the function)
+- For extracted slides, register slide numbers per function in `roles` (the `own:N` number alone cannot tell the function)
 - For example, if source slide 19 is a module overview, register `{"roles": {"module_overview": [19]}}`
 
 | Role | Slide to register | lint judgment |
@@ -93,7 +96,7 @@
 - A value of `""` omits the box
 - When a column box in a row is omitted, the remaining columns take back the full original width
 - Omitting a box in a vertical list keeps the other boxes at their size, so fill the items instead
-- If more than half of a box would stay empty, choose another custom slide or composite recipe with a matching item count
+- If more than half of a box would stay empty, choose another extracted slide or composite recipe with a matching item count
 - Replace the original chart data, table values and item text with engagement content
 - The upper limit of slot text is the original line count
 - The lower limit of slot text is a 70% fill ratio
@@ -127,8 +130,8 @@
 
 ## Using recipes alongside
 
-- If a custom slide fits the content, use `own:N` first
-- If no custom slide fits, use a composite recipe or a parametric template
-- Custom slides and recipes share the band, font and color tokens
-- The style holds even when one deck mixes custom slides and recipes
+- If an extracted slide fits the content, use `own:N` first
+- If no extracted slide fits, use a composite recipe or a parametric template
+- Extracted slides and recipes share the band, font and color tokens
+- The style holds even when one deck mixes extracted slides and recipes
 - The slide variety check counts each `own:N` number as a different layout type

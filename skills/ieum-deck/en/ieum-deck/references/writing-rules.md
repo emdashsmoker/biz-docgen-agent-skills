@@ -271,6 +271,17 @@
     + (Two or more ※ items) Use two or more items when caveats on different targets are needed together (stacked ※ lines stand out more than the body)
     + (Number style) Apply the same minimum as the ※ style (with two or more items the build numbers them and sets one item per line)
     + (Judgment per slide) These counts are common practice, so make the final judgment from the content and context of the slide
+- (Footnote superscript) In a deck that chose numbers with body superscripts in kickoff question 17 (`meta.footnoteRef` true), mark what each item of the slide `footnotes` supplements in the body with a superscript
+    + (Format) Write `[^N]` right after what the note supplements, without a space (N is the position in the `footnotes` array, from 1). The build typesets it as the superscript `N)`
+    + (Position) After the word or figure when the note supplements a word or figure (in Korean text, before the particle. Example: "매출액[^1]은"), at the end of the item for a whole item, at the end of the table header or cell title for a whole table or cell, at the end of the marker for the whole slide
+    + (Where to write) Text in the body area such as the marker, cell titles, body items, table headers and cells, and the Key Point band (the headline, section title, source line, and chart category and series names are outside the target)
+    + (Order) Arrange the items of `footnotes` in the order their superscripts first appear in the body (left to right, top to bottom)
+    + (Full matching) Every note item matches at least one superscript (superscripts pointing to the same note may appear in several places)
+    + (Numbering) Slide footnotes get a number even with one item, and a label in front of an item is typeset as content after the number, so write the items without labels
+    + (Place of numbered notes) Collect numbered notes in the slide footnotes (`footnotes`). Write a box note (`note`) as one item; when two or more items are needed, move them to the slide footnotes and link them with superscripts (the numbers in a slide point to one note list)
+    + (Roadmap notes) The `note` slot of the roadmap template is typeset as the first footnote and raises the typeset number of each `footnotes` item by one, so in a footnote superscript deck write its content in `footnotes`
+    + (Sources) Write sources in `source` without superscripts
+    + (Decks without superscripts) `[^N]` is not typeset in number-style decks without footnote superscripts and in ※-style decks
 - Run-on is set with `footnoteInline: true` on the slide (the build never switches the line-broken form to run-on by itself)
 - Run-on is considered for a slide where the situations below occur together even after the minimum note count and the source citation rules are applied
     + (Body overflow) On the slide built in the line-broken form, the body overflows or overlaps (confirm with a check_layout FAIL or the PNG)

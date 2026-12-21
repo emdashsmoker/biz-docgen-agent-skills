@@ -8,7 +8,7 @@
 - 회사 사실 정보: 확인 표기와 자리 표기 잔존 (WARN, meta.final 이면 FAIL), 사실 정보 슬라이드의 factSource 부재 (WARN)
 - 목차 항목 수: contents 항목이 12개를 넘으면 FAIL (번호 표기 Ⅰ-Ⅹ, XI, XII 의 범위. 장을 병합하여 12개 이하로 구성)
 - 글자 수: 헤드라인 1줄 상한 50자(초과 WARN)와 2줄 상한 100자(초과 FAIL), 마커 30, 잔존 슬롯 {{ }} 와 [확인]. 판형(--layout 또는 meta.layout)의 1줄 상한(limits.json HEADLINE_LINE_CHARS, 16:9 상한을 헤드라인 폭 비율로 환산)이 50자보다 작으면 1줄 상한은 그 값, 2줄 상한은 그 2배
-  글자 수는 빌드와 같은 폭 모델(text_metrics.py: 나눔고딕 실측 폭, 한글과 라틴 문자 사이 간격)로 잰 폭을 한글 1자 폭으로 나눈 한글 환산 글자 수 (한글만 쓴 문구는 글자 수와 같고 영문과 공백은 폭만큼 적게 셈). 커스텀 슬라이드 슬롯 분량 비교도 같은 기준
+  글자 수는 빌드와 같은 폭 모델(text_metrics.py: 나눔고딕 실측 폭, 한글과 라틴 문자 사이 간격)로 잰 폭을 한글 1자 폭으로 나눈 한글 환산 글자 수 (한글만 쓴 문구는 글자 수와 같고 영문과 공백은 폭만큼 적게 셈). 추출 슬라이드 슬롯 분량 비교도 같은 기준
 - 문체: 헤드라인 문체(meta.headlineStyle: noun | polite), 본문 명사형(존댓말 종결 금지). 한글이 없는 헤드라인(영문 발표자료)은 문체 검사를 건너뜀
 - 문장 규범: em dash, 대비 구문, 숫자 선언, 의미 공백, 과장, 메타 서술, 내부 어휘, 연결어 (FAIL) / 비선호 어휘 (WARN)
   출처 문자열(source, factSource)은 문헌 제목을 인용하므로 em dash 를 뺀 문장 규범, 비선호 어휘, 문체, RFP 워딩, 제도 워딩 검사에서 제외
@@ -25,7 +25,7 @@
 - 섹션대장 일치: ledger.slides[].id 와 storyboard 슬라이드 id 의 목록과 순서 일치 (FAIL). 나머지 필드는 대조하지 않음
 - 제도 워딩: meta.track (rnd | mgmt | general) 과 다른 열의 용어 출현 WARN. 비R&D 에서 methods 예시 모듈명 문자 일치 WARN
 - 번호와 기호 중복: section 이 secNo 를 반복하거나 불릿 슬롯 항목이 기호로 시작하면 WARN
-- 커스텀 슬라이드 치환 분량: 빌더가 글꼴을 본문 하한(11pt)까지 줄이고 간격을 조정한 뒤에도 치환 문구가 상자를 넘치면 WARN (meta.ownDeck 등록 시. 상자 여백, 아이콘 겹침, 판형 배율을 반영한 줄 수와 높이)
+- 추출 슬라이드 치환 분량: 빌더가 글꼴을 본문 하한(11pt)까지 줄이고 간격을 조정한 뒤에도 치환 문구가 상자를 넘치면 WARN (meta.ownDeck 등록 시. 상자 여백, 아이콘 겹침, 판형 배율을 반영한 줄 수와 높이)
 - 배경과 목적 근거: 근거 항목에 줄바꿈이 있으면 WARN (근거는 note 슬롯으로 옮겨 ※ 를 붙임)
 - 배경과 목적 분량: 리드 4개 초과이거나 리드와 근거 합계 12개 초과면 WARN
 - 표 빈 셀: 앞쪽 분류 열에 빈 셀이 2개 이상이고 merged 지정이 없으면 WARN
@@ -34,6 +34,8 @@
 - 주석 표기: 본문 항목이 ※ 나 "출처:", "자료:", "Source:", "Note:" (meta.labels.notation.source 로 추가한 토큰 포함) 로 시작하면 WARN (note 계열 슬롯과 source 의 ※ 는 빌드가 붙이므로 검사하지 않음. 슬라이드 footnoteLabel 과 sourceLabel 은 meta.labels.common 과 같은 라벨 설정값이므로 검사하지 않음)
 - 강조 지정: 헤드라인 키워드 강조(meta.headlineAccent: true | false)와 차트 강조 방식(meta.chartEmphasis: off | tone | contrast)의 값 형식 (FAIL). 빌드가 조판하지 않는 accent(강조를 켜지 않은 덱, 헤드라인에 없는 어구)와 highlight(단일 계열 막대 차트가 아닌 차트, 범위 밖 순번) (WARN)
 - 주석 이어 쓰기: footnoteInline 을 쓴 슬라이드 목록을 INFO 로 출력 (검사 결과에 넣지 않음. 사용자 확인용 보고)
+- 주석 위첨자: meta.footnoteRef 의 값 형식, ※ 표기 덱의 footnoteRef true, 주석 위첨자 덱에서 대응하는 주석 항목이 없는 [^N] (FAIL). 본문 위첨자가 없는 주석 항목, 헤드라인과 절 제목과 출처 행과 주석 항목과 차트의 범주와 계열 이름에 쓴 [^N], 2항목 이상의 상자 아래 주석(note), roadmap 의 note 슬롯 (WARN). 주석 위첨자 덱이 아닌 덱의 [^N] 건수는 INFO (조판되지 않음)
+- 대응 표기: meta.trace 의 kind 와 doc, 계획서 덱 등재 항목의 pages, 등재되지 않은 rfpTasks, tracePages 의 형식과 범위와 대응 항목 수, 요구사항 덱 traceTag 의 고유번호 누락 (FAIL). 대응 항목이 없는 본문 슬라이드와 meta.trace 없이 쓴 tracePages, traceTag 는 INFO (검사 결과에 넣지 않음)
 - 모듈 표기: 절 제목과 목차 항목이 "Module N." 형식이면 WARN ([Module N] 권장)
 - 대상 지칭어: 지칭어 혼용, 지칭어 변경 후 과업 잔존, 제안 외 산출물의 과업 라벨 잔존 시 WARN, "본 기획" 표기 시 WARN
 - 리더 호칭: 총괄 리더와 품질 리더의 호칭이 한 발표자료 안에서 섞이면 WARN
@@ -64,6 +66,11 @@ BASE_LAYOUT = "16:9"  # 판형 미지정 시 기준 판형
 LINE_BREAKS = ("word", "char")  # 줄바꿈 단위(meta.lineBreak). build.js 의 LINE_BREAKS 와 같은 목록
 CHART_EMPHASES = ("off", "tone", "contrast")  # 차트 강조 방식(meta.chartEmphasis). 첫 값이 기본. atoms.js 의 CHART_EMPHASES 와 같은 목록
 FOOTNOTE_STYLES = ("number", "mark")  # 각주 표기(meta.footnoteStyle). 첫 값이 기본. atoms.js 의 NOTE_STYLES 와 같은 목록
+REF_RE = re.compile(r"\[\^(\d+)\]")  # 주석 위첨자 지정. N 은 슬라이드 footnotes 의 순번 (atoms.js 의 REF_MARK 와 같은 형식)
+NOTE_LEAD_RE = re.compile(r"^(※|\*|\d+\))\s*")  # 작성자가 주석 앞에 붙인 표기 (atoms.js 의 NOTE_LEAD. 빌드가 떼고 번호를 붙임)
+TRACE_KINDS = ("requirement", "plan")  # 대응 표기(meta.trace.kind). build.js 의 TRACE_KINDS 와 같은 목록
+PAGES_RE = re.compile(r"(\d+)(?:-(\d+))?")  # 쪽 범위 형식 ("13" 또는 "13-22")
+TRACE_KEYS = ("tracePages", "traceTag")  # 대응 표기의 슬라이드 필드
 CONTENTS_ITEMS_MAX = 12  # 목차 항목 상한. templates.js CONTENTS_NUMERALS(Ⅰ-Ⅹ, XI, XII)의 개수와 같은 값
 # 차트 계열 레이블 지정(series[].labelPos). 문자열은 위치, 객체는 위치(pos)와 pt 이동 거리(dx, dy). none 은 숨김
 # 위치는 ECMA-376 과 MS-OI29500 의 차트 형식별 허용 값
@@ -78,9 +85,9 @@ LABEL_POSITIONS = {
 }
 LABEL_OBJECT_KEYS = ("pos", "dx", "dy")
 HANGUL_RE = re.compile(r"[가-힣]")
-# 커스텀 슬라이드 치환 문구의 상자 넘침 검사. 빌더(atoms.js 의 playOwn, shape, fitParas)가 정할 문단 간격과 글꼴 크기를 같은 규칙으로 계산한 뒤 렌더 높이로 잼
+# 추출 슬라이드 치환 문구의 상자 넘침 검사. 빌더(atoms.js 의 playOwn, shape, fitParas)가 정할 문단 간격과 글꼴 크기를 같은 규칙으로 계산한 뒤 렌더 높이로 잼
 # 상자 조판 값은 빌드(atoms.js 의 shape, mgPt, playOwn, fitParas)와 tokens.js 의 값
-# Why: 견본 30장의 16:9 빌드에서 추출한 커스텀 슬라이드에 길이(원문의 0.6-3배)와 문자 구성(한글, 섞인 문구, 영문)이 다른 치환 문구를 넣어
+# Why: 견본 30장의 16:9 빌드에서 추출한 추출 슬라이드에 길이(원문의 0.6-3배)와 문자 구성(한글, 섞인 문구, 영문)이 다른 치환 문구를 넣어
 #      렌더한 2,052건(16:9, 4:3, 줄 간격 값을 지운 16:9)과 비교. 이전 추정(한글 1.0em, 그 외 0.55em, 상자 폭 - 0.5인치, 아이콘 장표 폭 x0.75,
 #      줄 높이 1.15em, 상자 높이 125% 초과, 판형 배율 없음)은 넘친 306건 중 91건을 놓치고 넘치지 않은 100건을 경고함 (치환 문단 3,415개 중 693개의 줄 수가 렌더와 다름)
 #      줄 높이를 고친 빌더(atoms.js paraLineIn, insetSlackIn)의 렌더에서 넘친 199건과 비교하면, 원문 글꼴 크기로 재는 추정은 놓친 넘침 1건,
@@ -238,7 +245,7 @@ def apply_layout_patch(sl, layout, fails):
 
 TEMPLATES = {"cover", "contents", "divider", "end", "digest", "free", "purpose", "scope", "features", "strategy", "process", "module_overview", "task", "task_multi", "bullets", "table", "chart_text", "chart_two", "compare", "roadmap", "gantt", "org", "orgchart", "staff_card", "swot", "cards", "steps", "illustrative", "conclusion", "composite"}
 BAND_TEMPLATES = {"cover", "contents", "divider", "end"}
-OWN_ENV = "IEUM_DECK_OWN"  # 커스텀 슬라이드 경로 환경변수 (build.js 와 동일)
+OWN_ENV = "IEUM_DECK_OWN"  # 추출 슬라이드 경로 환경변수 (build.js 와 동일)
 TEXT_BLOCKS = {"bullets", "text", "stack", "summary", "labeled"}  # 표, 차트, 도식이 없는 composite 블록
 # composite 레시피 중 회사 사실 정보와 조직 인력 정보를 담는 레시피
 FACT_RECIPES = {"company_profile", "finance_status", "record_cards", "infra_tiles", "pm_profile", "case_card"}
@@ -246,7 +253,7 @@ ORG_RECIPES = {"pm_profile", "collaboration_structure"}
 
 
 def load_own(meta, story_path):
-    """커스텀 슬라이드(own-deck.json). meta.ownDeck 또는 환경변수. 미등록이면 None"""
+    """추출 슬라이드(own-deck.json). meta.ownDeck 또는 환경변수. 미등록이면 None"""
     p = meta.get("ownDeck") or os.environ.get(OWN_ENV)
     if not p:
         return None
@@ -286,7 +293,7 @@ def own_slot_value(slots, slot_id, text):
 
 
 def layout_scale(layout, geo=None):
-    """판형의 가로와 세로 배율 (커스텀 슬라이드 원본 판형 기준). 빌더는 커스텀 슬라이드 좌표에 이 배율을 곱해 재생
+    """판형의 가로와 세로 배율 (추출 슬라이드 원본 판형 기준). 빌더는 추출 슬라이드 좌표에 이 배율을 곱해 재생
     원본 판형은 own-deck.json 의 slideW, slideH 이며 값이 없는 이전 추출본은 16:9 기준으로 간주 (atoms.js playOwn 과 같은 규칙)"""
     lays = LIMITS.get("LAYOUTS", {})
     base, cur = lays.get(BASE_LAYOUT), lays.get(layout)
@@ -445,7 +452,7 @@ def own_overflows(own_slide, slots, layout, geo=None):
 
 
 def chart_specs(v):
-    """슬라이드 안의 차트 지정. series 배열을 가진 객체 (chart 슬롯, chart 블록, 커스텀 슬라이드의 차트 슬롯)"""
+    """슬라이드 안의 차트 지정. series 배열을 가진 객체 (chart 슬롯, chart 블록, 추출 슬라이드의 차트 슬롯)"""
     if isinstance(v, dict):
         if isinstance(v.get("series"), list):
             yield v
@@ -531,6 +538,172 @@ def highlight_warns(sid, spec, mode):
     return [f"[{sid}] highlight 순번 오류: {bad} (categories 순번 0-{n_values - 1} 의 정수나 정수 배열)"] if bad else []
 
 
+def ref_plain(txt, ref_on):
+    """[^N] 을 빌드가 조판할 글자로 바꾼 문구. 주석 위첨자 덱은 \"N)\", 그 밖의 덱은 빈 문자열 (atoms.js 의 refPlain)"""
+    return REF_RE.sub((lambda m: m.group(1) + ")") if ref_on else "", txt)
+
+
+def ref_sites(sl):
+    """슬라이드의 [^N] 기재 위치. 반환: (본문 영역의 N 목록, 대상 밖 자리의 (자리 이름, N) 목록)
+    대상 밖 자리는 헤드라인, 절 제목, 장 추적기, 출처, 주석 항목, 차트의 범주와 계열 이름
+    Why: 헤드라인은 강조 어구 조판과 글자 수 검사를 따로 수행하고 차트 글자는 차트 XML 로 조판되어 위첨자 조판 경로를 거치지 않음"""
+    body, off = [], []
+    def walk(v, where):
+        if isinstance(v, str):
+            for n in REF_RE.findall(v): (off.append((where, int(n))) if where else body.append(int(n)))
+        elif isinstance(v, list):
+            for x in v: walk(x, where)
+        elif isinstance(v, dict):
+            chart = isinstance(v.get("series"), list)
+            for k, x in v.items():
+                if k in CITATION_KEYS: walk(x, "출처")
+                elif chart and k == "categories": walk(x, "차트 범주")
+                elif chart and k == "series": walk([s.get("name") for s in x if isinstance(s, dict)], "차트 계열 이름")
+                else: walk(x, where)
+    for k, v in sl.items():
+        walk(v, {"headline": "헤드라인", "section": "절 제목", "chapter": "장 추적기", "tracker": "장 추적기", "footnotes": "주석 항목", "source": "출처", "factSource": "출처"}.get(k))
+    return body, off
+
+
+def note_items(v):
+    """주석 값(문자열 또는 배열)의 내용 있는 항목 수. 빌드가 번호를 붙이는 항목과 같은 기준 (atoms.js noteBlock)"""
+    return sum(1 for t in (v if isinstance(v, list) else [v]) if isinstance(t, str) and NOTE_LEAD_RE.sub("", t.strip()))
+
+
+def box_notes(v):
+    """슬라이드 안의 상자 아래 주석(note 슬롯) 값 목록"""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k == "note" and isinstance(x, (str, list)): yield x
+            else: yield from box_notes(x)
+    elif isinstance(v, list):
+        for x in v: yield from box_notes(x)
+
+
+def ref_checks(sid, sl, ref_on):
+    """주석 위첨자 덱의 슬라이드 검사. 반환: (fails, warns)"""
+    fails, warns = [], []
+    if not ref_on:
+        return fails, warns
+    body, off = ref_sites(sl)
+    n_notes = note_items(sl.get("footnotes") or [])
+    bad = sorted({n for n in body if not 1 <= n <= n_notes})
+    if bad:
+        fails.append(f"[{sid}] 주석 위첨자 {', '.join(f'[^{n}]' for n in bad)} 에 대응하는 주석 항목 없음 (footnotes {n_notes}항목. 주석을 추가하거나 번호를 수정)")
+    missing = [n for n in range(1, n_notes + 1) if n not in body]
+    if missing:
+        warns.append(f"[{sid}] 주석 {', '.join(f'{n})' for n in missing)} 에 대응하는 본문 위첨자 없음 (보충 대상 뒤에 [^N] 을 기재)")
+    for where in sorted({w for w, _ in off}):
+        warns.append(f"[{sid}] {where}의 주석 위첨자 지정 (기재 대상은 마커, 칸 제목, 본문 항목, 표의 머리글과 셀 등 본문 영역의 글)")
+    if any(note_items(v) >= 2 for v in box_notes(sl.get("slots") or {})) or any(note_items(v) >= 2 for v in box_notes(sl.get("blocks") or [])):
+        warns.append(f"[{sid}] 상자 아래 주석(note) 2항목 이상 (번호 목록이 둘이면 위첨자가 가리키는 주석이 둘로 읽힘. 슬라이드 footnotes 로 옮겨 위첨자로 연결)")
+    if (sl.get("template") or "") == "roadmap" and (sl.get("slots") or {}).get("note"):
+        warns.append(f"[{sid}] roadmap 의 note 슬롯은 각주의 첫 항목으로 조판되어 footnotes 항목의 조판 번호가 1씩 커짐 (내용을 footnotes 에 기재)")
+    return fails, warns
+
+
+def ref_ignored(story):
+    """주석 위첨자 덱이 아닌 덱에 쓴 [^N] 건수 (빌드가 조판하지 않는 지정). 주석 위첨자 덱은 0"""
+    meta = story.get("meta") or {}
+    if meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]:
+        return 0
+    return sum(len(body) + len(off) for body, off in (ref_sites(s) for s in story.get("slides", [])))
+
+
+def parse_pages(v):
+    """쪽 범위 문자열의 (첫 쪽, 끝 쪽). 형식이 다르거나 첫 쪽이 끝 쪽보다 크면 None"""
+    m = PAGES_RE.fullmatch(v.strip()) if isinstance(v, str) else None
+    if not m:
+        return None
+    a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+    return (a, b) if a <= b else None
+
+
+def tag_covers(tag, rid):
+    """직접 지정 문구(traceTag)가 고유번호 rid 를 포함하는지 여부
+    고유번호를 그대로 쓰거나 같은 머리글의 범위 표기(SFR-003~014, SFR-003~SFR-014)가 그 번호를 포함하면 참"""
+    if re.search(r"(?<![A-Za-z0-9])" + re.escape(rid) + r"(?!\d)", tag):
+        return True
+    m = re.fullmatch(r"(.*?)(\d+)", rid)
+    if not m:
+        return False
+    head, num = re.escape(m.group(1)), int(m.group(2))
+    return any(int(a) <= num <= int(b) for a, b in re.findall(r"(?<![A-Za-z0-9])" + head + r"(\d+)\s*[~∼～]\s*(?:" + head + r")?(\d+)", tag))
+
+
+def trace_items(sl, rfp):
+    """슬라이드의 대응 항목 id 목록. rfpTasks 가 기준이며 없으면 moduleTasks 의 Task 가 대응하는 RFP 항목 (build.js 의 traceItems 와 같은 규칙)"""
+    own = sl.get("rfpTasks") or []
+    if own:
+        return list(own)
+    mine = set(sl.get("moduleTasks") or [])
+    return [t for m in rfp.get("moduleTasks", []) if m.get("id") in mine for t in m.get("rfp", [])]
+
+
+def trace_body(sl, own_n):
+    """밴드를 그리는 슬라이드 여부 (대응 표기가 놓이는 슬라이드). 밴드 없는 템플릿과 bandMode blank, 밴드 없는 추출 슬라이드는 제외"""
+    tpl = sl.get("template") or sl.get("type") or ""
+    if tpl in BAND_TEMPLATES or sl.get("bandMode") == "blank":
+        return False
+    m = re.fullmatch(r"own:(\d+)", tpl)
+    return not (m and not sl.get("bandMode") and (own_n.get(int(m.group(1))) or {}).get("mode") == "blank")
+
+
+def trace_checks(meta, slides, own_n):
+    """대응 표기 검사. 반환: (fails, infos). infos 는 사용자 확인용 보고 (검사 결과에 넣지 않음)"""
+    fails, infos = [], []
+    tr = meta.get("trace")
+    if tr is None:
+        used = [f"{i}({s.get('id') or '-'})" for i, s in enumerate(slides, 1) if any(k in s for k in TRACE_KEYS)]
+        if used: infos.append(f"대응 표기 필드(tracePages, traceTag)를 쓴 슬라이드 {len(used)}장은 조판되지 않음: {', '.join(used)} (meta.trace 를 지정한 덱에서만 조판)")
+        return fails, infos
+    kind = tr.get("kind") if isinstance(tr, dict) else None
+    if kind not in TRACE_KINDS:
+        return [f"meta.trace.kind 는 {' 또는 '.join(TRACE_KINDS)}. 입력값: {str(tr)[:40]}"], infos
+    rfp = meta.get("rfp") or {}
+    reg = {t.get("id"): t for t in rfp.get("tasks", []) if isinstance(t, dict)}
+    if not reg:
+        fails.append("meta.trace 를 지정한 덱에 meta.rfp.tasks 없음 (요구사항이나 계획서 목차 항목을 등재)")
+    pages = {}
+    if kind == "plan":
+        if not (isinstance(tr.get("doc"), str) and tr["doc"].strip()):
+            fails.append("meta.trace.doc 없음 (계획서 대응 표기는 원본의 문서 이름을 지정. 예: 연구개발계획서)")
+        for tid, t in reg.items():
+            pages[tid] = parse_pages(t.get("pages"))
+            if pages[tid] is None:
+                fails.append(f"meta.rfp.tasks {tid} 의 pages 는 쪽 범위 (예: \"13\" 또는 \"13-22\"). 입력값: {t.get('pages')}")
+    blank = []
+    for i, sl in enumerate(slides, 1):
+        sid = sl.get("id", "?")
+        unknown = [t for t in (sl.get("rfpTasks") or []) if t not in reg]
+        if unknown and reg:
+            fails.append(f"[{sid}] rfpTasks 의 {', '.join(map(str, unknown))} 은 meta.rfp.tasks 에 없는 항목 (대응 표기에 조판되지 않음. 원문의 표기로 등재하거나 id 를 수정)")
+        ids = [t for t in trace_items(sl, rfp) if t in reg]
+        tag, tp = sl.get("traceTag"), sl.get("tracePages")
+        if tag is not None and not (isinstance(tag, str) and tag.strip()):
+            fails.append(f"[{sid}] traceTag 는 빈 값이 아닌 문자열. 입력값: {str(tag)[:30]}")
+            tag = None
+        if tp is not None:
+            span = parse_pages(tp)
+            if kind != "plan":
+                infos.append(f"[{sid}] tracePages 는 계획서 대응 표기 덱에서만 조판")
+            elif span is None:
+                fails.append(f"[{sid}] tracePages 는 쪽 범위 (예: \"13\" 또는 \"13-17\"). 입력값: {tp}")
+            elif len(ids) != 1:
+                fails.append(f"[{sid}] tracePages 는 대응 항목이 1건인 슬라이드에 지정 (대응 항목 {len(ids)}건. 항목별 쪽 범위는 traceTag 에 기재)")
+            elif pages.get(ids[0]) and not (pages[ids[0]][0] <= span[0] and span[1] <= pages[ids[0]][1]):
+                fails.append(f"[{sid}] tracePages {tp} 가 {ids[0]} 의 pages {reg[ids[0]].get('pages')} 범위 밖")
+        if kind == "requirement" and tag:
+            lost = [t for t in ids if not tag_covers(tag, str(t))]
+            if lost:
+                fails.append(f"[{sid}] traceTag 에 대응 요구사항 {', '.join(map(str, lost))} 누락 (고유번호를 직접 쓰거나 범위 표기에 포함)")
+        if trace_body(sl, own_n) and not ids and not tag:
+            blank.append(f"{i}({sid})")
+    if blank:
+        infos.append(f"대응 표기 없는 본문 슬라이드 {len(blank)}장: {', '.join(blank)} (대응 원문이 없는 슬라이드. 보고에 포함하여 사용자 확인)")
+    return fails, infos
+
+
 def blocks_of(sl):
     regs = ((sl.get("slots") or {}).get("regions")) or []
     return [b for r in regs for b in (r.get("blocks") or ([r["block"]] if r.get("block") else []))]
@@ -609,7 +782,7 @@ def texts_of(sl):
             for x in v: walk(x, key)
         elif isinstance(v, dict):
             for k, x in v.items():
-                if k in ("id", "template", "type", "chapter", "section", "secNo", "tracker", "notes", "digest", "rfpTasks", "moduleTasks", "evalItems", "bandMode", "kind", "dir", "src", "image", "logo", "photo", "fill", "line", "color", "align", "accent"):
+                if k in ("id", "template", "type", "chapter", "section", "secNo", "tracker", "notes", "digest", "rfpTasks", "moduleTasks", "evalItems", "bandMode", "kind", "dir", "src", "image", "logo", "photo", "fill", "line", "color", "align", "accent") + TRACE_KEYS:  # 대응 표기 문구는 원문 명칭이므로 문장 검사에서 제외
                     continue
                 walk(x, k)
     walk({k: v for k, v in sl.items() if k != "headline"})
@@ -673,8 +846,8 @@ def label_checks(labels):
                 continue
             else:
                 texts = [v]
-                for tok in ("{n}", "{t}"):
-                    if tok in d and tok not in v: warns.append(f"{path}: 형식 문자열에 {tok} 없음 (기본값 '{d}', 번호나 제목이 빠짐)")
+                for tok in ("{n}", "{t}", "{p}"):
+                    if tok in d and tok not in v: warns.append(f"{path}: 형식 문자열에 {tok} 없음 (기본값 '{d}', 번호나 제목이나 쪽이 빠짐)")
             for tx in texts:
                 if re.search(r"—|–", tx): fails.append(f"{path}: em dash 사용 ({tx[:30]})")
     return fails, warns
@@ -707,7 +880,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
     hl1, hl2 = headline_limits(layout)
     geo = load_own(meta, story_path)
     if (meta.get("ownDeck") or os.environ.get(OWN_ENV)) and geo is None:
-        fails.append("커스텀 슬라이드 경로가 지정되었으나 파일 없음 (meta.ownDeck 또는 IEUM_DECK_OWN 확인)")
+        fails.append("추출 슬라이드 경로가 지정되었으나 파일 없음 (meta.ownDeck 또는 IEUM_DECK_OWN 확인)")
     own_n = {s["n"]: s for s in (geo or {}).get("slides", [])}
     # 사용자 지정 테마 색은 build.js 가 색상 코드로 읽으므로 형식을 먼저 확인 (base 는 테마 키 전체의 계산 입력)
     for key, val in (meta.get("themeColors") or {}).items():
@@ -719,6 +892,12 @@ def lint(story, ledger=None, story_path=".", layout=None):
         fails.append(f"meta.lineBreak 는 {' 또는 '.join(LINE_BREAKS)}. 입력값: {meta.get('lineBreak')}")
     if meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) not in FOOTNOTE_STYLES:
         fails.append(f"meta.footnoteStyle 는 {' 또는 '.join(FOOTNOTE_STYLES)}. 입력값: {meta.get('footnoteStyle')}")
+    if "footnoteRef" in meta and not isinstance(meta["footnoteRef"], bool):
+        fails.append(f"meta.footnoteRef 는 true 또는 false. 입력값: {meta['footnoteRef']}")
+    if meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) != FOOTNOTE_STYLES[0]:
+        fails.append(f"meta.footnoteRef true 는 번호 표기 덱(meta.footnoteStyle {FOOTNOTE_STYLES[0]})에 지정. 입력값: footnoteStyle {meta.get('footnoteStyle')}")
+    # 주석 위첨자 덱 여부 (빌드가 본문의 [^N] 을 위첨자로 조판하는 덱)
+    ref_on = meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]
     if "headlineAccent" in meta and not isinstance(meta["headlineAccent"], bool):
         fails.append(f"meta.headlineAccent 는 true 또는 false. 입력값: {meta['headlineAccent']}")
     emphasis = meta.get("chartEmphasis", CHART_EMPHASES[0])
@@ -747,7 +926,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if not (tpl in TEMPLATES or re.match(r"^own:\d+$", tpl)):
             fails.append(f"[{sid}] 템플릿 {tpl} 미정의")
         elif tpl.startswith("own:") and int(tpl[4:]) not in own_n:
-            fails.append(f"[{sid}] {tpl} 사용: 커스텀 슬라이드에 해당 번호 없음 (커스텀 슬라이드 미등록이면 파라메트릭 템플릿이나 composite 레시피로 교체)")
+            fails.append(f"[{sid}] {tpl} 사용: 추출 슬라이드에 해당 번호 없음 (추출 슬라이드 미등록이면 파라메트릭 템플릿이나 composite 레시피로 교체)")
         key = tpl_key(s)
         if key == run_tpl: run_n += 1
         else: run_tpl, run_n = key, 1
@@ -767,9 +946,11 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if tpl not in BAND_TEMPLATES and not tpl.startswith("own:") and s.get("bandMode") != "blank" and not hl:
             fails.append(f"[{sid}] 헤드라인 없음")
         if tpl.startswith("own:") and not hl and (own_n.get(int(tpl[4:])) or {}).get("mode", "full") != "blank":
-            warns.append(f"[{sid}] {tpl} 커스텀 슬라이드 헤드라인 원문 그대로 사용. headline 지정 권장")
+            warns.append(f"[{sid}] {tpl} 추출 슬라이드 헤드라인 원문 그대로 사용. headline 지정 권장")
+        rf, rw = ref_checks(sid, s, ref_on)
+        fails.extend(rf); warns.extend(rw)
         if hl:
-            n_hl = han_len(hl)
+            n_hl = han_len(ref_plain(hl, ref_on))  # [^N] 은 조판될 글자의 폭으로 셈
             if n_hl > hl2: fails.append(f"[{sid}] 헤드라인 {n_hl:.1f}자(한글 환산) > 2줄 상한 {hl2}자")
             elif n_hl > hl1: warns.append(f"[{sid}] 헤드라인 {n_hl:.1f}자(한글 환산) > 1줄 상한 {hl1}자")
             polite = bool(POLITE_END.search(hl))
@@ -778,7 +959,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if re.fullmatch(r"[가-힣A-Za-z ]{2,12}", hl.strip()) and " " not in hl.strip():
                 warns.append(f"[{sid}] 헤드라인이 주제 라벨로 보임: {hl}")
         mk = s.get("marker")
-        if isinstance(mk, str) and han_len(mk) > L.get("markerTitle", 30): fails.append(f"[{sid}] 마커 {han_len(mk):.1f}자(한글 환산) > {L.get('markerTitle', 30)}")
+        if isinstance(mk, str) and han_len(ref_plain(mk, ref_on)) > L.get("markerTitle", 30): fails.append(f"[{sid}] 마커 {han_len(ref_plain(mk, ref_on)):.1f}자(한글 환산) > {L.get('markerTitle', 30)}")
         for key, tx in texts_of(s) + [("headline", hl)]:
             if not isinstance(tx, str): continue
             if "{{" in tx: fails.append(f"[{sid}] 잔존 슬롯: {tx[:30]}")
@@ -790,7 +971,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
                 if ph in tx:
                     (fails if meta.get("final") else warns).append(f"[{sid}] 사용자 확인 대기 항목 '{ph}': {tx[:30]}")
             cited = key in CITATION_KEYS
-            norm_tx = mask_standards(tx, standards)  # 문장 규범과 비선호 어휘는 RFP 등록 명칭을 가린 문구로 검사 (보고 문구는 원문)
+            norm_tx = mask_standards(REF_RE.sub("", tx), standards)  # 문장 규범과 비선호 어휘는 주석 위첨자 지정을 빼고 RFP 등록 명칭을 가린 문구로 검사 (보고 문구는 원문)
             for pat, name in FAIL_PATTERNS:
                 if cited and name not in CITATION_CHECKED: continue
                 if name.startswith("숫자 선언") and s.get("allowCount"): continue  # RFP 지정 개수는 allowCount: true 로 예외
@@ -798,7 +979,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if cited: continue
             for w in WARN_WORDS:
                 if re.search(r"(?<![가-힣])" + w + r"(?![가-힣])", norm_tx): warns.append(f"[{sid}] 비선호 어휘 '{w}': {tx[:30]}")
-            if key != "headline" and tpl not in BAND_TEMPLATES and POLITE_END.search(tx): fails.append(f"[{sid}] 본문 존댓말 종결: {tx[:30]}")
+            if key != "headline" and tpl not in BAND_TEMPLATES and POLITE_END.search(REF_RE.sub("", tx)): fails.append(f"[{sid}] 본문 존댓말 종결: {tx[:30]}")
             for wd in rfp.get("wording", []):
                 for v in wd.get("variants", []):
                     if v and v in tx: fails.append(f"[{sid}] RFP 워딩 변형 '{v}' (표준 '{wd.get('standard')}')")
@@ -822,7 +1003,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
             if orig is None:
                 if k.startswith("~"): warns.append(f"[{s.get('id')}] {tpl} 슬롯 키 '{k}' 에 맞는 원문 없음")
                 continue
-            n_o, n_v = han_len(orig, False), han_len(v, False)
+            n_o, n_v = han_len(orig, False), han_len(ref_plain(v, ref_on), False)
             if n_o >= 6 and n_v > max(n_o * 1.4, n_o + 6): warns.append(f"[{s.get('id')}] {tpl} 슬롯 '{k}' {n_v:.0f}자 > 원문 {n_o:.0f}자 x1.4 (한글 환산, 형제 상자 축소 유발)")
     if free_n > L.get("freeSlidesMax", 8): warns.append(f"free 슬라이드 {free_n}장 > {L.get('freeSlidesMax', 8)}")
     # 배점 귀속
@@ -924,7 +1105,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
         "총괄": ["총괄책임자", "연구책임자", "과제책임자", "사업책임자", "총괄PM"],
         "품질": ["품질관리자", "품질책임자", "품질담당자"],
     }
-    # 커스텀 슬라이드 원문에는 조사 대상 의미의 "연구책임자" 가 있으므로 수행조직과 책임자 프로필 슬라이드만 본다
+    # 추출 슬라이드 원문에는 조사 대상 의미의 "연구책임자" 가 있으므로 수행조직과 책임자 프로필 슬라이드만 본다
     ORG_T = {"org", "orgchart", "staff_card"} | own_role(geo, "org_project") | own_role(geo, "people_table") | own_role(geo, "pm_profile") | own_role(geo, "collaboration")
     org_slides = [sl for sl in slides if (sl.get("template") or "") in ORG_T or ((sl.get("slots") or {}).get("recipe") in ORG_RECIPES)]
     for kind, names in LEADER.items():
@@ -940,7 +1121,7 @@ def lint(story, ledger=None, story_path=".", layout=None):
     tint, labeled = point_band_formats(meta, slides)
     if tint and labeled:
         warns.append(f"Key Point 밴드 형식 혼용 {{'틴트 상자': {tint}, '라벨 칸': {labeled}}} (덱 전체를 한 형식으로 통일)")
-    # 제안 외 산출물에 커스텀 슬라이드의 과업 라벨이 남은 경우
+    # 제안 외 산출물에 추출 슬라이드의 과업 라벨이 남은 경우
     if not proposal:
         for sl in slides:
             for k, v in texts_of(sl):
@@ -1008,14 +1189,15 @@ def lint(story, ledger=None, story_path=".", layout=None):
         elif len(leads) + subs > 12:
             warns.append(f"[{sl.get('id')}] 배경과 목적 항목 {len(leads) + subs}개 (리드와 근거 합계 12개 이하 권장)")
 
-    # 커스텀 슬라이드 슬롯 치환 분량: 치환 문구가 상자를 넘침 (원문보다 크게 길어진 경우가 대부분)
+    # 추출 슬라이드 슬롯 치환 분량: 치환 문구가 상자를 넘침 (원문보다 크게 길어진 경우가 대부분)
     if geo:
         for sl in slides:
             tpl = str(sl.get("template") or "")
             if not tpl.startswith("own:") or not isinstance(sl.get("slots"), dict): continue
             own = own_n.get(int(tpl.split(":")[1]))
             if not own: continue
-            over = [f"{t.replace(chr(10), ' ')[:10]}→{n}줄" for t, n in own_overflows(own, sl["slots"], layout, geo)]
+            plain_slots = {k: ref_plain(v, ref_on) if isinstance(v, str) else v for k, v in sl["slots"].items()}  # [^N] 은 조판될 글자의 폭으로 잼
+            over = [f"{t.replace(chr(10), ' ')[:10]}→{n}줄" for t, n in own_overflows(own, plain_slots, layout, geo)]
             if over:
                 warns.append(f"[{sl.get('id')}] {tpl} 치환 문구가 상자 용량 초과 {over[:3]} (글자 수를 줄이거나 항목 수를 줄일 것. 글꼴 축소로 대응하지 않음)")
 
@@ -1224,6 +1406,8 @@ def lint(story, ledger=None, story_path=".", layout=None):
         if org_mod and len(org_mod) < len(mods):
             fails.append(f"수행조직도 모듈 상자 {len(org_mod)}개 < 설계 모듈 {len(mods)}개 (모듈 전건을 상자로 표기)")
         if teams and len(teams) > 8: warns.append(f"수행조직도 모듈 상자 {len(teams)}개 (2행 배치 상한 8개)")
+    # 대응 표기 (INFO 는 main 이 trace_checks 로 다시 구해 출력)
+    fails.extend(trace_checks(meta, slides, own_n)[0])
     # 섹션대장
     if ledger is not None:
         lids = [x.get("id") for x in ledger.get("slides", [])]
@@ -1238,6 +1422,16 @@ def inline_slides(story):
     return [f"{i}({s.get('id') or '-'})" for i, s in enumerate(story.get("slides", []), 1) if s.get("footnoteInline") is True]
 
 
+def info_lines(story, story_path="."):
+    """사용자 확인용 보고 문구 (검사 결과에 넣지 않음). 대응 표기 없는 본문 슬라이드, 조판되지 않는 대응 표기 필드와 주석 위첨자 지정"""
+    meta = story.get("meta") or {}
+    own_n = {s["n"]: s for s in (load_own(meta, story_path) or {}).get("slides", [])}
+    out = trace_checks(meta, story.get("slides", []), own_n)[1]
+    n_ref = ref_ignored(story)
+    if n_ref: out.append(f"주석 위첨자 지정 [^N] {n_ref}건은 조판되지 않음 (meta.footnoteRef 가 true 인 번호 표기 덱에서만 조판)")
+    return out
+
+
 def main():
     args = sys.argv[1:]
     if not args: raise SystemExit(__doc__)
@@ -1249,9 +1443,11 @@ def main():
     for w in warns: print("WARN", w)
     inline = inline_slides(story)
     if inline: print(f"INFO 주석 이어 쓰기 슬라이드 {len(inline)}장: {', '.join(inline)} (footnoteInline. 보고에 포함하여 사용자 확인)")
+    infos = info_lines(story, args[0])
+    for x in infos: print("INFO", x)
     print(f"lint: FAIL {len(fails)} WARN {len(warns)} slides {len(story.get('slides', []))}")
     if "--report" in args:
-        json.dump({"fails": fails, "warns": warns, "footnoteInline": inline}, open(args[args.index("--report") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        json.dump({"fails": fails, "warns": warns, "footnoteInline": inline, "infos": infos}, open(args[args.index("--report") + 1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # 경고도 기본은 실패로 처리. 사유를 적어 통과시키려면 --allow-warn "사유" 를 붙임
     allow = args[args.index("--allow-warn") + 1] if "--allow-warn" in args else None
     if fails:

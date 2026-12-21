@@ -18,6 +18,7 @@
 | labels | 템플릿과 블록의 고정 라벨, 언어 태그, 추가 주석 토큰을 덱 단위로 지정하는 객체. 형식은 {템플릿 또는 블록: {슬롯: 라벨}} (아래 meta.labels 절). 생략하면 한국어 기본 라벨 |
 | lineBreak | 줄바꿈 단위. word(단어 단위, 기본), char(글자 단위). finalize.py 가 모든 문단 속성(eaLnBrk, latinLnBrk)에 기록 |
 | footnoteStyle | 주석(footnotes, note 슬롯)과 출처 행의 표기. 덱 전체에 적용. number(기본)는 라벨이 없는 주석에 common.footnoteLabel 을 붙임 (작성자가 주석 앞에 쓴 "출처:", "산식:" 등의 라벨은 유지). number 에서 같은 위치의 주석이 2개 이상이고 라벨이 같거나 모두 없으면 첫 줄 라벨 뒤에 1) 부터 번호를 붙이고 2) 이하는 1) 의 시작 위치에 정렬 (같은 출처 표기로 시작하는 주석은 번호 없이 세미콜론으로 구분). number 에서 라벨이 서로 다른 주석은 번호 없이 줄마다 각자의 라벨을 붙임. number 의 출처 행은 번호 없이 작성자가 쓴 출처 표기(없으면 common.sourceLabel)로 시작. mark 는 라벨 없는 주석 앞에 ※ 를 붙임. mark 의 출처 행과 라벨("출처:", "자료:", "산식:" 등)로 시작하는 주석은 ※ 없이 시작 (작성자가 직접 쓴 ※ 는 유지. footnoteSourceMark 참고) |
+| footnoteRef | 주석 위첨자. false(기본), true. true 는 footnoteStyle 이 number 인 덱에 지정 (mark 덱의 true 는 lint FAIL). true 인 덱은 본문의 `[^N]` 을 위첨자 `N)` 으로 조판하고 슬라이드 각주의 모든 항목에 번호를 붙임 (착수 질의 17번) |
 | footnoteSourceMark | true 이면 ※ 표기 덱의 출처 행과 출처 주석 앞에도 ※ 를 붙임 (예: "※ 출처: A; B"). 기본 false (출처는 ※ 없이 출처 표기로 시작). 착수 질의에서 묻지 않음. RFP 양식 등으로 사용자가 요청한 경우에만 지정. 번호 표기 덱에는 적용하지 않음 |
 | theme | navy(기본), mono. 사용자 지정 색은 themeColors 로 지정 |
 | headlineAccent | 헤드라인 키워드 강조. false(기본), true. true 인 덱만 슬라이드의 accent 를 테마 강조색으로 조판 (착수 질의 19번) |
@@ -25,11 +26,12 @@
 | themeColors | 사용자 지정 테마 색. base 에 기준 색 6자리 색상 코드를 쓰면 빌드가 textMuted 를 뺀 테마 색 전체를 계산. 계산에서 빠지는 textMuted 는 meta.theme 의 값을 따름 (navy 52596C, mono 595959). 사용자 지정 색 덱은 textMuted 에 무채색 595959 를 기재 (예: {"base": "1B4332", "textMuted": "595959"}). 색 키를 함께 쓰면 기재한 키가 계산값보다 우선 (색 키 목록과 대비 하한은 아래 themeColors 색 키 절). navyRamp 를 쓰지 않으면 차트 계열 색은 최종 navy, navyPastel, navyPastel2 와 계산한 4번째 색으로 구성. 형식 오류는 lint FAIL 과 빌드 오류, 대비 하한 미달은 lint WARN |
 | track | 워딩 트랙. rnd, mgmt, general |
 | final | true 이면 남은 자리 표기를 lint FAIL 로 검사 (완료 보고 직전에 지정) |
-| ownDeck | 커스텀 슬라이드 own-deck.json 경로. storyboard 파일 기준 상대 경로 허용. 미지정 시 환경변수 IEUM_DECK_OWN 사용 (`references/custom-slides.md`) |
+| ownDeck | 추출 슬라이드 own-deck.json 경로. storyboard 파일 기준 상대 경로 허용. 미지정 시 환경변수 IEUM_DECK_OWN 사용 (`references/extracted-slides.md`) |
 | pageLimit | 발주기관이 정한 분량 상한(슬라이드 수). 지정하면 task_multi 묶음 슬라이드를 허용 |
-| structure | module(기본), plan(연구개발계획 발표), sections(비R&D 공모 발표, 보고서형 PPT, 브리핑 덱). plan 과 sections 는 모듈과 Task 검사 대신 항목 전수 대응을 검사 |
+| structure | module(기본), plan(기술개발형 연구개발계획 발표), sections(비R&D 공모 발표, 시스템 구축과 운영 및 유지관리, 보고서형 PPT, 브리핑 덱). plan 과 sections 는 모듈과 Task 검사 대신 항목 전수 대응을 검사 |
+| trace | 대응 표기. 미지정(기본)은 표기 없음. `{"kind": "requirement"}` 는 요구사항 대응 표기, `{"kind": "plan", "doc": "문서 이름"}` 은 계획서 대응 표기 (SKILL.md 대응 표기 절) |
 | chapters | 장 목록. 예: ["Ⅰ. 제안개요", ...] |
-| rfp.tasks | [{id: "T1", text, module}] RFP 과업 세부내용 전수. structure 가 plan 이면 계획서 항목, sections 이면 RFP 요구 항목을 등재. ID 는 섹션대장의 내부 추적용 |
+| rfp.tasks | [{id: "T1", text, module}] RFP 과업 세부내용 전수. structure 가 plan 이면 계획서 항목, sections 이면 RFP 요구 항목을 등재. ID 는 섹션대장의 내부 추적용. 요구사항 대응 표기 덱은 id 에 RFP 의 요구사항 고유번호 원문, text 에 요구사항 명칭을 등재. 계획서 대응 표기 덱은 text 에 목차 항목의 번호와 이름 원문, pages 에 원본의 쪽 범위("13" 또는 "13-22")를 등재 |
 | rfp.moduleTasks | [{id: "M1-T2", title, rfp: ["T1", "T3"], rfpNamed}] 제안사가 설계한 Task. rfpNamed 는 title 이 RFP 가 정한 명칭일 때 true (예시 모듈명 검사 예외) |
 | rfp.evalItems | [{id: "A-1", name, score, quantitative}] 세부평가항목 |
 | rfp.wording | [{standard, variants: []}] 핵심 워딩의 표준 표기와 교체 대상 변형 표기. lint 는 standard 와 정확히 일치하는 구간을 가린 뒤 문장 규범과 비선호 어휘를 검사 (일치 구간 밖의 어휘는 그대로 검사) |
@@ -75,7 +77,7 @@
 | 필드 | 설명 |
 |---|---|
 | id | 고유 ID. S001 형식 권장 |
-| template | 템플릿 이름 (`references/templates.md`). composite 의 구성 견본은 `references/recipes.md`. 커스텀 슬라이드를 등록한 경우 "own:N" |
+| template | 템플릿 이름 (`references/templates.md`). composite 의 구성 견본은 `references/recipes.md`. 추출 슬라이드를 등록한 경우 "own:N" |
 | secNo | 절 번호. "1." 형식 권장. "01" 이나 "1" 은 빌더가 "1." 로 보정 |
 | section, chapter | 밴드의 절 제목과 우측 장 추적기. 모듈 슬라이드의 section 은 `[Module 1] 모듈명` 형식 |
 | headline | 결론 문장 1-2줄 (1줄 50자, 2줄 100자. A4 판형 1줄 43자, 10.83 판형 1줄 40자, 4:3 판형 1줄 37자. 한글 환산 글자 수). 밴드 없는 템플릿(cover, contents, divider, end)과 bandMode blank 슬라이드는 생략 |
@@ -84,12 +86,14 @@
 | bandMode | 밴드 모드의 강제 지정. full(기본), noMarker, headerOnly, blank |
 | slots, panels, blocks | 템플릿별 내용 (`references/templates.md`) |
 | source | 출처 행. 문자열 또는 배열 (문자열은 세미콜론 경계로 출처를 나눔). 첫 항목은 덱의 sourceLabel 과 같은 출처 표기(기본 "Source:")로 시작. 두 표기 공통으로 출처 행은 ※ 없이 첫 출처 표기 1개로 시작하여 "출처: A; B" 로 조판 (footnoteSourceMark 를 지정한 ※ 표기 덱은 "※ 출처: A; B"). 출처 표기가 없는 출처 행은 common.sourceLabel 로 시작. 둘째 항목부터는 앞의 ※ 와 출처 표기(출처:, 자료:, Source:, `meta.labels.notation.source` 토큰 등)를 빌드가 삭제. 한 줄을 넘는 출처 행은 1줄에 출처 1개로 조판 (둘째 출처부터 첫 출처의 시작 위치에 정렬) |
-| footnotes | 각주 배열. 출처 행 위에 배치 (출처 행이 없으면 마지막 줄을 출처 행 위치에 배치). 빌드가 `meta.footnoteStyle` 의 ※, 번호, 라벨을 붙임. 항목 앞에 직접 쓴 ※, *, 번호는 덱 기준 표기로 교체. 내용 유형 라벨("출처:", "산식:" 등)은 유지 (※ 표기 덱에서 라벨 앞에 직접 쓴 ※ 도 유지) |
+| footnotes | 각주 배열. 출처 행 위에 배치 (출처 행이 없으면 마지막 줄을 출처 행 위치에 배치). 빌드가 `meta.footnoteStyle` 의 ※, 번호, 라벨을 붙임. 항목 앞에 직접 쓴 ※, *, 번호는 덱 기준 표기로 교체. 내용 유형 라벨("출처:", "산식:" 등)은 유지 (※ 표기 덱에서 라벨 앞에 직접 쓴 ※ 도 유지). 주석 위첨자 덱은 본문의 `[^N]` 이 N 번째 항목과 대응하고 모든 항목에 번호를 붙임 |
 | footnoteLabel, sourceLabel | 이 슬라이드의 라벨 없는 주석(번호 표기 덱)과 출처 표기 없는 출처 행(두 표기 공통)에 붙는 라벨. `meta.labels.common` 보다 우선 |
 | footnoteInline | true 이면 이 슬라이드의 이어 쓰기 대상을 1문단으로 조판. 대상은 번호 표기 덱의 같은 라벨 주석(예: "Note: 1) A   2) B", 항목 사이는 공백 3칸)과 출처 행(예: "출처: A; B"). 번호 표기 덱의 다른 라벨 주석과 ※ 표기 덱의 주석은 대상에서 제외 (줄마다 각자의 라벨이나 ※ 를 붙이는 줄 나눔 형태 유지). 기본 false. 지정 조건은 `references/writing-rules.md` 주석 절. lint 와 build 가 지정 슬라이드 목록을 INFO 로 출력 |
 | pointLabel | 이 슬라이드 Key Point 밴드의 전용 라벨. 라벨 칸 형식 덱에서만 기재 (작성 원칙은 `references/writing-rules.md` Key Point 라벨 절). 생략하면 meta.pointLabel 사용. 라벨이 없으면 틴트 상자 형식 |
 | markerNote | 마커 우측 부제 (단위, 기준 시점 등) |
 | rfpTasks, moduleTasks, evalItems | 대응 ID 목록. lint 가 전수 대응과 배점 귀속을 검사 |
+| tracePages | 계획서 대응 표기 덱에서 이 슬라이드가 대응하는 쪽 범위. 등재 항목의 pages 범위 안의 값. 생략하면 등재 항목의 pages. 대응 항목이 1건인 슬라이드에 지정 (2건 이상의 슬라이드는 lint FAIL) |
+| traceTag | 대응 표기의 직접 지정 문구. 생략하면 빌드가 등재 내용으로 조판. 자동 문구가 한 줄을 넘는 슬라이드와 항목별 쪽 범위를 좁히는 슬라이드에 사용 (SKILL.md 대응 표기 절) |
 | allowCount | RFP 가 지정한 개수를 헤드라인에 쓸 때 true (숫자 선언 검사 예외) |
 | notes, digest | 발표자 노트, --digest 요약 문장 |
 | factSource | 회사 사실 정보의 출처. 사용자 제공 자료명이나 확인 일자 |
@@ -98,7 +102,7 @@
 - 제안 계열 storyboard(kind 가 proposal 로 시작하거나 meta.rfp 가 있는 storyboard)는 meta.rfp.tasks 가 필수 (없으면 lint FAIL)
 - 제안 계열 storyboard 의 structure 가 module 이면 meta.rfp.moduleTasks 도 필수 (없으면 lint FAIL)
 - 모듈 ID 는 moduleTasks id 의 접두(M1-T2 의 M1)로 정함
-- 모듈 개요 슬라이드의 template 은 module_overview 또는 module_overview 역할의 커스텀 슬라이드
+- 모듈 개요 슬라이드의 template 은 module_overview 또는 module_overview 역할의 추출 슬라이드
 - 모듈 개요 슬라이드의 moduleTasks 에는 해당 모듈 Task 전건을 나열
 - 모듈 개요 슬라이드의 moduleTasks 는 Task 슬라이드 출현 집계에서 제외
 - 수행조직도(org)와 투입인력표는 함께 배치

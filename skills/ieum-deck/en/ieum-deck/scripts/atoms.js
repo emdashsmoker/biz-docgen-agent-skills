@@ -1,6 +1,6 @@
 "use strict";
 // atoms.js
-// Atoms on top of pptxgenjs. Text, shapes, lines, tables, charts, images, the 4 band types and custom slide playback (playOwn).
+// Atoms on top of pptxgenjs. Text, shapes, lines, tables, charts, images, the 4 band types and extracted slide playback (playOwn).
 // Coordinates are in inches and colors are 6-digit tokens. Numeric constants come only from tokens.js.
 
 const T = require("./tokens.js");
@@ -82,9 +82,27 @@ function spanEm(s, bold, prev) {
 function scriptGapEm() {
   return METRICS ? T.METRIC.SCRIPT_GAP_EM : 0;
 }
+// Footnote superscript mark. [^N] in the body points to the Nth item of the slide footnotes (N starts at 1)
+// A footnote superscript deck (a number-style deck with meta.footnoteRef true) typesets it as the superscript "N)"; other decks do not typeset it (runsOf)
+const REF_MARK = /\[\^(\d+)\]/g;
+/** Characters typeset as the superscript. Same characters as the number mark of the bottom notes */
+const refLabel = (n) => `${n})`;
+/** Text with every [^N] removed (used where the content without the mark decides, such as table cell kind detection) */
+function refStrip(s) {
+  const t = String(s);
+  return t.includes("[^") ? t.replace(REF_MARK, "") : t;
+}
+/** Text for width and line count estimates. Replaces [^N] with the characters to be typeset ("N)" in a footnote superscript deck, an empty string in other decks)
+ *  A superscript renders smaller than body characters, so the width measured at body size is an estimate on the wider side */
+function refPlain(s) {
+  const t = String(s);
+  if (!t.includes("[^")) return t;
+  const on = noteState().ref;
+  return t.replace(REF_MARK, (m, n) => (on ? refLabel(n) : ""));
+}
 /** Width (em) of one-line text. Treated as text running from the start of a paragraph, including script boundary gaps */
 function textEm(s, bold) {
-  return spanEm(s, bold, SCRIPT.WEAK).em;
+  return spanEm(refPlain(s), bold, SCRIPT.WEAK).em;
 }
 // Breaks inside a word (follows LibreOffice 24.2 editeng ImpBreakLine and i18npool BreakIterator_CJK, BreakIterator_Unicode)
 // Besides spaces, the break point is chosen from the first character that passes the line width (m), and the script of the character right before m picks the rule
@@ -198,6 +216,7 @@ function wrapParagraph(para, cap, bold) {
 /** Number of lines at fontPt in a box of width widthIn */
 function estimateLines(str, widthIn, fontPt, bold) {
   if (!str) return 0;
+  str = refPlain(str);
   const cap = ((widthIn * 72) / fontPt) * (METRICS ? T.METRIC.SAFETY_LINES : T.METRIC.SAFETY);
   let lines = 0;
   for (const para of String(str).split("\n")) lines += wrapParagraph(para, cap, bold).lines;
@@ -206,6 +225,7 @@ function estimateLines(str, widthIn, fontPt, bold) {
 /** Places where LibreOffice splits a word caught at the line end in a box of width widthIn [{ word, cut }]. Same line breaking as estimateLines (words wider than the line are excluded) */
 function wordSplits(str, widthIn, fontPt, bold) {
   if (!str) return [];
+  str = refPlain(str);
   const cap = ((widthIn * 72) / fontPt) * (METRICS ? T.METRIC.SAFETY_LINES : T.METRIC.SAFETY);
   return String(str).split("\n").flatMap((para) => wrapParagraph(para, cap, bold).splits);
 }
@@ -224,17 +244,17 @@ function lineHeightIn(pt, ratio) {
 }
 /** Height of one paragraph line (inches): font line height (LINE_HEIGHT) x the paragraph line spacing multiple (lnSpc, pptxgenjs lineSpacingMultiple; 1 when absent)
  *  With lineRatio, that value is used as the line height ratio in place of the paragraph line spacing (table cells use TABLE_LINE_HEIGHT for row height judgments)
- *  Why: LibreOffice 24.2 sets NanumGothic lines at 1.2em x the line spacing multiple (135 multi-line paragraphs in custom slide renders measure 1.199-1.202em, proportional to spacing 0.8-1.5).
+ *  Why: LibreOffice 24.2 sets NanumGothic lines at 1.2em x the line spacing multiple (135 multi-line paragraphs in extracted slide renders measure 1.199-1.202em, proportional to spacing 0.8-1.5).
  *       Using lnSpc as the line height ratio measures a 100% spaced paragraph at 1.0em, 17% below the render.
- *       In renders of the sample custom slides with 684 substitutions at 100% spacing, this fix cuts overflow from 76 to 62 (16:9) and from 160 to 133 (4:3) */
+ *       In renders of the sample extracted slides with 684 substitutions at 100% spacing, this fix cuts overflow from 76 to 62 (16:9) and from 160 to 133 (4:3) */
 function paraLineIn(pt, p, lineRatio) {
   return lineRatio ? lineHeightIn(pt, lineRatio) : lineHeightIn(pt) * ((p && p.lnSpc) || 1);
 }
 
 const FIT_TOL_IN = 0.1; // Default height (inches) that fitParas still counts as fitting beyond the inner height (generated templates). PowerPoint tolerates overflow into the insets, so allow 0.1 inch
-/** Height (inches) text can spill into the insets without leaving the box. The fitParas tolerance for custom slide boxes. mg is [left, top, right, bottom] (inches)
+/** Height (inches) text can spill into the insets without leaving the box. The fitParas tolerance for extracted slide boxes. mg is [left, top, right, bottom] (inches)
  *  Top-aligned text spills downward, bottom-aligned upward, and middle-aligned splits both ways, so twice the smaller inset
- *  Why: in renders of the sample custom slides with 684 substitutions, the fixed 0.1 inch tolerance left 16 (16:9) and 30 (4:3) boxes above 11pt that spill 0.024-0.057 inch
+ *  Why: in renders of the sample extracted slides with 684 substitutions, the fixed 0.1 inch tolerance left 16 (16:9) and 30 (4:3) boxes above 11pt that spill 0.024-0.057 inch
  *       past the box (14pt two-line text in boxes with 0.019 inch insets, among others). With this tolerance overflow falls from 62 to 47 and from 133 to 105, all remaining at 11pt */
 function insetSlackIn(mg, va) {
   if (va === "top") return mg[3];
@@ -291,7 +311,7 @@ function fitParas(paras, innerW, innerH, minPt, lineRatio, tolIn) {
 }
 
 // ---------------------------------------------------------------- Default options
-const DEFAULT_MG_IN = [0.1, 0.05, 0.1, 0.05]; // OOXML bodyPr default insets (l,t,r,b). Fills insets missing in the custom slide source
+const DEFAULT_MG_IN = [0.1, 0.05, 0.1, 0.05]; // OOXML bodyPr default insets (l,t,r,b). Fills insets missing in the extracted slide source
 const TEXT_MG_IN = [0.075, 0.05, 0.075, 0.05]; // Insets of generated text boxes without explicit insets (l,t,r,b). Left plus right is 0.15
 /** Text box insets [left, top, right, bottom] (inches) → [left, top, right, bottom] (pt). Empty values take the default */
 function mgPt(mg) {
@@ -318,21 +338,23 @@ function lineOpt(ln, fallbackPt) {
 // ---------------------------------------------------------------- Text run list conversion
 // meta.footnoteStyle choices. The first value is the default (same list as FOOTNOTE_STYLES in lint.py)
 const NOTE_STYLES = ["number", "mark"];
-let NOTES = null; // Note style of the slide being set { style, labels: { note, source }, inline, markSource }. build.js sets it per slide
+let NOTES = null; // Note style of the slide being set { style, labels: { note, source }, inline, markSource, ref }. build.js sets it per slide
 /** Sets the slide note style. style is meta.footnoteStyle, labels are the note and source labels, inline is the slide footnoteInline,
  *  markSource is meta.footnoteSourceMark (a ※-style deck also puts ※ before the source line and source notes)
+ *  ref is the footnote superscript (meta.footnoteRef. Applied only in a number-style deck)
  *  With number, runsOf turns the ※ the author wrote into number-style marks */
-function setNoteStyle(style, labels, inline, markSource) {
-  NOTES = { style: NOTE_STYLES.includes(style) ? style : NOTE_STYLES[0], labels: labels || {}, inline: !!inline, markSource: !!markSource };
+function setNoteStyle(style, labels, inline, markSource, ref) {
+  const st = NOTE_STYLES.includes(style) ? style : NOTE_STYLES[0];
+  NOTES = { style: st, labels: labels || {}, inline: !!inline, markSource: !!markSource, ref: !!ref && st === NOTE_STYLES[0] };
 }
 /** Note style of the current slide. Called outside build.js without a setting, it is the default style with default labels */
 function noteState() {
-  return NOTES || { style: NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel"), source: LB.label("common", "sourceLabel") }, inline: false, markSource: false };
+  return NOTES || { style: NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel"), source: LB.label("common", "sourceLabel") }, inline: false, markSource: false, ref: false };
 }
 const LEAD_MARK = /^\s*※/;
 /** Paragraph conversion for a number-style deck. Consecutive paragraphs starting with ※ are a note group and get the noteBlock marks; a ※ inside a sentence is removed (e.g. "(※ 시안)" → "(시안)")
  *  A multi-line group hangs after the label. The box width is unknown, so only a single-item group joins the label and the text with a space
- *  Why: makes ※ that does not pass through the note functions (custom slide text, notes written in body cells, draft marks in titles) follow the style chosen at kickoff */
+ *  Why: makes ※ that does not pass through the note functions (extracted slide text, notes written in body cells, draft marks in titles) follow the style chosen at kickoff */
 function numberStyleParas(paras) {
   const textOf = (p) => (p.runs || []).filter((r) => !r.br).map((r) => r.t).join("");
   const copy = (p) => ({ ...p, runs: (p.runs || []).map((r) => ({ ...r })) });
@@ -392,7 +414,18 @@ function runsOf(paras, defaults) {
       if (prev && !prev.br && !r.br && prev.sz === r.sz && !!prev.b === !!r.b && prev.color === r.color && !!prev.u === !!r.u) prev.t += r.t;
       else merged.push({ ...r });
     });
-    merged.forEach((r, ri) => {
+    // Splits the footnote superscript mark [^N] into a superscript run with the size, color and weight of the preceding characters. Removes the mark in decks without footnote superscripts
+    const refOn = noteState().ref;
+    const parts = merged.some((r) => !r.br && r.t && r.t.includes("[^")) ? merged.flatMap((r) => {
+      if (r.br || !r.t || !r.t.includes("[^")) return [r];
+      return r.t.split(/(\[\^\d+\])/).filter(Boolean).map((piece) => {
+        const m = /^\[\^(\d+)\]$/.exec(piece);
+        if (!m) return { ...r, t: piece };
+        return refOn ? { ...r, t: refLabel(m[1]), sup: true } : null;
+      }).filter(Boolean);
+    }) : merged;
+    if (!parts.some((r) => !r.br)) parts.push({ t: "", sz: (merged.find((r) => !r.br) || {}).sz || d.sz || T.SIZE.body }); // A paragraph that held only the mark stays as an empty paragraph
+    parts.forEach((r, ri) => {
       if (r.br) return; // A line break run is handled as breakLine of the previous run
       const o = {
         fontSize: r.sz || d.sz || T.SIZE.body,
@@ -401,13 +434,14 @@ function runsOf(paras, defaults) {
         fontFace: face(r.b != null ? r.b : d.bold),
       };
       if (r.u) o.underline = { style: "sng" };
+      if (r.sup) o.superscript = true;
       // Paragraph properties go on the first run. Alignment and indent are copied to every run (pptxgenjs treats an alignment change or a bullet as a paragraph break)
       // finalize.py removes the extra pPr created per run
       const first = out.length === 0 || out[out.length - 1].options.breakLine;
       Object.assign(o, first ? pOpt : { align: pOpt.align, indentLevel: pOpt.indentLevel, lineSpacingMultiple: pOpt.lineSpacingMultiple });
-      const prev = merged[ri - 1];
+      const prev = parts[ri - 1];
       if (prev && prev.br) o.softBreakBefore = true; // A line break inside a paragraph (a:br) keeps numbering and alignment
-      if (ri === merged.length - 1 && !last) o.breakLine = true;
+      if (ri === parts.length - 1 && !last) o.breakLine = true;
       out.push({ text: r.t, options: o });
     });
   });
@@ -439,6 +473,7 @@ function text(slide, box, content, opt) {
     vert: o.vert,
     autoFit: false,
     wrap: o.wrap !== false,
+    objectName: o.name, // Text box that review tools find by name (TRACE_TAG)
   });
 }
 
@@ -944,8 +979,12 @@ function markerGlyph(pres, slide, S) {
 
 /**
  * Body slide band. mode: full (with marker) | noMarker | headerOnly
- * band = {secNo, secTitle, tracker, headline, marker}
+ * band = {secNo, secTitle, tracker, headline, marker, markerNote, trace}
+ * trace is the trace tag text (build.js composes it in a deck with meta.trace). Typeset in one line below the chapter tracker
  */
+// Shape name of the trace tag text box. check_layout.py excludes it from headline detection by this name (TRACE_TAG)
+// Why: the trace tag box is as wide as the band and in the A4 layout sits at the edge of the headline detection range, so position and width do not tell it from the headline
+const TRACE_TAG = "trace";
 function bodyBand(pres, slide, S, band, mode, opt) {
   const o = opt || {};
   const hl = band.headline || "";
@@ -957,6 +996,7 @@ function bodyBand(pres, slide, S, band, mode, opt) {
     text(slide, { x: S.secNo.x, y: S.secNo.y, w: S.secTitle.x + S.secTitle.w - S.secNo.x, h: S.secNo.h }, [{ align: "left", runs }], { valign: "middle", mg: [0, 0, 0, 0] });
   } else text(slide, S.secTitle, band.secTitle || "", { sz: T.SIZE.secTitle, color: T.COLOR.textDark, valign: "middle", mg: [0, 0, 0, 0] });
   text(slide, S.tracker, band.tracker || "", { sz: T.SIZE.tracker, color: T.COLOR.textDark, align: "right", valign: "middle", mg: [0, 0, 0, 0] });
+  if (band.trace) text(slide, S.trace, [{ align: "right", runs: [{ t: String(band.trace), sz: T.SIZE.trace, color: T.COLOR.textMuted }] }], { valign: "middle", mg: [0, 0, 0, 0], name: TRACE_TAG });
   if (mode === "headerOnly") return;
   const hlParas = o.accentHeadline ? headlineWithAccent(hl, o.accentHeadline) : parasFromString(hl, { sz: T.SIZE.headline, b: true, color: T.COLOR.textDark, align: "center" });
   text(slide, S.headline, hlParas, { valign: "middle", mg: [0, 0, 0, 0] });
@@ -1031,9 +1071,11 @@ function noteLeads() {
  *      A group with different labels keeps its own label on each line (a label is a line-head mark, so it is not placed mid-paragraph)
  *  leads holds the label before each line (an empty slot aligns after the label above, notePlan). lead is the first line's label. items is the number of items with text
  *  join is a source label group run on in one line (notePlan uses it when it fits the width)
+ *  slideNotes tells whether the items are the slide footnotes. Slide footnotes of a footnote superscript deck get numbers from 1) on every item, whatever the item count
+ *    ([^N] in the body points to the Nth item, so the array order and the typeset number must match. An author label in front of an item is typeset as content after the number)
  *  Why: removing the author's ※, * or number and adding the deck mark again keeps one note style in a deck wherever the note sits
  *       The author, who knows the content type of a note, sets the label; the build adds the deck note label only to items without one */
-function noteBlock(items, state) {
+function noteBlock(items, state, slideNotes) {
   const ns = state || noteState();
   const lb = ns.labels;
   const src0 = [].concat(items || []).map((t) => String(t == null ? "" : t).trim()).filter(Boolean);
@@ -1051,6 +1093,11 @@ function noteBlock(items, state) {
       return { lead: label, text };
     }).filter(Boolean);
     return { lead: null, leads: rows.map((r) => r.lead), lines: rows.map((r) => r.text), items: rows.length };
+  }
+  if (slideNotes && ns.ref && raw.length) {
+    USED_LEADS.add(lb.note);
+    const lines = raw.map((t, i) => `${i + 1})${ns.inline ? T.NOTE.NUM_BIND : " "}${t}`);
+    return { lead: lb.note, leads: [lb.note], lines: ns.inline ? [lines.join(" ".repeat(T.NOTE.INLINE_GAP))] : lines, items: raw.length };
   }
   const rows = raw.map((t) => splitLabel(t, lb)).filter((r) => r.text).map((r) => ({ label: r.label || lb.note, text: r.text }));
   if (!rows.length) return { lead: lb.note, leads: [], lines: [], items: 0 };
@@ -1150,8 +1197,8 @@ function pageNo(slide, S, n) {
   text(slide, S.pageNo, String(n), { sz: T.SIZE.pageNo, color: T.COLOR.textGray, align: "right", valign: "middle", mg: [0, 0, 0, 0] });
 }
 
-// ---------------------------------------------------------------- Custom slide playback
-// Line spacing multiples for substituted custom slide text (playOwn). Rendered line height is 1.2em x the multiple (paraLineIn)
+// ---------------------------------------------------------------- Extracted slide playback
+// Line spacing multiples for substituted extracted slide text (playOwn). Rendered line height is 1.2em x the multiple (paraLineIn)
 const OWN_LN_SPC_UNSET = 1; // Line spacing multiple of a paragraph with no line spacing in the source (OOXML default 100%)
 // Line spacing cap for substituted text expected to overflow its box. NanumGothic's default line height (1.2em); tighter source spacing is kept
 // Why: the earlier values (1.25 when unset, cap 1.05) read the multiple as a line height ratio, so paragraphs without line spacing were widened to 105%
@@ -1340,7 +1387,7 @@ function playOwn(pres, slide, ownSlideSrc, slots, ctx) {
     if (v0 === "") { skippedBoxes.push(raw); continue; }
     const paras = v0 != null ? substitute(a.paras, v0) : a.paras;
     // Substituted text is measured with the same minimum as shape() (body 11pt). With the 9pt minimum the substituted text stays at 11pt while only its same-size siblings shrink to 9pt
-    // (with the line height fix and 684 substitutions in the sample custom slides, the 9pt minimum newly takes 37 (16:9) and 51 (4:3) unsubstituted boxes below 11pt; this minimum takes none)
+    // (with the line height fix and 684 substitutions in the sample extracted slides, the 9pt minimum newly takes 37 (16:9) and 51 (4:3) unsubstituted boxes below 11pt; this minimum takes none)
     const r = shrinkRatio(a, paras, v0 != null ? T.SIZE.BODY_MIN : T.SIZE.OWN_MIN);
     const key = sizeKey(a, paras);
     ratioBySize[key] = Math.min(ratioBySize[key] == null ? 1 : ratioBySize[key], r);
@@ -1612,4 +1659,4 @@ function substitute(paras, value) {
   });
 }
 
-module.exports = { footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };
+module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };

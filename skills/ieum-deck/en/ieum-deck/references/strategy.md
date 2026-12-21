@@ -17,6 +17,7 @@
 | 실행과제 | 이행과제, 세부과제 | RFP Ⅱ-3 |
 ```
 
+- When the RFP lists requirements with IDs, use the RFP IDs in place of the [T1] style IDs and carry over the ID, category and name of each requirement as written (carry the details over as sub-lines under each requirement)
 - Key wording is engagement names, output names, stage names and subject names the RFP uses (15 or fewer)
 - Register key wording in `meta.rfp.wording` of the storyboard
 - lint checks the appearance of variant spellings as FAIL

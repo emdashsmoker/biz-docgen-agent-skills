@@ -2,7 +2,7 @@
 // templates.js
 // 슬롯 템플릿. storyboard 의 template 이름으로 호출되며 slots(또는 panels, blocks) 값을 밴드 아래 본문에 조판한다.
 // 좌표는 tokens.scaled(layout) 의 본문 영역을 기준으로 계산하며 항목 수(모듈 2-5, Task 2-6, 열 2-4, 행 가변)에 따라 재배치한다.
-// 커스텀 슬라이드를 등록한 경우 own:N 템플릿(atoms.playOwn)이 원본 좌표로 재생하고, 본 파일은 내용에 따라 배치가 바뀌는 템플릿을 담당한다.
+// 추출 슬라이드를 등록한 경우 own:N 템플릿(atoms.playOwn)이 원본 좌표로 재생하고, 본 파일은 내용에 따라 배치가 바뀌는 템플릿을 담당한다.
 
 const T = require("./tokens.js");
 const A = require("./atoms.js");
@@ -367,7 +367,7 @@ function tableMetrics(tb, w, szOpt) {
   const colOf = (i) => tb.rows.map((r) => r[i]).filter(inCol);
   const listCols = Array.from({ length: ncol }, (_, i) => tb.rows.some((r, ri) => inCol(r[i]) && isBulletCell(tb, ri, i, r[i])));
   const isNum = (t) => /^[\d.,%+\-~ ]+$/.test(t);
-  const textsOf = (i) => colOf(i).map((c) => cellList(c).join(" ")).filter(Boolean);
+  const textsOf = (i) => colOf(i).map((c) => A.refStrip(cellList(c).join(" ")).trim()).filter(Boolean); // 주석 위첨자 지정([^N])을 뺀 내용으로 열 종류를 판별
   // 자료 열 종류: 하베이 볼, 숫자, 두 글자 이하 기호 (그 외 열은 문구 열)
   const kindOf = (ts) => (!ts.length ? "" : ts.every(isHarvey) ? "harvey" : ts.every(isNum) ? "num" : ts.every((t) => t.length <= DATA_CELL_MAX_CHARS) ? "code" : "");
   const dataCols = listCols.map((l, i) => (l ? "" : kindOf(textsOf(i))));
@@ -504,7 +504,7 @@ function chevronRow(ctx, slide, box, steps, opt) {
 /** 슬라이드 하단 주석 영역의 표기와 줄 수 { notes, src, noteLines, srcLines }. 본문 하단(body)과 조판(source)이 같은 계산을 씀 */
 function bottomNotes(ctx, sb) {
   const S = ctx.S, sz = T.SIZE.note;
-  const notes = A.notePlan(A.noteBlock(sb.footnotes), S.bodyW, sz);
+  const notes = A.notePlan(A.noteBlock(sb.footnotes, undefined, true), S.bodyW, sz); // 슬라이드 각주 (주석 위첨자 덱은 모든 항목에 번호)
   const src = sb.source ? A.notePlan(A.sourceBlock(sb.source, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
   return { notes, src, noteLines: notes.lines, srcLines: src.lines };
 }
@@ -563,10 +563,11 @@ function calloutW(ctx, text, w0, maxW) {
   return w;
 }
 /** 슬라이드의 주석 표기. style 은 meta.footnoteStyle (미지정이면 number), 라벨은 슬라이드 footnoteLabel, sourceLabel, meta.labels.common, 기본값 순
- *  inline 은 슬라이드 footnoteInline (주석과 출처 행을 1문단으로 이어 씀), markSource 는 meta.footnoteSourceMark (※ 표기 덱의 출처에도 ※). build.js 가 슬라이드마다 atoms.setNoteStyle 로 등록 */
+ *  inline 은 슬라이드 footnoteInline (주석과 출처 행을 1문단으로 이어 씀), markSource 는 meta.footnoteSourceMark (※ 표기 덱의 출처에도 ※)
+ *  ref 는 주석 위첨자 (meta.footnoteRef. 번호 표기 덱에서만 본문의 [^N] 을 위첨자로 조판). build.js 가 슬라이드마다 atoms.setNoteStyle 로 등록 */
 function noteStyle(ctx) {
   const sb = ctx.sb || {};
-  return { style: (ctx.meta && ctx.meta.footnoteStyle) || A.NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel", sb.footnoteLabel), source: LB.label("common", "sourceLabel", sb.sourceLabel) }, inline: sb.footnoteInline === true, markSource: !!(ctx.meta && ctx.meta.footnoteSourceMark) };
+  return { ref: !!(ctx.meta && ctx.meta.footnoteRef === true), style: (ctx.meta && ctx.meta.footnoteStyle) || A.NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel", sb.footnoteLabel), source: LB.label("common", "sourceLabel", sb.sourceLabel) }, inline: sb.footnoteInline === true, markSource: !!(ctx.meta && ctx.meta.footnoteSourceMark) };
 }
 /** 상자 아래 주석의 문단 구성과 줄 수 (atoms.noteBlock, notePlan). w 는 주석 상자 폭 */
 function boxNote(v, w) {

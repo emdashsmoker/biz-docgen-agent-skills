@@ -1,13 +1,14 @@
 # 템플릿 목록
 
-- 템플릿은 파라메트릭 템플릿, composite 템플릿, free 템플릿, 커스텀 슬라이드 템플릿(`own:N`)으로 구분
+- 템플릿은 파라메트릭 템플릿, composite 템플릿, free 템플릿, 추출 슬라이드 템플릿(`own:N`)으로 구분
 - 파라메트릭 템플릿은 표지, 목차, 배경과 목적, 추진전략, 모듈 개요, 일정, 수행조직처럼 구조가 정해진 슬라이드를 담당
 - composite 템플릿은 칸 격자와 블록으로 분석과 방법론 슬라이드를 담당 (구성 견본은 `references/recipes.md` 의 레시피)
 - free 템플릿은 템플릿과 레시피로 담기지 않는 도식을 좌표 비율로 직접 배치
-- 커스텀 슬라이드 템플릿은 커스텀 슬라이드를 등록한 경우에만 사용 (`references/custom-slides.md`)
+- 추출 슬라이드 템플릿은 추출 슬라이드를 등록한 경우에만 사용 (`references/extracted-slides.md`)
 - 밴드 필드는 모든 본문 템플릿 공통 (secNo, section, chapter, headline, marker, source, accent)
     + accent 는 헤드라인 키워드 강조를 적용한 덱에서만 기재 (SKILL.md 헤드라인 절)
     + 본문의 제목과 첫 줄은 marker 와 같은 문구를 반복하지 않음 (`references/writing-rules.md` 표기 절)
+    + 대응 표기는 `meta.trace` 를 지정한 덱에서 빌드가 `rfpTasks` 의 등재 내용으로 조판 (직접 지정은 `traceTag`, 쪽 범위는 `tracePages`. SKILL.md 대응 표기 절)
 - 판형은 `meta.layout` 으로 지정
 - 판형별 좌표는 빌더가 환산
 - 견본의 문구 분량은 16:9 기준 (좁은 판형의 문구 분량은 SKILL.md 디자인 시스템의 판형 항목)
@@ -172,6 +173,8 @@
 |---|---|---|
 | common | pointLabel (슬라이드 pointLabel 과 meta.pointLabel 이 우선. 빈 문자열이면 라벨 칸 없는 틴트 상자 형식) | "" (빈 문자열) |
 | common | company (슬라이드 company 와 meta.company 가 우선) | 회사명 |
+| common | traceRequirement (요구사항 대응 표기의 머리말. 괄호 제목 형태로 고유번호 앞에 조판) | (요구사항) |
+| common | tracePages (계획서 대응 표기의 쪽 표기 형식. `{p}` 는 쪽 범위) | {p}쪽 |
 | common | footnoteLabel (번호 표기 덱에서 작성자가 라벨을 쓰지 않은 주석에 붙는 라벨. 같은 위치의 라벨 없는 주석 2개 이상은 첫 줄 라벨 뒤에 1) 2) 를 붙임. 슬라이드 footnoteLabel 이 우선) | Note: |
 | common | sourceLabel (출처 표기 없이 시작하는 출처 행에 붙는 라벨. 두 표기 공통. footnoteSourceMark 를 지정한 ※ 표기 덱은 라벨 대신 ※ 를 붙임. 줄 나눔 출처는 둘째 출처부터 출처 표기 뒤에 정렬. 슬라이드 sourceLabel 이 우선) | Source: |
 | cover | label | 제안발표자료 |
@@ -211,7 +214,7 @@
 - 회사명은 내용이므로 `meta.company` 로 지정. 미지정 시 자리 표시는 `common.company` 라벨 (기본 "회사명")
 - 라벨 슬롯이 아닌 고정 문구는 내용이 비었을 때만 나타나는 자리 표시와 언어와 무관한 번호 기호
     + 이미지 자리 상자의 문구(이미지, 사진, 표본 화면, 산출물 화면, 로고)와 인력 자리 표기([인력A], [인력])는 내용을 채우면 사라짐
-    + 커스텀 슬라이드의 빈 이미지 슬롯 대체 문구([기관명], "접수 → 검토 → 승인 → 처리 → 통보", 원본 문구에 "파쇄" 가 있을 때의 설명 문구)와 빈 차트 슬롯의 견본 항목(항목 A, B, C)도 슬롯을 채우면 사라짐
+    + 추출 슬라이드의 빈 이미지 슬롯 대체 문구([기관명], "접수 → 검토 → 승인 → 처리 → 통보", 원본 문구에 "파쇄" 가 있을 때의 설명 문구)와 빈 차트 슬롯의 견본 항목(항목 A, B, C)도 슬롯을 채우면 사라짐
     + 목차 로마 숫자(Ⅰ-Ⅹ, XI, XII), 원 숫자(①-⑩), 1., 1-1., 1) 번호, ※ 표시는 고정
 
 ### 영문 라벨 예시
@@ -221,7 +224,7 @@
 
 ```json
 {"meta": {"labels": {
- "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:"},
+ "common": {"company": "Company name", "footnoteLabel": "Note:", "sourceLabel": "Source:", "traceRequirement": "(Requirement)", "tracePages": "p. {p}"},
  "cover": {"label": "Proposal"},
  "contents": {"title": "Contents"},
  "end": {"title": "Thank you"},

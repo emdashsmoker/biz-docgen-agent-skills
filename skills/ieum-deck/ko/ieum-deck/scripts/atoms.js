@@ -1,6 +1,6 @@
 "use strict";
 // atoms.js
-// pptxgenjs 위의 원자 요소. 텍스트, 도형, 선, 표, 차트, 이미지와 밴드 4종, 커스텀 슬라이드 재생(playOwn).
+// pptxgenjs 위의 원자 요소. 텍스트, 도형, 선, 표, 차트, 이미지와 밴드 4종, 추출 슬라이드 재생(playOwn).
 // 좌표 단위는 인치, 색상은 tokens 의 6자리. 수치 상수는 tokens.js 에서만 가져온다.
 
 const T = require("./tokens.js");
@@ -82,9 +82,27 @@ function spanEm(s, bold, prev) {
 function scriptGapEm() {
   return METRICS ? T.METRIC.SCRIPT_GAP_EM : 0;
 }
+// 주석 위첨자 지정. 본문의 [^N] 은 슬라이드 footnotes 의 N 번째 항목을 가리킴 (N 은 1부터)
+// 주석 위첨자 덱(meta.footnoteRef 가 true 인 번호 표기 덱)은 위첨자 "N)" 으로 조판하고 그 밖의 덱은 조판하지 않음 (runsOf)
+const REF_MARK = /\[\^(\d+)\]/g;
+/** 위첨자로 조판하는 글자. 하단 주석의 번호 표기와 같은 글자 */
+const refLabel = (n) => `${n})`;
+/** [^N] 을 모두 뺀 문구 (표 셀 종류 판별처럼 지정 표기를 뺀 내용으로 판단하는 자리에 사용) */
+function refStrip(s) {
+  const t = String(s);
+  return t.includes("[^") ? t.replace(REF_MARK, "") : t;
+}
+/** 폭과 줄 수 추정용 문구. [^N] 을 조판될 글자로 교체 (주석 위첨자 덱은 "N)", 그 밖의 덱은 빈 문자열)
+ *  위첨자는 본문 글자보다 작게 렌더되므로 본문 크기의 폭으로 잰 값은 실제 폭보다 넓은 쪽의 추정 */
+function refPlain(s) {
+  const t = String(s);
+  if (!t.includes("[^")) return t;
+  const on = noteState().ref;
+  return t.replace(REF_MARK, (m, n) => (on ? refLabel(n) : ""));
+}
 /** 한 줄 문구의 폭(em). 문단 첫머리부터 이어지는 문구로 보고 계열 경계 간격을 포함 */
 function textEm(s, bold) {
-  return spanEm(s, bold, SCRIPT.WEAK).em;
+  return spanEm(refPlain(s), bold, SCRIPT.WEAK).em;
 }
 // 어절 안 줄바꿈 (LibreOffice 24.2 editeng ImpBreakLine 과 i18npool BreakIterator_CJK, BreakIterator_Unicode 를 따름)
 // 공백 외에도 줄 폭을 처음 넘는 글자(m)에서 끊을 위치를 정하며, m 바로 앞 글자의 계열로 규칙이 갈림
@@ -198,6 +216,7 @@ function wrapParagraph(para, cap, bold) {
 /** widthIn 폭 상자에서 fontPt 로 차지하는 줄 수 */
 function estimateLines(str, widthIn, fontPt, bold) {
   if (!str) return 0;
+  str = refPlain(str);
   const cap = ((widthIn * 72) / fontPt) * (METRICS ? T.METRIC.SAFETY_LINES : T.METRIC.SAFETY);
   let lines = 0;
   for (const para of String(str).split("\n")) lines += wrapParagraph(para, cap, bold).lines;
@@ -206,6 +225,7 @@ function estimateLines(str, widthIn, fontPt, bold) {
 /** widthIn 폭 상자에서 줄 끝에 걸린 어절을 LibreOffice 가 나누는 곳 [{ word, cut }]. estimateLines 와 같은 줄바꿈 계산 (줄 폭보다 넓은 어절은 제외) */
 function wordSplits(str, widthIn, fontPt, bold) {
   if (!str) return [];
+  str = refPlain(str);
   const cap = ((widthIn * 72) / fontPt) * (METRICS ? T.METRIC.SAFETY_LINES : T.METRIC.SAFETY);
   return String(str).split("\n").flatMap((para) => wrapParagraph(para, cap, bold).splits);
 }
@@ -224,17 +244,17 @@ function lineHeightIn(pt, ratio) {
 }
 /** 문단 한 줄의 높이(인치): 글꼴 줄 높이(LINE_HEIGHT) x 문단 줄 간격 배수(lnSpc, pptxgenjs lineSpacingMultiple. 없으면 1)
  *  lineRatio 를 주면 문단 줄 간격 대신 그 값을 줄 높이 비율로 씀 (표 셀은 행 높이 추정용 TABLE_LINE_HEIGHT)
- *  Why: LibreOffice 24.2 는 나눔고딕 줄을 1.2em x 줄 간격 배수로 조판 (커스텀 슬라이드 렌더의 여러 줄 문단 135개가 1.199-1.202em, 줄 간격 0.8-1.5배에 비례).
+ *  Why: LibreOffice 24.2 는 나눔고딕 줄을 1.2em x 줄 간격 배수로 조판 (추출 슬라이드 렌더의 여러 줄 문단 135개가 1.199-1.202em, 줄 간격 0.8-1.5배에 비례).
  *       lnSpc 를 줄 높이 비율로 쓰면 줄 간격 100% 문단을 1.0em 으로 재어 렌더보다 17% 낮게 추정함.
- *       줄 간격 100% 견본 커스텀 슬라이드에 치환 684건을 넣은 렌더에서 이 계산으로 고치면 넘침이 76건에서 62건(16:9), 160건에서 133건(4:3)으로 줄어듦 */
+ *       줄 간격 100% 견본 추출 슬라이드에 치환 684건을 넣은 렌더에서 이 계산으로 고치면 넘침이 76건에서 62건(16:9), 160건에서 133건(4:3)으로 줄어듦 */
 function paraLineIn(pt, p, lineRatio) {
   return lineRatio ? lineHeightIn(pt, lineRatio) : lineHeightIn(pt) * ((p && p.lnSpc) || 1);
 }
 
 const FIT_TOL_IN = 0.1; // fitParas 가 안쪽 높이를 넘어도 맞는 것으로 보는 높이(인치)의 기본값 (생성 템플릿). PowerPoint 는 여백 안 넘침을 허용하므로 0.1인치 허용
-/** 글이 상자 밖으로 나가지 않고 여백 안으로 넘칠 수 있는 높이(인치). 커스텀 슬라이드 상자의 fitParas 허용치. mg 는 [좌, 상, 우, 하](인치)
+/** 글이 상자 밖으로 나가지 않고 여백 안으로 넘칠 수 있는 높이(인치). 추출 슬라이드 상자의 fitParas 허용치. mg 는 [좌, 상, 우, 하](인치)
  *  위 정렬은 아래로, 아래 정렬은 위로, 가운데 정렬은 위아래로 나뉘어 넘치므로 작은 여백의 2배
- *  Why: 견본 커스텀 슬라이드에 치환 684건을 넣은 렌더에서 0.1인치 고정 허용은 글꼴이 11pt 보다 큰 채 상자 밖으로 0.024-0.057인치 넘친 상자를
+ *  Why: 견본 추출 슬라이드에 치환 684건을 넣은 렌더에서 0.1인치 고정 허용은 글꼴이 11pt 보다 큰 채 상자 밖으로 0.024-0.057인치 넘친 상자를
  *       16건(16:9), 30건(4:3) 남김 (여백 0.019인치 상자의 14pt 2줄 등). 이 허용치로 바꾸면 넘침이 62건에서 47건, 133건에서 105건으로 줄고 남은 넘침은 모두 11pt */
 function insetSlackIn(mg, va) {
   if (va === "top") return mg[3];
@@ -291,7 +311,7 @@ function fitParas(paras, innerW, innerH, minPt, lineRatio, tolIn) {
 }
 
 // ---------------------------------------------------------------- 기본 옵션
-const DEFAULT_MG_IN = [0.1, 0.05, 0.1, 0.05]; // OOXML bodyPr 기본 inset (l,t,r,b). 커스텀 슬라이드 원문에 없는 여백 값을 채움
+const DEFAULT_MG_IN = [0.1, 0.05, 0.1, 0.05]; // OOXML bodyPr 기본 inset (l,t,r,b). 추출 슬라이드 원문에 없는 여백 값을 채움
 const TEXT_MG_IN = [0.075, 0.05, 0.075, 0.05]; // 여백을 지정하지 않은 생성 글 상자의 여백 (l,t,r,b). 좌우 합 0.15
 /** 글 상자 여백 [좌, 상, 우, 하](인치) → [좌, 상, 우, 하](pt). 빈 값은 기본 여백 */
 function mgPt(mg) {
@@ -318,21 +338,23 @@ function lineOpt(ln, fallbackPt) {
 // ---------------------------------------------------------------- 텍스트 실행 목록 변환
 // meta.footnoteStyle 선택지. 첫 값이 기본 (lint.py 의 FOOTNOTE_STYLES 와 같은 목록)
 const NOTE_STYLES = ["number", "mark"];
-let NOTES = null; // 조판 중인 슬라이드의 주석 표기 { style, labels: { note, source }, inline, markSource }. build.js 가 슬라이드마다 설정
+let NOTES = null; // 조판 중인 슬라이드의 주석 표기 { style, labels: { note, source }, inline, markSource, ref }. build.js 가 슬라이드마다 설정
 /** 슬라이드의 주석 표기 지정. style 은 meta.footnoteStyle, labels 는 주석 라벨과 출처 라벨, inline 은 슬라이드 footnoteInline,
  *  markSource 는 meta.footnoteSourceMark (※ 표기 덱에서 출처 행과 출처 주석에도 ※ 를 붙임)
+ *  ref 는 주석 위첨자 (meta.footnoteRef. 번호 표기 덱에서만 적용)
  *  number 이면 runsOf 가 작성자가 직접 쓴 ※ 를 번호 표기로 바꿈 */
-function setNoteStyle(style, labels, inline, markSource) {
-  NOTES = { style: NOTE_STYLES.includes(style) ? style : NOTE_STYLES[0], labels: labels || {}, inline: !!inline, markSource: !!markSource };
+function setNoteStyle(style, labels, inline, markSource, ref) {
+  const st = NOTE_STYLES.includes(style) ? style : NOTE_STYLES[0];
+  NOTES = { style: st, labels: labels || {}, inline: !!inline, markSource: !!markSource, ref: !!ref && st === NOTE_STYLES[0] };
 }
 /** 현재 슬라이드의 주석 표기. build.js 밖에서 불러 지정이 없으면 기본 표기와 기본 라벨 */
 function noteState() {
-  return NOTES || { style: NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel"), source: LB.label("common", "sourceLabel") }, inline: false, markSource: false };
+  return NOTES || { style: NOTE_STYLES[0], labels: { note: LB.label("common", "footnoteLabel"), source: LB.label("common", "sourceLabel") }, inline: false, markSource: false, ref: false };
 }
 const LEAD_MARK = /^\s*※/;
 /** 번호 표기 덱의 문단 변환. ※ 로 시작하는 연속 문단은 주석 묶음으로 보고 noteBlock 표기를 붙이고, 문장 중간의 ※ 는 뺌 (예: "(※ 시안)" → "(시안)")
  *  여러 줄 묶음은 라벨 뒤 위치에 맞춰 내어 씀. 상자 폭을 모르므로 1항목 묶음만 라벨과 내용을 공백으로 이음
- *  Why: 커스텀 슬라이드 원문, 본문 칸에 직접 쓴 주석, 제목의 시안 표시처럼 주석 함수를 거치지 않는 ※ 도 착수 질의에서 고른 표기를 따르게 함 */
+ *  Why: 추출 슬라이드 원문, 본문 칸에 직접 쓴 주석, 제목의 시안 표시처럼 주석 함수를 거치지 않는 ※ 도 착수 질의에서 고른 표기를 따르게 함 */
 function numberStyleParas(paras) {
   const textOf = (p) => (p.runs || []).filter((r) => !r.br).map((r) => r.t).join("");
   const copy = (p) => ({ ...p, runs: (p.runs || []).map((r) => ({ ...r })) });
@@ -392,7 +414,18 @@ function runsOf(paras, defaults) {
       if (prev && !prev.br && !r.br && prev.sz === r.sz && !!prev.b === !!r.b && prev.color === r.color && !!prev.u === !!r.u) prev.t += r.t;
       else merged.push({ ...r });
     });
-    merged.forEach((r, ri) => {
+    // 주석 위첨자 지정 [^N] 을 앞 글자와 같은 크기, 색, 굵기의 위첨자 run 으로 나눔. 주석 위첨자 덱이 아니면 지정 표기를 뺌
+    const refOn = noteState().ref;
+    const parts = merged.some((r) => !r.br && r.t && r.t.includes("[^")) ? merged.flatMap((r) => {
+      if (r.br || !r.t || !r.t.includes("[^")) return [r];
+      return r.t.split(/(\[\^\d+\])/).filter(Boolean).map((piece) => {
+        const m = /^\[\^(\d+)\]$/.exec(piece);
+        if (!m) return { ...r, t: piece };
+        return refOn ? { ...r, t: refLabel(m[1]), sup: true } : null;
+      }).filter(Boolean);
+    }) : merged;
+    if (!parts.some((r) => !r.br)) parts.push({ t: "", sz: (merged.find((r) => !r.br) || {}).sz || d.sz || T.SIZE.body }); // 지정 표기만 있던 문단은 빈 문단으로 유지
+    parts.forEach((r, ri) => {
       if (r.br) return; // 줄바꿈 run 은 앞 run 의 breakLine 으로 처리
       const o = {
         fontSize: r.sz || d.sz || T.SIZE.body,
@@ -401,13 +434,14 @@ function runsOf(paras, defaults) {
         fontFace: face(r.b != null ? r.b : d.bold),
       };
       if (r.u) o.underline = { style: "sng" };
+      if (r.sup) o.superscript = true;
       // 문단 속성은 첫 run 에 부여. 정렬과 들여쓰기는 모든 run 에 복사 (pptxgenjs 는 정렬 변화나 bullet 출현을 문단 분리 신호로 삼음)
       // run 마다 생기는 여분의 pPr 는 finalize.py 가 제거
       const first = out.length === 0 || out[out.length - 1].options.breakLine;
       Object.assign(o, first ? pOpt : { align: pOpt.align, indentLevel: pOpt.indentLevel, lineSpacingMultiple: pOpt.lineSpacingMultiple });
-      const prev = merged[ri - 1];
+      const prev = parts[ri - 1];
       if (prev && prev.br) o.softBreakBefore = true; // 문단 안 줄바꿈(a:br)은 번호와 정렬을 유지
-      if (ri === merged.length - 1 && !last) o.breakLine = true;
+      if (ri === parts.length - 1 && !last) o.breakLine = true;
       out.push({ text: r.t, options: o });
     });
   });
@@ -439,6 +473,7 @@ function text(slide, box, content, opt) {
     vert: o.vert,
     autoFit: false,
     wrap: o.wrap !== false,
+    objectName: o.name, // 검수 도구가 이름으로 찾는 글 상자 (TRACE_TAG)
   });
 }
 
@@ -944,8 +979,12 @@ function markerGlyph(pres, slide, S) {
 
 /**
  * 본문 슬라이드 밴드. mode: full(마커 있음) | noMarker | headerOnly
- * band = {secNo, secTitle, tracker, headline, marker}
+ * band = {secNo, secTitle, tracker, headline, marker, markerNote, trace}
+ * trace 는 대응 표기 문구 (build.js 가 meta.trace 를 지정한 덱에서 구성). 장 추적기 아래에 1줄로 조판
  */
+// 대응 표기 글 상자의 도형 이름. check_layout.py 가 이 이름으로 헤드라인 탐지에서 제외 (TRACE_TAG)
+// Why: 대응 표기 상자는 폭이 밴드 폭 전체이고 A4 판형에서는 헤드라인 탐지 구간의 경계에 놓여 위치와 폭으로는 헤드라인과 구분되지 않음
+const TRACE_TAG = "trace";
 function bodyBand(pres, slide, S, band, mode, opt) {
   const o = opt || {};
   const hl = band.headline || "";
@@ -957,6 +996,7 @@ function bodyBand(pres, slide, S, band, mode, opt) {
     text(slide, { x: S.secNo.x, y: S.secNo.y, w: S.secTitle.x + S.secTitle.w - S.secNo.x, h: S.secNo.h }, [{ align: "left", runs }], { valign: "middle", mg: [0, 0, 0, 0] });
   } else text(slide, S.secTitle, band.secTitle || "", { sz: T.SIZE.secTitle, color: T.COLOR.textDark, valign: "middle", mg: [0, 0, 0, 0] });
   text(slide, S.tracker, band.tracker || "", { sz: T.SIZE.tracker, color: T.COLOR.textDark, align: "right", valign: "middle", mg: [0, 0, 0, 0] });
+  if (band.trace) text(slide, S.trace, [{ align: "right", runs: [{ t: String(band.trace), sz: T.SIZE.trace, color: T.COLOR.textMuted }] }], { valign: "middle", mg: [0, 0, 0, 0], name: TRACE_TAG });
   if (mode === "headerOnly") return;
   const hlParas = o.accentHeadline ? headlineWithAccent(hl, o.accentHeadline) : parasFromString(hl, { sz: T.SIZE.headline, b: true, color: T.COLOR.textDark, align: "center" });
   text(slide, S.headline, hlParas, { valign: "middle", mg: [0, 0, 0, 0] });
@@ -1031,9 +1071,11 @@ function noteLeads() {
  *      라벨이 서로 다른 묶음은 줄마다 각자 라벨을 유지 (라벨은 줄 머리에 놓이는 표기이므로 문단 중간에 두지 않음)
  *  leads 는 줄마다 앞에 붙는 라벨 (빈 칸은 앞줄 라벨 뒤 위치에 정렬, notePlan). lead 는 첫 줄 라벨. items 는 내용 있는 항목 수
  *  join 은 출처 라벨 묶음을 1줄로 이은 문구 (notePlan 이 폭에 들어가면 사용)
+ *  slideNotes 는 슬라이드 각주(footnotes) 여부. 주석 위첨자 덱의 슬라이드 각주는 항목 수와 관계없이 모든 항목에 1) 부터 번호를 붙임
+ *    (본문의 [^N] 이 N 번째 항목을 가리키므로 배열 순번과 조판 번호가 같아야 함. 항목 앞의 작성자 라벨은 번호 뒤의 내용으로 조판)
  *  Why: 작성자가 붙인 ※, *, 번호를 떼고 덱 기준 표기를 다시 붙여 주석 위치와 관계없이 한 덱의 표기를 하나로 유지
  *       라벨은 주석의 내용 유형을 아는 작성자가 정하며 빌드는 라벨이 없는 항목에만 덱 주석 라벨을 붙임 */
-function noteBlock(items, state) {
+function noteBlock(items, state, slideNotes) {
   const ns = state || noteState();
   const lb = ns.labels;
   const src0 = [].concat(items || []).map((t) => String(t == null ? "" : t).trim()).filter(Boolean);
@@ -1051,6 +1093,11 @@ function noteBlock(items, state) {
       return { lead: label, text };
     }).filter(Boolean);
     return { lead: null, leads: rows.map((r) => r.lead), lines: rows.map((r) => r.text), items: rows.length };
+  }
+  if (slideNotes && ns.ref && raw.length) {
+    USED_LEADS.add(lb.note);
+    const lines = raw.map((t, i) => `${i + 1})${ns.inline ? T.NOTE.NUM_BIND : " "}${t}`);
+    return { lead: lb.note, leads: [lb.note], lines: ns.inline ? [lines.join(" ".repeat(T.NOTE.INLINE_GAP))] : lines, items: raw.length };
   }
   const rows = raw.map((t) => splitLabel(t, lb)).filter((r) => r.text).map((r) => ({ label: r.label || lb.note, text: r.text }));
   if (!rows.length) return { lead: lb.note, leads: [], lines: [], items: 0 };
@@ -1150,8 +1197,8 @@ function pageNo(slide, S, n) {
   text(slide, S.pageNo, String(n), { sz: T.SIZE.pageNo, color: T.COLOR.textGray, align: "right", valign: "middle", mg: [0, 0, 0, 0] });
 }
 
-// ---------------------------------------------------------------- 커스텀 슬라이드 재생
-// 커스텀 슬라이드 치환 문구의 줄 간격 배수 (playOwn). 렌더 줄 높이는 1.2em x 줄 간격 배수 (paraLineIn)
+// ---------------------------------------------------------------- 추출 슬라이드 재생
+// 추출 슬라이드 치환 문구의 줄 간격 배수 (playOwn). 렌더 줄 높이는 1.2em x 줄 간격 배수 (paraLineIn)
 const OWN_LN_SPC_UNSET = 1; // 원문에 줄 간격이 없는 문단의 줄 간격 배수 (OOXML 기본값 100%)
 // 상자를 넘길 것으로 보이는 치환 문구의 줄 간격 상한. 나눔고딕 기본 줄 높이(1.2em)이며 원문 줄 간격이 더 좁으면 그대로 둠
 // Why: 이전 값(줄 간격 없음 1.25, 상한 1.05)은 줄 간격 배수를 줄 높이 비율로 본 값이라 줄 간격 없는 문단을 105% 로 넓혀 조판함
@@ -1340,7 +1387,7 @@ function playOwn(pres, slide, ownSlideSrc, slots, ctx) {
     if (v0 === "") { skippedBoxes.push(raw); continue; }
     const paras = v0 != null ? substitute(a.paras, v0) : a.paras;
     // 치환 문구는 shape() 와 같은 하한(본문 11pt)으로 잼. 9pt 하한으로 재면 치환 문구는 11pt 에 머물고 같은 크기의 형제 상자만 9pt 까지 줄어듦
-    // (줄 높이를 고친 빌더로 견본 커스텀 슬라이드에 치환 684건을 넣으면 치환하지 않은 상자 37개(16:9), 51개(4:3)가 새로 11pt 미만이 되고 이 하한이면 0개)
+    // (줄 높이를 고친 빌더로 견본 추출 슬라이드에 치환 684건을 넣으면 치환하지 않은 상자 37개(16:9), 51개(4:3)가 새로 11pt 미만이 되고 이 하한이면 0개)
     const r = shrinkRatio(a, paras, v0 != null ? T.SIZE.BODY_MIN : T.SIZE.OWN_MIN);
     const key = sizeKey(a, paras);
     ratioBySize[key] = Math.min(ratioBySize[key] == null ? 1 : ratioBySize[key], r);
@@ -1612,4 +1659,4 @@ function substitute(paras, value) {
   });
 }
 
-module.exports = { footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };
+module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };

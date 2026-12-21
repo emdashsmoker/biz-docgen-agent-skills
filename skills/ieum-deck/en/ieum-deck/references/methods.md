@@ -15,6 +15,8 @@
     + (Framework-based) National R&D performance evaluation response, R&D program planning review response and R&D program planning apply the type skeleton as the default (the framework sets the skeleton and wording)
     + (Conditional framework) IT planning applies the framework procedure if it is a statutory ISP
     + (Discretionary) Management strategy, organization diagnosis, new business discovery, facility feasibility, support program performance analysis and problem solving use the type skeleton as a reference example (the structure differs by contracting agency and engagement)
+- For IT projects, identify the project type first with `references/it-project.md`. The IT planning section of this document is the module skeleton for informatization planning and requirements definition
+- The criteria for R&D plan presentations are in `references/rnd-plan.md` (including presentations of project plans that borrow the R&D plan form)
 - A statutory ISP is the preliminary ISP for building an information system above a set amount
 - Judge statutory ISP status by the governing law, program budget size and output list
 - A statutory ISP uses the procedure and output names of the institutional ISP as is (check the current standard at kickoff)
@@ -33,7 +35,7 @@
 | Program planning | New program planning, pre-planning, detailed planning, feasibility, R&D program planning review response, planning report, planning research tasks of R&D budgets | Planning report, logic model, goal and indicator system |
 | Performance analysis and evaluation | Performance analysis, performance evaluation response, self-evaluation, management evaluation, indicator development, evaluation system improvement | Performance analysis report, self-evaluation report, indicator system |
 | Problem solving | Fact-finding survey, trend survey, demand survey, task discovery, improvement plan, institutional improvement, process improvement, service improvement | Current state diagnosis results, improvement plan, candidate task pool |
-| IT planning | ISP, ISMP, intelligent information society master plan, IT strategic plan, system build planning | Target system architecture, implementation plan, budget estimate |
+| IT planning | ISP, ISMP, intelligent information society master plan, IT strategic plan, system build planning, system build, operation and maintenance | Target system architecture, implementation plan, budget estimate (the outputs of system build and operation and maintenance are in `references/it-project.md`) |
 | Support program operation | Business support program operation, commercialization support, startup support, open calls for workforce training operators | Program design document, performance indicators and evidence, budget execution plan |
 | R&D plan presentation | Open calls for new national R&D projects (designated, item-designated, free calls), R&D plan presentation evaluation | R&D plan, yearly goals and evaluation indicators, governance, R&D budget |
 | Non-R&D open call presentation | Pilot programs, consulting programs, voucher programs, demand-based support programs, consortium calls | Business plan, plan per execution division, performance indicators, budget |
@@ -255,6 +257,15 @@ M4 목표모델 설계 (target model design)                                    
 M5 통합 이행계획 수립 (integrated implementation plan development)             Implementation task definition, priorities, phased roadmap, total build cost estimate, effect analysis
 ```
 
+- Module skeleton for requirements definition (information system master plan and the like. Check the module names against the guide current at the time of writing)
+
+```
+M1 방향성 수립 (direction setting)                                              Project scope and goals, direction
+M2 업무 및 정보기술 요건 분석 (business and IT requirements analysis)           Business requirements, IT requirements, current state analysis
+M3 정보시스템 구조 및 요건 정의 (system structure and requirements definition)  Target structure, information system requirements specification, requirements traceability table
+M4 구축사업 이행방안 수립 (build project implementation planning)               Build project plan, budgeting, draft RFP
+```
+
 - (Statutory ISP judgment) Check the governing law, program budget size and output list (IT strategic plan, draft RFP, etc.) of the RFP
 - If the judgment is unclear, confirm with the user in the kickoff questions
 - (What the framework sets for statutory targets) The 5-stage skeleton (environment analysis, current state analysis, informatization vision and strategy development, target model design, integrated implementation plan), the requirement classification system, budget estimation criteria (software project cost estimation guide) and public IT security design (national network security framework grade classification)
@@ -268,7 +279,7 @@ M5 통합 이행계획 수립 (integrated implementation plan development)      
 - Split requirements into functional, non-functional, technical and project support requirements and assign IDs
 - The requirement (요구사항) and specification (요건) terms in output names use the guide text as is (e.g. 업무 요구사항 분석서, 정보시스템 요건 기술서)
 - Present the budget estimate as an estimation basis table naming an official standard such as the software project cost estimation guide and its year
-- Pure software development projects are outside the scope of the IT planning skeleton
+- System build and operation and maintenance use the structure units of `references/it-project.md` (requirement groups, service areas and operation tasks)
 - (Common practice for IT proposals) The usual chapters of an ISP proposal summary are strategy and methodology, project execution, project management and project support
     + Strategy and methodology consist of program understanding, strategy and methodology
     + Project execution consists of organization and staff, and execution measures
@@ -285,6 +296,7 @@ M5 통합 이행계획 수립 (integrated implementation plan development)      
     + SYR, FUR, PER, SER, QUR, SIR, UIR, DAR, SOR, COR are format examples
     + Codes designated by the contracting agency take priority over the format examples
     + Register the RFP requirement codes in the 00_rfp.md key wording and use them as is
+    + When the RFP lists requirements with IDs, register each ID as written in the RFP in the id of `meta.rfp.tasks` (Requirement matching section of `references/it-project.md`)
     + If the RFP has no codes, use only the category names
 - Public IT security design uses the wording of the national network security framework (N2SF) grade classification (confidential C, sensitive S, open O) and procedure (preparation, grade classification, threat identification, security measures, adequacy assessment and adjustment) as is
 - Security measures per grade (network separation, web isolation, content disarm of incoming documents, leak prevention, access rights) follow the spelling of the contracting agency security guidelines first
@@ -313,42 +325,8 @@ M5 운영 및 집행 (operation and execution)                                 G
 
 ## R&D plan presentation (open calls for new national R&D projects)
 
-```
-1 필요성 (need)                         Background and policy trends, technology status and problems, ripple effects
-2 목표와 내용 (goals and content)        Final goal, goals per phase and year, evaluation items and indicators, yearly research content
-3 추진전략과 체계 (strategy and governance)   Strategy, consortium composition and roles per organization, collaboration and risk management
-4 연구수행 역량 (research capability)   Capabilities of lead and participating organizations, track records of the principal investigator and researchers, infrastructure
-5 활용과 사업화 (use and commercialization)   Outcome use plan, commercialization strategy, expected effects
-6 연구개발비와 보안 (R&D budget and security) R&D budget by cost item, safety and security measures plan
-```
-
-- The numbers are the chapter numbers of the plan items
-- The section structure uses the chapter structure of the plan
-- The execution units are years and detailed tasks, so section titles take the `[1차년도]` and `[세부과제 1]` formats
-- The coverage check for technology development projects is full coverage of the plan items (`meta.structure` value plan)
-- List the plan items in `meta.rfp.tasks` and match them with the slides' `rfpTasks`
-- A plan item without a matching slide is a lint FAIL
-- (Planning research exception) Survey and planning tasks commissioned under R&D budgets and frameworks (technology development planning research, pre-planning, detailed planning) design the work content as modules and Tasks
-    + The document form and table of contents follow the R&D plan
-    + The content design uses the program planning skeleton (M1 policy and environment analysis, M2 existing program and case analysis, M3 goal system and logic model development, M4 securing feasibility)
-    + Place modules and Tasks inside the research content item of the plan
-    + Apply the module overview and full Task coverage rules
-    + Judgment signals are 기획연구, 사전기획, 상세기획 or 기획과제 in the engagement name and a planning report as output
-- The presentation follows the item order of the RFP and the evaluation table as is
-- The chapters and sections of the table of contents are plan items set by the framework, so place all plan items as they are
-- Yearly content covers every year of the program period
-- Put the matching page number of the R&D plan on each slide
-- Present the final goal as quantitative evaluation indicators (item, unit, target value, measurement method, comparison with the world's best level)
-- Put phases and years in one table for yearly goals and link them to outputs
-- Number the lead organization and joint organizations of a consortium
-- Show the tasks and participating researchers of each organization together
-- For projects evaluated before, place a table contrasting the findings with how they were reflected
-- The contrast table carries the numbers of the slides where they were reflected
-- Contrast the technology level with comparison targets (leading domestic and overseas organizations, competing platforms) in figures
-- Present the R&D budget as allocation by cost item and yearly execution
-- Personnel costs and research facility costs carry their calculation basis
-- Security projects place the security grade, access control and data management procedure on a separate slide
-- (Matching layouts) purpose, scope, features, strategy, logic_model, goal_hierarchy, roadmap, governance_tree, gantt, org, pm_profile, infra_tiles, security_plan
+- The project nature identification, structure units, plan trace tags and per-chapter content criteria are in `references/rnd-plan.md`
+- The chapter structure and volume of the contents are in the R&D plan presentation section of `references/skeletons.md`
 
 ## Non-R&D open call presentation (pilot, consulting, voucher, demand-based support programs)
 
@@ -371,9 +349,13 @@ M5 운영 및 집행 (operation and execution)                                 G
 - Place an effectiveness verification plan and a test verification plan in each division
 - Programs split into demand and supply (vouchers, pilots) present the demand organizations and supply companies separately
 - Show the role split between demand organizations and supply companies in a table
+- An example structure for programs that divide demand and supply is the status and needs of the demand organization, the capability and track record of the supply company, the execution content and goals, and the governance with schedule and budget
+- Mark output examples made before execution as drafts
 - Present the target system and adoption plan as an architecture diagram and a phased adoption procedure
 - Market and demand evidence carries source and year
 - Growth rates state their calculation basis
 - Present outcomes as quantitative indicators (counts, sales, employment, market entry) together with the diffusion path
 - An RFP item without a matching slide is a lint FAIL
-- (Matching layouts) purpose, scope, strategy, process, company_profile, target_model, poc_plan, goal_hierarchy, key_numbers, funding_plan, gantt, org, report_plan
+- When the original project plan is provided, apply the plan trace tag to each slide (Plan matching section of `references/rnd-plan.md`)
+- A presentation of a project plan that borrows the R&D plan form also applies the Borrowing the R&D plan form section of `references/rnd-plan.md`
+- (Matching layouts) purpose, scope, strategy, process, company_profile, target_model, poc_plan, goal_hierarchy, key_numbers, funding_plan, budget_plan, gantt, org, report_plan
