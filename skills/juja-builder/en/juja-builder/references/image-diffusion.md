@@ -34,6 +34,9 @@
     + Keep the elements to a minimum (omissions and placement errors grow with the number of elements)
     + Check that the usual impression of the subject points the same way as the message
     + To change the subject, go back to the original message and choose another one
+- (Real geography and places) Leave maps that show geography, regional landmarks, and the look of real places out of the subjects to draw (a diffusion model draws the form and position of a real subject differently from the facts and distorts the information of the document)
+    + For a message about a region or a place, build a generic scene that points to no specific region, and put the names of the region and the place in the caption and the body text
+    + For an image whose brief names real geography or a real place as the subject, follow the brief and state the parts drawn differently from the facts in the reply
 - (Composition) Choose the icon type or the scene type, whichever fits the insertion place
     + (Icon type) One object in the middle of the frame on a plain background. It fits illustrations in the body
     + (Scene type) A scene of 2-3 common subjects with one time of day and one color family. It fits covers, divider pages, and backgrounds
@@ -51,7 +54,7 @@
 - (Art style) Name the art style by technique (watercolor illustration, flat vector illustration, digital painting, photorealistic, and so on). A technique name is reflected better than an abstract style expression
 - (Color) Name the color family of the brief directly by color names
 - (Length) Write the elements needed for recognition as concrete noun phrases. Check the prompt length limit and the recommended form (keyword list or sentences) of the generation means at run time and apply them
-- (Illustrations without text) Build a scene without text. Replace the specific information of the document, such as organization names, project names, and personal names, with generic nouns
+- (Illustrations without text) Build a scene without text. Replace the specific information of the document, such as organization names, project names, personal names, and region names, with generic nouns
 - (Text and diagrams included) Specify the text to show in the figure in quotation marks, exactly as the brief writes it, and state the language, position, and number of the texts. Describe a diagram in order: elements, placement, and connections. Keep the number of texts to an amount that the check can compare in full
 - (Excluded elements) Name the elements to exclude, such as watermarks, signatures, frames, and text that was not specified, in the way the generation means supports (a negative prompt and so on)
 - (Frame) Set the aspect ratio and the background. When the generation means does not support the ratio of the brief, generate at the nearest ratio and crop to the ratio of the brief within the range that keeps the subject whole
@@ -78,6 +81,7 @@
 | Body count | a body whose number of fingers, toes, arms, or legs differs from the real one. Fingers stuck or clumped so that they cannot be counted one by one |
 | Body form | a joint direction that does not match the pose, a body whose outline breaks or blends into clothes or the background, distorted features of an animal |
 | Connection and structure | a broken glasses frame or strap, tangled wheel spokes, a distorted machine structure, a roof floating without columns, misaligned repeated windows |
+| Real subjects | a map that was not specified, a landmark of a specific region, or a look that reads as a real place |
 | Frame elements | unintended traces of text, a fake signature, a watermark, a frame or border, paper texture, a halo or round ornament, misaligned reflections and grids |
 | Text and diagram | for an image in the text and diagrams included range, typos, missing or duplicated texts, missing diagram elements and connections |
 
