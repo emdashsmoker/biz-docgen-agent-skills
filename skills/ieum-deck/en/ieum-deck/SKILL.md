@@ -257,26 +257,29 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 23. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
     + (Off choice) Builds images from the files the user provided and the images adopted from the originals
     + (On choice) Fixes an image list in the step 3 structure confirmation, then makes the images and inserts them
-    + (Production location) Ask with the on choice. Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history (the subagent feature of the execution environment, a separate session and so on)
+    + (Sub-options) Present the production location, image style, prompt handling and image color as choices in the same question set as this item and ask them all at once. State the relation of the sub-options in the question, and apply the answers to a deck where the user chose on
+    + (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history (the subagent feature of the execution environment, a separate session and so on)
     + (Note for delegation) With the delegation choice, state that the records of image production stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
     + (Note for main session production) With the main session production choice, state that the records of image production take up the working context of the main session, so the quality of text, images and typesetting can drop together
-    + (Image style) Ask with the on choice. Choose flat (default), dimensional, diffusion model or user-designated means
+    + (Checking the means) Check the delegation means of the execution environment before asking. In an execution environment without a means, mark the reason on the delegation choice and present main session production as the default
+    + (Image style) Choose flat (default), dimensional, diffusion model or user-designated means
     + (Flat choice) Flat diagrams built from solid fills and simple shapes
     + (Dimensional choice) Diagrams that show depth with overlapping color areas, soft shadows and 3D shapes
     + (Diffusion model choice) Photo-like or illustration-like images drawn by an image generation model
-    + (User-designated means choice) Images made in the style of a drawing skill or tool that the user names
-    + (Prompt handling) Ask with the diffusion model choice. Placeholder (default) or external route generation
+    + (User-designated means choice) Images made in the style of a drawing skill or tool that the user names. The user enters the name of the means with the choice
+    + (Prompt handling) A sub-option of the diffusion model under the image style. Ask it in the same question set as the image style, and apply the answer to a deck where the user chose the diffusion model. Placeholder (default) or external route generation
     + (Placeholder choice) Puts a placeholder figure that holds the generation prompt at the image position, and the user generates the image and replaces it
-    + (External route generation choice) Generates the image through an image generation skill, MCP tool, API and so on that the user names. State the call cost of the external service and that the prompt is sent outside
-    + (Image color) Ask with the on choice. Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme)
+    + (External route generation choice) Generates the image through an image generation skill, MCP tool, API and so on that the user names. The user enters the name of the route with the choice. The cap on regenerating a defective image is three attempts per image, and the user enters another number with the choice. State the call cost of the external service and that the prompt is sent outside
+    + (Image color) Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme. The user enters color codes or color names with the choice)
     + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
     + (Style files) `references/image-flat.md` and `references/image-dimensional.md` are read by the execution unit that `references/images.md` names
 24. (Image collection) Off (default) or on. The extra feature that collects outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research and inserts them. Ask it as an item separate from image generation
     + (Off choice) Builds images from the files the user provided and the images adopted from the originals
     + (On choice) Collects images whose source quality and usage terms are confirmed by web search and inserts them with their sources. State that the user makes the final confirmation of the usage rights of collected images
-    + (Collection location) Ask with the on choice. Subagent delegation (default) or main session collection. With the delegation choice, state that the records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
+    + (Collection location) A sub-option of on. Present it as choices in the same question set as this item, ask it at once, and apply the answer to a deck where the user chose on. Subagent delegation (default) or main session collection
+    + (Note for delegation) With the delegation choice, state that the records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
+    + (Checking the means) In an execution environment without a delegation means, present the choices in the same way as the check of the means in item 23
     + (When on is chosen) Read and apply the Image collection section and the Image review and insertion section of `references/images.md` right after the answers arrive
-
 ## Company facts
 
 - (Scope) Bidder overview, organization and team expertise, similar projects, staff careers, financials, certifications
