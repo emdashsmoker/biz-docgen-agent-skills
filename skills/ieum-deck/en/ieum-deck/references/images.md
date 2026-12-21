@@ -7,33 +7,39 @@
 
 - Image generation is the extra feature that makes new images (diagrams, illustrations, and so on) that carry the message of a slide and inserts them in the slides
 - (Condition) Perform it only in a deck where the user chose on in kickoff question 23. The default is off. In a deck with it off, build images from the files the user provided and the images adopted under the Reusing source images section of SKILL.md. When the user asks for it during the work, ask at that point only the setting items below that the request leaves out
-- (Setting items) Ask the production location, image style, prompt handling, and image color at once as choices in the same question set as on or off. Take the values that the user enters, such as the name of a means, the name of a generation route, and color values, in the same question set. Apply the default choice to an item the user leaves unanswered, and ask once more only for the entered values that the answer leaves out, all together
+- (Setting items) Ask the production location, diagram style, diffusion model images, diffusion model range, and image color at once as choices in the same question set as on or off. Take the values that the user enters, such as the name of a means, the name of a generation route, and color values, in the same question set. Apply the default choice to an item the user leaves unanswered, and ask once more only for the entered values that the answer leaves out, all together
 - (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history (the subagent feature of the execution environment, a separate session, and so on)
     + (Note for delegation) Give the reason for the recommendation with the delegation choice of the kickoff questions. The records of drawing code, rendering, and redrawing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
     + (Note for main session production) Give the reason it is not recommended with the main session production choice of the kickoff questions. The records of image production take up the working context of the main session, so the quality of text, figures, and typesetting can drop together
     + (Checking the means) Check the delegation means before asking and reflect it in the choices (kickoff question 23 of SKILL.md). When the delegation means becomes unusable during the work, tell the user and proceed with main session production or off, whichever the user chooses
-- (Image style) Choose one of flat (default), dimensional, diffusion model, and user-designated means. Ask with a one-line explanation of the look and the fitting content of each choice
+- (Production means) Images are made by two means, code drawing and a diffusion model. The diagram style sets the look of code drawing, and the diffusion model images item sets whether and how a diffusion model is used. The two items are chosen separately, and one deck can use both means. Treat an answer that turns both items off as image generation off
+- (Diagram style) The look of diagrams drawn with code. Choose one of flat (default), dimensional, user-designated means, and off. It fits images that carry information that must be exact, such as terms, values, and relations
     + (Flat) Flat diagrams built from solid fills and simple geometric shapes. The production standards are in references/image-flat.md
     + (Dimensional) Diagrams that show depth with wide color areas, overlapping shapes, soft shadows, and 3D shapes. The production standards are in references/image-dimensional.md
-    + (Diffusion model) Photo-like or illustration-like images drawn by an image generation model. They fit scenes, objects, and moods without text or values
-    + (User-designated means) Figures made in the style of a production means that the user names (a drawing skill or tool installed in the execution environment, and so on). Take the name of the means from the answer to the kickoff questions
+    + (User-designated means) Images made in the style of a production means that the user names (a drawing skill or tool installed in the execution environment, and so on). Take the name of the means from the answer to the kickoff questions
+    + (Off) Makes only diffusion model images, without code drawing
 - (Reading the style files) image-flat.md and image-dimensional.md are files read by the execution unit that makes images in that style
     + (Delegated work) The main session leaves both files unread and writes the path of the one file of the chosen style in the brief
     + (Main session production) The main session reads the one file of the chosen style right before making the first image
     + (Reason) The style standards are needed only for production. An execution unit that reads the standards of both styles can mix the looks of the figures
-- (Prompt handling) Applies when the user chose the diffusion model. Placeholder (default) or external route generation
-    + (Placeholder) Insert a placeholder figure at the figure position and provide the generation prompt. The user generates the image with the prompt and replaces the placeholder figure
+- (Diffusion model images) Photo-like or illustration-like images drawn by an image generation model. Choose one of off (default), placeholder, and external route generation. They fit example images that show a concept or a mood
+    + (Placeholder) Insert a placeholder figure at the image position and provide the generation prompt. The user generates the image with the prompt and replaces the placeholder figure
     + (External route generation) Generate the image by entering the prompt into the generation route that the user names (an image generation skill of the execution environment, an MCP tool, an API, and so on). Take the name of the route and the cap on regeneration attempts from the answer to the kickoff questions. The default cap is three attempts per image
     + (Note for the external route) With the external route generation choice, state the call cost of the external service and that the prompt is sent outside
+- (Diffusion model range) The range of content put in diffusion model images. It applies when the user chose placeholder or external route generation. Illustrations without text (default) or text and diagrams included
+    + (Illustrations without text) Shows scenes, objects, and moods without text or values. Put the information that needs text in the caption and the slide body
+    + (Text and diagrams included) A choice for work that uses a high-performance image generation model that draws Korean text and diagrams accurately. Specify the text to show in the image and the composition of the diagram in the prompt, and compare every character of the result with the slide
 - (Image color) Deck color theme (default) or user-specified colors
     + (Deck color theme) Apply the colors of the color theme chosen in kickoff question 6. Look up the color values in the theme palette of `scripts/tokens.js` and write them in the brief (base color, chart base color, accent color, and so on)
     + (User-specified colors) Apply the color or palette that the user names regardless of the theme. A free palette of several colors is allowed. Take the color values from the answer to the kickoff questions
 - (Fixing the targets) Fix the slides for images as an image list in the step 3 structure confirmation
-    + (Image list) The columns are number, slide, message, and form (diagram, illustration, and so on). Write it as a table in 00_storyline.md and get user approval together with the storyline
+    + (Image list) The columns are number, slide, message, form (diagram, illustration, and so on), and production means (code drawing or diffusion model). Write it as a table in 00_storyline.md and get user approval together with the storyline
     + (Selection criteria) Typeset the diagrams, tables, and charts that templates and recipes can produce as editable shapes. Assign images to the places of diagrams that templates and recipes can hardly express (architecture diagrams, concept diagrams, and so on) and of illustrations
     + (Message) One judgment statement derived from the headline of that slide. One image carries one message
     + (Number) Set it to fit the volume and the volume cap of the deck. Put an image named as a hero element at the top of the list
-    + (Places for diffusion model images) Assign them to illustration places that show a concept or a mood. For evidence places that show the real thing, such as track records, sites, people, and products, use photos that the user provided (a generated scene can be read as evidence of the real thing)
+    + (Assigning the production means) In work that uses both code drawing and a diffusion model, assign a means to each image. Assign images whose terms, values, and relations must be exact (diagrams and so on) to code drawing, and example images that show a concept or a mood (illustrations, scenes, and so on) to the diffusion model. In work where text and diagrams included was chosen for the range, images that hold text and diagrams can also go to the diffusion model
+    + (Charts) Typeset a chart that shows data values as a chart block (an editable chart with lengths proportional to the values)
+    + (Evidence places) For evidence places that show the real thing, such as track records, sites, people, and products, use photos that the user provided (a scene generated by a diffusion model can be read as evidence of the real thing)
 - (Production timing) Make an image in step 4 after the content of its slide is complete (the order that keeps the terms and values of the image equal to the slide). Finish the review of every image before the step 6 build
 - (Brief) The document handed to the execution unit in delegation, external route generation, and production with a user-designated means. The execution unit cannot see the current conversation history, so write every item below. Several images can go in one brief
 
@@ -45,24 +51,25 @@
 | Insertion place | Headline and body gist of the slide, caption, insertion width (mm), aspect ratio |
 | Text | Font, minimum font size (pt), recommended size of plain labels (pt), deck language |
 | Color | Color values of the theme or the user-specified colors, accent color, background color |
-| Style | For flat and dimensional, the absolute path of the one style file and the instruction to read only that file. For the diffusion model, the prompt, the generation route, and the cap on regeneration attempts. For a user-designated means, the name of the means |
+| Production means | For code drawing, the absolute path of the one diagram style file and the instruction to read only that file (for a user-designated means, the name of the means). For the diffusion model, the prompt, the range, the generation route, and the cap on regeneration attempts |
 | Output | PNG format, pixel width, saving of the drawing source |
 | Reply | File path, defaults applied, result for each review item of the style file, points made differently from the brief, unchecked items |
 
 - (Values for the brief) The insertion width and ratio are the width and height of the image block that holds the image. Check the block size in the build result and write it in mm converted from inches (`inches × 25.4`). The font is the body typeface of the deck. The minimum font size is the minimum of the body-level font sizes in the design system. The pixel width is about 300 dpi at the insertion width (`insertion width (mm) ÷ 25.4 × 300`)
 - (Diffusion model prompt) The main session writes the prompt from the message of the image list
     + (Composition) List concrete noun phrases in the order of subject, composition, art style, color, and background. Build one scene from 1-3 subjects
-    + (Reflecting the limits of diffusion models) A diffusion model does not draw text, numbers, logos, charts, or exact counts and placements accurately. Build the prompt as a scene without text, and put the information that needs text in the caption and the slide body
-    + (Excluded elements) Name the elements to exclude, such as text, watermarks, and signatures, in the way the generation means supports (a negative prompt and so on)
-    + (Color and art style) Name the color family of the image color item by color names. Use the same art style phrase and color phrase in every prompt of one deck (one look across the figures)
+    + (Writing for illustrations without text) A diffusion model is unstable at reproducing text, numbers, logos, charts, and exact counts and placements. Build the prompt as a scene without text, and replace the specific information of the deck, such as organization names, project names, and personal names, with generic nouns. Put the information that needs text in the caption and the slide body
+    + (Writing for text and diagrams included) Specify the text to show in the image in quotation marks, exactly as the slide writes it, and state the language, position, and number of the texts. Describe a diagram in order: elements, placement, and connections. Keep the number of texts to an amount that the review can compare in full
+    + (Excluded elements) Name the elements to exclude, such as watermarks, signatures, and text that was not specified, in the way the generation means supports (a negative prompt and so on)
+    + (Color and art style) Name the color family of the image color item by color names. Use the same art style phrase and color phrase in every prompt of one deck (one look across the images)
     + (Frame) Set the aspect ratio and the background (a plain background and so on)
-    + (Language) Write in the language that the generation means recommends. Write in English when the recommended language cannot be confirmed
-    + (Generic nouns) Write the prompt with generic nouns. Put the specific information of the deck, such as organization names, project names, and personal names, in the caption and the slide body
+    + (Language) Write in the language that the generation means recommends. Write in English when the recommended language cannot be confirmed. Specify the text to show in its original language
 - (Placeholder figure) A PNG file with the same aspect ratio as the image to generate. Make it with code and write the image number, the gist of the figure, and the prompt on a pale background
     + Set it in the `src` of the image block in the storyboard like a normal image (the ratio is the same, so the layout holds when the user replaces the image)
     + Deliver the prompt list file (image_prompts.md in the image folder) with the delivery files. The columns are number, slide, message, prompt, and aspect ratio
 - (External route generation) The execution unit generates the image by entering the prompt of the brief into the named route
-    + The execution unit views the result and compares it with the elements of the prompt. When a defect exists (traces of text, distorted forms, a cut-off subject, and so on), it adjusts the prompt and regenerates within the cap
+    + The execution unit views the result and compares it with the elements of the prompt. When a defect exists (unintended traces of text, distorted forms, a cut-off subject, and so on), it adjusts the prompt and regenerates within the cap
+    + For an image in the text and diagrams included range, it compares every text and value with the notation of the brief character by character. Switch an image whose notation does not match within the cap to code drawing or a placeholder and tell the user the reason
     + When the route cannot be used (missing means, permission denial, failed call, and so on), switch that image to a placeholder and tell the user the reason
 - (User-designated means) The execution unit loads the named means and makes the figure from the message and content of the brief. The look follows the standards of that means, and the inserted size, minimum font size, and deck language follow the brief
     + When the named means is missing from the execution environment, tell the user and proceed with flat or off, whichever the user chooses
@@ -72,10 +79,11 @@
 
 ## Image collection
 
-- Image collection is the extra feature that collects outside images that support the content of the slides (project concept diagrams, policy system diagrams, site photos, maps, and so on) during material research and inserts them in the slides. It is an item separate from image generation. The two items can be applied together
+- Image collection is the extra feature that collects outside images that support the content of the slides (project concept diagrams, policy system diagrams, site photos, maps, and so on) during material research and inserts them in the slides. It is an item separate from image generation. The two items can each be applied alone or together
 - (Condition) Perform it only in a deck where the user chose on in kickoff question 24. The default is off. Collection uses web search, so state the use of web search with the on choice. In work where web search is not allowed and in an execution environment without a web search means, skip collection and state the fact in the kickoff reply
-- (Setting item) Ask the collection location at once as choices in the same question set as on or off. Subagent delegation (default) or main session collection. The meaning of a subagent and the check of the means are the same as for the production location in the Image generation section
+- (Setting item) Ask the collection location at once as choices in the same question set as on or off. Subagent delegation (default) or main session collection. A subagent is a separate execution unit that does not share the current conversation history (the subagent feature of the execution environment, a separate session, and so on)
     + (Note for delegation) Give the reason with the delegation choice. The records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
+    + (Checking the means) Check the delegation means before asking and reflect it in the choices. In an execution environment without a means, proceed with main session collection
 - (Collection targets) Collect the images needed for the places of the target list. Write the target list before material research. The columns are number, slide, content to support, and content of the image needed
 - (Collection criteria) Check every criterion below for each image
     + (Source quality) Confirm the publisher of the material that carries the image and collect from primary materials with editorial and fact-checking procedures. Such materials are official publications of central and local governments, public agencies, official statistics, public research institutes, international organizations, peer-reviewed journals, standards bodies, professional research firms, and so on
@@ -100,14 +108,15 @@
     + (Content match) Do the terms, organization names, values, units, and reference dates of the image match the notation of the slide
     + (Editing) Does the aspect ratio fit the image block, and does the text read at or above the minimum font size at the inserted size. Do the caption, the cell title, and the text inside the image avoid repeating the same content
     + (Look) Are the chosen style, colors, font, and deck language applied, and is the look unified with the other images of the deck
-    + (Defects) Is the image free of overflowing or clipped text, overlapping elements, broken characters, and low resolution. Is a diffusion model image free of traces of text, distorted forms, and watermarks
+    + (Defects) Is the image free of overflowing or clipped text, overlapping elements, broken characters, and low resolution. Is a diffusion model image free of unintended traces of text, distorted forms, and watermarks
+    + (Text of diffusion model images) For an image in the text and diagrams included range, does every text and value match the notation of the slide character by character
     + (Collected images) Is every item of the collection list recorded, and does the content of the image support the content of its slide
 - (Action) For an image that does not pass, request or make it again with the defect and the direction of the fix. Build a place that still does not pass after that from the blocks of templates and recipes and tell the user
 - (Handling) Handle an image that passed the review by the same rules as an image the user provided. Set its path in the `src` of an image block of composite or free, and apply the Image captions item of the Design system section of SKILL.md to the caption. It can also be chosen as the picture form of a hero element
 - (Source) Insert a generated image without a source. A collected image is an image taken from outside, so write its source in the source line of the slide in the form `organization or author (year), material name` (write it regardless of the choice for the source omission judgment)
 - (Check after the build) Check the slides that hold images on the PNGs of the step 8 visual review. The items are the four sides of the image, the gap from neighboring blocks, the balance between the text size in the image and the slide body text, and the hero element in the blur check
 - (Completion report) Write each item below in one line
-    + The number of generated images, the style, and the production location
+    + The number of generated images (split into code drawing and diffusion model), the diagram style, and the production location
     + The number of placeholder figures and the path of the prompt list file. Guide the user to replace each one with the generated image in PowerPoint
     + The number of collected images and the path of the collection list file. The numbers of the images whose usage terms are unconfirmed. The note that the user makes the final confirmation of usage rights
     + The slides built from other blocks because the image did not pass the review
