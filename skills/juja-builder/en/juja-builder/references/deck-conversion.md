@@ -74,7 +74,7 @@ python3 <SKILL>/scripts/proposal.py deck deck_file workspace
 ## Figure Selection
 
 - Figures come from embedded images and page captures. Photos, logos, maps, and chart images are embedded images that `deck` extracted (`발표자료/img/` and manifest.json). Diagrams drawn with shapes and text boxes are page captures (`figure`)
-- Apply the selection criteria and user confirmation procedure of the SKILL.md Reusing Source Images section as is. The model writes a candidate list (file or page, type, insertion point, draft caption) based on the manifest and thumbnail sheets. This list is included in the step 2 approval request. Insert only the items the user adopts
+- Apply the selection criteria and user confirmation procedure of the SKILL.md Reusing Source Images section as is. In work with image extraction applied (extraction only and both in the kickoff questions), the model writes a candidate list (file or page, type, insertion point, draft caption) based on the manifest and thumbnail sheets. This list is included in the step 2 approval request. Insert only the items the user adopts
 - If the same figure exists as both an embedded image and a page capture, prefer the embedded image, which keeps the original resolution. If the embedded image is split into pieces, use the page capture
 
 ### Diagram Capture
