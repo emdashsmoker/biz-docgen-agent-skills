@@ -29,18 +29,36 @@ Changelog rules
 
 ## 2026-12-21
 
+### blockwriter
+- Added the image generation item to the plan questions of step 1 (off by default, asked in one pass with the production location, the diagram style (flat, dimensional or a user-designated means), diffusion model images (a placeholder with the prompt or generation through an external route), the diffusion model range and the image color, with the procedure in references/images.md and the production standards in references/image-flat.md, references/image-dimensional.md and references/image-diffusion.md) (#246)
+- Added the image collection item to the plan questions of step 1 (off by default, asked with the collection location, collecting images from primary sources whose usage terms permit insertion and recording them in a collection list, with the criteria in references/images.md) (#246)
+
+* 1단계 기획안 질문의 이미지 생성 항목 추가 (기본 미적용, 이미지 제작 위치와 도해 스타일(플랫, 입체적, 유저 지정 수단)과 확산모델 이미지(프롬프트를 담은 자리 표시, 외부 경로 생성)와 확산모델 표현 범위와 이미지 색을 한 번에 질문, 절차는 references/images.md, 제작 기준은 references/image-flat.md와 references/image-dimensional.md와 references/image-diffusion.md) (#246)
+* 1단계 기획안 질문의 이미지 수집 항목 추가 (기본 미적용, 이미지 수집 위치를 함께 질문, 사용 조건이 삽입을 허락하는 1차 자료의 이미지를 수집하여 수집 목록에 기록, 기준은 references/images.md) (#246)
+
 ### ieum-deck
 - Added trace tags that show the original location of each slide below the chapter tracker of the band (requirement IDs and names such as `(요구사항) SFR-001 통합 인증 체계 구축`, or the contents items and pages of the original plan, set with `meta.trace`, composed from `meta.rfp.tasks`, with `traceTag` for direct text, `tracePages` for a narrower page range, a build warning for text over one line and lint checks of the registered items) (#245)
 - Added references/it-project.md for IT project decks (structure units for informatization planning, requirements definition, system build, and operation and maintenance, requirement matching, structure by type and writing criteria, with the requirements definition skeleton in references/methods.md) (#245)
 - Added references/rnd-plan.md for R&D plan presentations (project nature, plan matching, design checks, content criteria per chapter, terms and project plans that borrow the R&D plan form, with the R&D plan presentation section of references/methods.md pointing to it) (#245)
 - Added footnote superscripts as a choice of kickoff question 17 (`meta.footnoteRef`, `[^N]` in the body typeset as the superscript `N)` that matches the number of the slide footnote, off by default, with lint checks of the mark targets) (#245)
 - Changed the term custom slide to extracted slide and references/custom-slides.md to references/extracted-slides.md (identifiers such as `own:N` and `meta.ownDeck` unchanged, with guidance for requests to apply a company style) (#245)
+- Added the image generation choice as kickoff question 23 (off by default, asked in one pass with the production location, the diagram style (flat, dimensional or a user-designated means), diffusion model images (a placeholder with the prompt or generation through an external route), the diffusion model range and the image color, with the procedure in references/images.md and the production standards in references/image-flat.md, references/image-dimensional.md and references/image-diffusion.md) (#246)
+- Added the image collection choice as kickoff question 24 (off by default, asked with the collection location, collecting images from primary sources whose usage terms permit insertion and recording them in a collection list, with the criteria in references/images.md) (#246)
 
 * 슬라이드의 원문 위치를 밴드의 장 추적기 아래에 표시하는 대응 표기 추가 (`(요구사항) SFR-001 통합 인증 체계 구축` 형태의 요구사항 고유번호와 명칭이나 계획서 원본의 목차 항목과 쪽, `meta.trace`로 지정, `meta.rfp.tasks` 등재 내용으로 조판, 직접 지정용 `traceTag`, 쪽 범위용 `tracePages`, 한 줄 초과 빌드 경고, 등재 항목 lint 검사 포함) (#245)
 * 정보화 사업 발표자료용 references/it-project.md 추가 (정보화 기획, 요건 정의, 시스템 구축, 운영 및 유지관리의 구성 단위, 요구사항 대응, 유형별 구성, 서술 기준, references/methods.md의 요건 정의 골격 포함) (#245)
 * 연구개발계획 발표용 references/rnd-plan.md 추가 (과제 성격, 계획서 대응, 설계 점검, 장별 내용 기준, 용어, 연구개발계획서 양식을 준용한 사업계획서, references/methods.md의 연구개발계획 발표 절에서 안내) (#245)
 * 착수 질의 17번의 선택지에 주석 위첨자 추가 (`meta.footnoteRef`, 본문의 `[^N]`을 슬라이드 각주 번호와 대응하는 위첨자 `N)`으로 조판, 기본값 미적용, 지정 대상 lint 검사 포함) (#245)
 * 커스텀 슬라이드 용어를 추출 슬라이드로 변경 (references/custom-slides.md는 references/extracted-slides.md로 변경, `own:N`과 `meta.ownDeck` 등 식별자 유지, 자사 서식 적용 요청의 안내 기준 포함) (#245)
+* 착수 질의 23번의 이미지 생성 항목 추가 (기본 미적용, 이미지 제작 위치와 도해 스타일(플랫, 입체적, 사용자 지정 수단)과 확산모델 이미지(프롬프트를 담은 자리 표시, 외부 경로 생성)와 확산모델 표현 범위와 이미지 색을 한 번에 질의, 절차는 references/images.md, 제작 기준은 references/image-flat.md와 references/image-dimensional.md와 references/image-diffusion.md) (#246)
+* 착수 질의 24번의 이미지 수집 항목 추가 (기본 미적용, 이미지 수집 위치를 함께 질의, 사용 조건이 삽입을 허락하는 1차 자료의 이미지를 수집하여 수집 목록에 기록, 기준은 references/images.md) (#246)
+
+### juja-builder
+- Added the image generation item to the kickoff questions (off by default, asked in one pass with the production location, the diagram style (flat, dimensional or a user-designated means), diffusion model images (a placeholder with the prompt or generation through an external route), the diffusion model range and the image color, with the procedure in references/extras.md and the production standards in references/image-flat.md, references/image-dimensional.md and references/image-diffusion.md) (#246)
+- Added the image collection item to the kickoff questions (off by default, asked with the collection location, collecting images from primary sources whose usage terms permit insertion and recording them in a collection list, with the criteria in references/extras.md) (#246)
+
+* 착수 질의의 이미지 생성 항목 추가 (기본 미적용, 이미지 제작 위치와 도해 스타일(플랫, 입체적, 유저 지정 수단)과 확산모델 이미지(프롬프트를 담은 자리 표시, 외부 경로 생성)와 확산모델 표현 범위와 이미지 색을 한 번에 질의, 절차는 references/extras.md, 제작 기준은 references/image-flat.md와 references/image-dimensional.md와 references/image-diffusion.md) (#246)
+* 착수 질의의 이미지 수집 항목 추가 (기본 미적용, 이미지 수집 위치를 함께 질의, 사용 조건이 삽입을 허락하는 1차 자료의 이미지를 수집하여 수집 목록에 기록, 기준은 references/extras.md) (#246)
 
 ## 2026-12-20
 
