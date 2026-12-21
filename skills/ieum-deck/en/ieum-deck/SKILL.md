@@ -285,6 +285,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Extraction only choice) Inserts the images that the user adopts from the candidates extracted from the submitted materials
     + (Collection only choice) Collects outside images whose source quality and usage terms are confirmed by web search and inserts them with their sources
     + (Both choice) Performs image extraction from the submitted materials and collection of outside images by web search together
+    + (Images the user provided) Images that the user provided as image files are separate from image extraction and are used whichever option is chosen. For an image without a specified target slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md)
     + (Note for usage rights) With each choice that applies extraction or collection, state that the user makes the final confirmation of the usage rights of the images
     + (Meaning of applied) A deck with image extraction applied is a deck where the user chose extraction only or both. A deck with image collection applied is a deck where the user chose collection only or both
     + (Conditions) Perform extraction in a deck with submitted materials and collection in a deck where web search can be used. Skip a feature whose condition is not met and state the fact in the kickoff reply

@@ -285,6 +285,7 @@ The `--expect` value of check is passed as is to rhwp verify as its expectation 
         - (extraction only) Inserts the images that the user adopts from the candidates extracted from the submitted materials
         - (collection only) Collects outside images whose source quality and usage terms are confirmed by web search and inserts them with their sources
         - (both) Performs image extraction from the submitted materials and collection of outside images by web search together
+        - (Images the user provided) Figures that the user provided as image files or URLs are separate from image extraction and are used whichever option is chosen. For a figure without a specified insertion place, the model views the image, proposes a place, and inserts it after the user confirms the place in step 2. In work where the user explicitly said to run immediately, insert it at the place the model chose and write the place in the final report
         - (Usage rights notice) With each choice that applies extraction or collection, state that the user makes the final confirmation of the usage rights of the images
         - (Meaning of applied) Work with image extraction applied is work where the user chose extraction only or both. Work with image collection applied is work where the user chose collection only or both
         - (Conditions) Perform extraction in work with submitted materials and collection in an execution environment with a web search means. Skip a feature whose condition is not met and tell the user
