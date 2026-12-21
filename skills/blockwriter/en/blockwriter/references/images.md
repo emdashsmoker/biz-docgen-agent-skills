@@ -56,7 +56,7 @@ This file applies to work where the user chose on for image generation or image 
 | Insertion place | Gist of the text before and after, caption, insertion width (mm), aspect ratio |
 | Text | Font, minimum font size (pt), recommended size of plain labels (pt), document language |
 | Color | The chosen one of the default palette, the base color of the form, and the user-specified colors, accent color, background color |
-| Production means | For code drawing, the absolute path of the one diagram style file and the instruction to read only that file (for a user-designated means, the name of the means). For the diffusion model, the absolute path of the diffusion model standards file, the range, the generation method (placeholder, or the external route and the name of the route), the cap on regeneration attempts, and the save path of the prompt list file |
+| Production means | For code drawing, the absolute path of the one diagram style file and the instruction to read only that file (for a user-designated means, the name of the means and the standards of the User-designated means item below). For the diffusion model, the absolute path of the diffusion model standards file, the range, the generation method (placeholder, or the external route and the name of the route), the cap on regeneration attempts, and the save path of the prompt list file |
 | Output | PNG format, pixel width, saving of the drawing source |
 | Reply | File path, defaults applied, result for each review item of the style file, points made differently from the brief, unchecked items |
 
@@ -67,7 +67,7 @@ This file applies to work where the user chose on for image generation or image 
 - (External route generation) For an image whose generation method is external route generation, the execution unit writes the prompt, generates the image through the named route, and judges and handles the defects. The standards are in references/image-diffusion.md
     - Switch an image whose reply leaves a defect, and an image in the text and diagrams included range whose notation does not match within the cap, to code drawing or a placeholder and tell the user the reason
     - When the route cannot be used (missing means, permission denial, failed call, and so on), switch that image to a placeholder and tell the user the reason
-- (User-designated means) The execution unit loads the named means and makes the figure from the message and content of the brief. The look follows the standards of that means, and the inserted size, minimum font size, and document language follow the brief
+- (User-designated means) The execution unit loads the named means and makes the figure from the message and content of the brief. The look follows the standards of that means, and the inserted size, minimum font size, document language, and colors follow the brief. Leave the title, caption, and source out of the figure (the caption of the document carries them). Write these standards in the production means row of the brief (the execution unit receives only the brief)
     - When the named means is missing from the execution environment, tell the user and proceed with flat or off, whichever the user chooses
 - (Main session production) The main session arranges the items of the brief in the same form and then makes the figures. The production standards and the review are the same as in delegated work
 - Review, insertion, and the final report are in the Image Review and Insertion section

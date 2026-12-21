@@ -40,9 +40,9 @@
 - (Composition) Choose the icon type or the scene type, whichever fits the insertion place
     + (Icon type) One object in the middle of the frame on a plain background. It fits illustrations in the body
     + (Scene type) A scene of 2-3 common subjects with one time of day and one color family. It fits covers, divider pages, and backgrounds
-- (Elements whose form breaks easily) Include the faces, hands, and feet of people, animals, the joints of parts in precise objects and machines, buildings with much repeated structure, background crowds, and so on when the message needs them
+- (Elements whose form breaks easily) Include the faces, hands, and feet of people, animals, the joints of parts in precise objects and machines, buildings with much repeated structure, surfaces that carry text (an open book, a signboard, a screen, and so on), background crowds, and so on when the message needs them
 - (Composing around defect-prone parts) For an image that includes an element whose form breaks easily, choose a composition that keeps the defect-prone parts out of view, in the order below
-    + A form without the part (a wheel without spokes, an outer wall with few windows and ornaments, and so on)
+    + A form without the part (a wheel without spokes, an outer wall with few windows and ornaments, a closed book, and so on)
     + A framing that puts the part outside the frame (an upper-body shot with the hands outside the frame, a distant view, a back view, and so on)
     + A staging that covers the part with a simple object (a hat, gloves, hands in pockets, silhouettes of a crowd, and so on)
 - (Pose) Choose a static pose for a person, such as standing with the arms at the sides (defects grow more frequent as limbs overlap or bend)
@@ -52,7 +52,7 @@
 
 - (Order) Put the subject and the art style first. Write the icon type in the order of subject, art style, color, and plain background, and the scene type in the order of subject combination, time of day, color, and art style
 - (Art style) Name the art style by technique (watercolor illustration, flat vector illustration, digital painting, photorealistic, and so on). A technique name is reflected better than an abstract style expression
-- (Color) Name the color family of the brief directly by color names. Convert a color that the brief gives as a color code into the nearest color name (a color code in a prompt is reflected less reliably than a color name)
+- (Color) Name the color family of the brief directly by color names. Convert a color that the brief gives as a color code into the nearest color name (a color code in a prompt is reflected less reliably than a color name). Compose a color name from basic color words and modifiers of lightness and saturation (soft navy blue and so on). A color name that contains the name of an object such as a flower, a fruit, or a mineral can make that object appear
 - (Length) Write the elements needed for recognition as concrete noun phrases. Check the prompt length limit and the recommended form (keyword list or sentences) of the generation means at run time and apply them
 - (Illustrations without text) Build a scene without text. Replace the specific information of the document, such as organization names, project names, personal names, and region names, with generic nouns
 - (Text and diagrams included) Specify the text to show in the figure in quotation marks, exactly as the brief writes it, and state the language, position, and number of the texts. Describe a diagram in order: elements, placement, and connections. Keep the number of texts to an amount that the check can compare in full
