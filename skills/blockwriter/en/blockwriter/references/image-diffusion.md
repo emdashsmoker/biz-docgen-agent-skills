@@ -52,7 +52,7 @@
 
 - (Order) Put the subject and the art style first. Write the icon type in the order of subject, art style, color, and plain background, and the scene type in the order of subject combination, time of day, color, and art style
 - (Art style) Name the art style by technique (watercolor illustration, flat vector illustration, digital painting, photorealistic, and so on). A technique name is reflected better than an abstract style expression
-- (Color) Name the color family of the brief directly by color names
+- (Color) Name the color family of the brief directly by color names. Convert a color that the brief gives as a color code into the nearest color name (a color code in a prompt is reflected less reliably than a color name)
 - (Length) Write the elements needed for recognition as concrete noun phrases. Check the prompt length limit and the recommended form (keyword list or sentences) of the generation means at run time and apply them
 - (Illustrations without text) Build a scene without text. Replace the specific information of the document, such as organization names, project names, personal names, and region names, with generic nouns
 - (Text and diagrams included) Specify the text to show in the figure in quotation marks, exactly as the brief writes it, and state the language, position, and number of the texts. Describe a diagram in order: elements, placement, and connections. Keep the number of texts to an amount that the check can compare in full
