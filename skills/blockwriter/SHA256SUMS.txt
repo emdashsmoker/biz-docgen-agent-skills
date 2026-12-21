@@ -1,2 +1,2 @@
 2cdc45b69a97d7e56d638eb2c293406a59f197ff05a310d6152eb737bb43a239  blockwriter-en.skill
-1ae5e6128a8fa5de5319a667be6c9e23ff10cac9acd03fc116b21c6e8bcd9bcb  blockwriter-ko.skill
+4ab77fea14a6dfdbfcdcb7da066c818eb38d9c7afdac89558b1ac998b55a2250  blockwriter-ko.skill
