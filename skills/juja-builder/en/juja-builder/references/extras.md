@@ -236,7 +236,7 @@
     + (Excluded from candidates) Sites whose publisher cannot be confirmed, personal posts, anonymous communities, user-generated content, promotional content, images presumed to be automatically generated, and preview images of search results whose source page was not opened
     + (Content check) Compare the values, units, and reference dates of the image with the body text of the source page. Check that the content of the image supports the statement of the target list
     + (Representative image) When several images carry the same content, select the one image of the original source
-    + (Usage terms) Confirm and record the usage terms (the license type of public works, an open license, a copyright notice, and so on) from the source page and the usage guide of the publisher. Record an image whose terms could not be confirmed as unconfirmed in the collection list
+    + (Usage terms) Confirm the usage terms (the license type of public works, an open license, a copyright notice, and so on) from the source page and the usage guide of the publisher. List as candidates only the images whose terms permit insertion in the document, and record the duties that the terms set (source attribution, no modification, and so on) in the collection list. Leave out an image whose terms could not be confirmed
     + (Image quality) Collect the original file at a resolution usable for print. Prefer an image extracted from the source file over a screen capture. For a figure drawn with shapes or tables in the source document, render its page at print resolution and crop the figure area (such a figure is not stored as an image file and cannot be extracted)
 - (Collection list) For each image, record the file path, publisher, year of publication, material name, full URL of the page that carries the image, location in the material (page or figure number), usage terms, and number in the target list in workspace/그림/수집목록.md. Write the year of publication and the URL as confirmed in the source that was opened
 - (Delegation) Write in the brief the target list, the collection criteria and collection list items of this section, the absolute path of the save folder, and the reply format (path of the collection list file, result for each target number, targets not collected and the reasons). Give the collection criteria by copying the wording of this section or by naming the absolute path of this file and the section name
@@ -263,7 +263,7 @@
 - (Final report) Write each item below in one line
     + The number of generated images (split into code drawing and diffusion model), the diagram style, and the production location
     + The path of the prompt list file of the diffusion model images and the number of placeholder figures. Guide the user to replace each figure with the generated image in Hangul or Word
-    + The number of collected images and the path of the collection list file. The numbers of the images whose usage terms are unconfirmed. The note that the proposer makes the final confirmation of usage rights
+    + The number of collected images and the path of the collection list file. The note that the proposer makes the final confirmation of usage rights
     + The places built from a table or text because the image did not pass the review
 
 ## Submission Letter
