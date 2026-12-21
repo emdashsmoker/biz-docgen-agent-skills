@@ -278,13 +278,13 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Image color) Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme. The user enters color codes or color names with the choice)
     + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
     + (Production standards files) `references/image-flat.md`, `references/image-dimensional.md` and `references/image-diffusion.md` are read right before production by the execution unit that makes the images. A main session that delegated production does not read them (`references/images.md` names the execution unit)
-24. (Image extraction and collection) Extraction only (default), collection only, both or off. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
+24. (Image extraction and collection) Off (default), extraction only, collection only or both. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
     + (Image extraction) Secures the images carried in the submitted materials (pdf, hwpx, pptx and docx files that the user submitted, such as the RFP and the manuscript)
     + (Image collection) Secures outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research
+    + (Off choice) Skips both extraction and collection and builds images from the image files the user provided
     + (Extraction only choice) Inserts the images that the user adopts from the candidates extracted from the submitted materials
     + (Collection only choice) Collects outside images whose source quality and usage terms are confirmed by web search and inserts them with their sources
     + (Both choice) Performs image extraction from the submitted materials and collection of outside images by web search together
-    + (Off choice) Skips both extraction and collection and builds images from the image files the user provided
     + (Note for usage rights) With each choice that applies extraction or collection, state that the user makes the final confirmation of the usage rights of the images
     + (Meaning of applied) A deck with image extraction applied is a deck where the user chose extraction only or both. A deck with image collection applied is a deck where the user chose collection only or both
     + (Conditions) Perform extraction in a deck with submitted materials and collection in a deck where web search can be used. Skip a feature whose condition is not met and state the fact in the kickoff reply

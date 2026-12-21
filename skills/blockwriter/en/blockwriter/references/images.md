@@ -74,8 +74,8 @@ This file applies to work with one or more of image generation, image extraction
 
 ## Image Extraction
 
-- Image extraction is the feature that extracts the images carried in the materials the user submitted (HWPX, DOCX, PPTX, PDF, and so on) and inserts the images that the user adopts in the manuscript
-- (Condition) Perform it in work where the user chose extraction only (default) or both in the image extraction and collection item of the step 1 plan questions. In work without submitted materials, skip extraction and tell the user
+- Image extraction is the extra feature that extracts the images carried in the materials the user submitted (HWPX, DOCX, PPTX, PDF, and so on) and inserts the images that the user adopts in the manuscript
+- (Condition) Perform it only in work where the user chose extraction only or both in the image extraction and collection item of the step 1 plan questions. In work without submitted materials, skip extraction and tell the user
 - (Extraction method) Right after the step 1 answers arrive, extract the images from each submitted material and save them in the figure folder inside the folder that holds the manuscript file
     - (HWPX) Extract with `export document.hwpx content.md --image-dir folder`
     - (DOCX, PPTX) These files are in ZIP format, so unzip them and use the images in the media folder
@@ -85,7 +85,6 @@ This file applies to work with one or more of image generation, image extraction
 - (Excluded) Images that capture a table (rebuild them as tables), bullet and background fragments, and low-resolution images that cannot be used in print
 - (Candidate list) The model views the extracted image files and writes the candidates that belong to the adoption targets as a table. The columns are number, file, source material and page, content, insertion place (section name), and caption
     - (When to present) Present the list to the user after the chapter and section structure of the manuscript is set in step 2, and fix the images that the user adopts as the images to insert. In work with image generation applied, present it together with the image list
-    - (Run immediately) In work where the user explicitly said to run immediately, the model selects the images to insert and writes the list of the selected images in the final report
     - (No candidates) When no image belongs to the adoption targets, tell the user
 - Review, insertion, and the final report are in the Image Review and Insertion section
 
