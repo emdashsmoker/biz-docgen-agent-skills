@@ -30,7 +30,7 @@
 | Transition | existing and future, reorganization | two panels side by side with a thick arrow. Make the future side wider and darker |
 | Opposition | competition, two-way comparison | symmetric panels with an opposition marker in the middle. Give the two sides different colors |
 | Stages | order, procedure, maturity | a chevron band or steps. Give the current or final stage the accent color |
-| Parallel | equal tasks, fields | panels or circles side by side. Attach a number marker to each item |
+| Parallel | equal tasks, fields | panels or circles side by side. Attach a marker to each item |
 | System | hierarchy of vision, goals, strategies, and tasks | layers stacked top to bottom. Put row labels on the left |
 | Convergence | several factors leading to one conclusion | items side by side, a downward marker, a conclusion box |
 | Center and surroundings | one subject and its components | a center circle and surrounding elements. Write a specific name on each surrounding element |
@@ -85,7 +85,7 @@
 - Use arrows where a real relation exists, such as order, cause, or transition. Use the thick arrow for the one main direction of the figure and thin arrows for supporting relations
 - Align elements to a grid and unify the gaps between elements on the same level (alignment is the largest difference between a rich figure and a cluttered one)
 - Size a shape that holds text to its block of text. Unify equal shapes on the same row to the size of the shape that holds the longest text
-- Attach number markers or simple shape markers to equal items. Use icons when one set with the same line weight and fill method is available in the execution environment (build without emoji)
+- Attach simple shape markers to equal items. Use number markers for items that have an order and for items that the brief writes with numbers (a number reads as an order). Use icons when one set with the same line weight and fill method is available in the execution environment (build without emoji)
 - Use the background color of the brief or a transparent background. Without one, apply white. Keep the same edge margin on all four sides
 - When one brief holds several figures, unify the color roles, effect methods, and font, and derive each main structure from the relation of its content
 

@@ -65,7 +65,7 @@
 ## Placeholder Figure
 
 - A PNG file with the same aspect ratio as the image to generate. Make it with code and write the image number, the gist of the figure, and the prompt on a pale background
-- Record the number, insertion place, message, prompt, and aspect ratio in the prompt list file. Apply the save path that the brief sets
+- Record the number, insertion place, message, prompt, excluded elements, and aspect ratio in the prompt list file. Write the excluded elements apart from the prompt (the way to enter excluded elements differs by generation means). Apply the save path that the brief sets
 
 ## Judging Defects
 
