@@ -537,5 +537,5 @@
 - (Fixing system figures) Asserting the amount criteria, points, and indicator target values of this document and past announcements as current. Check them in the announcement and the current source texts
 - (Overapplying the system) Forcing the table of contents and forms of the Korean public system on private-sector and overseas procurement. Apply the composition of the procurement materials
 - (Confusing kinds of plans) Forcing the work product names and review responses of plans for build budget requests on an institutional mid- to long-term informatization plan, or the reverse. Distinguish the purpose of the plan first
-- (Inventing figures) Generating composition diagrams and screen examples with code and inserting them. Use user-provided figures or express the content with diagram-like tables
+- (Inventing figures) Generating composition diagrams and screen examples with code and inserting them in work where image generation was not chosen in the kickoff questions. Use user-provided figures or express the content with diagram-like tables
 - (Facts without grounds) Entering product certifications, track records, and staff qualifications and careers without grounds. Use only the facts in the user's materials
