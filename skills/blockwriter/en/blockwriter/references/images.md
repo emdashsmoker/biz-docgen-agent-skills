@@ -1,6 +1,6 @@
 # Image Generation, Extraction, and Collection
 
-This file applies to work with one or more of image generation, image extraction, and image collection applied in the step 1 plan questions. Read the section of each applied feature (Image Generation section, Image Extraction section, Image Collection section) and the Image Review and Insertion section.
+This file applies to work with one or more of image generation, image extraction, and image collection applied in the step 1 plan questions. Read the section of each applied feature (Image Generation section, Image Extraction section, Image Collection section) and the Image Review and Insertion section. Work that inserts only images the user provided applies the check after typesetting item of the Image Review and Insertion section.
 
 ## Image Generation
 
@@ -83,8 +83,9 @@ This file applies to work with one or more of image generation, image extraction
     - (Figures drawn with shapes or tables) They are not extracted as image files, so render the page at print resolution and crop the figure area
 - (Adoption targets) Images that support the statements of the body text, such as project concept diagrams, implementation structure diagrams, structure diagrams, charts, maps, site photos, result screens, and organization logos
 - (Excluded) Images that capture a table (rebuild them as tables), bullet and background fragments, and low-resolution images that cannot be used in print
-- (Candidate list) The model views the extracted image files and writes the candidates that belong to the adoption targets as a table. The columns are number, file, source material and page, content, insertion place (section name), and caption
+- (Candidate list) The model views the extracted image files and writes the candidates that belong to the adoption targets as a table. The columns are number, file, source material and page, content, insertion place (section name), and caption. When the user approves without a comment on the candidates, treat the answer as adopting every candidate in the list
     - (When to present) Present the list to the user after the chapter and section structure of the manuscript is set in step 2, and fix the images that the user adopts as the images to insert. In work with image generation applied, present it together with the image list
+    - (Images left out) Summarize the images left out of the candidates by type with the count and reason, and present the summary with the candidate list
     - (No candidates) When no image belongs to the adoption targets, tell the user
 - Review, insertion, and the final report are in the Image Review and Insertion section
 

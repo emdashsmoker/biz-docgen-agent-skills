@@ -416,25 +416,25 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - The extraction thresholds are 64px on a side, 2KB in size and 8,192px in area
 - Bullets and background fragments are excluded from the candidates
 - The thresholds are low to recover small CI and agency logos
-- For logo candidates, open the logo kind entries of the manifest first and check them
+- The kind in the manifest is an estimate from the dimensions and file size, so confirm the actual kind by viewing the image
 - If there are many candidates, raise the thresholds with `--min-px` and `--min-kb`
 - manifest.json records the size, ratio and kind (photo, logo, map, diagram) of each image
 - The source page number is recorded only for images taken from a PDF (hwpx, docx and pptx hold no page breaks)
 - Images taken from hwpx, docx and pptx record their path inside the ZIP (member)
 - Check how an image is used where the body XML references the member file
 - (Adopt) Photos of similar projects, site photos, maps, company and agency logos, architecture diagrams that are hard to reproduce with templates and recipes
-- (Do not adopt) Methodology diagrams, charts, module and Task structure diagrams, images of captured tables
+- (Do not adopt) Images that templates and recipes can reproduce, such as methodology diagrams, charts, module and Task structure diagrams, simple system diagrams, and images of captured tables
 - Typeset non-adopted kinds again with templates and recipes
 - The user makes the adoption decision
 - The script output is material for the candidates. The model views the image files and writes the insertion candidate list (number, file, source location, kind, target slide) with the images that belong to the adopt list
-- Write the insertion candidate list in 00_storyline.md and present it with the storyline in the step 3 structure confirmation. When no image belongs to the adopt list, state the fact in one line
+- Write the insertion candidate list in 00_storyline.md and present it with the storyline in the step 3 structure confirmation. When the user approves the structure without a comment on the candidates, treat the answer as adopting every candidate in the list. Summarize the images left out of the candidates by kind with the count and reason, and present the summary with the list. When no image belongs to the adopt list, state the fact in one line
 - Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
 - (Images the user provided) Images that the user provided as image files are separate from image extraction and are handled by the criteria below whichever option is chosen in the kickoff questions
-    + (Purpose) First identify the purpose of the image from the wording of the request and the context of the conversation. Insert an image provided for insertion in a slide, and use an image provided to explain the request (a screenshot, a reference example of a form or design, material to read content from, and so on) as reference for understanding the request and writing the deck. Ask the user about an image whose purpose the context does not settle
-    + (Selection request) When the user asks for a selection, view all the images provided, then select and insert the images that support the content of their target slides. Apply the selection criteria the user gave first, and present the selected images and the images left out with the reasons
-    + (Target slide) Insert the image in the slide the user specified. For an image without a specified slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md). When no slide connects with the content of the image, also state that fact
+    + (Purpose) First identify the purpose of the image from the wording of the request and the context of the conversation. Insert an image provided for insertion in a slide by the items below, and use an image provided to explain the request (a screenshot, a reference example of a form or design, material to read content from, and so on) as reference for understanding the request and writing the deck. Ask the user about an image whose purpose the context does not settle
+    + (Selection request) When the user asks for a selection, view all the images provided, then select and insert the images that support the content of their target slides and match the terms and values of the slides. When several images carry the same content, select the one with the highest image quality. Apply the selection criteria the user gave first, and present the selected images and the images left out with the reasons
+    + (Target slide) Insert the image in the slide the user specified. For an image without a specified slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md). When no slide connects with the content of the image, or its terms or values differ from the slide, also present that fact and the proposed handling (leaving it out, replacing it, and so on)
 - In a deck with image generation (kickoff question 23) or image collection (kickoff question 24) applied, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
 
 ## Execution structure selection
