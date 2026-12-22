@@ -55,9 +55,11 @@ SOURCE_LAYOUTS = ("auto", "break", "inline")   # auto=lines as written, break=on
 DEFAULT_SOURCE_LAYOUT = "auto"
 SOURCE_LABEL_GAP_EM = 0.5       # gap between the source label and the first source in a source row (multiple of the font size)
 # Typesetting adjustment lines. Values are changes (%p) against the style values, so one notation works with any form
-FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line"}
+FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line",
+            "그림크기": "figure", "figuresize": "figure"}   # figure size applies to figures only
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
-FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500)}   # value range Hangul accepts (%)
+FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # value range Hangul accepts (%)
+              "figure": (50, 200)}   # range against the base figure size (%). The body width limits enlargement once more (manuscript.fit_figure)
 # One-line item of an adjustment line. It takes the item name without a value, and a table may add column numbers, row numbers and attached row names after it ('one line', 'one line cols 3-6', 'one line rows 2-4', 'one line source')
 FIT_ONE_LINE = "oneline"                                  # key kept in the adjustment. The value is a tuple holding the target of each item (manuscript.OneLine)
 FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # item names. Spaces between the words match with or without them (longer names are matched first)
@@ -379,9 +381,9 @@ MESSAGES = {
         "ko": "[요약 상자 각주] '{text}' 상자의 각주 인용 {n}건은 조판에서 제외. 출처는 요약 대상 본문의 근거 문단에 기재",
         "en": "[summary box footnote] {n} footnote reference(s) in the box '{text}' are left out of the typeset document. Put the source on the body paragraph the summary draws on"},
     "lint_fit_value": {
-        "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
+        "ko": "[조판 조정 값] '{text}'의 '{piece}'를 읽지 못함. 항목(장평, 자간, 줄 간격, 그림 크기)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
               "한 줄로 입력은 '한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처' 형식으로 기재",
-        "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line) and a change, as in 'ratio -3, spacing -2'. "
+        "en": "[adjustment value] cannot read '{piece}' in '{text}'. Write an item (ratio, spacing, line, figure size) and a change, as in 'ratio -3, spacing -2'. "
               "Write the one-line item as 'one line', 'one line cols 3-6', 'one line rows 2-4' or 'one line source'"},
     "lint_fit_one_line_cols": {
         "ko": "[조판 조정 값] 표 '{title}'의 한 줄로 입력 열 번호({cols})가 표의 열 수({ncol})를 넘음. 열 번호는 1부터 {ncol}까지",
@@ -389,6 +391,14 @@ MESSAGES = {
     "lint_fit_one_line_rows": {
         "ko": "[조판 조정 값] 표 '{title}'의 한 줄로 입력 행 번호({rows})가 표의 행 수({nrow})를 넘음. 행 번호는 머리글 행을 포함하여 1부터 {nrow}까지",
         "en": "[adjustment value] one-line row number(s) {rows} of table '{title}' exceed its {nrow} rows. Row numbers run from 1 to {nrow}, header rows included"},
+    "lint_fit_figure_target": {
+        "ko": "[조판 조정 값] '{text}'의 그림 크기 항목은 바로 다음 요소가 그림이 아니어서 적용되지 않음. 대상 그림 줄 바로 앞에 기재",
+        "en": "[adjustment value] the figure size item of '{text}' has no effect because the next element is not a figure. Put the line right before the figure line"},
+    "lint_image_text": {
+        "ko": "[그림 표기] '{text}' 줄을 그림으로 읽지 못해 표기가 글자로 출력됨. 한 줄에 `![캡션](경로)` 하나만 기재. "
+              "크기는 그림 앞의 `(조판 조정: 그림 크기 -10)` 형식의 줄로 지정하고 괄호가 든 파일 이름은 변경",
+        "en": "[figure notation] the line '{text}' was not read as a figure, so the notation prints as text. Write one `![caption](path)` alone on its line. "
+              "Set the size with a line such as `(조판 조정: 그림 크기 -10)` before the figure, and rename a file whose name has parentheses"},
     "lint_fit_no_begin": {
         "ko": "[조판 조정 구간] '{text}' 앞에 시작 줄이 없음",
         "en": "[adjustment range] '{text}' has no begin line before it"},
@@ -410,6 +420,10 @@ MESSAGES = {
     "info_colwidth": {
         "ko": "INFO: 표 '{title}' ○ 계위 폭 대비 현재 폭 {cur}% (열별 {cur_cols}), 줄바꿈 없는 폭 {nowrap}% (열별 {nowrap_cols})",
         "en": "INFO: table '{title}' as % of the ○ level width: current {cur}% (columns {cur_cols}), no-wrap {nowrap}% (columns {nowrap_cols})"},
+    "info_figure_size": {
+        "ko": "INFO: [그림 크기] 그림 '{title}' 폭 {w}mm, 높이 {h}mm (기준 크기의 {pct}%{note}). 렌더 PNG에서 그림이 자연스러운지 확인",
+        "en": "INFO: [figure size] figure '{title}' is {w}mm wide and {h}mm high ({pct}% of the base size{note}). Check in the rendered PNGs that the figure looks natural"},
+    "figure_size_limited": {"ko": ", 지정한 {req}%를 허용 범위로 제한", "en": ", limited from the {req}% written"},
     "warn_image_missing": {"ko": "WARN: 이미지 없음 {path}", "en": "WARN: image not found {path}"},
     "err_no_hwpx": {
         "ko": f"ERROR: python-hwpx 또는 python-hwpx-automation 미설치 ({{err}}). `pip install {HWPX_PIP_SPEC}` 후 재실행",

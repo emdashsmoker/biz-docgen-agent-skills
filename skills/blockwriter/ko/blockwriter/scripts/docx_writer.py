@@ -909,7 +909,7 @@ class DocxBuilder(M.TocMarks):
         if loaded is None:
             return
         data, fmt, (w_mm, h_mm) = loaded
-        w_hu, h_hu, table_w = M.fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
+        w_hu, h_hu, table_w = M.figure_size(e, w_mm, h_mm, self.body_w)
         pos = self.form.style("fig_pos")
         sources = e.data.get("sources", [])
         # 그림 문단: python-docx로 그림을 넣은 뒤 표 셀로 옮긴다 (관계는 문서 파트에 남는다)

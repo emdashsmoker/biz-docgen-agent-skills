@@ -756,7 +756,7 @@ class DocxBuilder(lib.TocMarks):
             return
         data, _fmt, w_mm, h_mm = prepared
         self.gap()
-        w_hu, h_hu, table_w = lib.fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
+        w_hu, h_hu, table_w = lib.figure_size(e, w_mm, h_mm, self.body_w)
         sources = e.data.get("sources", [])
         self._spacer("fig_pos", "before")
         if e.text and lib.FIG_CAPTION_SIDE == "TOP":

@@ -259,10 +259,12 @@ SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
 EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # emphasis sentence directive line '(강조 문장: sentence)'. A standalone element in the same form as the summary box directive line; it holds one conclusion sentence in a gray box
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # one item of an adjustment line ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line",
-            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin"}   # font size and cell margin apply to table cells only
+            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin",   # font size and cell margin apply to table cells only
+            "그림크기": "figure", "figuresize": "figure"}   # figure size applies to figures only
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # value range Hangul accepts (%)
-              "size": (7, 20), "margin": (10, 200)}   # ranges of the table font size (pt) and the inner cell margin (% of the base margin)
+              "size": (7, 20), "margin": (10, 200),   # ranges of the table font size (pt) and the inner cell margin (% of the base margin)
+              "figure": (50, 200)}   # range against the base figure size (%). The body width limits enlargement once more (fit_figure)
 # One-line item of an adjustment line. It takes the item name without a value, and a table may add column numbers, row numbers and attached row names after it ('한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처')
 FIT_ONE_LINE = "oneline"                                  # key held in a typesetting adjustment. The value is a tuple holding the target of each item (OneLine)
 FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # item names. Spaces between the words match with or without them (longer names are matched first)
@@ -330,6 +332,7 @@ class Element:
 HEADING_RE = re.compile(r"^(#{1,4})\s+(.*)$")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
+IMAGE_TEXT_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")   # figure notation left inside body text (lint for a line not read as a figure)
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
 NUM_PREFIX_RE = re.compile(r"^(제\s*\d+\s*장|\d+(?:\.\d+)*\.?|[가-힣]\.)\s+")
@@ -727,19 +730,22 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
     Unreadable values and unpaired begin or end lines are kept in data['fit_issues'] of the following element for lint to report"""
     out: list[Element] = []
     once = ranged = None
+    once_text = ""
     issues: list[str] = []
     for e in elems:
         if e.kind != "fit":
             fit = {**(ranged or {}), **(once or {})}
             if fit:
                 e.data["fit"] = fit
+            if "figure" in (once or {}) and e.kind != "image":
+                issues.append(f"[adjustment value] the figure size item of '{once_text}' has no effect because the next element is not a figure. Put the line right before the figure line")
             if issues:
                 e.data["fit_issues"], issues = issues, []
             once = None
             out.append(e)
             continue
         vals, bad = parse_fit(e.data["spec"])
-        issues += [f"[adjustment value] cannot read '{p}' in '{e.text}'. Write an item (장평, 자간, 줄 간격) and a change, as in '장평 -3, 자간 -2'. "
+        issues += [f"[adjustment value] cannot read '{p}' in '{e.text}'. Write an item (장평, 자간, 줄 간격, 그림 크기) and a change, as in '장평 -3, 자간 -2'. "
                    "Write the one-line item as '한 줄', '한 줄 3-6열', '한 줄 2-4행' or '한 줄 출처'" for p in bad]
         if e.data["range"] == "end":
             if ranged is None:
@@ -748,7 +754,7 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
         elif e.data["range"] == "begin":
             ranged = vals
         else:
-            once = vals
+            once, once_text = vals, e.text
     if ranged is not None:
         issues.append("[adjustment range] no end line, so the begin line applies to the end of the document. Put an end line after the range")
     if issues and out:
@@ -941,6 +947,10 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
             if e.level > prev_level + 1 and prev_level:
                 issues.append(f"[heading skipped] '{e.text[:30]}' (#{prev_level} followed by #{e.level})")
             prev_level = e.level
+        if e.kind in ("square", "circle", "dash", "dot", "note"):
+            if any(kind != "code" and IMAGE_TEXT_RE.search(seg) for kind, seg in inline_segments(e.text)):
+                issues.append(f"[figure notation] the line '{e.text[:40]}' was not read as a figure, so the notation prints as text. Write one `![caption](path)` alone on its line. "
+                              "Set the size with a line such as `(조판 조정: 그림 크기 -10)` before the figure, and rename a file whose name has parentheses")
         if e.kind == "square":
             nxt = next((x.kind for x in elems[idx + 1:] if x.kind != "summary"), None)   # summary boxes and emphasis sentence boxes are not tier lines, so skip them and look at the next element
             if nxt not in ("circle", "dash", "dot", "note"):
@@ -1661,6 +1671,22 @@ def fit_figure(w_hu: int, h_hu: int, body_w: int) -> tuple[int, int, int]:
     if w_hu > max_w:
         w_hu, h_hu = max_w, round(h_hu * max_w / w_hu)
     return w_hu, h_hu, w_hu + pad
+
+
+def figure_size(e: Element, w_mm: float, h_mm: float, body_w: int) -> tuple[int, int, int]:
+    """Typeset size of one figure element. Scales the base size (mm) by the figure size change of the adjustment and limits it to the body width. Returns the same as fit_figure.
+    A figure with an adjusted size is a target of the render review, so its final size is reported in an INFO line"""
+    fit = e.data.get("fit")
+    scale = fit_value("figure", 100, fit) / 100
+    w_hu, h_hu, table_w = fit_figure(round(w_mm * scale * 7200 / 25.4), round(h_mm * scale * 7200 / 25.4), body_w)
+    if change := (fit or {}).get("figure"):
+        final_w, final_h = w_hu * 25.4 / 7200, h_hu * 25.4 / 7200
+        pct, requested = final_w / w_mm * 100, 100 + change
+        note = f", limited from the {requested:g}% written" if abs(pct - requested) >= 1 else ""
+        title = release_escapes(e.text or os.path.basename(e.data["path"]))
+        print(f"INFO: [figure size] figure '{title}' is {final_w:.1f}mm wide and {final_h:.1f}mm high ({pct:.0f}% of the base size{note}). "
+              "Check in the rendered PNGs that the figure looks natural")
+    return w_hu, h_hu, table_w
 
 
 def table_pos_role(profile: dict, has_caption: bool) -> str:
@@ -2736,7 +2762,7 @@ class Builder(TocMarks):
         data, fmt, w_mm, h_mm = prepared
         self.gap()
         r = self._centered_refs("fig_pos")
-        w_hu, h_hu, table_w = fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
+        w_hu, h_hu, table_w = figure_size(e, w_mm, h_mm, self.body_w)
         sources = e.data.get("sources", [])
         if not FIGURE_IN_TABLE:
             pic = self.doc.add_picture(data, fmt, width_mm=w_hu * 25.4 / 7200, height_mm=h_hu * 25.4 / 7200, **r)

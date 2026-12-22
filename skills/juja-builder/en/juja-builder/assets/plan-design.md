@@ -16,7 +16,7 @@
 | Volume | The value the user set or the model's design [확인] |
 | Delivery format | hwpx or docx (both allowed after the notice) [확인] |
 | Long-table handling | engine or split [확인] |
-| Source footnote inheritance | One of off, short form, or merging. For short form and merging, add the scope (□, section, chapter, whole document) [확인] |
+| Source footnote inheritance | One of off, short form, merging, or merging with omission. For short form, merging, and merging with omission, add the scope (□, section, chapter, whole document) [확인] |
 | Footnote spacing | No space or one space [확인] |
 | Source line layout | One of automatic, fixed line breaks, or fixed joining [확인] |
 | Source omission judgment | Off or on [확인] |

@@ -136,6 +136,8 @@ This cleanup at typesetting time keeps two or more footnotes with the same text 
 - Write the source on the line after the figure (after the caption line, if there is one) as `※ 출처: ` or `출처: `
 - Insert the files or URLs that the user provided for insertion (the criteria for the purpose and selection are in the image extraction and collection item of step 1 of SKILL.md). In work with one or more of image generation, image extraction, and image collection applied in step 1, insert the images that passed the review of references/images.md by the same rules as files the user provided
 - webp is converted to JPG when inserted. If the file does not exist, build prints `WARN: image not found` and skips that figure
+- Write one `![caption](path)` alone on a figure line. A line with a size attribute (`{width=}` and so on) or other text attached, and a line whose path has parentheses, print as text, and build reports them with the `[figure notation]` lint. Rename a file whose name has parentheses
+- Set the size of a single figure with an adjustment line before the figure (the figure size item in the Adjustment lines section)
 
 ## Attached lines
 
@@ -216,15 +218,16 @@ A summary box is an Executive Summary that holds the key content of the document
 
 ## Adjustment lines
 
-An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values, and applies the one-line setting. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting, and the one-line item only when the user turned on the one-line setting as a means of line tidying. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
+An adjustment line changes the glyph ratio, letter spacing or line spacing of a paragraph or table slightly from the form style values, applies the one-line setting, and changes the size of a figure from its base size. Use the ratio and letter spacing items only when the user chose the ratio and letter spacing adjustment level of line tidying in the step 1 plan, and the line spacing item only when the user turned on the line spacing adjustment or for a target table of semi-automatic cell fitting, and the one-line item only when the user turned on the one-line setting as a means of line tidying. Use the figure size item only for a figure whose size the user asked to change and a figure on a page with a confirmed page fill defect. The criteria for targets and values follow the Typesetting adjustment section of references/layout.md.
 
 - (Single line) A `(조판 조정: 장평 -3, 자간 -2)` line applies to the one element right after it. An element is a heading, a body paragraph, a summary line, a table or a figure
 - (Range) Applies to every element from a `(조판 조정 시작: 줄 간격 -10)` line to just before the `(조판 조정 끝)` line
-- (Items) Write only the items needed among 장평 (ratio), 자간 (letter spacing), 줄 간격 (line spacing) and 한 줄 (one line), separated by commas. The English names `ratio`, `spacing` and `line` and the range words `begin` and `end` are also recognized
+- (Items) Write only the items needed among 장평 (ratio), 자간 (letter spacing), 줄 간격 (line spacing), 그림 크기 (figure size) and 한 줄 (one line), separated by commas. The English names `ratio`, `spacing`, `line` and `figure size` and the range words `begin` and `end` are also recognized
 - (Values) A change in %p against the form style value. With a style ratio of 100%, `장평 -3` gives 97%. With a style line spacing of 160%, `줄 간격 -10` gives 150%
     - (Why changes) The ratio, letter spacing and line spacing differ between styles, and a user form has other values. Written as a change, the same notation gives the same degree of adjustment in any form
 - (Tables) Put the adjustment line of a table before the caption line. It applies to the text of the table cells including the header rows. The ratio and letter spacing also apply to the unit row, source rows and ※ note rows attached to the table, as in the table cells. It does not apply to the caption
 - (Figures) An adjustment line before a figure applies its ratio and letter spacing to the source rows and ※ note rows attached to the figure. It does not apply to the caption
+    - (Figure size) A change in %p against the base size of the figure (Figure layout in references/layout.md). `(조판 조정: 그림 크기 -10)` typesets the figure right after it at 90% of the base size. The aspect ratio is kept, and enlargement goes up to the body width. In a range it applies to every figure inside the range
 - (Summary lines) One summary line is one element. A single line applies to the one summary line right after it, and a range applies to every summary line inside it. Put a single line right before the summary line (it does not apply to a summary box title line)
 - (One-line setting) Write the `한 줄` item as the item name alone, with no value. `(조판 조정: 한 줄)` fits the text of the paragraph or summary line right after it on one line, and before a table it applies to every cell and attached row (unit row, source rows, ※ note rows) of the table. `한 줄로 입력` and `one line` are recognized as the same item
     - (Table columns and rows) `(조판 조정: 한 줄 3-6열)` applies to the cells of those columns and `(조판 조정: 한 줄 2-4행)` to the cells of those rows. Column numbers start at 1 from the left, and row numbers start at 1 from the top row with the header rows included and the unit row left out. Write adjoining numbers as `3-6` and separate numbers with a space or a comma (`한 줄 2열 4-6열`, `한 줄 2, 4-6열`)
@@ -236,7 +239,7 @@ An adjustment line changes the glyph ratio, letter spacing or line spacing of a 
     - (English forms) `one line cols 3-6`, `one line rows 2-4`, `one line source` (the attached row names are `unit`, `source` and `note`)
     - (With other items) It can share one line with the ratio, letter spacing and line spacing items (`(조판 조정: 한 줄 2-4열, 줄 간격 -10)`)
 - (Single line inside a range) A single line inside a range applies to the next element together with the range adjustment. For the same item, the single line value is used
-- (Lint) An unreadable item and a number of the one-line item beyond the number of columns or rows of the table are reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
+- (Lint) An unreadable item, a number of the one-line item beyond the number of columns or rows of the table, and a figure size item on a single line before an element that is not a figure are reported as `[adjustment value]`, and an end line without a begin line or a begin line without an end line as `[adjustment range]`
 
 ## Content-writing rules
 

@@ -44,7 +44,8 @@ The means are listed from the largest effect on the number of lines on a page to
 3. (Figures) Choose the size and aspect ratio of a figure to fit the space left on the page. This applies to figures related to the content, in a job where the user wants figures inserted
     - (Selection) When several of the figures the user provided and the image extraction candidates convey the same content, select the one whose aspect ratio fits the space left on the page. A tall figure is one case, filling a large empty space at the page bottom
     - (Creation) In a job where the user asked for a visualization to be made, set the aspect ratio of the new figure to fit the space left on the page (a tall ratio and so on)
-    - (Keeping the ratio) Insert a figure in the aspect ratio of its original. Its typeset size is set by the ratio criteria of Figure layout in references/layout.md
+    - (Size adjustment) Adjust the space that selection and creation do not match with Figure size adjustment in the Typesetting adjustment section. The criteria for values and the render check are under the same item. Adjust a page whose adjusted figure looks unnatural again with another means
+    - (Keeping the ratio) Insert a figure in the aspect ratio of its original. Its base size is set by the ratio criteria of Figure layout in references/layout.md
 4. (Line spacing) Absorb the 1-2 lines a page has left or runs over with the line spacing adjustment of the Typesetting adjustment section. The method and values are under Line spacing adjustment in that section
 5. (Ratio and letter spacing) Tidy the line ends with the line tidying of the Typesetting adjustment section, and change the number of lines of a paragraph by one line
     - (Range of adjustment) Try small values first, within 5%p for the ratio and 5%p for the letter spacing against the form style values. Widen to 10%p each only for a line or page that does not pass with 5%p

@@ -265,10 +265,12 @@ SUMMARY_LINE_RE = re.compile(r"^\(\s*요약\s*상자\s*[:：]\s*(.*?)\s*\)$")
 EMPHASIS_SENTENCE_RE = re.compile(r"^\(\s*강조\s*문장\s*[:：]\s*(.*?)\s*\)$")   # 강조 문장 지시 줄 '(강조 문장: 문장)'. 요약 상자 지시 줄과 같은 형태의 독립 요소이며 결론 한 문장을 회색 상자에 담음
 FIT_ITEM_RE = re.compile(r"^(.+?)\s*([+-]?\d+(?:\.\d+)?)\s*(?:%p|%)?$")   # 조판 조정 줄의 항목 하나 ('장평 -3')
 FIT_KEYS = {"장평": "ratio", "자간": "spacing", "줄간격": "line", "ratio": "ratio", "spacing": "spacing", "line": "line",
-            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin"}   # 글자 크기와 칸 여백은 표의 칸에만 적용
+            "글자크기": "size", "size": "size", "칸여백": "margin", "margin": "margin",   # 글자 크기와 칸 여백은 표의 칸에만 적용
+            "그림크기": "figure", "figuresize": "figure"}   # 그림 크기는 그림에만 적용
 FIT_RANGE_WORDS = {"시작": "begin", "끝": "end", "begin": "begin", "end": "end"}
 FIT_BOUNDS = {"ratio": (50, 200), "spacing": (-50, 50), "line": (50, 500),   # 한/글이 받는 값의 범위 (%)
-              "size": (7, 20), "margin": (10, 200)}   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
+              "size": (7, 20), "margin": (10, 200),   # 표 글자 크기(pt)와 칸 안쪽 여백(기준 여백 대비 %)의 범위
+              "figure": (50, 200)}   # 그림의 기준 크기 대비 범위 (%). 확대는 본문 폭에서 한 번 더 제한 (fit_figure)
 # 조판 조정 줄의 한 줄로 입력 항목. 값 없이 항목 이름만 쓰고 표는 뒤에 열 번호, 행 번호, 부속 행 이름을 붙일 수 있음 ('한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처')
 FIT_ONE_LINE = "oneline"                                  # 조판 조정에 담는 키. 값은 항목마다의 대상(OneLine)을 담은 튜플
 FIT_ONE_LINE_WORDS = ("한 줄로 입력", "한 줄", "one line")   # 항목 이름. 낱말 사이 빈칸은 유무와 관계없이 일치 (긴 이름부터 대조)
@@ -336,6 +338,7 @@ class Element:
 HEADING_RE = re.compile(r"^(#{1,4})\s+(.*)$")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
+IMAGE_TEXT_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")   # 본문 글자 안에 남은 그림 표기 (그림으로 읽지 못한 줄의 린트)
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
 NUM_PREFIX_RE = re.compile(r"^(제\s*\d+\s*장|\d+(?:\.\d+)*\.?|[가-힣]\.)\s+")
@@ -733,19 +736,22 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
     읽지 못한 값, 끝 줄이 없는 시작 줄, 시작 줄이 없는 끝 줄은 뒤 요소의 data['fit_issues']에 남겨 lint가 알린다"""
     out: list[Element] = []
     once = ranged = None
+    once_text = ""
     issues: list[str] = []
     for e in elems:
         if e.kind != "fit":
             fit = {**(ranged or {}), **(once or {})}
             if fit:
                 e.data["fit"] = fit
+            if "figure" in (once or {}) and e.kind != "image":
+                issues.append(f"[조판 조정 값] '{once_text}'의 그림 크기 항목은 바로 다음 요소가 그림이 아니어서 적용되지 않음. 대상 그림 줄 바로 앞에 기재")
             if issues:
                 e.data["fit_issues"], issues = issues, []
             once = None
             out.append(e)
             continue
         vals, bad = parse_fit(e.data["spec"])
-        issues += [f"[조판 조정 값] '{e.text}'의 '{p}'를 읽지 못함. 항목(장평, 자간, 줄 간격)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
+        issues += [f"[조판 조정 값] '{e.text}'의 '{p}'를 읽지 못함. 항목(장평, 자간, 줄 간격, 그림 크기)과 증감 값을 '장평 -3, 자간 -2' 형식으로 기재. "
                    "한 줄로 입력은 '한 줄', '한 줄 3-6열', '한 줄 2-4행', '한 줄 출처' 형식으로 기재" for p in bad]
         if e.data["range"] == "end":
             if ranged is None:
@@ -754,7 +760,7 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
         elif e.data["range"] == "begin":
             ranged = vals
         else:
-            once = vals
+            once, once_text = vals, e.text
     if ranged is not None:
         issues.append("[조판 조정 구간] 끝 줄이 없어 시작 줄의 조정이 문서 끝까지 적용됨. 구간 뒤에 끝 줄 추가 필요")
     if issues and out:
@@ -947,6 +953,10 @@ def lint(elems: list[Element], long_table: str | None = None) -> list[str]:
             if e.level > prev_level + 1 and prev_level:
                 issues.append(f"[헤더 건너뜀] '{e.text[:30]}' (#{prev_level} 다음에 #{e.level})")
             prev_level = e.level
+        if e.kind in ("square", "circle", "dash", "dot", "note"):
+            if any(kind != "code" and IMAGE_TEXT_RE.search(seg) for kind, seg in inline_segments(e.text)):
+                issues.append(f"[그림 표기] '{e.text[:40]}' 줄을 그림으로 읽지 못해 표기가 글자로 출력됨. 한 줄에 `![캡션](경로)` 하나만 기재. "
+                              "크기는 그림 앞의 `(조판 조정: 그림 크기 -10)` 형식의 줄로 지정하고 괄호가 든 파일 이름은 변경")
         if e.kind == "square":
             nxt = next((x.kind for x in elems[idx + 1:] if x.kind != "summary"), None)   # 요약 상자와 강조 문장 상자는 계위 줄이 아니므로 건너뛰고 다음 요소를 봄
             if nxt not in ("circle", "dash", "dot", "note"):
@@ -1665,6 +1675,22 @@ def fit_figure(w_hu: int, h_hu: int, body_w: int) -> tuple[int, int, int]:
     if w_hu > max_w:
         w_hu, h_hu = max_w, round(h_hu * max_w / w_hu)
     return w_hu, h_hu, w_hu + pad
+
+
+def figure_size(e: Element, w_mm: float, h_mm: float, body_w: int) -> tuple[int, int, int]:
+    """그림 요소 하나의 조판 크기. 기준 크기(mm)에 조판 조정의 그림 크기 증감을 곱하고 본문 폭으로 제한. 반환은 fit_figure와 같음.
+    크기를 조정한 그림은 렌더링 검수의 확인 대상이므로 최종 크기를 INFO 줄로 알림"""
+    fit = e.data.get("fit")
+    scale = fit_value("figure", 100, fit) / 100
+    w_hu, h_hu, table_w = fit_figure(round(w_mm * scale * 7200 / 25.4), round(h_mm * scale * 7200 / 25.4), body_w)
+    if change := (fit or {}).get("figure"):
+        final_w, final_h = w_hu * 25.4 / 7200, h_hu * 25.4 / 7200
+        pct, requested = final_w / w_mm * 100, 100 + change
+        note = f", 지정한 {requested:g}%를 허용 범위로 제한" if abs(pct - requested) >= 1 else ""
+        title = release_escapes(e.text or os.path.basename(e.data["path"]))
+        print(f"INFO: [그림 크기] 그림 '{title}' 폭 {final_w:.1f}mm, 높이 {final_h:.1f}mm (기준 크기의 {pct:.0f}%{note}). "
+              "렌더링 PNG에서 그림이 자연스러운지 확인")
+    return w_hu, h_hu, table_w
 
 
 def table_pos_role(profile: dict, has_caption: bool) -> str:
@@ -2739,7 +2765,7 @@ class Builder(TocMarks):
         data, fmt, w_mm, h_mm = prepared
         self.gap()
         r = self._centered_refs("fig_pos")
-        w_hu, h_hu, table_w = fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
+        w_hu, h_hu, table_w = figure_size(e, w_mm, h_mm, self.body_w)
         sources = e.data.get("sources", [])
         if not FIGURE_IN_TABLE:
             pic = self.doc.add_picture(data, fmt, width_mm=w_hu * 25.4 / 7200, height_mm=h_hu * 25.4 / 7200, **r)
