@@ -134,7 +134,7 @@ This cleanup at typesetting time keeps two or more footnotes with the same text 
 - Write a figure as `![caption](path or URL)`. Relative paths are resolved from the manuscript file location
 - A `[그림] caption` line right after the figure is used as that figure's caption
 - Write the source on the line after the figure (after the caption line, if there is one) as `※ 출처: ` or `출처: `
-- Insert files or URLs the user provided. In work with one or more of image generation, image extraction, and image collection applied in step 1, insert the images that passed the review of references/images.md by the same rules as files the user provided
+- Insert the files or URLs that the user provided for insertion (the criteria for the purpose and selection are in the image extraction and collection item of step 1 of SKILL.md). In work with one or more of image generation, image extraction, and image collection applied in step 1, insert the images that passed the review of references/images.md by the same rules as files the user provided
 - webp is converted to JPG when inserted. If the file does not exist, build prints `WARN: image not found` and skips that figure
 
 ## Attached lines

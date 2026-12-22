@@ -256,7 +256,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
 22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
 23. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
-    + (Off choice) Builds images from the image files the user provided and the images secured in the way chosen in item 24
+    + (Off choice) Builds images from the image files the user provided for insertion and the images secured in the way chosen in item 24
     + (On choice) Fixes an image list in the step 3 structure confirmation, then makes the images and inserts them
     + (Sub-options) Present the production location, diagram style, diffusion model images, diffusion model range and image color as choices in the same question set as this item and ask them all at once. State the relation of the sub-options in the question, and apply the answers to a deck where the user chose on
     + (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
@@ -281,11 +281,11 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 24. (Image extraction and collection) Off (default), extraction only, collection only or both. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
     + (Image extraction) Secures the images carried in the submitted materials (pdf, hwpx, pptx and docx files that the user submitted, such as the RFP and the manuscript)
     + (Image collection) Secures outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research
-    + (Off choice) Skips both extraction and collection and builds images from the image files the user provided
+    + (Off choice) Skips both extraction and collection and builds images from the image files the user provided for insertion
     + (Extraction only choice) Inserts the images that the user adopts from the candidates extracted from the submitted materials
     + (Collection only choice) Collects outside images whose source quality and usage terms are confirmed by web search and inserts them with their sources
     + (Both choice) Performs image extraction from the submitted materials and collection of outside images by web search together
-    + (Images the user provided) Images that the user provided as image files are separate from image extraction and are used whichever option is chosen. For an image without a specified target slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md)
+    + (Images the user provided) Images that the user provided as image files are separate from image extraction and are handled by the "Images the user provided" item of the Reusing source images section, whichever option is chosen
     + (Note for usage rights) With each choice that applies extraction or collection, state that the user makes the final confirmation of the usage rights of the images
     + (Meaning of applied) A deck with image extraction applied is a deck where the user chose extraction only or both. A deck with image collection applied is a deck where the user chose collection only or both
     + (Conditions) Perform extraction in a deck with submitted materials and collection in a deck where web search can be used. Skip a feature whose condition is not met and state the fact in the kickoff reply
@@ -431,6 +431,10 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
+- (Images the user provided) Images that the user provided as image files are separate from image extraction and are handled by the criteria below whichever option is chosen in the kickoff questions
+    + (Purpose) First identify the purpose of the image from the wording of the request and the context of the conversation. Insert an image provided for insertion in a slide, and use an image provided to explain the request (a screenshot, a reference example of a form or design, material to read content from, and so on) as reference for understanding the request and writing the deck. Ask the user about an image whose purpose the context does not settle
+    + (Selection request) When the user asks for a selection, view all the images provided, then select and insert the images that support the content of their target slides. Apply the selection criteria the user gave first, and present the selected images and the images left out with the reasons
+    + (Target slide) Insert the image in the slide the user specified. For an image without a specified slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md). When no slide connects with the content of the image, also state that fact
 - In a deck with image generation (kickoff question 23) or image collection (kickoff question 24) applied, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
 
 ## Execution structure selection
