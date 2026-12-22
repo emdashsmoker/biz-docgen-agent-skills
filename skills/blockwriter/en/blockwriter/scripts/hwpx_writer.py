@@ -1030,7 +1030,7 @@ class Builder(M.TocMarks):
         data, fmt, (w_mm, h_mm) = loaded
         self.gap()
         r = self._centered_refs("fig_pos")
-        w_hu, h_hu, table_w = M.fit_figure(round(w_mm * 7200 / 25.4), round(h_mm * 7200 / 25.4), self.body_w)
+        w_hu, h_hu, table_w = M.figure_size(e, w_mm, h_mm, self.body_w)
         sources = e.data.get("sources", [])
         if not C.FIGURE_IN_TABLE:
             pic = self.doc.add_picture(data, fmt, width_mm=w_hu * 25.4 / 7200, height_mm=h_hu * 25.4 / 7200, **r)

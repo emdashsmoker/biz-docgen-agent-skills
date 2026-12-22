@@ -31,6 +31,7 @@ class Element:
 HEADING_RE = re.compile(r"^(#{1,4})\s+(.*)$")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*)$")
 IMAGE_RE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$")
+IMAGE_TEXT_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")   # 본문 글자 안에 남은 그림 표기 (그림으로 읽지 못한 줄의 린트)
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$")
 COL_WIDTH_SEP_RE = re.compile(r"[,，\s]+")
 FOOTNOTE_DEF_RE = re.compile(r"^\[\^([^\]]+)\]:\s*(.*)$")
@@ -457,12 +458,15 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
     읽지 못한 값, 끝 줄이 없는 시작 줄, 시작 줄이 없는 끝 줄은 뒤 요소의 data['fit_issues']에 남겨 lint가 알린다"""
     out: list[Element] = []
     once = ranged = None
+    once_text = ""
     issues: list[str] = []
     for e in elems:
         if e.kind != "fit":
             fit = {**(ranged or {}), **(once or {})}
             if fit:
                 e.data["fit"] = fit
+            if "figure" in (once or {}) and e.kind != "image":
+                issues.append(msg("lint_fit_figure_target", text=once_text))
             if issues:
                 e.data["fit_issues"], issues = issues, []
             once = None
@@ -477,7 +481,7 @@ def _apply_fit(elems: list[Element]) -> list[Element]:
         elif e.data["range"] == "begin":
             ranged = vals
         else:
-            once = vals
+            once, once_text = vals, e.text
     if ranged is not None:
         issues.append(msg("lint_fit_no_end"))
     if issues and out:
@@ -641,6 +645,8 @@ def lint(elems: list[Element], footnotes: dict | None = None) -> list[str]:
             issues.append(msg("lint_empty_bullet", text=prev_text[:24]))
         elif e.text.strip():
             prev_text = e.text.strip()
+        if e.kind in BODY_KINDS and any(kind != "code" and IMAGE_TEXT_RE.search(seg) for kind, seg in inline_segments(e.text)):
+            issues.append(msg("lint_image_text", text=e.text[:40]))
         if e.kind == "heading":
             skipped = e.level > prev_level + 1 and prev_level
             if skipped and not (e.level == GANADA_LEVEL and prev_level >= 2):
@@ -1272,6 +1278,20 @@ def fit_figure(w_hu: int, h_hu: int, body_w: int) -> tuple[int, int, int]:
     if w_hu > max_w:
         w_hu, h_hu = max_w, round(h_hu * max_w / w_hu)
     return w_hu, h_hu, w_hu + pad
+
+
+def figure_size(e: Element, w_mm: float, h_mm: float, body_w: int) -> tuple[int, int, int]:
+    """그림 요소 하나의 조판 크기. 기준 크기(mm)에 조판 조정의 그림 크기 증감을 곱하고 본문 폭으로 제한. 반환은 fit_figure와 같음.
+    크기를 조정한 그림은 렌더 검수의 확인 대상이므로 최종 크기를 INFO 줄로 알림"""
+    fit = e.data.get("fit")
+    scale = fit_value("figure", 100, fit) / 100
+    w_hu, h_hu, table_w = fit_figure(round(w_mm * scale * 7200 / 25.4), round(h_mm * scale * 7200 / 25.4), body_w)
+    if change := (fit or {}).get("figure"):
+        final_w, final_h = w_hu * 25.4 / 7200, h_hu * 25.4 / 7200
+        pct, requested = final_w / w_mm * 100, 100 + change
+        print(msg("info_figure_size", title=release_escapes(e.text or os.path.basename(e.data["path"])), w=f"{final_w:.1f}", h=f"{final_h:.1f}", pct=round(pct),
+                  note=msg("figure_size_limited", req=f"{requested:g}") if abs(pct - requested) >= 1 else ""))
+    return w_hu, h_hu, table_w
 
 
 def table_pos_role(has_caption: bool, has_fig_pos: bool) -> str:

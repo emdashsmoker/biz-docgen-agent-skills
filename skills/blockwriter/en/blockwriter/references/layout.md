@@ -134,6 +134,7 @@ Figure layout
     - The cell paragraph that holds the figure takes the body style (바탕글), with zero left, right, top and bottom paragraph margins and zero first-line indent
     - The minimum height of the figure cell is the picture height plus the top and bottom margins of the figure cell (FIGURE_CELL_MARGIN_TB x 2). The cell margins give the room inside the cell
 - Figure size depends on the width to height ratio. A landscape figure (1.4 or more) is 140mm wide, a portrait figure (0.8 or less) is 110mm high, and anything in between is 90mm wide. Without resolution information, 96dpi is assumed
+    - (Adjusting one figure) The size of a single figure is adjusted from this base size with an adjustment line in the manuscript. The criteria are under Figure size adjustment in the Typesetting adjustment section
 - Tables and figures are centered in the body. The spacing before and after them comes from the paragraph margins of the table position and figure position styles
     - A table without a caption is placed with the figure position style. The table position style has no top margin because a caption sits above the table, so a table without a caption touches the paragraph above
 
@@ -355,7 +356,7 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 
 - A layout where the body text of two facing pages fills each page evenly down to the bottom is recommended. A document with a large empty area at the bottom of a page, or with two facing pages filled very differently, reads as a document that still needs editing
 - Deciding the size and position of tables and figures and the length and order of paragraphs with the page fill in mind from the manuscript stage reduces changes at the review stage
-- At the review stage, look at the rendered PNGs two pages side by side and adjust the size or position of tables and figures, the position of paragraphs and so on
+- At the review stage, look at the rendered PNGs two pages side by side and adjust the size or position of tables and figures, the position of paragraphs and so on. The size of a figure follows Figure size adjustment in the Typesetting adjustment section
 - Beyond these, take whatever measures fill both pages in balance, judged flexibly for the content and layout of the document
 - A layout where only 1-2 lines carry over to the next page is also a page fill target, checked whether or not the line spacing adjustment is on
 - (Document with widow and orphan control) In a document typeset with `--widow-orphan`, Hangul and Word move lines of a heading or body level paragraph across two pages to the next page so that no single line stands apart
@@ -376,7 +377,7 @@ English example (a chapter document; the 가나다 level becomes (a), (b), (c))
 
 ## Typesetting adjustment
 
-These are the criteria for line tidying and the one-line setting that is one of its means, the line spacing adjustment and cell fitting. Do them only up to what the user chose in the step 1 plan. The manuscript notation for ratio, letter spacing, line spacing and the one-line setting follows the Adjustment lines section of references/manuscript.md, and the notation for page boundary lines follows its Tables section.
+These are the criteria for line tidying and the one-line setting that is one of its means, the line spacing adjustment, the figure size adjustment and cell fitting. Do line tidying, the one-line setting, the line spacing adjustment and cell fitting only up to what the user chose in the step 1 plan. The figure size adjustment is a means of the page fill, so use it whatever the step 1 choices are. The manuscript notation for ratio, letter spacing, line spacing, figure size and the one-line setting follows the Adjustment lines section of references/manuscript.md, and the notation for page boundary lines follows its Tables section.
 
 - (Focused review) In a job that does line tidying, the line spacing adjustment or cell fitting, review the following pages closely in the rendered PNGs
     - Pages with a line where only 1-2 characters carry over, or a line with almost no margin at its end that can wrap in Hangul and Word
@@ -435,6 +436,19 @@ Line spacing adjustment
 - (Values) Stay conservative, at a level where the line spacing does not look different from the pages around it. Try small values first and stop at the smallest value that solves the page layout
 - (Purpose) A way to match the page fill without cutting content. The page fill criteria are in the Page fill section
 
+Figure size adjustment
+
+- (Targets) A figure whose size the user asked to change and a figure on a page with a confirmed page fill defect. Every other figure keeps the base size of Figure layout
+- (Method) Put the `그림 크기` (figure size) item on the adjustment line right before the target figure and typeset again
+- (Values) For a figure whose size the user asked to change, enter the value that gives the size asked for. For the page fill, try small values first within 10%p and stop at the smallest value that solves the defect. Widen up to 20%p only for a page that 10%p does not solve
+- (Upper limit of enlargement) The size at which the figure fits the body width. build limits a value beyond it to this size and reports it in an `INFO: [figure size]` line
+- (Render check) Each time you typeset again, open every adjusted figure in the rendered PNGs and check that it looks natural. The targets are the figures in the `INFO: [figure size]` lines of build
+    - (Figure) Whether the text inside the figure reads at or above the font size of the source row, whether lines and outlines are sharp, and so on
+    - (Page that holds the figure) Whether the figure size is in balance with the text before and after it, whether the figure, source rows and caption sit on the same page, and so on
+    - (Other pages of the document) Whether the size goes well with the other figures of the document, whether the pages that follow have no new page fill defect, and so on
+- (Unnatural figures) Lower the value, or delete the adjustment line and use another measure of the page fill, then check again. When a size the user asked for looks unnatural, tell the user what you found and present an alternative size
+- (Base size of the whole document) The figure size values of scripts/config.py apply to every figure of the document. Change them only to change the base of the whole document
+
 Cell fitting
 
 - (Targets) A table that meets a page boundary. This includes a table that moved to the next page and left a large empty space at the bottom of the previous page, and a table divided at the page boundary. A summary box is not a target
@@ -477,7 +491,7 @@ Cell fitting
 - For a document with widow and orphan control, check that the blank lines at the bottom of a page are where lines of a paragraph were moved. For HWPX, find the positions in the `INFO:` lines of render (Page fill section)
 - In a document with cell fitting, check the tables that meet a page boundary for a cell split across two pages (Typesetting adjustment section)
 - Differences in how renderers show numbers computed by automatic numbering and fields (caption numbers, page numbers) do not count as defects. Check the numbers in the XML's automatic numbers and fields
-- Check figure size and caption position, and look for clipped or overlapping text
+- Check figure size and caption position, and look for clipped or overlapping text. Check by Figure size adjustment in the Typesetting adjustment section that a figure whose size an adjustment line changed looks natural
 - Check that all four sides of each figure are visible. When the right side is cut, compare the picture width with the inner cell width (the cell width minus the left and right cell margins) in the XML
 - For a document with source footnote merging, check that the number at each repeated citation position equals the first footnote number and that the bullet of that paragraph has the same size as in other paragraphs
 - For a document with the same-page footnote cleanup, check the footnote area of each page PNG for footnotes with the same text left on one page. Keep a remaining footnote that is outside the page reading (a citation in the middle of a paragraph that spans two pages, or a footnote whose text the renderer carries over to the next page). For any other duplicate, read the reason on the `INFO: [same-page footnote cleanup]` line of the build output
