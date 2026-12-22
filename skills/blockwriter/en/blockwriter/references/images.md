@@ -1,11 +1,11 @@
-# Image Generation and Collection
+# Image Generation, Extraction, and Collection
 
-This file applies to work where the user chose on for image generation or image collection in the step 1 plan questions. For image generation, read the Image Generation section and the Image Review and Insertion section. For image collection, read the Image Collection section and the Image Review and Insertion section.
+This file applies to work with one or more of image generation, image extraction, and image collection applied in the step 1 plan questions. Read the section of each applied feature (Image Generation section, Image Extraction section, Image Collection section) and the Image Review and Insertion section. Work that inserts only images the user provided applies the check after typesetting item of the Image Review and Insertion section.
 
 ## Image Generation
 
 - Image generation is the extra feature that makes new figures (diagrams, charts, illustrations, and so on) that carry the message of the body text and inserts them in the manuscript
-- (Condition) Perform it only in work where the user chose on in the step 1 plan questions. The default is off. In work with it off, build figures from the files and URLs the user provided. When the user asks for it during the work, ask at that point only the setting items below that the request leaves out
+- (Condition) Perform it only in work where the user chose on in the step 1 plan questions. The default is off. In work with it off, build figures from the image files and URLs the user provided for insertion and the images secured in the way chosen in the image extraction and collection item. When the user asks for it during the work, ask at that point only the setting items below that the request leaves out
 - (Setting items) Ask the production location, diagram style, diffusion model images, diffusion model range, and image color at once as choices in the same question set as on or off. Take the values that the user enters, such as the name of a means, the name of a generation route, and color values, in the same question set. Apply the default choice to an item the user leaves unanswered, and ask once more only for the entered values that the answer leaves out, all together
     - (Volume note) With the on choice, state that figures count toward the page count of the document
 - (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
@@ -44,7 +44,7 @@ This file applies to work where the user chose on for image generation or image 
     - (Number) Set it to fit the volume of the document
     - (Assigning the production means) In work that uses both code drawing and a diffusion model, assign a means to each image. Assign figures whose terms, values, and relations must be exact (diagrams and so on) to code drawing, and example images that show a concept or a mood (illustrations, scenes, and so on) to the diffusion model. In work where text and diagrams included was chosen for the range, figures that hold text and diagrams can also go to the diffusion model
     - (Charts) Assign a chart that shows data values by length and position to code drawing (code drawing secures lengths proportional to the values)
-    - (Subjects that need exact depiction) Keep a subject whose inaccurate depiction distorts the information away from the diffusion model, and use an image that the user provided or an image secured through image collection. This covers maps that show geography, regional landmarks, the look of real places, real people, the real things of track records, sites, and products, and so on (a diffusion model draws a real subject differently from the facts, and a generated scene can be read as evidence of the real thing). When the user names such a subject for a diffusion model image, state the possibility of distortion and follow the decision of the user
+    - (Subjects that need exact depiction) Keep a subject whose inaccurate depiction distorts the information away from the diffusion model, and use an image that the user provided or an image secured through image extraction or image collection. This covers maps that show geography, regional landmarks, the look of real places, real people, the real things of track records, sites, and products, and so on (a diffusion model draws a real subject differently from the facts, and a generated scene can be read as evidence of the real thing). When the user names such a subject for a diffusion model image, state the possibility of distortion and follow the decision of the user
 - (Production timing) Make an image after the manuscript of its place is complete (the order that keeps the terms and values of the figure equal to the body text). Finish the review of every image before the step 3 typesetting
 - (Brief) The document handed to the execution unit in delegation, external route generation, and production with a user-designated means. The execution unit cannot see the current conversation history, so write every item below. Several images can go in one brief
 
@@ -72,14 +72,31 @@ This file applies to work where the user chose on for image generation or image 
 - (Main session production) The main session arranges the items of the brief in the same form and then makes the figures. The production standards and the review are the same as in delegated work
 - Review, insertion, and the final report are in the Image Review and Insertion section
 
+## Image Extraction
+
+- Image extraction is the extra feature that extracts the images carried in the materials the user submitted (HWPX, DOCX, PPTX, PDF, and so on) and inserts the images that the user adopts in the manuscript
+- (Condition) Perform it only in work where the user chose extraction only or both in the image extraction and collection item of the step 1 plan questions. In work without submitted materials, skip extraction and tell the user
+- (Extraction method) Right after the step 1 answers arrive, extract the images from each submitted material and save them in the figure folder inside the folder that holds the manuscript file
+    - (HWPX) Extract with `export document.hwpx content.md --image-dir folder`
+    - (DOCX, PPTX) These files are in ZIP format, so unzip them and use the images in the media folder
+    - (PDF) Extract the embedded images at their original resolution with a PDF tool of the execution environment (pdfimages of poppler and so on)
+    - (Figures drawn with shapes or tables) They are not extracted as image files, so render the page at print resolution and crop the figure area
+- (Adoption targets) Images that support the statements of the body text, such as project concept diagrams, implementation structure diagrams, structure diagrams, charts, maps, site photos, result screens, and organization logos
+- (Excluded) Images that capture a table (rebuild them as tables), bullet and background fragments, and low-resolution images that cannot be used in print
+- (Candidate list) The model views the extracted image files and writes the candidates that belong to the adoption targets as a table. The columns are number, file, source material and page, content, insertion place (section name), and caption. When the user approves without a comment on the candidates, treat the answer as adopting every candidate in the list
+    - (When to present) Present the list to the user after the chapter and section structure of the manuscript is set in step 2, and fix the images that the user adopts as the images to insert. In work with image generation applied, present it together with the image list
+    - (Images left out) Summarize the images left out of the candidates by type with the count and reason, and present the summary with the candidate list
+    - (No candidates) When no image belongs to the adoption targets, tell the user
+- Review, insertion, and the final report are in the Image Review and Insertion section
+
 ## Image Collection
 
-- Image collection is the extra feature that collects outside images that support the statements of the body text (statistical charts, project concept diagrams, policy system diagrams, site photos, maps, and so on) during material research and inserts them in the manuscript. It is an item separate from image generation. The two items can each be applied alone or together
-- (Condition) Perform it only in work where the user chose on in the step 1 plan questions. The default is off. Collection uses web search, so state the use of web search with the on choice. In an execution environment without a web search means, skip collection and tell the user
-- (Setting item) Ask the collection location at once as choices in the same group of questions as on or off. Subagent delegation (default) or main session collection. A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
+- Image collection is the extra feature that collects outside images that support the statements of the body text (statistical charts, project concept diagrams, policy system diagrams, site photos, maps, and so on) during material research and inserts them in the manuscript. It can be applied alone or together with image generation and image extraction
+- (Condition) Perform it only in work where the user chose collection only or both in the image extraction and collection item of the step 1 plan questions. Collection uses web search, so state the use of web search with these two choices. In an execution environment without a web search means, skip collection and tell the user
+- (Setting item) Ask the collection location at once as choices in the same group of questions as the image extraction and collection item. Subagent delegation (default) or main session collection. A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
     - (Note for delegation) Give the reason with the delegation choice. The records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on the manuscript and typesetting
     - (Checking the means) Check the delegation means before asking and reflect it in the choices. In an execution environment without a means, proceed with main session collection
-- (Collection targets) Collect the images needed for the places of the target list. Write the target list before material research. The columns are number, location (section name), statement to support, and content of the image needed
+- (Collection targets) Collect the images needed for the places of the target list. Write the target list before material research. The columns are number, location (section name), statement to support, and content of the image needed. In work where the user chose both, check the extraction candidates first and write the places that the extracted images cannot cover in the target list
 - (Collection criteria) Check every criterion below for each image
     - (Source quality) Confirm the publisher of the material that carries the image and collect from primary materials with editorial and fact-checking procedures. Such materials are official publications of central and local governments, public agencies, official statistics, public research institutes, international organizations, peer-reviewed journals, standards bodies, professional research firms, and so on
     - (Tracing the original source) For an image carried in press reports, statistics aggregation services, or secondary materials, find the original source and collect the image of the original source. List only images whose original source is confirmed as candidates
@@ -95,7 +112,7 @@ This file applies to work where the user chose on for image generation or image 
 
 ## Image Review and Insertion
 
-- Insert a generated or collected image in the manuscript after it passes the review below. The section applies to both image generation and image collection
+- Insert a generated, extracted, or collected image in the manuscript after it passes the review below. The section applies to image generation, image extraction, and image collection
 - (Reviewer) The main session reviews by viewing the image file directly. The reply of the execution unit is reference material. Confirm the match between the figure and the body text by viewing the image
 - (Review items) Compare each image with the manuscript of its insertion place
     - (Message) Does the figure carry one message and point to the same conclusion as the □ heading or the surrounding text of its place
@@ -105,13 +122,17 @@ This file applies to work where the user chose on for image generation or image 
     - (Defects) Is the image free of overflowing or clipped text, overlapping elements, broken characters, and low resolution
     - (Defects of diffusion model images) Is the image free of form defects (faces, the number of fingers and limbs, body forms, the connections and structures of objects and buildings, and so on), count defects (duplicated objects, objects and people that were not requested, and so on), frame element defects (unintended traces of text, signatures, watermarks, borders, and so on), and subjects that need exact depiction (a map that was not specified, a landmark, a look that reads as a real place or a real person, and so on). Enlarge the defect-prone parts (face, hands and feet, joints of parts, and so on) to check them
     - (Text of diffusion model images) For an image in the text and diagrams included range, does every text and value match the notation of the body text character by character
+    - (Extracted images) Did the user adopt the image, and does the content of the image support the statement of its insertion place
     - (Collected images) Is every item of the collection list recorded, and does the content of the image support the statement of its insertion place
 - (Action) For an image that does not pass, request or make it again with the defect and the direction of the fix. Build a place that still does not pass after that from a table or text and tell the user
 - (Handling) Handle an image that passed the review by the same rules as an image file the user provided. Apply the Figures section of references/manuscript.md to the insertion notation, path, and caption, and the figure layout rules of references/layout.md to the size and placement
 - (Source line) Insert a generated image without a source line. A collected image is a figure taken from outside, so write `출처: 기관명 또는 저자명(연도), 자료명` (source: organization or author (year), material name) on the line after the figure (after the caption line, if there is one)
+    - (Extracted images) For a figure from the material of another organization, write its original source in the same form. When the submitted material states the original source of the figure, write the stated source
+    - (Own material of the user) Insert a figure from material that the user side wrote without a source line
 - (Check after typesetting) Check the pages that hold figures in the render PNGs of the step 4 review. The items are the four sides of the figure, the figure and its caption on the same page, the gap from the text before and after, and the balance between the text size in the figure and the body text
 - (Final report) Write each item below in one line
     - The number of generated images (split into code drawing and diffusion model), the diagram style, and the production location
     - The path of the prompt list file of the diffusion model images and the number of placeholder figures. Guide the user to replace each figure with the generated image in Hangul or Word
+    - The number of extraction candidates and the number of inserted images. The note that the user makes the final confirmation of usage rights
     - The number of collected images and the path of the collection list file. The note that the user makes the final confirmation of usage rights
     - The places built from a table or text because the image did not pass the review

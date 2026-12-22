@@ -27,6 +27,31 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-22
+
+### blockwriter
+- Added rules for the images the user provides (the purpose of each image identified first, images that explain the request used as reference only, a selection request answered with images that support the text and match its terms and values, a handling proposed for an image without a matching place) (#247)
+- Changed the image collection item of the step 1 plan questions to image extraction and collection (off by default, extraction only, collection only or both, with the extraction of images from submitted HWPX, DOCX, PPTX and PDF materials in references/images.md and only the candidates the user adopts inserted) (#247)
+
+* 유저가 제공한 이미지의 처리 기준 추가 (이미지별 용도의 우선 파악, 요청을 설명하는 이미지의 참고 자료 사용, 선별 요청 시 본문의 서술과 용어와 수치에 맞는 이미지 선별, 본문과 연결되는 위치가 없는 이미지의 처리 제안) (#247)
+* 1단계 기획안 질문의 이미지 수집 항목을 이미지 추출과 수집 항목으로 변경 (기본 미적용, 추출만 적용, 수집만 적용, 모두 적용 중 선택, 제출한 HWPX와 DOCX와 PPTX와 PDF에 수록된 이미지의 추출 절차는 references/images.md, 유저가 채택한 후보만 삽입) (#247)
+
+### ieum-deck
+- Added rules for the images the user provides (the purpose of each image identified first, images that explain the request used as reference only, a selection request answered with images that support the slide and match its terms and values, a handling proposed for an image without a matching slide) (#247)
+- Changed kickoff question 24 from image collection to image extraction and collection (off by default, extraction only, collection only or both, with the candidates extracted from the submitted materials presented together with the storyline and only the adopted ones inserted) (#247)
+
+* 사용자가 제공한 이미지의 처리 기준 추가 (이미지별 용도의 우선 파악, 요청을 설명하는 이미지의 참고 자료 사용, 선별 요청 시 슬라이드의 내용과 용어와 수치에 맞는 이미지 선별, 연결되는 슬라이드가 없는 이미지의 처리 제안) (#247)
+* 착수 질의 24번의 이미지 수집 항목을 이미지 추출과 수집 항목으로 변경 (기본 미적용, 추출만 적용, 수집만 적용, 모두 적용 중 선택, 제출 자료에서 추출한 후보를 storyline과 함께 제시, 사용자가 채택한 후보만 삽입) (#247)
+
+### juja-builder
+- Added rules for the images the user provides (the purpose of each image identified first, images that explain the request used as reference only, a selection request answered with images that support the text and match its terms and values, a handling proposed for an image without a matching place) (#247)
+- Changed the image collection item of the kickoff questions to image extraction and collection (off by default, extraction only, collection only or both, with the candidates extracted from the submitted materials included in the approval request that first presents the table of contents) (#247)
+- Changed the default figure source to the image files the user provides for insertion, with source images and diagram captures of deck pages added in work where image extraction is applied (#247)
+
+* 유저가 제공한 이미지의 처리 기준 추가 (이미지별 용도의 우선 파악, 요청을 설명하는 이미지의 참고 자료 사용, 선별 요청 시 본문의 서술과 용어와 수치에 맞는 이미지 선별, 본문과 연결되는 위치가 없는 이미지의 처리 제안) (#247)
+* 착수 질의의 이미지 수집 항목을 이미지 추출과 수집 항목으로 변경 (기본 미적용, 추출만 적용, 수집만 적용, 모두 적용 중 선택, 제출 자료에서 추출한 후보를 목차를 처음 제시하는 승인 요청에 포함) (#247)
+* 그림의 기본 원천을 유저가 삽입용으로 제공한 이미지 파일로 변경 (이미지 추출을 적용한 작업에는 원본 이미지와 발표자료 쪽의 도식 캡처 추가) (#247)
+
 ## 2026-12-21
 
 ### blockwriter

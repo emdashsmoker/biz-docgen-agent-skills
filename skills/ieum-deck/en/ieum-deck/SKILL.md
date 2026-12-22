@@ -122,7 +122,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ```
 0 Kickoff questions (user confirmation 1)  Present the usage notice, then ask all kickoff question items at once. Apply defaults only when the user explicitly says "run right away"
 1 Input conversion                          python3 scripts/parse_input.py <RFP or manuscript> <work folder/output.md> [--pdf] → md (for hwpx, --pdf also creates a PDF for checking layout)
-                                            python3 scripts/extract_images.py <source> <img_dir> → candidate images and manifest.json (pdf, hwpx, pptx, docx)
+                                            python3 scripts/extract_images.py <source> <img_dir> → candidate images and manifest.json (decks with image extraction applied. pdf, hwpx, pptx, docx)
 2 RFP analysis and proposal strategy        00_rfp.md, 00_strategy.md (format in references/strategy.md). The conversion path extracts them back from the manuscript. Skip if not a proposal
                                            For an IT project read references/it-project.md first, for an R&D plan presentation or a call presentation with the original plan references/rnd-plan.md, then register the requirements or the contents items of the plan
                                             A pre-diagnosis report designs the diagnosis in 00_rfp.md and 00_diagnosis.md (references/diagnosis.md)
@@ -158,6 +158,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Headline keyword emphasis decks) Also write the deck emphasis criterion and the emphasis phrases of each slide (criteria in the Headlines section)
     + (Trace tag decks) Add the matched requirements, or the contents items and pages of the plan, to the headline of each slide (criteria in the Trace tags section)
     + (Image generation decks) Add the image list (number, slide, message, form) (criteria in `references/images.md`)
+    + (Image extraction decks) Add the insertion candidate list (number, file, source location, kind, target slide) (criteria in the Reusing source images section)
 - Responses contain only file paths, progress status and items that need confirmation
 - Deliver files for review and delivery files with the file delivery tool of the runtime environment
     + (Reason) In runtime environments where the work folder is not visible to the user, a path alone does not let the user open the file
@@ -255,7 +256,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
 22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
 23. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
-    + (Off choice) Builds images from the files the user provided and the images adopted from the originals
+    + (Off choice) Builds images from the image files the user provided for insertion and the images secured in the way chosen in item 24
     + (On choice) Fixes an image list in the step 3 structure confirmation, then makes the images and inserts them
     + (Sub-options) Present the production location, diagram style, diffusion model images, diffusion model range and image color as choices in the same question set as this item and ask them all at once. State the relation of the sub-options in the question, and apply the answers to a deck where the user chose on
     + (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
@@ -277,13 +278,23 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Image color) Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme. The user enters color codes or color names with the choice)
     + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
     + (Production standards files) `references/image-flat.md`, `references/image-dimensional.md` and `references/image-diffusion.md` are read right before production by the execution unit that makes the images. A main session that delegated production does not read them (`references/images.md` names the execution unit)
-24. (Image collection) Off (default) or on. The extra feature that collects outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research and inserts them. Ask it as an item separate from image generation
-    + (Off choice) Builds images from the files the user provided and the images adopted from the originals
-    + (On choice) Collects images whose source quality and usage terms are confirmed by web search and inserts them with their sources. State that the user makes the final confirmation of the usage rights of collected images
-    + (Collection location) A sub-option of on. Present it as choices in the same question set as this item, ask it at once, and apply the answer to a deck where the user chose on. Subagent delegation (default) or main session collection
+24. (Image extraction and collection) Off (default), extraction only, collection only or both. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
+    + (Image extraction) Secures the images carried in the submitted materials (pdf, hwpx, pptx and docx files that the user submitted, such as the RFP and the manuscript)
+    + (Image collection) Secures outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research
+    + (Off choice) Skips both extraction and collection and builds images from the image files the user provided for insertion
+    + (Extraction only choice) Inserts the images that the user adopts from the candidates extracted from the submitted materials
+    + (Collection only choice) Collects outside images whose source quality and usage terms are confirmed by web search and inserts them with their sources
+    + (Both choice) Performs image extraction from the submitted materials and collection of outside images by web search together
+    + (Images the user provided) Images that the user provided as image files are separate from image extraction and are handled by the "Images the user provided" item of the Reusing source images section, whichever option is chosen
+    + (Note for usage rights) With each choice that applies extraction or collection, state that the user makes the final confirmation of the usage rights of the images
+    + (Meaning of applied) A deck with image extraction applied is a deck where the user chose extraction only or both. A deck with image collection applied is a deck where the user chose collection only or both
+    + (Conditions) Perform extraction in a deck with submitted materials and collection in a deck where web search can be used. Skip a feature whose condition is not met and state the fact in the kickoff reply
+    + (Collection location) A sub-option of collection only and both. Present it as choices in the same question set as this item, ask it at once, and apply the answer to a deck with image collection applied. Subagent delegation (default) or main session collection
     + (Note for delegation) With the delegation choice, state that the records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
     + (Checking the means) In an execution environment without a delegation means, present the choices in the same way as the check of the means in item 23
-    + (When on is chosen) Read and apply the Image collection section and the Image review and insertion section of `references/images.md` right after the answers arrive
+    + (Decks with image extraction applied) Extract insertion candidates by the Reusing source images section right after the answers arrive
+    + (Decks with image collection applied) Read and apply the Image collection section and the Image review and insertion section of `references/images.md` right after the answers arrive
+
 ## Company facts
 
 - (Scope) Bidder overview, organization and team expertise, similar projects, staff careers, financials, certifications
@@ -401,25 +412,30 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 ## Reusing source images
 
-- If source submissions (pdf, hwpx, pptx, docx) exist, extract insertion candidates with `scripts/extract_images.py`
+- In a deck with image extraction applied (extraction only and both in kickoff question 24), extract insertion candidates from each submitted material (pdf, hwpx, pptx, docx) with `scripts/extract_images.py` right after the kickoff answers arrive
 - The extraction thresholds are 64px on a side, 2KB in size and 8,192px in area
 - Bullets and background fragments are excluded from the candidates
 - The thresholds are low to recover small CI and agency logos
-- For logo candidates, open the logo kind entries of the manifest first and check them
+- The kind in the manifest is an estimate from the dimensions and file size, so confirm the actual kind by viewing the image
 - If there are many candidates, raise the thresholds with `--min-px` and `--min-kb`
 - manifest.json records the size, ratio and kind (photo, logo, map, diagram) of each image
 - The source page number is recorded only for images taken from a PDF (hwpx, docx and pptx hold no page breaks)
 - Images taken from hwpx, docx and pptx record their path inside the ZIP (member)
 - Check how an image is used where the body XML references the member file
 - (Adopt) Photos of similar projects, site photos, maps, company and agency logos, architecture diagrams that are hard to reproduce with templates and recipes
-- (Do not adopt) Methodology diagrams, charts, module and Task structure diagrams, images of captured tables
+- (Do not adopt) Images that templates and recipes can reproduce, such as methodology diagrams, charts, module and Task structure diagrams, simple system diagrams, and images of captured tables
 - Typeset non-adopted kinds again with templates and recipes
-- A person makes the adoption decision
-- The script only presents the candidate list
+- The user makes the adoption decision
+- The script output is material for the candidates. The model views the image files and writes the insertion candidate list (number, file, source location, kind, target slide) with the images that belong to the adopt list
+- Write the insertion candidate list in 00_storyline.md and present it with the storyline in the step 3 structure confirmation. When the user approves the structure without a comment on the candidates, treat the answer as adopting every candidate in the list. Summarize the images left out of the candidates by kind with the count and reason, and present the summary with the list. When no image belongs to the adopt list, state the fact in one line
 - Set adopted images as paths in `src` of image blocks in composite and free (extracted slides use the `img{k}` slot)
 - Relative image paths are relative to the folder of the storyboard file
 - The bidder checks the copyright and usage rights of source images
-- In a deck where on was chosen in kickoff question 23 or 24, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
+- (Images the user provided) Images that the user provided as image files are separate from image extraction and are handled by the criteria below whichever option is chosen in the kickoff questions
+    + (Purpose) First identify the purpose of the image from the wording of the request and the context of the conversation. Insert an image provided for insertion in a slide by the items below, and use an image provided to explain the request (a screenshot, a reference example of a form or design, material to read content from, and so on) as reference for understanding the request and writing the deck. Ask the user about an image whose purpose the context does not settle
+    + (Selection request) When the user asks for a selection, view all the images provided, then select and insert the images that support the content of their target slides and match the terms and values of the slides. When several images carry the same content, select the one with the highest image quality. Apply the selection criteria the user gave first, and present the selected images and the images left out with the reasons
+    + (Target slide) Insert the image in the slide the user specified. For an image without a specified slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md). When no slide connects with the content of the image, or its terms or values differ from the slide, also present that fact and the proposed handling (leaving it out, replacing it, and so on)
+- In a deck with image generation (kickoff question 23) or image collection (kickoff question 24) applied, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
 
 ## Execution structure selection
 
