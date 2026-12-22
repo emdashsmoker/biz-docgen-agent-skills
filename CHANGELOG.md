@@ -54,6 +54,7 @@ Changelog rules
 - Fixed the missing merging with omission choice in the source footnote inheritance row of the planning design and diagnosis file templates (#248)
 - Added the 그림 크기 (figure size) item to adjustment lines (`(조판 조정: 그림 크기 -10)` typesets the next figure at 90% of its base size in HWPX and DOCX, used for a figure whose size the user asked to change or a figure on a page with a page fill defect, with every adjusted figure checked in the rendered PNGs for a natural look) (#248)
 - Added lint notices for figure lines that print as text (a size attribute attached, parentheses in the path) (#248)
+- Fixed the missing same-page footnote cleanup entry in the planning design, diagnosis and project design file templates (#249)
 
 * 유저가 제공한 이미지의 처리 기준 추가 (이미지별 용도의 우선 파악, 요청을 설명하는 이미지의 참고 자료 사용, 선별 요청 시 본문의 서술과 용어와 수치에 맞는 이미지 선별, 본문과 연결되는 위치가 없는 이미지의 처리 제안) (#247)
 * 착수 질의의 이미지 수집 항목을 이미지 추출과 수집 항목으로 변경 (기본 미적용, 추출만 적용, 수집만 적용, 모두 적용 중 선택, 제출 자료에서 추출한 후보를 목차를 처음 제시하는 승인 요청에 포함) (#247)
@@ -61,6 +62,7 @@ Changelog rules
 * 기획 설계와 진단서 양식의 출처 각주 상속 행에서 누락된 통합 생략 선택지 수정 (#248)
 * 조판 조정 줄의 그림 크기 항목 추가 (`(조판 조정: 그림 크기 -10)`은 HWPX와 DOCX에서 바로 다음 그림을 기준 크기의 90%로 조판, 유저가 크기를 요청한 그림과 쪽 채움의 결함을 확인한 쪽의 그림에 사용, 조정한 그림은 렌더 PNG에서 모두 열람하여 자연스러운지 확인) (#248)
 * 글자로 출력되는 그림 줄의 린트 알림 추가 (크기 속성을 붙인 줄, 경로에 괄호가 든 줄) (#248)
+* 기획 설계, 진단서, 과제설계서 양식에서 누락된 쪽 중복 각주 정리 항목 수정 (#249)
 
 ## 2026-12-21
 
