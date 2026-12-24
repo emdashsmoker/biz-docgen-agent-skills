@@ -16,8 +16,8 @@
 
 | Category | SKILL.md sections |
 |---|---|
-| Applied as is | Usage Notice, Chat Replies, Preparation, Background Framework, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
-| Replaced by planning.md | Procedure, Proposal Strategy and Storyline Finalization (planning design), Chapter Structure, Volume Units, check targets |
+| Applied as is | Usage Notice, Chat Replies, Preparation, the (Completion conditions) item of Procedure, Background Framework, Manuscript Hierarchy, Style of □ Headings, Bracketed Subheadings, Committees, Schedule Chart, Reader-Perspective Writing, Self-Contained Writing, Sentence Discipline, Reusing Source Images, Typesetting, Render Review |
+| Replaced by planning.md | Procedure except its (Completion conditions) item, Proposal Strategy and Storyline Finalization (planning design), Chapter Structure, Volume Units, check targets |
 | Not applied | RFP Dissection, section ledger, Common Part, Task Description Standard, the attributed-points criterion of In-Depth Review |
 
 - Apply the Reader-Perspective Writing section with the client replaced by the report recipient. If there is no report recipient, replace it with the users of the result
@@ -142,8 +142,8 @@
 |---|---|---|
 | 0 Start | Basic information in 00_기획설계.md | `selftest` PASS, kickoff answers reflected |
 | 1 Planning design | 00_기획설계.md | All sections filled, user approval |
-| 2 Manuscript writing | 원고/NN_chapter-name.md | `check volume --file` PASS for each file |
-| 3 Checks | 05_점검기록.md | `check all` PASS, one self-review |
+| 2 Manuscript writing | 원고/NN_chapter-name.md, review records in 05_점검기록.md | `check volume --file` PASS, file review and record for each file |
+| 3 Checks | 05_점검기록.md | `check all` PASS, whole-document review |
 | 4 Typesetting and review | 납품/기획보고서.hwpx or .docx | Render review passed |
 
 - The start sequence is dependency installation, securing the renderer, `init workspace --kind plan`, `selftest workspace`, and kickoff questions
@@ -171,6 +171,11 @@
     + Emphasis typesetting (off by default, emphasis sentence, emphasis cells, both). The choices are described in the kickoff question list of the Procedure section of SKILL.md. With the emphasis sentence choice, give the volume note of the Emphasis Typesetting section of extras.md. The definition and writing standards are in the Emphasis Typesetting section of extras.md
     + Image generation (off by default, on), asked together with the sub-options applied when the user chose on: image production location (subagent delegation by default, main session production), diagram style (flat by default, dimensional, user-designated means, off), diffusion model images (off by default, placeholder, external route generation), diffusion model range (applied when the user chose placeholder or external route generation. Illustrations without text by default, text and diagrams included), and image color (document theme by default, user-specified colors). The choices, entered values, and notes are described in the kickoff question list of the Procedure section of SKILL.md. When the user chooses on, read and apply the Image Generation section and the Image Review and Insertion section of extras.md right after the answers arrive
     + Image extraction and collection (off by default, extraction only, collection only, both), asked together with the image collection location applied when the user chose collection only or both (subagent delegation by default, main session collection). Perform extraction in work with submitted materials and collection in work where web search is allowed. The choices and notes are described in the kickoff question list of the Procedure section of SKILL.md. When the user chooses extraction only or both, extract insertion candidates by the Reusing Source Images section of SKILL.md right after the answers arrive. When the user chooses collection only or both, read and apply the Image Collection section and the Image Review and Insertion section of extras.md right after the answers arrive
+- Step 2 completes one file at a time in the order of writing, `check volume --file` PASS, file review, and record
+    + (File review) Right after the PASS, reread the file and carry out the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section. The grounds for judging names are the report recipient's public documents, the materials the user submitted, terms in common use in the field, and so on
+    + (Record) After the corrections, write the line `- (검토) file name, defects found and corrections made` in the `## 수동 기록` section of 05_점검기록.md. `check all` classifies a manuscript file without this line as FAIL. The notation for a file without defects is in the SKILL.md Checks section
+    + (Re-review) When the text or table content of a file is edited after its record, reread the edited □ and the □ before and after it, check them by the same criteria, and update the record. Skip the re-review for a file in which only directive lines changed
+    + (Rereading the criteria) When starting to write or review, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections of SKILL.md and lexicon.md if their content no longer remains in the conversation
 - At session handover, read state.json and 00_기획설계.md first. Judge whether step 1 is complete from the `(Approval)` line
 
 ## Planning Design
@@ -223,12 +228,16 @@
 
 ## Checks
 
-- The planning report targets of `check all` are volume composition, tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
+- The planning report targets of `check all` are volume composition, wording (prohibited expressions, sentence warnings), tone and vocabulary, figure checks, leftover confirmation markers (warning only), and review records
 - A source written as `organization or author (year), material name` in a footnote definition or a source line is a citation entry and is masked from the tone verdict. Keep the material name as published. Defined in the Checks section of SKILL.md
 - For leftover `[확인]`, bundle the list of locations into one turn at step 3 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
-- One self-review. The items are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the item below
-    + (Internal vocabulary) Design language from 00_기획설계.md does not remain in the manuscripts. Targets are framework stage names, framework abbreviations such as SCQA and WWH, stream names, and so on. Where they remain, describe their meaning as actual content. The tone verdict of `check all` does not judge this vocabulary
+- The self-review consists of the file review of step 2 and the whole-document review of step 3. The items of the whole-document review are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the items below
+    + (Name consistency) Names that refer to the same thing are the same in every manuscript file. Names corrected in a file review do not remain in other files
+    + (Internal vocabulary) Design language from 00_기획설계.md does not remain in the manuscripts. `check tone` classifies framework abbreviations such as SCQA and WWH, stream names, 뿌리 질문, 지지 조건, and 반증 조건 as FAIL. The self-review checks each use of design language that also serves as ordinary words or analysis method terms, such as framework stage names and 핵심 질문. Where they remain, describe their meaning as actual content
+- The independent review is an option carried out when the user approves it. When to ask, the split between reviewers, the content of the instructions, and the condition for ending the review are in the SKILL.md In-Depth Review section
+    + (Reader vocabulary review) Give only the manuscripts and 01_RFP원문.md. For a document without an RFP, give only the manuscripts
+    + (Logic and design conformity review) The design file given together with the manuscripts is 00_기획설계.md
 
 ## Typesetting
 

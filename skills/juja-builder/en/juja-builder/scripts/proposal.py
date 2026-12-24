@@ -400,6 +400,10 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"\s(듯함|듯하다|듯|셈|편|만함|터)[.)]?\s*$|(로|고|다고)\s*(봄|보임|보여짐|여겨짐)[.)]?\s*$|(?<![가-힣])(식으로|쪽으로|쪽에서)\s", "colloquialism mistaken for formal style ('~듯', '~인 셈', '~하는 편', '~로 봄', '~식으로', '~쪽'. Judge with grounds or convert to '~로 판단', '~로 확인')"),
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "colloquial adverb (delete or replace with figures or criteria)"),
              (r"^```", "code block fence (formulas go in two-column tables)")]
+# Expressions used only in design files. The list holds only expressions that neither descriptions of analysis methods nor research papers use, applied as an additional check per output type (TONE_FAIL_BY_KIND)
+# Why limited: 가설, 진단 결과, 핵심 질문, 이슈 트리 and the like are method names or terms of the engagement field, and row numbers (Q1, H1 and so on) overlap with quarter notation, so the self-review confirms them
+DESIGN_TERM_FAIL = [(r"(?<![가-힣])(뿌리 ?질문|지지 ?조건|반증 ?조건|(목표 ?설정|갭 ?분석) ?계통(?!도))", "design file expression (writing terms of the diagnosis file and the planning design file. Describe the actual content that belongs there)")]
+TONE_FAIL_BY_KIND = {"report": DESIGN_TERM_FAIL, "plan": DESIGN_TERM_FAIL}
 # Periods on hierarchy lines. One sentence per level item. Joining two sentences with a period or ending a line with a period is judged FAIL
 # Targets are □, ❍(-), evidence (+), and ※ lines and summary box directive lines. Table cells, footnotes, source lines, and captions are excluded because dates and bibliographic notation use periods
 HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
@@ -427,13 +431,15 @@ NUM_CELL_RE = re.compile(r"^[\d,]+(\.\d+)?%?$")
 # Headers of ratio columns (도입률, 증가율, 구성비, and so on). Why: a ratio in the total row is recalculated on the totals, so it is not compared with the sum of the items
 RATIO_HEADER_RE = re.compile(r"(비율|비중|구성비|점유율|[률율]\s*(\(|$)|%)")
 STAGES = ["strategy", "rfp", "ledger", "core", "common", "check", "build"]
-CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill")   # names of the individual checks (targets of check all --skip)
-# check all targets per type. Density (per Task) and common part substitution are proposal-only. Wording comes from the key wording dictionary of the proposal strategy file
+CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill", "review")   # names of the individual checks (targets of check all --skip)
+# check all targets per type. Density (per Task) and common part substitution are proposal-only. In wording, the occurrence of dictionary terms is checked only for types with a key wording dictionary, while prohibited expressions and sentence warnings are checked for every type listed with wording
 CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "numbers", "fill"),
-                  "report": ("rfp", "volume", "tone", "numbers", "fill"),
-                  "plan": ("volume", "tone", "numbers", "fill"),
+                  "report": ("rfp", "volume", "wording", "tone", "numbers", "fill", "review"),
+                  "plan": ("volume", "wording", "tone", "numbers", "fill", "review"),
                   # R&D plan: requirement item placement is compared with section numbers of the project design file. Volume follows the planning report way (goal and schedule sections are table-centered). Wording and tone use the key wording dictionary of the project design file as the source
                   "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # fill for types other than proposals only warns on leftover [확인]
+SENTENCE_WARN_SHOWN = 3   # number of positions displayed on screen per sentence warning label. The rest are summarized as a count
+FULL_WARN_KINDS = ("report", "plan")   # output types whose 05_점검기록.md records every position of the sentence warnings. Other types record the same summary as the screen
 # check tone whitelist sources. The key wording dictionary (00_제안전략서.md) and the Module and Task names of the module overview table (02_모듈총괄표.md).
 # Original RFP terms and framework names the user confirmed are not tone verdict targets. Fixed in state.json at the first check tone to block later arbitrary additions
 # The module overview table is a step 2 design output like 02_섹션대장 and 02_스토리라인, so it sits at the workspace root.
@@ -2293,7 +2299,8 @@ def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str
     return fails, name_warns
 
 
-def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
+def check_wording(work: str) -> tuple[bool, list[str], list[str], list[str]]:
+    """Returns (passed, FAIL list, WARN list for the screen, WARN list for the check record). The two WARN lists differ only in whether sentence warning positions are summarized"""
     terms, forbidden = _strategy_wording(work)
     # section IDs in the responding section column are turned into manuscript files of the section ledger to set the scope. File name fragments are compared as written
     ledger = os.path.join(work, F_LEDGER)
@@ -2303,7 +2310,7 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     texts = {os.path.basename(f): pathlib.Path(f).read_text(encoding="utf-8") for f in files}
     fails, warns = [], []
     if not files:
-        return False, ["no files in 원고/"], []
+        return False, ["no files in 원고/"], [], []
     for r in terms:
         if len(r) < 2 or not r[0] or r[0].startswith("["):
             continue
@@ -2332,20 +2339,21 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
             for i, (ln, start) in enumerate(zip(lines, cite_starts[k]), 1):
                 if term in ln:
                     fails.append(f"prohibited expression '{term}' {k}:{i}{citation_hint(start)}")
+    all_warns = list(warns)
     for pat, label in SENTENCE_WARN:
-        n = 0
+        found = []
         in_citation = label in CITATION_CHECKED   # a warning that also applies to citation entries is checked on the unmasked line
         for k, lines in raw_lines.items():
             for i, (raw, cited, start) in enumerate(zip(lines, cited_lines[k], cite_starts[k]), 1):
                 if raw.strip().startswith("|") or raw.strip().startswith(">"):
                     continue
                 if re.search(pat, raw if in_citation else cited):
-                    n += 1
-                    if n <= 3:
-                        warns.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
-        if n > 3:
-            warns.append(f"{label} and {n - 3} more")
-    return not fails, fails, warns
+                    found.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
+        all_warns += found
+        warns += found[:SENTENCE_WARN_SHOWN]
+        if len(found) > SENTENCE_WARN_SHOWN:
+            warns.append(f"{label} and {len(found) - SENTENCE_WARN_SHOWN} more")
+    return not fails, fails, warns, all_warns
 
 
 def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
@@ -2359,6 +2367,19 @@ def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
 
 
 MANUAL_HEADING = "## 수동 기록"   # section of 05_점검기록.md preserved when check all reruns
+REVIEW_RECORD_RE = re.compile(r"^\s*[-+*]\s*\(검토\)\s*`?(\S.*?\.md)", re.M)   # manuscript review record line of the manual records section. The file name identifies the manuscript
+# The guidance does not repeat the section heading notation (MANUAL_HEADING), because the text recorded in the check record would be read as the start of the manual records section
+REVIEW_MISSING_LABEL = "no review record for {name}. Reread and review the manuscript, then add the line `- (검토) {name}, defects found and corrections made` to the manual records section (수동 기록) of 05_점검기록.md"
+
+
+def check_review(work: str) -> tuple[bool, list[str], list[str]]:
+    """Checks whether the manual records section of 05_점검기록.md holds a review record for each manuscript file. The Procedure section of the reference files sets the re-review after later manuscript edits"""
+    path = os.path.join(work, F_REPORT)
+    text = pathlib.Path(path).read_text(encoding="utf-8") if os.path.exists(path) else ""
+    _, _, manual = text.partition(MANUAL_HEADING)
+    reviewed = set(REVIEW_RECORD_RE.findall(manual))
+    fails = [REVIEW_MISSING_LABEL.format(name=name) for name in map(os.path.basename, manuscript_files(work)) if name not in reviewed]
+    return not fails, fails, []
 
 
 def write_check_report(work: str, auto_lines: list[str]):
@@ -2479,10 +2500,10 @@ WHITELIST_AUDIT_LABEL = "whitelist terms that contain flagged vocabulary ({n} te
 WHITELIST_AUDIT_ITEM = "{term} ({count})"
 
 
-def _masked_tone_terms(work: str, terms: list[str]) -> list[tuple[str, int]]:
+def _masked_tone_terms(work: str, terms: list[str], patterns: list[tuple[str, str]]) -> list[tuple[str, int]]:
     """Whitelist terms that contain flagged vocabulary of the tone check, with their occurrence counts in the manuscripts. Terms with zero occurrences are left out
     terms is sorted with longer terms first. A counted term is masked in the text before the next term is counted, so a short term inside a longer term is not counted twice"""
-    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in TONE_FAIL + FRAMEWORK_FAIL)}
+    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in patterns)}
     if not tone_terms:
         return []
     body = "\n".join(pathlib.Path(f).read_text(encoding="utf-8") for f in manuscript_files(work))
@@ -2588,7 +2609,8 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
-    masked = _masked_tone_terms(work, terms)
+    patterns = TONE_FAIL + FRAMEWORK_FAIL + TONE_FAIL_BY_KIND.get(kind, [])
+    masked = _masked_tone_terms(work, terms, patterns)
     if masked:
         warns.append(WHITELIST_AUDIT_LABEL.format(n=len(masked), items=", ".join(WHITELIST_AUDIT_ITEM.format(term=t, count=n) for t, n in masked)))
     # whitelist fixing applies to the types that hold a key wording dictionary (proposal, R&D plan). Reports and plans only mask the collected terms
@@ -2607,7 +2629,7 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
                 continue
             in_cell = st.startswith("|")
             where = f"{name}:{i} {raw.strip()[:50]}{citation_hint(cite_start)}"
-            for pat, label in TONE_FAIL + FRAMEWORK_FAIL:
+            for pat, label in patterns:
                 if in_cell and "cross reference" in label:  # Task and Module numbers in table cells are normal use in overview, quick-reference, and schedule tables
                     continue
                 if (TASK_BAND_RE.match(st) or st.startswith("<표>") or WIDTH_SPEC_RE.match(st)) and "cross reference" in label:
@@ -2914,10 +2936,10 @@ def cmd_check(a):
             record(work, f"volume:{os.path.basename(f)}", ok, {"fails": fails})
             results[f"volume composition {os.path.basename(f)}"] = (ok, fails, warns)
     if run("wording"):
-        ok, fails, warns = check_wording(work)
+        ok, fails, warns, all_warns = check_wording(work)
         _print_result("wording", ok, fails, warns)
         record(work, "wording", ok, {"fails": fails})
-        results["wording"] = (ok, fails, warns)
+        results["wording"] = (ok, fails, all_warns if kind in FULL_WARN_KINDS else warns)
     if run("tone"):
         ok, fails, warns = check_tone(work, a.reset_whitelist, kind)
         _print_result("tone and vocabulary", ok, fails, warns)
@@ -2934,6 +2956,11 @@ def cmd_check(a):
         _print_result(name, ok, fails, warns)
         record(work, "fill", ok, {"fails": fails})
         results[name] = (ok, fails, warns)
+    if run("review"):
+        ok, fails, warns = check_review(work)
+        _print_result("review record", ok, fails, warns)
+        record(work, "review", ok, {"fails": fails})
+        results["review record"] = (ok, fails, warns)
     if a.what == "all":
         out = ["# 점검기록", f"- Run {datetime.now().isoformat(timespec='minutes')}"] + ([f"- Labels {labels}"] if labels else []) + [""]
         if skips:
@@ -3664,7 +3691,7 @@ def main():
     p.add_argument("--pdf", help="replacement capture source PDF. Capture from the PDF saved by PowerPoint a diagram whose text overflowed in the pptx conversion")
     p.set_defaults(func=cmd_figure)
 
-    p = sub.add_parser("check", help="rfp | density | volume | wording | tone | numbers | fill | all")
+    p = sub.add_parser("check", help="rfp | density | volume | wording | tone | numbers | fill | review | all")
     p.add_argument("what", choices=[*CHECK_NAMES, "all"])
     p.add_argument("work")
     p.add_argument("--file", help="one manuscript for density/volume")
