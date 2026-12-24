@@ -420,6 +420,7 @@
 | Reader perspective | Does the text follow the agency name, tone and gap description rules of the Reader perspective section? |
 | Hypothesis match | Does each headline conclusion match the review results in 00_sources.md? Were the headlines of rejected hypotheses replaced with revised ones? |
 | Design terms | Does a string search of storyboard.json for the design terms of the report vocabulary rule find none? (Rewrite any remaining place with the actual content) |
+| Name check | Is every name used twice or more a notation the reader uses (the RFP, the announcement, statutes, the contracting agency's public documents, terms in common use in the field, and so on)? Is a name without such a notation written as a description that spells out the object or as the value of a condition (interest rate, period, reference date, and so on)? |
 | Mark placement | Checked against the writing type column of 00_storyline.md, does every public data analysis slide have "공개 자료 기준"? Does every direction (draft) slide headline end with (안)? Do the other slides carry neither mark? |
 
 ## Completion report

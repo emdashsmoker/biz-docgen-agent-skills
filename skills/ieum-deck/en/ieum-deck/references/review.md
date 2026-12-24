@@ -25,6 +25,7 @@
 | Leaked derivation table | Does a slide hold a table that lists risks or values secured by strategy? | A three-column table of strategy, risk and value secured |
 | RFP response | Does the slide content hold every requirement of the matching RFP work item text? Are the output names and the standard spellings of key wording required by the RFP kept as is? | Part of the survey targets set by the work item text missing. Altered output names |
 | Respect for the contracting agency | Is there a sentence implying shortcomings in the contracting agency's policies or RFP? | "기존 지표가 부실하여" |
+| Name check | Is every name used twice or more a notation the reader uses (the RFP, the announcement, statutes, the contracting agency's public documents, terms in common use in the field, and so on)? Is a name without such a notation written as a description that spells out the object or as the value of a condition (interest rate, period, reference date, and so on)? | Repeated use of a name made during the work. "기준 조건" written in place of the interest rate and the period |
 
 ## Checks after fixing
 
