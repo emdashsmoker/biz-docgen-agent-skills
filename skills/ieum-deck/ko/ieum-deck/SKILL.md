@@ -1206,7 +1206,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ### 심층 검토
 
 - `references/review.md` 에 따라 배점 10점 이상 세부평가항목에 귀속된 슬라이드를 평가위원 관점으로 1회 검토
-- 검토 항목은 수치 무결성, 출처 신뢰도, 논리 비약, 이면 니즈 대응, 변별력, RFP 대응, 발주기관 존중
+- 검토 항목은 수치 무결성, 출처 신뢰도, 논리 비약, 이면 니즈 대응, 변별력, RFP 대응, 발주기관 존중, 명칭 확인
 - 사전진단보고서는 `references/diagnosis.md` 점검 절의 자체 검토로 대체
 
 ### 완료 조건

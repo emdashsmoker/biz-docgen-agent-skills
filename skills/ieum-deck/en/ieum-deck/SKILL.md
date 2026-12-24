@@ -1220,7 +1220,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 ### In-depth review
 
 - Following `references/review.md`, review once from the evaluator's perspective the slides attributed to detailed evaluation items worth 10 points or more
-- The review items are figure integrity, source reliability, logical leaps, response to underlying needs, discriminating power, RFP response and respect for the contracting agency
+- The review items are figure integrity, source reliability, logical leaps, response to underlying needs, discriminating power, RFP response, respect for the contracting agency and the name check
 - A pre-diagnosis report replaces this review with the self-review in the Checks section of `references/diagnosis.md`
 
 ### Completion conditions
