@@ -218,7 +218,7 @@
 | 3 Body writing | 원고/NN_장이름.md | `check volume --file` PASS for each file |
 | 4 Attached form writing | Manuscripts or form copies within the scope the user requested | Amounts and headcounts verified by code, items the user requested reflected |
 | 5 Checks | 05_점검기록.md | `check all` PASS, one self-review, zero `[확인]` |
-| 6 Typesetting and review | 납품/연구개발계획서.hwpx or .docx, and for a copy of the designated form the form copy | Render review passed |
+| 6 Typesetting and review | 납품/연구개발계획서.hwpx or .docx, and for a copy of the designated form the form copy | Render review passed, completion conditions of the SKILL.md Checks section met |
 
 - The kickoff order is dependency installation, renderer setup, identifying the nature of the project, `init`, `selftest workspace`, conversion of input materials, and the kickoff questions
     + (Identifying the nature of the project) The type of `init` depends on the nature of the project, so before `init` identify technology development type or consulting type from the request wording, the project name, and the content of the RFP (the identification signal is in the Consulting-Type Projects section). When it is hard to identify, ask the user about the nature of the project first, before `init`
@@ -1067,7 +1067,7 @@
     + Enter in the dictionary all technical terms to be used in the manuscripts before the approval request for the project design file. The first `check tone` after approval fixes the whitelist, so a term found later is fixed again after the user's confirmation
     + The range registered in the dictionary is the uses as names of technical objects. Replace with the words of the replacement table a sentence that describes people, organizations, or procedures with the same word
     + In a consulting-type project, refer to the follow-up program being planned by its real program name. "본 사업" is a target of the self-reference hunt
-- The self-review is done once. Read the manuscripts again as files, raise points per evaluation item from three views, and then compare with the comparison items of the self-review. Reflect up to five points in the order of their effect on the points
+- The self-review is done once. Read the manuscripts again as files, raise points per evaluation item from three views, and then compare with the comparison items of the self-review. Fix every confirmed defect in the order of its effect on the points (the end condition is in the SKILL.md In-Depth Review section)
     + (Evaluator in the narrow specialty) The validity of the technology level and target values, the concreteness of the methods that realize the differentiators, and the accuracy of the grounds
     + (Evaluator outside the specialty) Whether one can explain what the project does, why, and how after reading only the first few pages, and the explanation of abbreviations and technical terms
     + (Skeptical reviewer) A reviewer of the specialized agency who examines the project from the view of business administration and public administration. Checks feasibility, the backing of prior results, the adequacy of the schedule and R&D budget, the implementation strategies that raise feasibility, and the fulfillment of requirements

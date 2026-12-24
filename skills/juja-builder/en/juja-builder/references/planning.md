@@ -142,9 +142,9 @@
 |---|---|---|
 | 0 Start | Basic information in 00_기획설계.md | `selftest` PASS, kickoff answers reflected |
 | 1 Planning design | 00_기획설계.md | All sections filled, user approval |
-| 2 Manuscript writing | 원고/NN_chapter-name.md | `check volume --file` PASS for each file |
-| 3 Checks | 05_점검기록.md | `check all` PASS, one self-review |
-| 4 Typesetting and review | 납품/기획보고서.hwpx or .docx | Render review passed |
+| 2 Manuscript writing | 원고/NN_chapter-name.md | `check volume --file` PASS for each file, per-file self-review and review record |
+| 3 Checks | 05_점검기록.md | `check all` PASS, self-review of the whole document |
+| 4 Typesetting and review | 납품/기획보고서.hwpx or .docx | Render review passed, completion conditions of the SKILL.md Checks section met |
 
 - The start sequence is dependency installation, securing the renderer, `init workspace --kind plan`, `selftest workspace`, and kickoff questions
     + `init --kind plan` places assets/plan-design.md as 00_기획설계.md
@@ -171,6 +171,10 @@
     + Emphasis typesetting (off by default, emphasis sentence, emphasis cells, both). The choices are described in the kickoff question list of the Procedure section of SKILL.md. With the emphasis sentence choice, give the volume note of the Emphasis Typesetting section of extras.md. The definition and writing standards are in the Emphasis Typesetting section of extras.md
     + Image generation (off by default, on), asked together with the sub-options applied when the user chose on: image production location (subagent delegation by default, main session production), diagram style (flat by default, dimensional, user-designated means, off), diffusion model images (off by default, placeholder, external route generation), diffusion model range (applied when the user chose placeholder or external route generation. Illustrations without text by default, text and diagrams included), and image color (document theme by default, user-specified colors). The choices, entered values, and notes are described in the kickoff question list of the Procedure section of SKILL.md. When the user chooses on, read and apply the Image Generation section and the Image Review and Insertion section of extras.md right after the answers arrive
     + Image extraction and collection (off by default, extraction only, collection only, both), asked together with the image collection location applied when the user chose collection only or both (subagent delegation by default, main session collection). Perform extraction in work with submitted materials and collection in work where web search is allowed. The choices and notes are described in the kickoff question list of the Procedure section of SKILL.md. When the user chooses extraction only or both, extract insertion candidates by the Reusing Source Images section of SKILL.md right after the answers arrive. When the user chooses collection only or both, read and apply the Image Collection section and the Image Review and Insertion section of extras.md right after the answers arrive
+- At step 2, complete each manuscript file in the order of writing, `check volume --file` PASS, and the per-file self-review. A review that reads the whole document at once can hardly confirm the defects of each file in a large document
+    + (Before writing) If the content of the Reader-Perspective Writing section, the Self-Contained Writing section, the Sentence Discipline section, and lexicon.md is no longer in the conversation, read them again (SKILL.md Chat Replies section)
+    + (Per-file self-review) Right after `check volume --file` PASS, read the file again and run the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section
+    + (Review record) After the fixes, write a `- (Review) manuscript file name: defects found and fixes made` line under the `## 수동 기록` section of 05_점검기록.md. `check all` checks this line for every manuscript file. The form and the re-review rule are in the SKILL.md Checks section
 - At session handover, read state.json and 00_기획설계.md first. Judge whether step 1 is complete from the `(Approval)` line
 
 ## Planning Design
@@ -223,12 +227,16 @@
 
 ## Checks
 
-- The planning report targets of `check all` are volume composition, tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
+- The planning report targets of `check all` are volume composition, wording (prohibited expressions and sentence warnings), tone and vocabulary, figure checks, leftover confirmation markers (warning only), and review records
 - A source written as `organization or author (year), material name` in a footnote definition or a source line is a citation entry and is masked from the tone verdict. Keep the material name as published. Defined in the Checks section of SKILL.md
 - For leftover `[확인]`, bundle the list of locations into one turn at step 3 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
-- One self-review. The items are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the item below
-    + (Internal vocabulary) Design language from 00_기획설계.md does not remain in the manuscripts. Targets are framework stage names, framework abbreviations such as SCQA and WWH, stream names, and so on. Where they remain, describe their meaning as actual content. The tone verdict of `check all` does not judge this vocabulary
+- The self-review of step 3 covers the whole document. The end condition is in the SKILL.md In-Depth Review section. The items are figure integrity, message of numbers, logical leaps, and reader perspective from the SKILL.md In-Depth Review section, plus the items below
+    + (Name consistency) Names that point to the same object have the same notation across all manuscript files
+    + (Internal vocabulary) Design language from 00_기획설계.md does not remain in the manuscripts. `check tone` judges framework abbreviations such as SCQA and WWH and design-file-only expressions (stream names, 뿌리 질문, 지지 조건, 반증 조건) FAIL. The self-review checks what the code does not check, such as framework stage names. Where they remain, describe their meaning as actual content
+- The independent review (new session, subagent, and so on) is carried out in environments that support it, on user approval. Bundle the question in the same turn as the step 3 self-review result report
+    + The kinds of review are in the SKILL.md In-Depth Review section. The design file for the review of logic and fit with the design is 00_기획설계.md
+    + For the reader vocabulary review, give the reviewer only the manuscripts and the input materials the user submitted (a planning report has no RFP)
 
 ## Typesetting
 

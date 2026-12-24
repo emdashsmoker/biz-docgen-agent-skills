@@ -27,7 +27,8 @@
 - `check tone` reports 판정 (ruling) as a WARN. Replace it with the actual act such as 검토, 확인, or 결정 (review, check, decision)
 - Literal translations of English predicates outside code detection (-로 기능한다 "functions as", 중요한 역할을 한다 "plays an important role", 방어 가능하다 "defensible", 강해진다 and 약해진다 "strengthens, weakens") are replaced with the actual act or the property that changes
 - Words with a colloquial tone outside code detection are replaced with a formal word of the same meaning. Replace 쓰다 (use or write) with a word such as 사용, 활용, 작성, or 기재 (use, apply, draft, enter), 잇다 (join) with a word such as 연계 (link), 넓히다 (widen) with 확대 (expand), and 줄이다 (cut down) with 축소 or 절감 (reduce, save). A verb-form colloquialism states an action with a native verb in place of a predicative noun, as in 씀, 넓힘, and 줄임. Replace it with a predicative noun of the same meaning. The same rule applies to a vocabulary word whose own double consonant (ㄲ, ㄸ, ㅃ, ㅆ, ㅉ) gives it a strong colloquial tone, such as 뽑다 (pick), 쓰다, and 짝 (pair). Tense and grammar forms such as 하였음 and 있음 stay as they are
-- The source of flagged words is TONE_FAIL in the settings part of scripts/proposal.py. If this table and the settings part disagree, the settings part rules
+- 갭분석 and 격차분석 (gap analysis, including the spaced forms), which are outside code detection, are not written directly in body sentences or in the names of Modules, Tasks, sections, and □. Write a positive expression such as 핵심이슈 도출 (deriving key issues). The name easily reads as a negative description that lists shortcomings, so by convention it is not exposed. The stream name of the design files (갭 분석 계통), the method descriptions of methods.md, and the original wording the RFP uses as the name of a work item stay as they are
+- The source of flagged words is TONE_FAIL and DESIGN_TERM_FAIL (pre-diagnosis report and planning report types) in the settings part of scripts/proposal.py. If this table and the settings part disagree, the settings part rules
 
 | Flagged words | Replacements | Note |
 |---------------|--------------|------|
@@ -48,6 +49,7 @@
 | 일정 역산, 납기 역산 | 체계적 일정 수립, 효율적 일정 편성, 납기를 고려한 일정 배분, 보고 시점에 맞춘 일정 관리 | Describe the result and character of schedule management |
 | 일정 동기화, 보고 동기화, 회의 동기화, 과업 동기화, 일정 정렬 | 체계적 일정 수립, 효율적 일정 편성 | Coinages made to work around banned words |
 | 밀도, 채움본 | (not written in the body) | Internal logic vocabulary |
+| 뿌리 질문, 지지 조건, 반증 조건, 목표 설정 계통, 갭 분석 계통 | (not written in the body) Describe the actual content that belongs there (the content of the question, the data confirmed, the order of analysis, and so on) | Design-file-only expressions. Flagged in the pre-diagnosis report and planning report types |
 | 이면 니즈, 표면 니즈, 표면 목적, 판단문, 문형, 구성 단위, 변별력, 결정 장소, 지시 어휘, 조판, 치환, 오리지널 파트, 공통 파트 | (not written in the body) Describe the actual content that belongs there (work product names, material names, follow-up procedure names) | Terms of the skill's instructions. Readers do not know these words |
 | 마일스톤 | 보고 시점, 완료 시점 | Management loanword |
 | 작업분해도, WBS, 워크패키지 | 과업 구성표, 세부 과업 | Management loanword |

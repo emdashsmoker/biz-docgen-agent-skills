@@ -26,9 +26,9 @@
 | 1 RFP dissection and diagnosis design | 01_요구항목표.md, 00_진단서.md | Requirement items transferred, all sections of the diagnosis file filled (except the reflecting-section column of the utilization design) |
 | 2 Structure finalization | 02_모듈총괄표.md, 02_스토리라인.md | Placement section column of the requirement table filled, `check rfp` PASS, user approval after presenting the three files including 00_진단서.md in one turn |
 | 3 Source research | 03_자료대장.md | At least one review-result row per hypothesis, figures checked in code |
-| 4 Manuscript writing | 원고/NN_chapter-name.md | `check volume --file` PASS for each file |
-| 5 Checks | 05_점검기록.md | `check all` PASS, one self-review |
-| 6 Typesetting and review | 납품/사전진단보고서.hwpx or .docx | Render review passed |
+| 4 Manuscript writing | 원고/NN_chapter-name.md | `check volume --file` PASS for each file, per-file self-review and review record |
+| 5 Checks | 05_점검기록.md | `check all` PASS, self-review of the whole document |
+| 6 Typesetting and review | 납품/사전진단보고서.hwpx or .docx | Render review passed, completion conditions of the SKILL.md Checks section met |
 
 - The start sequence is dependency installation, securing the renderer, `init workspace --kind report`, `selftest workspace`, `rfp RFP_file workspace`, and kickoff questions
     + `init --kind report` places assets/diagnosis.md as 00_진단서.md
@@ -63,6 +63,10 @@
     + `check rfp` compares placement section values with the section numbers of the table of contents design table in 02_스토리라인.md
     + Presentation and approval are in the Storyline Finalization section
 - Steps 3 and 4 can repeat chapter by chapter. After finishing the source research for one chapter, write that chapter's manuscript
+- At step 4, complete each manuscript file in the order of writing, `check volume --file` PASS, and the per-file self-review. A review that reads the whole document at once can hardly confirm the defects of each file in a large document
+    + (Before writing) If the content of the Reader-Perspective Writing section, the Self-Contained Writing section, the Sentence Discipline section, and lexicon.md is no longer in the conversation, read them again (SKILL.md Chat Replies section)
+    + (Per-file self-review) Right after `check volume --file` PASS, read the file again and run the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section
+    + (Review record) After the fixes, write a `- (Review) manuscript file name: defects found and fixes made` line under the `## 수동 기록` section of 05_점검기록.md. `check all` checks this line for every manuscript file. The form and the re-review rule are in the SKILL.md Checks section
 - At session handover, read state.json, 00_진단서.md, and 02_스토리라인.md first. Judge whether step 2 is complete from the `(Approval)` line of 02_스토리라인.md
 
 ## Diagnosis Design
@@ -266,7 +270,9 @@
     + Attach comparison targets and figures to judgment words such as "부족" and "한계". Grounds are statistics, comparison figures, stakeholder survey results, and so on. `check tone` judges evaluative words such as "그간 OO에 소홀" and "형식적 운영" as FAIL
     + Write improvement directions with expressions that widen the foundation, such as 보완, 확충, 강화, and 연계
 - (Report vocabulary) The vocabulary of the manuscripts is that of the final report the client receives
-    + Do not use diagnosis design terms in the manuscripts. 가설, 반증, 검증 가설, 예비 진단, 진단 결과, 지지 조건, 뿌리 질문, 이슈 트리, and so on. Write what field research will confirm as 확인 사항 and what was analyzed as 분석 결과
+    + Do not use diagnosis design terms (가설, 반증, 검증 가설, 예비 진단, 진단 결과, 이슈 트리, and so on) to point to the design process of the document. Use them where the analysis method is stated and as terms of the task field. The name of the analysis method used is information the reader needs to reproduce the analysis
+    + Do not write expressions used only in the design files (뿌리 질문, 지지 조건, 반증 조건, and stream names) in the manuscripts. `check tone` judges them FAIL
+    + Where a design term is removed, describe the actual content. Write what field research will confirm as the names of the items to confirm, and what was analyzed as the facts the analysis confirmed
     + For technical terms of analysis techniques (location quotient, input-output analysis, and so on), add a one-line meaning as a `※ (term) explanation` line under their first appearance (format in the Sentence Discipline section of SKILL.md)
 - (Implications) Write the implications of analysis sections as matters the client decides or prepares
     + Write the direction (draft) section so that what the client decides in advance consultation is visible. If there are options, present alternatives and selection criteria together
@@ -274,15 +280,19 @@
 
 ## Checks
 
-- The report targets of `check all` are requirement placement, volume composition (all manuscripts), tone and vocabulary, figure checks, and leftover confirmation markers (warning only)
+- The report targets of `check all` are requirement placement, volume composition (all manuscripts), wording (prohibited expressions and sentence warnings), tone and vocabulary, figure checks, leftover confirmation markers (warning only), and review records
 - The tone verdict excludes the Module and Task names of 02_모듈총괄표.md and the terms in the `RFP 용어` table of 00_진단서.md. There is no whitelist fixing procedure
     + If actual terms of the engagement's subject work trip the tone verdict (평가위원 in an R&D evaluation engagement, 과제 RFP, and so on), add them to the `RFP 용어` table in their original notation
     + A source written as `organization or author (year), material name` in a footnote definition or a `자료:` line is a citation entry and is masked from the verdict. Keep the material name as published. Defined in the Checks section of SKILL.md
 - For leftover `[확인]`, bundle the list of locations into one turn at step 5 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
-- One self-review. The items are figure integrity, message of numbers, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the two items below
+- The self-review of step 5 covers the whole document. The end condition is in the SKILL.md In-Depth Review section. The items are figure integrity, message of numbers, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the items below
+    + (Name consistency) Names that point to the same object have the same notation across all manuscript files
     + (Hypothesis response) The □ conclusions of the manuscripts match the review results in 03_자료대장.md. Replace judgment statements of rejected hypotheses with the revised versions
-    + (Internal vocabulary) The manuscripts meet the report vocabulary rule of the Reader-Perspective Writing section. Framework stage names, final result requirements, and numbers such as Q1 and H1 are also check targets. Where they remain, describe their meaning as actual content. The tone verdict of `check all` does not judge this vocabulary
+    + (Internal vocabulary) The manuscripts meet the report vocabulary rule of the Reader-Perspective Writing section. `check tone` judges design-file-only expressions and framework abbreviations (SCQA, SCR, and so on) FAIL. The self-review checks the terms the code does not check. Targets are diagnosis design terms used to point to the design process, framework stage names, final result requirements, numbers such as Q1 and H1, and so on. Where they remain, describe their meaning as actual content
+- The independent review (new session, subagent, and so on) is carried out in environments that support it, on user approval. Bundle the question in the same turn as the step 5 self-review result report
+    + The kinds of review and the materials to hand over are in the SKILL.md In-Depth Review section. The design files for the review of logic and fit with the design are 00_진단서.md and 02_스토리라인.md
+    + For the reader vocabulary review, give the reviewer only the manuscripts and 01_RFP원문.md
 
 ## Typesetting
 
