@@ -7,7 +7,7 @@
   figure    발표자료의 쪽 전체 또는 일부를 삽입용 도식 PNG로 캡처 (--grid는 자르기 값을 읽는 눈금 PNG)
   init      작업폴더 생성 (--kind proposal|report|plan|rnd. state.json, _양식/proposal.hwpx 기본 스켈레톤. 제안서는 00_제안전략서.md, 회사자료.md, 원고/41 61 62 공통 파트 템플릿 추가. 사전진단보고서는 00_진단서.md, 기획보고서는 00_기획설계.md, 연구개발계획서는 00_과제설계.md 추가)
   ledger    01_배점표.md의 결정 섹션을 집계하여 02_섹션대장.md의 통제배점과 상태 갱신
-  check     rfp | density | wording | tone | numbers | fill | volume | all (all은 산출 유형별 점검 목록. --skip은 지정 점검 생략)
+  check     rfp | density | wording | tone | numbers | fill | volume | review | all (all은 산출 유형별 점검 목록. --skip은 지정 점검 생략)
   build     원고/*.md 합본 → 납품/{제안서|사전진단보고서|기획보고서|연구개발계획서}.hwpx, .docx (--format hwpx|docx|both. 스켈레톤은 실행마다 재생성.
             --labels는 문서 라벨 파일. 기본 라벨은 한국어)
   render    hwpx 또는 docx → PDF + 페이지 PNG (hwpx는 rhwp 우선, 부재 시 LibreOffice와 H2Orestart. docx는 LibreOffice)
@@ -411,6 +411,10 @@ TONE_FAIL = [(r"(그간|그동안)[^.\n]{0,25}(소홀|미흡|부족|치중|그�
              (r"\s(듯함|듯하다|듯|셈|편|만함|터)[.)]?\s*$|(로|고|다고)\s*(봄|보임|보여짐|여겨짐)[.)]?\s*$|(?<![가-힣])(식으로|쪽으로|쪽에서)\s", "전문어로 오인되는 구어체 ('~듯', '~인 셈', '~하는 편', '~로 봄', '~식으로', '~쪽'. 근거를 들어 결론짓거나 '~로 판단', '~로 확인'으로 전환)"),
              (r"(^|\s)(일단|약간|좀|꽤|딱|그냥|어쨌든|아무튼|나름)\s", "구어 부사 (삭제하거나 수치·기준으로 대체)"),
              (r"^```", "코드블록 펜스 (산식은 2열 표)")]
+# 설계 파일 전용 표현. 분석 방법의 설명이나 논문에서도 쓰지 않는 표현만 수록하고 유형별 추가 점검(TONE_FAIL_BY_KIND)으로 적용
+# Why 한정: 가설, 진단 결과, 핵심 질문, 이슈 트리 등은 방법의 이름이나 과업 분야의 용어이고 행 번호(Q1, H1 등)는 분기 표기와 겹치므로 자체 검토로 확인
+DESIGN_TERM_FAIL = [(r"(?<![가-힣])(뿌리 ?질문|지지 ?조건|반증 ?조건|(목표 ?설정|갭 ?분석) ?계통(?!도))", "설계 파일 전용 표현 (진단서와 기획 설계의 작성 용어. 그 자리에 들어갈 실제 내용을 서술)")]
+TONE_FAIL_BY_KIND = {"report": DESIGN_TERM_FAIL, "plan": DESIGN_TERM_FAIL}
 # 계위 줄의 마침표. 계위 1개에 문장 1개. 마침표로 두 문장을 잇거나 줄 끝에 마침표를 붙이는 형태를 FAIL로 분류
 # 점검 대상은 □, ❍(-), 근거(+), ※ 줄과 요약 상자 지시 줄. 표 셀, 각주, 출처 줄, 캡션은 날짜와 서지 표기에 마침표가 쓰이므로 제외
 HIER_LINE_RE = re.compile(r"^\s*(□|[-+*]\s|※)")
@@ -438,13 +442,14 @@ NUM_CELL_RE = re.compile(r"^[\d,]+(\.\d+)?%?$")
 # 비율 열의 머리글(도입률, 증가율, 구성비 등). Why: 합계 행의 비율은 합계 기준으로 다시 계산한 값이므로 항목 합과 비교하지 않음
 RATIO_HEADER_RE = re.compile(r"(비율|비중|구성비|점유율|[률율]\s*(\(|$)|%)")
 STAGES = ["strategy", "rfp", "ledger", "core", "common", "check", "build"]
-CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill")   # check 개별 점검 이름 (check all --skip 대상)
-# 유형별 check all 대상. 밀도(Task 단위)와 공통 파트 치환은 제안서 전용. 워딩은 제안전략서의 핵심 워딩 사전이 원천
+CHECK_NAMES = ("rfp", "density", "volume", "wording", "tone", "numbers", "fill", "review")   # check 개별 점검 이름 (check all --skip 대상)
+# 유형별 check all 대상. 밀도(Task 단위)와 공통 파트 치환은 제안서 전용. 워딩의 사전 용어 출현은 핵심 워딩 사전을 둔 유형만 점검하고 금지 표현과 문장 경고는 목록에 있는 모든 유형에서 점검
 CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "numbers", "fill"),
-                  "report": ("rfp", "volume", "tone", "numbers", "fill"),
-                  "plan": ("volume", "tone", "numbers", "fill"),
+                  "report": ("rfp", "volume", "wording", "tone", "numbers", "fill", "review"),
+                  "plan": ("volume", "wording", "tone", "numbers", "fill", "review"),
                   # 연구개발계획서: 요구항목 배치는 과제설계서의 절 번호와 대조. 분량은 기획보고서 방식(목표와 일정 절이 표 중심). 워딩과 어조는 과제설계서의 핵심 워딩 사전이 원천
                   "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # 제안서 밖 유형의 fill은 [확인] 잔여 경고만
+SENTENCE_WARN_SHOWN = 3   # 문장 경고의 라벨마다 화면에 표시하는 위치 수. 나머지는 건수로 요약하고 전체 위치는 05_점검기록.md에 기록
 # check tone 화이트리스트 원천. 핵심 워딩 사전(00_제안전략서.md)과 모듈총괄표(02_모듈총괄표.md)의 Module·Task 명칭.
 # RFP 원문 용어와 유저가 확정한 골격 명칭은 어조 점검 대상이 아님. 최초 check tone 시 state.json에 고정하여 이후 임의 추가를 차단
 # 모듈총괄표는 02_섹션대장, 02_스토리라인과 같은 2단계 설계 산출물이므로 작업폴더 루트에 둔다.
@@ -2304,7 +2309,8 @@ def _requirement_id_findings(work: str, texts: dict[str, str]) -> tuple[list[str
     return fails, name_warns
 
 
-def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
+def check_wording(work: str) -> tuple[bool, list[str], list[str], list[str]]:
+    """반환: (통과 여부, FAIL 목록, 화면용 WARN 목록, 점검기록용 WARN 목록). 두 WARN 목록은 문장 경고의 위치를 요약하는지에서만 다름"""
     terms, forbidden = _strategy_wording(work)
     # 대응 섹션 열의 섹션 ID는 섹션대장의 원고파일로 바꿔 범위를 정함. 파일명 조각을 적은 경우는 그대로 대조
     ledger = os.path.join(work, F_LEDGER)
@@ -2314,7 +2320,7 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
     texts = {os.path.basename(f): pathlib.Path(f).read_text(encoding="utf-8") for f in files}
     fails, warns = [], []
     if not files:
-        return False, ["원고/ 에 파일이 없음"], []
+        return False, ["원고/ 에 파일이 없음"], [], []
     for r in terms:
         if len(r) < 2 or not r[0] or r[0].startswith("["):
             continue
@@ -2343,20 +2349,21 @@ def check_wording(work: str) -> tuple[bool, list[str], list[str]]:
             for i, (ln, start) in enumerate(zip(lines, cite_starts[k]), 1):
                 if term in ln:
                     fails.append(f"금지 표현 '{term}' {k}:{i}{citation_hint(start)}")
+    all_warns = list(warns)
     for pat, label in SENTENCE_WARN:
-        n = 0
+        found = []
         in_citation = label in CITATION_CHECKED   # 인용 항목에도 적용하는 경고는 치환하지 않은 원문 줄로 점검
         for k, lines in raw_lines.items():
             for i, (raw, cited, start) in enumerate(zip(lines, cited_lines[k], cite_starts[k]), 1):
                 if raw.strip().startswith("|") or raw.strip().startswith(">"):
                     continue
                 if re.search(pat, raw if in_citation else cited):
-                    n += 1
-                    if n <= 3:
-                        warns.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
-        if n > 3:
-            warns.append(f"{label} 외 {n - 3}건")
-    return not fails, fails, warns
+                    found.append(f"{label} {k}:{i} {raw.strip()[:50]}{'' if in_citation else citation_hint(start)}")
+        all_warns += found
+        warns += found[:SENTENCE_WARN_SHOWN]
+        if len(found) > SENTENCE_WARN_SHOWN:
+            warns.append(f"{label} 외 {len(found) - SENTENCE_WARN_SHOWN}건")
+    return not fails, fails, warns, all_warns
 
 
 def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
@@ -2370,6 +2377,19 @@ def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
 
 
 MANUAL_HEADING = "## 수동 기록"   # 05_점검기록.md에서 check all 재실행 시 보존하는 절
+REVIEW_RECORD_RE = re.compile(r"^\s*[-+*]\s*\(검토\)\s*`?(\S.*?\.md)", re.M)   # 수동 기록 절의 원고 검토 기록 줄. 파일명으로 원고를 식별
+# 안내 문구에는 절 제목 표기(MANUAL_HEADING)를 그대로 쓰지 않음. 점검기록에 기재된 문구가 수동 기록 절의 시작 위치로 읽히기 때문
+REVIEW_MISSING_LABEL = "검토 기록 없음 {name}. 원고를 다시 읽고 검토한 뒤 05_점검기록.md의 수동 기록 절에 `- (검토) {name} 목표 상태와 수정 내용` 줄을 기재"
+
+
+def check_review(work: str) -> tuple[bool, list[str], list[str]]:
+    """원고 파일마다 05_점검기록.md 수동 기록 절에 검토 기록이 있는지 점검. 기록 뒤의 원고 수정에 따른 재검토는 참조 파일의 절차 절이 정함"""
+    path = os.path.join(work, F_REPORT)
+    text = pathlib.Path(path).read_text(encoding="utf-8") if os.path.exists(path) else ""
+    _, _, manual = text.partition(MANUAL_HEADING)
+    reviewed = set(REVIEW_RECORD_RE.findall(manual))
+    fails = [REVIEW_MISSING_LABEL.format(name=name) for name in map(os.path.basename, manuscript_files(work)) if name not in reviewed]
+    return not fails, fails, []
 
 
 def write_check_report(work: str, auto_lines: list[str]):
@@ -2490,10 +2510,10 @@ WHITELIST_AUDIT_LABEL = "화이트리스트 용어 가운데 색출 어휘를 �
 WHITELIST_AUDIT_ITEM = "{term}({count}회)"
 
 
-def _masked_tone_terms(work: str, terms: list[str]) -> list[tuple[str, int]]:
+def _masked_tone_terms(work: str, terms: list[str], patterns: list[tuple[str, str]]) -> list[tuple[str, int]]:
     """화이트리스트 용어 가운데 어조 점검의 색출 어휘를 포함한 용어와 원고 출현 횟수. 출현 0회인 용어는 제외
     terms는 긴 용어부터 정렬된 목록. 집계한 용어를 대체 문자로 바꾼 본문에서 다음 용어를 집계하므로 긴 용어에 포함된 짧은 용어의 중복 집계가 없음"""
-    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in TONE_FAIL + FRAMEWORK_FAIL)}
+    tone_terms = {t for t in terms if any(re.search(pat, t) for pat, _ in patterns)}
     if not tone_terms:
         return []
     body = "\n".join(pathlib.Path(f).read_text(encoding="utf-8") for f in manuscript_files(work))
@@ -2599,7 +2619,8 @@ def _client_term_findings(ln: str) -> tuple[list[str], list[str]]:
 def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal") -> tuple[bool, list[str], list[str]]:
     fails, warns = [], []
     terms = _whitelist_terms(work)
-    masked = _masked_tone_terms(work, terms)
+    patterns = TONE_FAIL + FRAMEWORK_FAIL + TONE_FAIL_BY_KIND.get(kind, [])
+    masked = _masked_tone_terms(work, terms, patterns)
     if masked:
         warns.append(WHITELIST_AUDIT_LABEL.format(n=len(masked), items=", ".join(WHITELIST_AUDIT_ITEM.format(term=t, count=n) for t, n in masked)))
     # 화이트리스트 고정은 핵심 워딩 사전을 둔 유형(제안서, 연구개발계획서)에 적용. 보고서와 기획서는 수집한 용어의 점검 제외만 적용
@@ -2618,7 +2639,7 @@ def check_tone(work: str, reset_whitelist: bool = False, kind: str = "proposal")
                 continue
             in_cell = st.startswith("|")
             where = f"{name}:{i} {raw.strip()[:50]}{citation_hint(cite_start)}"
-            for pat, label in TONE_FAIL + FRAMEWORK_FAIL:
+            for pat, label in patterns:
                 if in_cell and "교차 참조" in label:  # 표 셀의 Task·Module 번호는 총괄표·조견표·일정표의 정상 용법
                     continue
                 if (TASK_BAND_RE.match(st) or st.startswith("<표>") or WIDTH_SPEC_RE.match(st)) and "교차 참조" in label:
@@ -2925,10 +2946,10 @@ def cmd_check(a):
             record(work, f"volume:{os.path.basename(f)}", ok, {"fails": fails})
             results[f"분량 구성 {os.path.basename(f)}"] = (ok, fails, warns)
     if run("wording"):
-        ok, fails, warns = check_wording(work)
+        ok, fails, warns, all_warns = check_wording(work)
         _print_result("워딩", ok, fails, warns)
         record(work, "wording", ok, {"fails": fails})
-        results["워딩"] = (ok, fails, warns)
+        results["워딩"] = (ok, fails, all_warns)
     if run("tone"):
         ok, fails, warns = check_tone(work, a.reset_whitelist, kind)
         _print_result("어조와 어휘", ok, fails, warns)
@@ -2945,6 +2966,11 @@ def cmd_check(a):
         _print_result(name, ok, fails, warns)
         record(work, "fill", ok, {"fails": fails})
         results[name] = (ok, fails, warns)
+    if run("review"):
+        ok, fails, warns = check_review(work)
+        _print_result("검토 기록", ok, fails, warns)
+        record(work, "review", ok, {"fails": fails})
+        results["검토 기록"] = (ok, fails, warns)
     if a.what == "all":
         out = ["# 점검기록", f"- 실행 {datetime.now().isoformat(timespec='minutes')}"] + ([f"- 라벨 {labels}"] if labels else []) + [""]
         if skips:
@@ -3671,7 +3697,7 @@ def main():
     p.add_argument("--pdf", help="캡처 원천 PDF의 교체. pptx 변환본에서 글자가 넘친 도식을 PowerPoint 저장 PDF에서 캡처")
     p.set_defaults(func=cmd_figure)
 
-    p = sub.add_parser("check", help="rfp | density | volume | wording | tone | numbers | fill | all")
+    p = sub.add_parser("check", help="rfp | density | volume | wording | tone | numbers | fill | review | all")
     p.add_argument("what", choices=[*CHECK_NAMES, "all"])
     p.add_argument("work")
     p.add_argument("--file", help="density/volume 대상 원고 1개")

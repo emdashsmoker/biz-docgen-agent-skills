@@ -145,7 +145,7 @@
 | Organization diagnosis | Headcount estimation method | 거시 산정, 미시 산정, 비교 산정을 병행하여 부서별 적정 인력 규모를 도출 | workforce_estimation |
 | Organization diagnosis | Job information collection | 표준 양식으로 수집한 직무정보를 조사팀, 팀장, 직무전문가 검증을 거쳐 직무분류체계로 확정 | job_analysis |
 | Organization diagnosis | Task allocation | 업무별 책임 및 승인 주체를 구분하여 업무분장을 명확화 | raci_matrix |
-| Organization diagnosis | Organization gap analysis | 진단 결과와 벤치마킹 사이의 격차 분석으로 조직구조 재설계 방향을 도출 | gap_analysis |
+| Organization diagnosis | Organization key issue derivation | 진단 결과와 벤치마킹 결과를 비교하여 조직구조 재설계의 핵심이슈를 도출 | gap_analysis |
 | Organization diagnosis | Organization improvement plan | 조직 진단 결과를 기능 효율화, 구조 효율화, 인력 재배치 방향으로 연결하여 개선안을 도출 | org_redesign |
 | Organization diagnosis | Function reorganization | 이슈 영역을 통합, 신설, 조정의 개편 영역으로 구체화하여 기능 강화 방향을 도출 | org_redesign |
 | Organization diagnosis | Organization structure | 전략, 프로세스, 직무를 순차 연계하여 조직 편제를 마지막 단계에서 확정 | compare |

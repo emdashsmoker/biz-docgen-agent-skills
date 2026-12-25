@@ -27,6 +27,42 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-25
+
+### ieum-deck
+- Added a name check to the in-depth review and to the self-review of pre-diagnosis reports (a repeated name uses the wording of the reader or is spelled out with the criteria that determined it) (#250)
+- Changed the notation rule for gap analysis (the methodology keeps the name, and slides state the analyzed content in positive form such as 핵심이슈 도출) (#250)
+
+* 심층 검토와 사전진단보고서 자체 검토의 명칭 확인 항목 추가 (반복되는 명칭은 독자가 사용하는 표기로 기재, 그러한 표기가 없는 대상은 풀어 쓴 서술과 그 대상을 정한 기준으로 기재) (#250)
+* 갭 분석의 표기 기준 변경 (방법론의 이름은 유지, 슬라이드에는 분석한 내용을 핵심이슈 도출 등 긍정형 표현으로 기재) (#250)
+
+### juja-builder
+- Added the wording check to `check all` of pre-diagnosis reports and planning reports (prohibited expressions as FAIL, sentence warnings as WARN) (#250)
+- Added expressions used only in design files to `check tone` of pre-diagnosis reports and planning reports (뿌리 질문, 지지 조건, 반증 조건 and so on as FAIL, with terms registered in the RFP terms table exempt) (#250)
+- Added a review record check to `check all` of pre-diagnosis reports and planning reports (`check review`, with a manuscript file without a review record as FAIL) (#250)
+- Action needed: write one line `- (검토) file name, target state and corrections made` per manuscript file under `## 수동 기록` of `05_점검기록.md` before building existing pre-diagnosis report and planning report workspaces (#250)
+- Changed `05_점검기록.md` to list every position of the sentence warnings for all output types (the screen output keeps three positions per label and a count of the rest) (#250)
+- Added a name check to Reader-Perspective Writing (a repeated name uses the wording of the reader or is spelled out with the criteria that determined it) (#250)
+- Changed the deletion test to cover sentences and tables that explain the document structure (#250)
+- Changed review results from a list of problems to the target state of the manuscript (the cap of five findings per round removed, the review ending when every target state is met) (#250)
+- Changed the self-review of pre-diagnosis reports and planning reports to a review of each file followed by a review of the whole document (#250)
+- Changed the independent review to two separate reviewers (a reader vocabulary review without design files, a logic and design conformity review with design files) (#250)
+- Added completion conditions that apply to all output types before delivery (#250)
+- Changed the notation rule for gap analysis (the methodology keeps the name, and manuscripts state the analyzed content in positive form such as 핵심이슈 도출) (#250)
+
+* 사전진단보고서와 기획보고서 `check all`의 워딩 점검 추가 (금지 표현은 FAIL, 문장 경고는 WARN) (#250)
+* 사전진단보고서와 기획보고서 `check tone`의 설계 파일 전용 표현 점검 추가 (뿌리 질문, 지지 조건, 반증 조건 등은 FAIL, RFP 용어 표에 등록한 용어는 제외) (#250)
+* 사전진단보고서와 기획보고서 `check all`의 검토 기록 점검 추가 (`check review`, 검토 기록이 없는 원고 파일은 FAIL) (#250)
+* 기존 사전진단보고서와 기획보고서 작업폴더의 build 전 `05_점검기록.md`의 `## 수동 기록` 절에 원고 파일마다 `- (검토) 파일명 목표 상태와 수정 내용` 줄 기재 필요 (#250)
+* `05_점검기록.md`의 문장 경고 기록을 모든 산출 유형에서 전체 위치 기록으로 변경 (화면 출력은 라벨마다 위치 3건과 나머지 건수를 유지) (#250)
+* 독자 관점 서술의 명칭 확인 기준 추가 (반복되는 명칭은 독자가 쓰는 표기로 기재, 그러한 표기가 없는 대상은 풀어 쓴 서술과 그 대상을 정한 기준으로 기재) (#250)
+* 삭제 테스트의 대상을 문서의 구성을 설명하는 문장과 표까지 확대하도록 변경 (#250)
+* 검토 결과의 기재 방식을 문제 나열에서 원고의 목표 상태로 변경 (한 회차 지적 5건 상한 삭제, 목표 상태를 모두 충족하면 검토 종료) (#250)
+* 사전진단보고서와 기획보고서의 자체 검토를 파일별 검토와 문서 전체 검토의 순서로 변경 (#250)
+* 독립 검토의 검토자를 둘로 구분하도록 변경 (설계 파일을 전달하지 않는 독자 어휘 검토, 설계 파일을 전달하는 논리와 설계 부합 검토) (#250)
+* 모든 산출 유형에 적용하는 납품 전 완료 조건 추가 (#250)
+* 갭 분석의 표기 기준 변경 (방법론의 이름은 유지, 원고에는 분석한 내용을 핵심이슈 도출 등 긍정형 표현으로 기재) (#250)
+
 ## 2026-12-22
 
 ### blockwriter
