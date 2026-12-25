@@ -407,21 +407,21 @@
     + Delete the sentence or row for a value not received, after user approval
     + Just before the completion report, set `meta.final` to true so lint reports any remaining placeholder as FAIL
 - (Self-review) Right after check_layout passes at step 7, review all body slides once
-    + Record each place that falls short of a target state in the table below in the review item of `state.json`, in the format of the Criteria section of `references/review.md`
+    + Record each defect in the review item of `state.json`, in the format of the Criteria section of `references/review.md`
     + Checks after fixing follow the Checks after fixing section of `references/review.md`
 
-| Item | Target state |
+| Item | Question |
 |---|---|
-| Figure integrity | The numerator and denominator of a ratio share the same reference point. Figures that point to the same fact have the same value throughout the deck |
-| Message of figures | Every figure supports a specific part of the slide message (Figures section of `references/writing-rules.md`) |
-| Source reliability | Every cited figure is from a cite-first source or a source whose original was checked under the Research section |
-| Logical leaps | The slide shows the intermediate step from the data to the conclusion. Two facts described as equal are under the same conditions (stock and flow, amount and count, and so on) |
-| RFP response | The slide content covers every demand of the original text of its requirements and keeps the wording of the RFP terms table |
-| Reader perspective | The text follows the agency name, tone and gap description rules of the Reader perspective section |
-| Name check | Each name repeated in the deck is the wording the reader uses (the grounds are the RFP, the announcement, laws, the contracting agency's public documents, terms in common use in the field, and so on). A thing without such a wording is spelled out, and the criteria that determined it are stated |
-| Hypothesis match | Each headline conclusion matches the review results in 00_sources.md. The headlines of rejected hypotheses are replaced with revised ones |
-| Design terms | All wording describes the actual content in place of design terms (confirm with a string search of storyboard.json for the design terms of the report vocabulary rule) |
-| Mark placement | "공개 자료 기준" is on every public data analysis slide and only on those slides. (안) ends the headline of every direction (draft) slide and only of those slides (checked against the writing type column of 00_storyline.md) |
+| Figure integrity | Do the numerator and denominator of a ratio share the same reference point? Does one fact appear with two values? |
+| Message of figures | Which part of the slide message does each figure support? (Figures section of `references/writing-rules.md`) |
+| Source reliability | Is every cited figure from a cite-first source or a source whose original was checked under the Research section? |
+| Logical leaps | Is there an intermediate step from the data to the conclusion? Are facts under different conditions (stock and flow, amount and count) equated? |
+| RFP response | Does the slide content cover every demand of the original text of its requirements? Does it keep the wording of the RFP terms table? |
+| Reader perspective | Does the text follow the agency name, tone and gap description rules of the Reader perspective section? |
+| Name check | Is each name repeated in the deck the wording the reader uses? (The grounds are the RFP, the announcement, laws, the contracting agency's public documents, terms in common use in the field, and so on.) Is a thing without a reader wording spelled out, with the criteria that determined it stated? |
+| Hypothesis match | Does each headline conclusion match the review results in 00_sources.md? Were the headlines of rejected hypotheses replaced with revised ones? |
+| Design terms | Does a string search of storyboard.json for the design terms of the report vocabulary rule find none? (Rewrite any remaining place with the actual content) |
+| Mark placement | Checked against the writing type column of 00_storyline.md, does every public data analysis slide have "공개 자료 기준"? Does every direction (draft) slide headline end with (안)? Do the other slides carry neither mark? |
 
 ## Completion report
 
