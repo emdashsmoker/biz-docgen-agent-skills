@@ -271,9 +271,8 @@
     + Attach comparison targets and figures to judgment words such as "부족" and "한계". Grounds are statistics, comparison figures, stakeholder survey results, and so on. `check tone` judges evaluative words such as "그간 OO에 소홀" and "형식적 운영" as FAIL
     + Write improvement directions with expressions that widen the foundation, such as 보완, 확충, 강화, and 연계
 - (Report vocabulary) The vocabulary of the manuscripts is that of the final report the client receives
-    + Use diagnosis design terms (가설, 반증, 예비 진단, 진단 결과, 핵심 질문, 이슈 트리, and so on) where the analysis method is stated and as terms of the engagement field. Do not use them to point to the document's design process
     + 뿌리 질문, 지지 조건, 반증 조건, and so on are expressions used only in design files. `check tone` classifies them as FAIL
-    + Where a term pointed to the design process, describe the actual content. Write what field research will confirm as the name of the item to confirm, and what was analyzed as the fact the analysis confirmed
+    + Turn design terms and the design process into descriptions of the actual content. Write what field research will confirm as the name of the item to confirm, and what was analyzed as the fact the analysis confirmed
     + For technical terms of analysis techniques (location quotient, input-output analysis, and so on), add a one-line meaning as a `※ (term) explanation` line under their first appearance (format in the Sentence Discipline section of SKILL.md)
 - (Implications) Write the implications of analysis sections as matters the client decides or prepares
     + Write the direction (draft) section so that what the client decides in advance consultation is visible. If there are options, present alternatives and selection criteria together
