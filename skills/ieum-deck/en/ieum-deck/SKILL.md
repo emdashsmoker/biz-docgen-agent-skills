@@ -1087,7 +1087,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Method) Crop one image per chart from PNGs rendered again with the resolution argument of `scripts/render.sh`
     + (Other areas) Zoom in the same way on other areas that are hard to read
 - Adjust chart label defects in the chart label resolution order of the design system (rebuild and re-check on zoomed chart images after adjusting)
-- The review results in the completion report give the defects found and their fixes with slide numbers
+- The review results in the completion report give the target states of the defects and the actions taken with slide numbers (a target state describes the slide after the fix in the positive form)
 - (Visual review questions) Questions to check for every slide
     + With the headline covered, does the body alone lead to the same conclusion?
     + Is the first place to look decided within three seconds, and is that place the hero element?

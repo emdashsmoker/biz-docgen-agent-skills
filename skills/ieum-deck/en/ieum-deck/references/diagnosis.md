@@ -407,7 +407,7 @@
     + Delete the sentence or row for a value not received, after user approval
     + Just before the completion report, set `meta.final` to true so lint reports any remaining placeholder as FAIL
 - (Self-review) Right after check_layout passes at step 7, review all body slides once
-    + Record each defect with the slide ID and the fix direction in the review item of `state.json`
+    + Record each defect with the slide ID, the target state and the grounds in the review item of `state.json` (the way of writing follows the Criteria section of `references/review.md`)
     + Checks after fixing follow the Checks after fixing section of `references/review.md`
 
 | Item | Question |
