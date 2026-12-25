@@ -1215,7 +1215,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + When the user gives values, fill them in. For cells whose values could not be secured, delete the row or column after user approval
 - Check results are recorded in 05_점검기록.md and state.json. What a reply states is set in the Chat Replies section
     + Records of the self-review, in-depth review, render review, and discretionary adjustments go under the `## 수동 기록` (manual records) section of 05_점검기록.md. check all rewrites only the automatic verdict results above it. This section and everything below it are preserved
-    + (Review record format) For pre-diagnosis reports and planning reports, write one line `- (검토) file name, target state and corrections made` for each manuscript file, starting with the manuscript's file name right after the label. For a file that needs no correction, write `- (검토) file name, target state met`. The check confirms the record by file name. If 05_점검기록.md does not exist yet, create it with the `## 수동 기록` heading and write the record there
+    + (Review record format) For pre-diagnosis reports and planning reports, write one line `- (검토) file name, target state in the positive form and corrections made` for each manuscript file, starting with the manuscript's file name right after the label. For a file that needs no correction, write `- (검토) file name, target state met`. The check confirms the record by file name. If 05_점검기록.md does not exist yet, create it with the `## 수동 기록` heading and write the record there
 
 ### In-Depth Review
 
@@ -1233,9 +1233,10 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Disadvantage) The reviewer does not know the proposal strategy or what the user confirmed. This can produce misjudged findings. Time and token use also increase
     + (Reader vocabulary review) A separate reviewer handles the name check and reader perspective items. Give this reviewer only the manuscripts and 01_RFP원문.md, and write the review criteria of the Reader-Perspective Writing section in the instructions. A reviewer who has read the design files has difficulty identifying internal names
     + (Logic and design conformity review) Give the reviewer of the remaining items the manuscripts, 00_제안전략서.md, 02_스토리라인.md, and the review items together
-- Write review results as the target state the manuscripts are to reach. For each item, write the location, the target state in positive form as the content the reader will read in the manuscripts, and the grounds, and merge items with the same cause into one target state. State this way of writing in the instructions of the independent review as well
+- Write review results, in the positive form, as the target state the manuscripts are to reach. For each item, write the location, the target state in positive form as the content the reader will read in the manuscripts, and the grounds, and merge items with the same cause into one target state. State this way of writing in the instructions of the independent review as well
     + Negative findings that list problems case by case hold no target state, so the author has to infer it
     + Fixing only the problems without knowing the target state takes the fixes off the intended direction, and each place that went off draws new negative findings. The new findings hold no target state either, so misdirected fixes accumulate and damage the argument and sentences of the manuscripts
+    + A target state in the negative form shows only the state to resolve, so it is equivalent to providing no target state. Write "no duplicates" as "each item carries different content"
     + A target state written in positive form sets both the direction of the fix and the point where it ends
 - Make corrections within the range the target state needs, and keep sentences that already meet it as they are. A recheck confirms that the corrected places meet the target state
 - The review ends when the manuscripts meet every target state. The counts in the table above are counts of full reviews. Rechecks of corrected places are done as self-review regardless of those counts

@@ -9,9 +9,9 @@
 - Judgment and adjustment of defects outside the rules follow the SKILL.md sections on judging defects outside the rules and on visual adjustment discretion
 - The reviewer plays an evaluation committee member
 - Write the record as answers to the review item questions
-- For each defect, write the slide ID, the target state and the grounds in the review item of `state.json`
-    + (Target state) State the slide after the fix in the positive form (for example, the target state of "a total of 120 tasks against a detailed sum of 118" is "the total number of tasks and the detailed sum show the same value")
-    + (Reason) A finding in the negative form does not show the direction of the fix, so repeated fixes damage the argument and sentences of the deck
+- For each defect, write the slide ID, a target state in the positive form and the grounds in the review item of `state.json`
+    + (Target state in the positive form) State the slide after the fix directly (for example, write "no mismatched figures" as "the total number of tasks and the detailed sum show the same value")
+    + (Reason) A target state in the negative form shows only the state to resolve, so it is equivalent to providing no target state. Repeated fixes based on the negative form damage the argument and sentences of the deck
     + (Merging) Merge defects that share a target state into one item and fix them together
 - Warning handling follows the SKILL.md completion conditions
 - File delivery timing follows the SKILL.md procedure section
