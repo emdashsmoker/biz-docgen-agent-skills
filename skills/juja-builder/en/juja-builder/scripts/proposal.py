@@ -438,8 +438,7 @@ CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "n
                   "plan": ("volume", "wording", "tone", "numbers", "fill", "review"),
                   # R&D plan: requirement item placement is compared with section numbers of the project design file. Volume follows the planning report way (goal and schedule sections are table-centered). Wording and tone use the key wording dictionary of the project design file as the source
                   "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # fill for types other than proposals only warns on leftover [확인]
-SENTENCE_WARN_SHOWN = 3   # number of positions displayed on screen per sentence warning label. The rest are summarized as a count
-FULL_WARN_KINDS = ("report", "plan")   # output types whose 05_점검기록.md records every position of the sentence warnings. Other types record the same summary as the screen
+SENTENCE_WARN_SHOWN = 3   # number of positions displayed on screen per sentence warning label. The rest are summarized as a count, and 05_점검기록.md records every position
 # check tone whitelist sources. The key wording dictionary (00_제안전략서.md) and the Module and Task names of the module overview table (02_모듈총괄표.md).
 # Original RFP terms and framework names the user confirmed are not tone verdict targets. Fixed in state.json at the first check tone to block later arbitrary additions
 # The module overview table is a step 2 design output like 02_섹션대장 and 02_스토리라인, so it sits at the workspace root.
@@ -2939,7 +2938,7 @@ def cmd_check(a):
         ok, fails, warns, all_warns = check_wording(work)
         _print_result("wording", ok, fails, warns)
         record(work, "wording", ok, {"fails": fails})
-        results["wording"] = (ok, fails, all_warns if kind in FULL_WARN_KINDS else warns)
+        results["wording"] = (ok, fails, all_warns)
     if run("tone"):
         ok, fails, warns = check_tone(work, a.reset_whitelist, kind)
         _print_result("tone and vocabulary", ok, fails, warns)

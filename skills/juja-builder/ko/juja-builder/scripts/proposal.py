@@ -449,8 +449,7 @@ CHECKS_BY_KIND = {"proposal": ("rfp", "density", "volume", "wording", "tone", "n
                   "plan": ("volume", "wording", "tone", "numbers", "fill", "review"),
                   # 연구개발계획서: 요구항목 배치는 과제설계서의 절 번호와 대조. 분량은 기획보고서 방식(목표와 일정 절이 표 중심). 워딩과 어조는 과제설계서의 핵심 워딩 사전이 원천
                   "rnd": ("rfp", "volume", "wording", "tone", "numbers", "fill")}   # 제안서 밖 유형의 fill은 [확인] 잔여 경고만
-SENTENCE_WARN_SHOWN = 3   # 문장 경고의 라벨마다 화면에 표시하는 위치 수. 나머지는 건수로 요약
-FULL_WARN_KINDS = ("report", "plan")   # 05_점검기록.md에 문장 경고의 전체 위치를 기록하는 유형. 그 밖의 유형은 화면과 같은 요약을 기록
+SENTENCE_WARN_SHOWN = 3   # 문장 경고의 라벨마다 화면에 표시하는 위치 수. 나머지는 건수로 요약하고 전체 위치는 05_점검기록.md에 기록
 # check tone 화이트리스트 원천. 핵심 워딩 사전(00_제안전략서.md)과 모듈총괄표(02_모듈총괄표.md)의 Module·Task 명칭.
 # RFP 원문 용어와 유저가 확정한 골격 명칭은 어조 점검 대상이 아님. 최초 check tone 시 state.json에 고정하여 이후 임의 추가를 차단
 # 모듈총괄표는 02_섹션대장, 02_스토리라인과 같은 2단계 설계 산출물이므로 작업폴더 루트에 둔다.
@@ -2950,7 +2949,7 @@ def cmd_check(a):
         ok, fails, warns, all_warns = check_wording(work)
         _print_result("워딩", ok, fails, warns)
         record(work, "wording", ok, {"fails": fails})
-        results["워딩"] = (ok, fails, all_warns if kind in FULL_WARN_KINDS else warns)
+        results["워딩"] = (ok, fails, all_warns)
     if run("tone"):
         ok, fails, warns = check_tone(work, a.reset_whitelist, kind)
         _print_result("어조와 어휘", ok, fails, warns)

@@ -1175,8 +1175,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 | 검토 기록 | 05_점검기록.md 수동 기록 절 (사전진단보고서와 기획보고서) | 검토 기록이 없는 원고 파일 존재 |
 
 - 경고는 em dash, 연결어미 복문, 접속부사, 대비 구문, 메타 서술 표지, 사고 프레임워크명 노출, RFP 언급, '발주처' 호칭 잔여, 최상급 단정, 과장 수식어, 계위 개수 초과(오리지널 파트의 `check volume`)를 탐지. PASS와 FAIL에는 반영하지 않으며 원고에서 결함으로 확인한 항목은 모두 수정
-    + `check wording`의 문장 경고(em dash, 연결어미 복문, 접속부사, 대비 구문 등)는 화면에 라벨마다 일부 위치와 나머지 건수를 출력
-    + 사전진단보고서와 기획보고서는 05_점검기록.md에 문장 경고의 전체 위치를 기록. 제안서와 연구개발계획서의 나머지 위치는 설정부 SENTENCE_WARN의 정규식으로 원고를 검색하여 확인
+    + `check wording`의 문장 경고(em dash, 연결어미 복문, 접속부사, 대비 구문 등)는 화면에 라벨마다 일부 위치와 나머지 건수를 출력. `check all`은 05_점검기록.md에 전체 위치를 기록하므로 수정할 위치는 이 파일에서 확인
 - 점검 기준의 원천은 scripts/proposal.py 설정부 상수와 점검 목록(CHECKS_BY_KIND, FORBIDDEN_DEFAULT, TONE_FAIL, DESIGN_TERM_FAIL, TONE_WARN, SENTENCE_WARN, VOLUME_*). SKILL.md와 설정부가 어긋나면 설정부가 기준
 - 화이트리스트(용어 절)는 00_제안전략서.md 핵심 워딩 사전(RFP 용어, 제안서 표기), 00_진단서.md RFP 용어 표, 02_모듈총괄표.md의 Module과 Task 명칭에서 자동 수집. RFP 원문 용어("데이터 인터페이스 개선")와 유저가 확정한 Module과 Task 명칭이 어조 점검에서 가려짐
     + 고정 시점은 2단계 완료 이후. 고정 조건은 모듈총괄표의 존재와 사전의 `[확인]` 0건. 조건 충족 후 첫 `check tone`이 state.json에 고정. 그 전에는 수집한 용어의 점검 제외만 적용. 미고정 상태는 WARN으로 알림
