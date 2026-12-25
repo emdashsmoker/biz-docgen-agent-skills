@@ -67,7 +67,7 @@
     + (File review) Right after the PASS, reread the file and carry out the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section. Write the review results as target states by the criteria of the SKILL.md In-Depth Review section, then make the corrections
     + (Record) After the corrections, write the line `- (검토) file name, target state and corrections made` in the `## 수동 기록` section of 05_점검기록.md. `check all` classifies a manuscript file without this line as FAIL. The notation for a file that needs no correction is in the SKILL.md Checks section
     + (Re-review) When the text or table content of a file is edited after its record, reread the edited □ and the □ before and after it, check them by the same criteria, and update the record. Skip the re-review for a file in which only directive lines changed
-    + (Rereading the criteria) When starting to write or review, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections of SKILL.md and lexicon.md if their content no longer remains in the conversation
+    + (Rereading the criteria) When starting to write or review, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections of SKILL.md and lexicon.md if their content no longer remains in the context
 - At session handover, read state.json, 00_진단서.md, and 02_스토리라인.md first. Judge whether step 2 is complete from the `(Approval)` line of 02_스토리라인.md
 
 ## Diagnosis Design

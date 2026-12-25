@@ -25,7 +25,7 @@
 | Leaked derivation table | Does a slide hold a table that lists risks or values secured by strategy? | A three-column table of strategy, risk and value secured |
 | RFP response | Does the slide content hold every requirement of the matching RFP work item text? Are the output names and the standard spellings of key wording required by the RFP kept as is? | Part of the survey targets set by the work item text missing. Altered output names |
 | Respect for the contracting agency | Is there a sentence implying shortcomings in the contracting agency's policies or RFP? | "기존 지표가 부실하여" |
-| Name check | Is each name repeated in the deck the wording the reader uses? (The grounds are the RFP, the announcement, laws, the contracting agency's public documents, terms in common use in the field, and so on.) Is a thing without a reader wording spelled out, with the criteria that determined it stated? | "1차 검토안" (first review draft), coined during the work, repeated across slides |
+| Name check | Is each name repeated in the deck the wording the reader uses? (The grounds are the RFP, the announcement, laws, the contracting agency's public documents, terms in common use in the field, and so on.) Is a thing without a reader wording spelled out, with the criteria that determined it stated? | A name coined during the work, repeated across slides without an explanation |
 
 ## Checks after fixing
 

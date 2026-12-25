@@ -217,7 +217,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + In an environment where the delivery feature only sends files from a designated folder, place a copy in that folder and deliver it. The original in the workspace is the reference copy
     + In an environment without a delivery feature, give the file path
 - Read files only as far as needed. Do not read the same file repeatedly (reading the full text of 01_RFP원문.md at step 1, rereading manuscripts for review, reading at session handover, and rereading the writing criteria below are the exceptions). Check only the verdict summary of script stdout
-- When starting to write or review a manuscript file, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections and references/lexicon.md if their content no longer remains in the conversation. In long work the conversation history can be summarized, so criteria read earlier may no longer be there
+- When starting to write or review a manuscript file, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections and references/lexicon.md if their content no longer remains in the context. In long work the earlier context can be summarized, so criteria read earlier may no longer be remembered
 - Do not skip reports of error causes, sources of figures, or user approval procedures to cut length
 
 ## Premises
@@ -1047,7 +1047,7 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
 - The author-subject check restores an omitted subject by putting "the author", "to the author", "the model that wrote the text", or "the AI provider" in front of the sentence. If the sentence then reads naturally with its meaning unchanged, it is aimed at the author. Rewrite it as content that reads naturally from the reader's point of view
 - The name check confirms, for each name repeated in the manuscripts, that it is the wording the reader uses. A name coined during the work is familiar to the author and does not look like a defect, but the reader cannot tell what it refers to. The grounds for judgment are the RFP, the announcement, laws, the client's public documents, terms in common use in the field, and so on
     + Where the reader has a wording for the thing, write that wording
-    + Where the reader has no wording for it, write a description that spells it out and state the criteria that determined it. For example, "1차 검토안" (first review draft) becomes "사업비와 공사 기간을 기준으로 선정한 대안" (the alternative selected by project cost and construction period)
+    + Where the reader has no wording for it, write a description that spells it out and state the criteria that determined it
 - Exposing the thinking process means sentences that record how the author thought, such as "역산하여" (working backward), "검토한 결과 판단하여" (judged after review), "이를 바탕으로 도출한" (derived on this basis), and "배점을 고려하여 배치한" (placed in view of the points). They carry no information for the reader and read from the supplier's viewpoint
 - How to describe what the client obtains depends on the character of the section. The definition of outcomes is in the Proposal Strategy section
     + Background and Necessity and the section messages describe what the client obtains as outcomes. Implementation Strategy describes the risks resolved and the values secured. Work products are described as means to reach those outcomes and values. Ending rules per judgment statement are in the Storyline Finalization section
@@ -1234,8 +1234,8 @@ pip install "python-hwpx>=7.3.1,<8" "python-hwpx-automation>=8.3.1,<9" pillow py
     + (Reader vocabulary review) A separate reviewer handles the name check and reader perspective items. Give this reviewer only the manuscripts and 01_RFP원문.md, and write the review criteria of the Reader-Perspective Writing section in the instructions. A reviewer who has read the design files has difficulty identifying internal names
     + (Logic and design conformity review) Give the reviewer of the remaining items the manuscripts, 00_제안전략서.md, 02_스토리라인.md, and the review items together
 - Write review results as the target state the manuscripts are to reach. For each item, write the location, the target state in positive form, and the grounds, and merge items with the same cause into one target state. State this way of writing in the instructions of the independent review as well
-    + Findings that list problems case by case tend to lead to new findings with every fix, and repeating this damages the argument and sentences of the manuscripts. A target state sets both the direction of the fix and the point where it ends
-    + For example, write "근거가 부족하고 결론이 모호함" (weak grounds and a vague conclusion) as "결론마다 근거 수치와 출처가 같은 □ 안에 있음" (every conclusion has its supporting figure and source within the same □)
+    + Negative findings that list problems case by case hold no target state, so the author has to infer it. Fixes based on inference tend to lead to new findings, and repeating this damages the argument and sentences of the manuscripts
+    + A target state written in positive form sets both the direction of the fix and the point where it ends
 - Make corrections within the range the target state needs, and keep sentences that already meet it as they are. A recheck confirms that the corrected places meet the target state
 - The review ends when the manuscripts meet every target state. The counts in the table above are counts of full reviews. Rechecks of corrected places are done as self-review regardless of those counts
 - Do not repeat findings on items the code already handled. Reject a reviewer's misjudged finding with grounds
