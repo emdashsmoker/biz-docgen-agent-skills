@@ -9,7 +9,8 @@
 - Judgment and adjustment of defects outside the rules follow the SKILL.md sections on judging defects outside the rules and on visual adjustment discretion
 - The reviewer plays an evaluation committee member
 - Write the record as answers to the review item questions
-- For each defect, write the slide ID and the fix direction in the review item of `state.json`
+- For each defect, write the slide ID, the current state and the target state in the positive form in the review item of `state.json`, and merge defects that share a target state into one
+- Derive the target state from the question of the review item and write it as a sentence that directly states the state the slide is to reach (for example, "each growth rate shows its source and reference date" in place of "no missing sources"). A target state in the negative form shows only the state to resolve, so it is equivalent to providing no target state
 - Warning handling follows the SKILL.md completion conditions
 - File delivery timing follows the SKILL.md procedure section
 
@@ -29,7 +30,7 @@
 
 ## Checks after fixing
 
-- Fix found defects in the storyboard
+- Revise the storyboard to match the target states, and keep wording that already meets its target state as it is
 - Rerun lint and the build after fixing
 - Also rerun lint and the build after bulk style edits (to keep lint FAIL expressions from coming back)
 - If the project organization chart and the project lead profile are both present, check that the leader title is consistent

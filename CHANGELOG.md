@@ -29,12 +29,21 @@ Changelog rules
 
 ## 2026-12-25
 
+### blockwriter
+- Changed the request to make an image again to give the location, the current state and a target state in the positive form (#251)
+
+* 검수를 통과하지 못한 이미지의 재의뢰 내용을 위치, 현재 상태, 긍정형 목표 상태로 변경 (#251)
+
 ### ieum-deck
 - Added a name check to the in-depth review and to the self-review of pre-diagnosis reports (a repeated name uses the wording of the reader or is spelled out with the criteria that determined it) (#250)
 - Changed the notation rule for gap analysis (the methodology keeps the name, and slides state the analyzed content in positive form such as 핵심이슈 도출) (#250)
+- Changed the defect record of the in-depth review and of the self-review of pre-diagnosis reports to give the slide ID, the current state and a target state in the positive form (defects that share a target state merged) (#251)
+- Changed the request to make an image again to give the location, the current state and a target state in the positive form (#251)
 
 * 심층 검토와 사전진단보고서 자체 검토의 명칭 확인 항목 추가 (반복되는 명칭은 독자가 사용하는 표기로 기재, 그러한 표기가 없는 대상은 풀어 쓴 서술과 그 대상을 정한 기준으로 기재) (#250)
 * 갭 분석의 표기 기준 변경 (방법론의 이름은 유지, 슬라이드에는 분석한 내용을 핵심이슈 도출 등 긍정형 표현으로 기재) (#250)
+* 심층 검토와 사전진단보고서 자체 검토의 결함 기록 내용을 슬라이드 ID, 현재 상태, 긍정형 목표 상태로 변경 (목표 상태가 동일한 결함은 통합) (#251)
+* 검수를 통과하지 못한 이미지의 재의뢰 내용을 위치, 현재 상태, 긍정형 목표 상태로 변경 (#251)
 
 ### juja-builder
 - Added the wording check to `check all` of pre-diagnosis reports and planning reports (prohibited expressions as FAIL, sentence warnings as WARN) (#250)
@@ -49,6 +58,7 @@ Changelog rules
 - Changed the independent review to two separate reviewers (a reader vocabulary review without design files, a logic and design conformity review with design files) (#250)
 - Added completion conditions that apply to all output types before delivery (#250)
 - Changed the notation rule for gap analysis (the methodology keeps the name, and manuscripts state the analyzed content in positive form such as 핵심이슈 도출) (#250)
+- Changed the request to make an image again to give the location, the current state and a target state in the positive form (#251)
 
 * 사전진단보고서와 기획보고서 `check all`의 워딩 점검 추가 (금지 표현은 FAIL, 문장 경고는 WARN) (#250)
 * 사전진단보고서와 기획보고서 `check tone`의 설계 파일 전용 표현 점검 추가 (뿌리 질문, 지지 조건, 반증 조건 등은 FAIL, RFP 용어 표에 등록한 용어는 제외) (#250)
@@ -62,6 +72,7 @@ Changelog rules
 * 독립 검토의 검토자를 둘로 구분하도록 변경 (설계 파일을 전달하지 않는 독자 어휘 검토, 설계 파일을 전달하는 논리와 설계 부합 검토) (#250)
 * 모든 산출 유형에 적용하는 납품 전 완료 조건 추가 (#250)
 * 갭 분석의 표기 기준 변경 (방법론의 이름은 유지, 원고에는 분석한 내용을 핵심이슈 도출 등 긍정형 표현으로 기재) (#250)
+* 검수를 통과하지 못한 이미지의 재의뢰 내용을 위치, 현재 상태, 긍정형 목표 상태로 변경 (#251)
 
 ## 2026-12-22
 

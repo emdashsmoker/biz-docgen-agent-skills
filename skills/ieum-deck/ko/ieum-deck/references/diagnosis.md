@@ -407,7 +407,7 @@
     + 값을 받지 못한 자리는 사용자 승인 후 문장이나 행을 삭제
     + 완료 보고 직전에 `meta.final` 을 true 로 지정하여 남은 표기를 lint FAIL 로 확인
 - (자체 검토) 7단계 check_layout 통과 직후 본문 슬라이드 전체를 1회 검토
-    + 결함마다 슬라이드 ID 와 수정 방향을 `state.json` 의 review 항목에 기록
+    + 결함마다 `references/review.md` 수행 기준 절의 형식으로 `state.json` 의 review 항목에 기록
     + 수정 후 확인은 `references/review.md` 수정 후 확인 절을 따름
 
 | 항목 | 질문 |
