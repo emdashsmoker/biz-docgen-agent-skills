@@ -2368,7 +2368,7 @@ def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
 MANUAL_HEADING = "## 수동 기록"   # section of 05_점검기록.md preserved when check all reruns
 REVIEW_RECORD_RE = re.compile(r"^\s*[-+*]\s*\(검토\)\s*`?(\S.*?\.md)", re.M)   # manuscript review record line of the manual records section. The file name identifies the manuscript
 # The guidance does not repeat the section heading notation (MANUAL_HEADING), because the text recorded in the check record would be read as the start of the manual records section
-REVIEW_MISSING_LABEL = "no review record for {name}. Reread and review the manuscript, then add the line `- (검토) {name}, defects found and corrections made` to the manual records section (수동 기록) of 05_점검기록.md"
+REVIEW_MISSING_LABEL = "no review record for {name}. Reread and review the manuscript, then add the line `- (검토) {name}, target state and corrections made` to the manual records section (수동 기록) of 05_점검기록.md"
 
 
 def check_review(work: str) -> tuple[bool, list[str], list[str]]:

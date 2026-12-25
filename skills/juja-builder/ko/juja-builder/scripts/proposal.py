@@ -2379,7 +2379,7 @@ def check_residual(work: str) -> tuple[bool, list[str], list[str]]:
 MANUAL_HEADING = "## 수동 기록"   # 05_점검기록.md에서 check all 재실행 시 보존하는 절
 REVIEW_RECORD_RE = re.compile(r"^\s*[-+*]\s*\(검토\)\s*`?(\S.*?\.md)", re.M)   # 수동 기록 절의 원고 검토 기록 줄. 파일명으로 원고를 식별
 # 안내 문구에는 절 제목 표기(MANUAL_HEADING)를 그대로 쓰지 않음. 점검기록에 기재된 문구가 수동 기록 절의 시작 위치로 읽히기 때문
-REVIEW_MISSING_LABEL = "검토 기록 없음 {name}. 원고를 다시 읽고 검토한 뒤 05_점검기록.md의 수동 기록 절에 `- (검토) {name} 발견한 결함과 수정 내용` 줄을 기재"
+REVIEW_MISSING_LABEL = "검토 기록 없음 {name}. 원고를 다시 읽고 검토한 뒤 05_점검기록.md의 수동 기록 절에 `- (검토) {name} 목표 상태와 수정 내용` 줄을 기재"
 
 
 def check_review(work: str) -> tuple[bool, list[str], list[str]]:

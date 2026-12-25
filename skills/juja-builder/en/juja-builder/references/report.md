@@ -64,8 +64,8 @@
     + Presentation and approval are in the Storyline Finalization section
 - Steps 3 and 4 can repeat chapter by chapter. After finishing the source research for one chapter, write that chapter's manuscript
 - Step 4 completes one file at a time in the order of writing, `check volume --file` PASS, file review, and record. Reviewing a long report all at once tends to miss defects
-    + (File review) Right after the PASS, reread the file and carry out the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section
-    + (Record) After the corrections, write the line `- (검토) file name, defects found and corrections made` in the `## 수동 기록` section of 05_점검기록.md. `check all` classifies a manuscript file without this line as FAIL. The notation for a file without defects is in the SKILL.md Checks section
+    + (File review) Right after the PASS, reread the file and carry out the deletion test, the author-subject check, and the name check of the SKILL.md Reader-Perspective Writing section. Write the review results as target states by the criteria of the SKILL.md In-Depth Review section, then make the corrections
+    + (Record) After the corrections, write the line `- (검토) file name, target state and corrections made` in the `## 수동 기록` section of 05_점검기록.md. `check all` classifies a manuscript file without this line as FAIL. The notation for a file that needs no correction is in the SKILL.md Checks section
     + (Re-review) When the text or table content of a file is edited after its record, reread the edited □ and the □ before and after it, check them by the same criteria, and update the record. Skip the re-review for a file in which only directive lines changed
     + (Rereading the criteria) When starting to write or review, reread the Reader-Perspective Writing, Self-Contained Writing, and Sentence Discipline sections of SKILL.md and lexicon.md if their content no longer remains in the conversation
 - At session handover, read state.json, 00_진단서.md, and 02_스토리라인.md first. Judge whether step 2 is complete from the `(Approval)` line of 02_스토리라인.md
@@ -272,7 +272,7 @@
     + Write improvement directions with expressions that widen the foundation, such as 보완, 확충, 강화, and 연계
 - (Report vocabulary) The vocabulary of the manuscripts is that of the final report the client receives
     + Use diagnosis design terms (가설, 반증, 예비 진단, 진단 결과, 핵심 질문, 이슈 트리, and so on) where the analysis method is stated and as terms of the engagement field. Do not use them to point to the document's design process
-    + 뿌리 질문, 지지 조건, and 반증 조건 are expressions used only in design files. `check tone` classifies them as FAIL
+    + 뿌리 질문, 지지 조건, 반증 조건, and so on are expressions used only in design files. `check tone` classifies them as FAIL
     + Where a term pointed to the design process, describe the actual content. Write what field research will confirm as the name of the item to confirm, and what was analyzed as the fact the analysis confirmed
     + For technical terms of analysis techniques (location quotient, input-output analysis, and so on), add a one-line meaning as a `※ (term) explanation` line under their first appearance (format in the Sentence Discipline section of SKILL.md)
 - (Implications) Write the implications of analysis sections as matters the client decides or prepares
@@ -288,10 +288,10 @@
 - For leftover `[확인]`, bundle the list of locations into one turn at step 5 and ask the user. Fill in values received. For places without values, delete the sentence or row after user approval
 - Records of the self-review and render review go under the `## 수동 기록` section of 05_점검기록.md
 - The self-review consists of the file review of step 4 and the whole-document review of step 5. The items of the whole-document review are figure integrity, message of numbers, source reliability, logical leaps, reader perspective, and bracketed subheadings from the SKILL.md In-Depth Review section, plus the items below
-    + (Name consistency) Names that refer to the same thing are the same in every manuscript file. Names corrected in a file review do not remain in other files
+    + (Name consistency) Names that refer to the same thing are the same in every manuscript file. The wording settled in a file review is applied to the other files as well
     + (Hypothesis response) The □ conclusions of the manuscripts match the review results in 03_자료대장.md. Replace judgment statements of rejected hypotheses with the revised versions
-    + (Internal vocabulary) The manuscripts meet the report vocabulary rule of the Reader-Perspective Writing section. `check tone` classifies 뿌리 질문, 지지 조건, 반증 조건, stream names, and framework abbreviations such as SCQA and SCR as FAIL. The self-review checks each use of the other diagnosis design terms, framework stage names, final result requirements, and numbers such as Q1 and H1. Where they remain, describe their meaning as actual content
-- The independent review is an option carried out when the user approves it. When to ask, the split between reviewers, the content of the instructions, and the condition for ending the review are in the SKILL.md In-Depth Review section
+    + (Internal vocabulary) The manuscripts meet the report vocabulary rule of the Reader-Perspective Writing section. `check tone` classifies 뿌리 질문, 지지 조건, 반증 조건, stream names, framework abbreviations such as SCQA and SCR, and so on as FAIL. The self-review checks each use of the other diagnosis design terms, framework stage names, final result requirements, and numbers such as Q1 and H1. Where they remain, describe their meaning as actual content
+- The independent review is an option carried out when the user approves it. When to ask, the split between reviewers, how to write the review results, and the condition for ending the review are in the SKILL.md In-Depth Review section
     + (Reader vocabulary review) Give only the manuscripts and 01_RFP원문.md
     + (Logic and design conformity review) The design files given together with the manuscripts are 00_진단서.md and 02_스토리라인.md
 
