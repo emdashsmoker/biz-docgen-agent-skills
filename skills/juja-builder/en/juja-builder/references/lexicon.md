@@ -48,7 +48,7 @@
 | 일정 역산, 납기 역산 | 체계적 일정 수립, 효율적 일정 편성, 납기를 고려한 일정 배분, 보고 시점에 맞춘 일정 관리 | Describe the result and character of schedule management |
 | 일정 동기화, 보고 동기화, 회의 동기화, 과업 동기화, 일정 정렬 | 체계적 일정 수립, 효율적 일정 편성 | Coinages made to work around banned words |
 | 밀도, 채움본 | (not written in the body) | Internal logic vocabulary |
-| 갭분석, 갭 분석, 격차분석, 격차 분석 | 핵심이슈 도출 or another positive expression that fits the content there | Applies to body sentences and to the names of Modules, Tasks, sections, and □. The term easily reads as a negative account that lists shortcomings, so convention refrains from showing the framework name. Descriptions of the problem-solving methodology and stream names in design files are written as 갭 분석 |
+| 갭분석, 갭 분석, 격차분석, 격차 분석 | 핵심이슈 도출 or another positive expression that fits the content there | 갭 분석 (gap analysis) is the name of the problem-solving methodology that finds causes and alternatives from the gap between the current state and the goal (stream table at the opening of methods.md). Apply the method as it is in the analysis, and write the analyzed content in positive form in body sentences and in the names of Modules, Tasks, sections, and □. The methodology name easily reads as a negative account that lists shortcomings, so convention refrains from showing it |
 | 이면 니즈, 표면 니즈, 표면 목적, 판단문, 문형, 구성 단위, 변별력, 결정 장소, 지시 어휘, 조판, 치환, 오리지널 파트, 공통 파트 | (not written in the body) Describe the actual content that belongs there (work product names, material names, follow-up procedure names) | Terms of the skill's instructions. Readers do not know these words |
 | 마일스톤 | 보고 시점, 완료 시점 | Management loanword |
 | 작업분해도, WBS, 워크패키지 | 과업 구성표, 세부 과업 | Management loanword |
