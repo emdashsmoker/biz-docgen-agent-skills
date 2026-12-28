@@ -235,7 +235,7 @@
     + Tables and figures without captions are left out of the number count and the list of tables and list of figures
     + The ❍ before a table states the gist of the table
 - Compose analysis sections in the order of current-state facts, comparison and interpretation, and implications. Put implications in an implications subsection (###) at the end of the section
-- The style of □ headings is set per subsection (SKILL.md Style of □ Headings section). Subsections on trends, status, lists, analysis and derivation procedures, and so on use the keyword type. Subsections on implications, diagnosis, strategy, conclusions and recommendations, and so on use judgment statements with nominal endings. Diagnosis sections and preliminary diagnosis sections are written as judgment statements throughout
+- The style of □ headings is set per subsection (SKILL.md Style of □ Headings section). Subsections on trends, status, lists, analysis and derivation procedures, and so on use the keyword type. Subsections on implications, diagnosis, strategy, conclusions and recommendations, and so on use judgment statements with nominal endings. The per-subsection criteria also apply to diagnosis sections and preliminary diagnosis sections. State the conclusions of hypotheses as judgment statements in subsections on implications, diagnosis, and so on
 - The subject of the text is the analysis target and its results
     + Verdict endings are the verdict sentence endings in the lexicon.md sentence ending vocabulary (-으로 확인, -으로 집계, -으로 나타남, -인 상황, and so on)
     + Do not use the execution phrasing of proposals (-을 수행, -을 제시, and so on) or proposal-only vocabulary (제안사, 수행 방안, 산출물 시안, and so on)

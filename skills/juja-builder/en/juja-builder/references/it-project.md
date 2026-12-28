@@ -43,7 +43,7 @@
     + Evaluators check the answer to each evaluation item within a fixed review time. Some projects are evaluated in writing only, without a presentation, so the manuscripts must be understood without separate explanation
     + The wording of evaluation criteria usually confirms the concreteness, feasibility, and applicability of the plans. The center of the description is the implementation plans, their grounds, and the check methods
 - Writing principles
-    + (Answer to the evaluation item) Chapters and sections follow the evaluation table and writing guide of the announcement, and the first □ of a section states the answer to the evaluation item concerned
+    + (Answer to the evaluation item) Chapters and sections follow the evaluation table and writing guide of the announcement, and the first □ of a section and the ❍ below it state the answer to the evaluation item concerned
     + (Work changes first) At the head of a section, state the changes in work and for users in plain sentences, and place technical details below them
     + (Requirement tracing) Set the place where every requirement is described and present those places in the requirement lookup table
     + (Promises that can be checked) State the levels of performance, availability, schedule, and quality with figures, measurement methods, and check timing
@@ -51,7 +51,7 @@
     + (Proposer's choices) For the proposer's decisions such as products, technology composition, adjustment of the methodology, and assigned staff, state the grounds of the choice from the client's circumstances
 - The output of this skill is a document-style proposal (hwpx, docx)
     + For an announcement that requires a landscape slide format, inform the user of that fact in the kickoff questions and confirm the scope of document-style writing
-    + The slide titles and key sentences of a slide-style proposal correspond to □ judgment statements, and the slide body corresponds to ❍ and tables
+    + The slide titles and key sentences of a slide-style proposal correspond to □ headings, and the slide body corresponds to ❍ and tables
     + For target system diagrams, process flow diagrams, and screen examples, use figures the user provides first (Reusing Source Images section of SKILL.md)
     + Where no user-provided figure exists, express the content with a diagram-like table (layer composition table, process table, screen composition table, and so on) and list the places that need a figure in the final report
 
@@ -191,7 +191,7 @@
 - Documents and meetings of IT projects use English abbreviations for roles, architecture domains, and procedures without explanation. Readers who meet them for the first time find it hard to grasp the content even when an abbreviation has a simple meaning
 - Apply the explanation of abbreviations by the same criteria to the manuscripts and chat replies
     + (Manuscripts) Write the Korean name first and add the abbreviation in parentheses (for example "응용 아키텍처(AA) 담당"). In tables where abbreviations run on, such as the project organization chart and staff tables, add the explanations with ※ below the table
-    + (Sections with many abbreviations) In a section where several abbreviations run on, such as the sections on applied technology and target structure, the first □ states first in Korean the work changes that the composition brings
+    + (Sections with many abbreviations) In a section where several abbreviations run on, such as the sections on applied technology and target structure, the first ❍ of the first □ states first in Korean the work changes that the composition brings
     + (Chat replies) In the kickoff questions, approval requests, and final report, present an abbreviation used with the user for the first time together with an explanation of its meaning. Leave out the explanation for an abbreviation the user used first
     + (Evaluators' everyday abbreviations) The criteria for omitting the explanation of abbreviations readers use at work, such as RFP and PM, are in the Sentence Discipline section of SKILL.md
 - For an abbreviation with two or more meanings, confirm the meaning from the RFP's definition and the context, and ask the user about unconfirmed abbreviations
@@ -252,7 +252,7 @@
     + (Common part templates) When the designated table of contents has sections that match the proposer's general status, the project organization, and the management area, use the templates (41, 61, 62) as the manuscripts of those sections. Delete templates without a matching section and templates of sections rewritten as original after user confirmation at the step 2 approval. Replace the research service words in the templates in use (연구책임자, Module, 자문위원회, and so on) by the word correspondence table of the Scope of SKILL.md section
     + (Sections without points) For sections that are in the designated table of contents and carry no points (general status, lookup table, abbreviation table, and so on), add rows to 02_섹션대장.md after running `ledger`. The added rows are kept when `ledger` runs again
     + (Storyline execution part) The rows of the execution part table of 02_스토리라인.md are sections and requirement groups (subsections) for system build, and service areas and operation tasks for operation and maintenance. Replace the Module and Task headers of the table with those words, and in the one line enter the conclusion of the implementation plan or operation method and the work change
-    + (Self-check correspondence) In the self-check of the Storyline Finalization section of SKILL.md, compare Module and Task names by comparing subsection headings with 02_섹션대장.md and 01_요구항목표.md. For a project whose designated table of contents has no Features and Strengths section, check that each differentiation point has an implementation strategy judgment statement or a requirement group judgment statement
+    + (Self-check correspondence) In the self-check of the Storyline Finalization section of SKILL.md, compare Module and Task names by comparing subsection headings with 02_섹션대장.md and 01_요구항목표.md. For a project whose designated table of contents has no Features and Strengths section, check that each differentiation point has an implementation strategy judgment statement or a requirement group line in the execution part table
     + (Lists attached to the approval request) Attach as lists to the approval request the term list by registration category and the list of content the skill set provisionally (including the draft technology composition). The number of items for confirmation in the Storyline Finalization section of SKILL.md applies to questions that need the user's judgment
 
 ## Content Models by Project Type
@@ -280,7 +280,8 @@
     + In a □ of the management and support sections, compose the ❍ after (요구사항) as (수행 방법) (method of performance) and (산출물) (work products). Operation and maintenance uses the label set of operation tasks, and a section written from a common part template keeps the composition of the template
 - (Methodology section) Applying the standard procedure of the system and the guide is a duty of every bidder, so describe it as an engagement characteristic. The methodology section describes how the standard procedure is adjusted to the difficulties of the project, with the grounds
     + Examples of adjustment are performing a phase earlier or in parallel, merging and splitting phases, adding verification points, and selecting work products
-    + Write each □ as a judgment statement that holds the adjustment and its effect. For example, write "공공 정보화 계획 수립 절차의 적용" (application of the public informatization planning procedure) as "공간과 전력 실측을 현황 분석에 앞세워 목표모델 설계 기간을 확보" (measure space and power before the current state analysis to secure time for target model design)
+    + Write each □ heading in the keyword type (Style of □ Headings section of SKILL.md) with the name of the adjustment. For example, write "공공 정보화 계획 수립 절차의 적용" (application of the public informatization planning procedure) as "공간 및 전력 실측의 선행 수행" (early measurement of space and power)
+    + State the effect of the adjustment in the first ❍ below the □. For example "현황 분석 전에 공간과 전력을 실측하여 목표모델 설계 기간을 확보" (measure space and power before the current state analysis to secure time for target model design)
 
 ### Informatization Planning
 
@@ -342,10 +343,10 @@
 - (Requirement implementation) The unit of description applied to the sections of requirement classifications whose result is a system or data (functions, performance, interfaces, data, security, quality, system equipment composition, testing, constraints, and so on). One subsection (###) is one requirement group
     + Compose requirement groups by the division the RFP's project scope or requirement specifications present. In a section without such a division, compose them by one criterion among unit task, user group, and processing target
     + Write the subsection heading with the target and the implementation action (for example "통합 인증 체계 구축"). Enter the IDs and names concerned under the (요구사항) label below the □
-    + A □ in a subsection is a sentence-type judgment statement. State in one line the conclusion of the implementation plan and the work change it brings
+    + A □ heading in a subsection is written in the keyword type (Style of □ Headings section of SKILL.md). Name a detailed function, a processing procedure, a user screen, and so on (for example "통합 인증 처리 절차" (integrated authentication procedure))
     + Place one or more tables or figures for each requirement group. For functional requirements, place a process table (step, processing actor, processing content, result) as the base and add a screen composition table (area, function, result of operation) for functions with user screens. Other examples are a performance target table (indicator, target, measurement condition, measurement tool), an interface list table (target system, linked information, method, cycle), a data conversion table (target, count, conversion method, verification method), and so on
 - (Label set of requirement implementation) The basic label set of the ❍ below a □ is (요구사항) (requirements) and (구현 방안) (implementation plan). Select the set per requirement group
-    + (구현 방안) Describe the processing flow of users and work on the label line, and components, processing procedures, applied technology, and links with other systems on the lines below it. Describe content the proposer adds to the required level separately with its grounds
+    + (구현 방안) State in one line on the label line the conclusion of the implementation plan and the work change it brings. Describe on the lines below it the processing flow of users and work, components, processing procedures, applied technology, and links with other systems. Describe content the proposer adds to the required level separately with its grounds
     + (Current-state comparison set) For requirements that change a current system or current work (functional improvement, enhancement, rebuild, migration, and so on), compose the label set as (요구사항), (현행) (current state), and (구현 방안)
     + (현행) The current processing method and the limits users face. Compose it from the facts stated in the RFP and in user-provided materials, and place a comparison table of the current state and the improvement (category, current state, improvement)
     + Use the current-state comparison set when the materials describe the current state specifically for the work or system of that requirement group. Use the basic set for the other requirement groups
@@ -446,7 +447,7 @@
     + Use at most one English abbreviation without explanation in a sentence. Convert compositions where abbreviations run on into a table and add their meanings with ※ below the table
     + Use the official notation for product names, standard numbers, and versions, and enter them only where they ground a choice
 - Description for readers outside the technical specialty
-    + In the sections of system build and operation and maintenance and in the argument sections of informatization planning and requirements definition, the first □ and the first ❍ after the (요구사항) label describe the changes in work and for users without technical terms. In the current-state comparison set, this applies to the label lines of (현행) and (구현 방안)
+    + In the sections of system build and operation and maintenance and in the argument sections of informatization planning and requirements definition, the first ❍ of the first □ describes the changes in work and for users without technical terms. With a (요구사항) label, this applies to the ❍ after it, and with a sentence-type □ heading, it also applies to the heading. In the current-state comparison set, this applies to the label lines of (현행) and (구현 방안)
     + State the meaning of a technical term at its first appearance with a noun phrase on the same line or with a `※ (용어) 설명` note (the term definition format of the Sentence Discipline section of SKILL.md)
     + Describe with each technical term the change the reader will see. For example, write "신청 집중 기간의 접속 지연 해소" (no access delays during peak application periods) together with "컨테이너 기반 자동 확장 적용" (container-based auto scaling)
     + Write plain description in easy words of formal written style and keep the accuracy of the technical content
@@ -471,7 +472,7 @@
     + A line whose (요구사항) label holds a row identifier (R1, W1, and so on) is a FAIL. An ID that is never written on the same line as its name is a WARN (the name comes from the last part of the path in the parent item column)
 - Add the items below to the in-depth review of step 5
     + (Requirement tracing) Every row of the requirement items table is described in the corresponding subsection of the manuscripts, the IDs and requirement names match the original notation, and each ID is written together with its name. The places in the requirement lookup table match the actual places
-    + (Unit of description) Each requirement group has a judgment statement, a label set, and a table or figure, and its implementation plan specifies components, procedures, and technology. Each operation task has a □ heading and a label set, and each service area has a table or figure
+    + (Unit of description) Each requirement group has a keyword-type □ heading, a label set, and a table or figure. The label line of (구현 방안) states the conclusion and the work change, and the lines below it specify components, procedures, and technology. Each operation task has a □ heading and a label set, and each service area has a table or figure
     + (Vocabulary of the overview table) 02_모듈총괄표.md is outside `check tone` (the check reads the manuscript files). Check the main task and work content cells of the overview table directly by the criteria of the Vocabulary Criteria section
     + (Objects of terms) The terms in the whitelist WARN list of `check tone` are used as original RFP terms or names of technical objects. The registration category matches the registration condition
     + (Reading outside the specialty) In each section, the first □ and the first ❍ after the (요구사항) label alone explain the changes in work and for users. Technical terms and abbreviations have explanations at their first appearance

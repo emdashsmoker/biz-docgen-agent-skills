@@ -27,6 +27,21 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-28
+
+### juja-builder
+- Fixed the rule that made every □ heading of R&D plans a sentence (sentence type for sections such as necessity and implementation strategy, keyword type for sections such as goals, implementation structure and schedule) (#252)
+- Fixed the rule that made every □ heading in the diagnosis and preliminary diagnosis sections of pre-diagnosis reports a judgment statement (type chosen per subsection, conclusions of hypotheses as judgment statements in subsections such as implications and diagnosis) (#252)
+- Fixed the table of contents of planning reports that asked for one judgment statement per section (the column of `00_기획설계.md` renamed to 대표 □ 제목, judgment statements for argument sections, keyword type for descriptive sections) (#252)
+- Fixed the deck conversion rule that turned every slide headline into a judgment statement (headlines of descriptive sections become a keyword-type □ heading and a ❍ that holds the gist) (#252)
+- Changed the □ headings of the requirement implementation and methodology sections of IT project proposals to the keyword type (the conclusion and the work change on the label line of (구현 방안), the effect of an adjustment in the first ❍) (#252)
+
+* 연구개발계획서의 모든 □ 제목을 문장형으로 작성하게 한 규칙 수정 (필요성과 추진전략 등의 절은 문장형, 목표와 추진체계 및 수행일정 등의 절은 키워드형) (#252)
+* 사전진단보고서의 진단 절과 예비 진단 절 전체에 판단문을 사용하게 한 규칙 수정 (항 단위로 문체 선택, 가설의 결론은 시사점과 진단 등의 항에서 판단문으로 서술) (#252)
+* 기획보고서 목차 표에서 절마다 판단문을 요구한 규칙 수정 (`00_기획설계.md`의 열 이름을 대표 □ 제목으로 변경, 논증 절은 판단문, 정리 절은 키워드형) (#252)
+* 발표자료 변환에서 모든 헤드라인을 판단문으로 전환하게 한 규칙 수정 (정리 절의 헤드라인은 키워드형 □ 제목과 요지 ❍로 작성) (#252)
+* 정보화 사업 제안서의 요구사항 구현 절과 방법론 절의 □ 제목을 키워드형으로 변경 (구현 방안의 결론과 업무 변화는 (구현 방안) 라벨 줄에, 절차 조정의 효과는 첫 ❍에 서술) (#252)
+
 ## 2026-12-25
 
 ### blockwriter
