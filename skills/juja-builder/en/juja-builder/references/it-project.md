@@ -51,7 +51,7 @@
     + (Proposer's choices) For the proposer's decisions such as products, technology composition, adjustment of the methodology, and assigned staff, state the grounds of the choice from the client's circumstances
 - The output of this skill is a document-style proposal (hwpx, docx)
     + For an announcement that requires a landscape slide format, inform the user of that fact in the kickoff questions and confirm the scope of document-style writing
-    + The slide titles and key sentences of a slide-style proposal correspond to □ judgment statements, and the slide body corresponds to ❍ and tables
+    + The slide titles and key sentences of a slide-style proposal correspond to □ headings, and the slide body corresponds to ❍ and tables
     + For target system diagrams, process flow diagrams, and screen examples, use figures the user provides first (Reusing Source Images section of SKILL.md)
     + Where no user-provided figure exists, express the content with a diagram-like table (layer composition table, process table, screen composition table, and so on) and list the places that need a figure in the final report
 

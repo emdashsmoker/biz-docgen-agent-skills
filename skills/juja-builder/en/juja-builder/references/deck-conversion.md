@@ -40,7 +40,7 @@ python3 <SKILL>/scripts/proposal.py deck deck_file workspace
 
 | Deck element | Transfer target |
 |---|---|
-| Headline sentence at the top of a page | Point judgment statements in 02_스토리라인.md (converted to nominal endings) |
+| Headline sentence at the top of background, implementation strategy, and features and strengths pages | Point judgment statements in 02_스토리라인.md (converted to nominal endings) |
 | Background, implementation strategy, and features and strengths pages | Client needs, proposal strategy, and differentiation points in 00_제안전략서.md, and the matching tables of the storyline |
 | Execution process diagram, tables of detailed activities and work products per module | 02_모듈총괄표.md (names kept, numbering unified as Module and Task) |
 | Pages on proposer status, track record, staff, advisory candidates, schedule, reporting, and security | 회사자료.md and common part substitution values |
@@ -65,7 +65,7 @@ python3 <SKILL>/scripts/proposal.py deck deck_file workspace
 
 ## Manuscript Writing
 
-- Headlines become the approved □ judgment statements, and bullets become the gist of ❍ claims. Add evidence lines and tables from other deck pages, the RFP, 회사자료.md, literature the user submitted, and web search (if allowed), in that order
+- Headlines of argument sections become the approved □ judgment statements, and headlines of descriptive sections become a keyword-type □ heading and a ❍ that holds the gist (the criteria are in the Style of □ Headings section of SKILL.md). Bullets become the gist of ❍ claims. Add evidence lines and tables from other deck pages, the RFP, 회사자료.md, literature the user submitted, and web search (if allowed), in that order
 - Rebuild deck tables as tables. Rebuild schedules by the schedule chart norms and organization charts as the participating staff table and the division of duties table
 - Convert the deck's customary expressions to manuscript norms. The targets are honorific endings, count declarations, arrow and slash links, lists of methodology names, contrast diagrams, adjective strengths, and symbol bullets. `check tone` judges them
 - Transfer figures from the deck after checking their sources. Handle effect figures without sources and hypothetical values in example tables with one of: replacing them with confirmed values, adding a draft note, or marking `[확인]` and asking at step 5

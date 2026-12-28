@@ -3,7 +3,7 @@
 - (Approval) [확인] Enter the approval date and approval scope. The condition for starting manuscript writing is the approval record on this line
 - The design document of the planning report. The writing method is in the references/planning.md Planning Design section
 - Fill the basic information at step 0. Fill the other sections at step 1
-- Write entries in Korean. Judgment statements in the table of contents table carry over unchanged as □ headings of the manuscripts. Design language (framework stage names, situation, problem, key question, stream names) goes only in this file
+- Write entries in Korean. Representative □ headings in the table of contents table carry over unchanged as □ headings of the manuscripts. Enter a judgment statement for an argument section and a keyword-type heading for a descriptive section. Design language (framework stage names, situation, problem, key question, stream names) goes only in this file
 
 ## Basic Information
 
@@ -80,6 +80,6 @@
 
 ## Table of Contents
 
-| Chapter | Section | □ judgment statement | Key tables | Expected pages |
+| Chapter | Section | Representative □ heading | Key tables | Expected pages |
 |---|---|---|---|---|
 | [확인] | [확인] | [확인] | [확인] | [확인] |
