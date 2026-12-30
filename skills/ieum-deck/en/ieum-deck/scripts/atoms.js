@@ -338,6 +338,9 @@ function lineOpt(ln, fallbackPt) {
 // ---------------------------------------------------------------- Text run list conversion
 // meta.footnoteStyle choices. The first value is the default (same list as FOOTNOTE_STYLES in lint.py)
 const NOTE_STYLES = ["number", "mark"];
+// meta.sourcePlacement choices. The first value is the default (same list as SOURCE_PLACEMENTS in lint.py)
+// bottom is the source line at the slide bottom, element sets one source per line under the citing element, elementInline runs the sources on under the citing element
+const SOURCE_PLACEMENTS = ["bottom", "element", "elementInline"];
 let NOTES = null; // Note style of the slide being set { style, labels: { note, source }, inline, markSource, ref }. build.js sets it per slide
 /** Sets the slide note style. style is meta.footnoteStyle, labels are the note and source labels, inline is the slide footnoteInline,
  *  markSource is meta.footnoteSourceMark (a ※-style deck also puts ※ before the source line and source notes)
@@ -1116,30 +1119,37 @@ function noteBlock(items, state, slideNotes) {
   }
   return block(labels, rows.map((r) => r.text));
 }
+/** One source text { mark, text }: the text without the leading ※, source mark and source label, and the source mark the author wrote (null without one) */
+function splitSource(x, lb) {
+  const s = x.trim().replace(/^※\s*/, "");
+  const m = sourceMark(s);
+  if (m) return { mark: tidyLabel(m), text: s.slice(m.length).trim() };
+  if (lb.source && s.startsWith(lb.source)) return { mark: lb.source, text: s.slice(lb.source.length).trim() };
+  return { mark: null, text: s };
+}
 /** Marks of the source line { lead, lines, items }. Removes the ※, source mark and source label before each source and splits at semicolons (a string joined with semicolons is split too)
  *  The lead is the first source mark the author wrote (e.g. "출처:", the source label without one), without ※ in both styles
  *  Only a ※-style deck with meta.footnoteSourceMark, or where the author wrote ※ before the first source, uses "※" with the first source mark (e.g. "※ Source:", "※" without a source mark)
  *  Why: "Source:" already tells what the line is, so no ※ is stacked on it. ※ is added only as an option for an RFP template that asks for "※ 출처:"
  *  When the lead and the joined sources fit one line of width w, or the slide sets footnoteInline, the line is "A; B"; otherwise one source per line (the semicolon stays at the line end)
- *  Why: joined sources that pass the line end break inside a material name and blur where a source ends. Breaking at source boundaries and aligning to the first source start (notePlan) keeps them apart */
-function sourceBlock(items, w, sz, state) {
+ *  Why: joined sources that pass the line end break inside a material name and blur where a source ends. Breaking at source boundaries and aligning to the first source start (notePlan) keeps them apart
+ *  With perLine, one source per line whatever the width (sources under an element; the slide footnoteInline takes precedence) */
+function sourceBlock(items, w, sz, state, perLine) {
   const ns = state || noteState();
   const lb = ns.labels;
   let mark = null;
   // In a ※-style deck, ※ the author wrote before the first source adds ※ as footnoteSourceMark does
   const authorMark = /^\s*※/.test(String([].concat(items || [])[0] || ""));
   const parts = [].concat(items || []).flatMap((x) => String(x == null ? "" : x).split(";")).map((x) => {
-    let s = x.trim().replace(/^※\s*/, "");
-    const m = sourceMark(s);
-    if (m) { if (mark == null) mark = tidyLabel(m); s = s.slice(m.length); }
-    else if (lb.source && s.startsWith(lb.source)) { if (mark == null) mark = lb.source; s = s.slice(lb.source.length); }
-    return s.trim();
+    const s = splitSource(x, lb);
+    if (mark == null) mark = s.mark;
+    return s.text;
   }).filter(Boolean);
   const lead = ns.style === "mark" && (ns.markSource || authorMark) ? (mark ? `※ ${mark}` : "※") : mark || lb.source;
   if (!parts.length) return { lead, lines: [], items: 0 };
   if (!lead.startsWith("※")) USED_LEADS.add(lead);
   const one = parts.join("; ");
-  const split = !ns.inline && parts.length > 1 && estimateLines(`${lead} ${one}`, w, sz) > 1;
+  const split = !ns.inline && parts.length > 1 && (perLine || estimateLines(`${lead} ${one}`, w, sz) > 1);
   return { lead, lines: split ? parts.map((p, i) => (i < parts.length - 1 ? `${p};` : p)) : [one], items: parts.length };
 }
 /** Hanging indent position after a label (inches). The label and one space measured with the conservative width (lineWidthIn)
@@ -1659,4 +1669,4 @@ function substitute(paras, value) {
   });
 }
 
-module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };
+module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, SOURCE_PLACEMENTS, splitSource, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };

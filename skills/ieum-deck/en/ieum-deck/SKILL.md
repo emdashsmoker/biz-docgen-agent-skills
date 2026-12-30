@@ -72,6 +72,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 | Section ledger | `ledger.json`, which records the mapping of RFP work items, Tasks and evaluation items per slide |
 | Trace tag | A mark of the original location typeset in the band of a body slide. For IT projects, the ID and name of the matched requirements; for plan presentations, the contents item and pages of the plan |
 | Footnote superscript | In a number-style deck, the superscript `1)` placed after what a note supplements in the body so that it matches the number of the bottom note (an option of kickoff question 17) |
+| Element source | A source written in the `source` of a body element. The elements are the cells of composite, the charts of chart_text and chart_two, and the background items of purpose |
 | Body slide | Any slide except the cover, contents, dividers and closing. The denominator for layout variety and score attribution ratios |
 | Fill ratio | The share of the inner height of a bordered box taken by text |
 | Body vertical fill | The share of the body area height taken by the content group |
@@ -254,9 +255,16 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Omission scope) Every source notation on the target chapters and slides, such as `source`, source notes and the source organization given with a number (the omission is judged slide by slide)
     + (Risk notice) Present the risks of missing sources (an item based on external material may remain without a source) and untraceable sources (readers, evaluators and others cannot follow the item back to its source material) with the on option. When the request itself turned the option on and this question was skipped, give the same notice in the kickoff response
     + (Common rules) The rule that gives no source on the cover, contents, dividers and so on and the rule that limits sources to external material apply whichever option is chosen
-22. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
-23. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
-    + (Off choice) Builds images from the image files the user provided for insertion and the images secured in the way chosen in item 24
+22. (Source placement) Choose slide bottom (default), under each element with one source per line, or under each element with sources run on. Record the choice in `meta.sourcePlacement` as bottom, element or elementInline
+    + (Slide bottom choice) Gathers every source at the bottom of the slide
+    + (One source per line choice) Shows element sources right under the element and starts a new line for each source. Fits a deck with long material names
+    + (Run-on choice) Shows element sources right under the element, joined with semicolons, and breaks lines at the width of the element. Fits a deck where each element cites several short sources
+    + (Element scope notice) With the two under-element choices, state the elements they cover (cells, charts, background items)
+    + (Bottom source notice) With the two under-element choices, state the sources that stay at the bottom (sources shared by the headline or several elements, and sources of other templates such as a full-width table)
+    + (Writing criteria) Apply the source position and source placement items in the notation section of `references/writing-rules.md`
+23. (Additional items for a pre-diagnosis report) When the output type is a pre-diagnosis report, include the additional kickoff items of `references/diagnosis.md` in the same question set
+24. (Image generation) Off (default) or on. The extra feature that makes new images (diagrams, illustrations and so on) that carry the message of a slide and inserts them
+    + (Off choice) Builds images from the image files the user provided for insertion and the images secured in the way chosen in item 25
     + (On choice) Fixes an image list in the step 3 structure confirmation, then makes the images and inserts them
     + (Sub-options) Present the production location, diagram style, diffusion model images, diffusion model range and image color as choices in the same question set as this item and ask them all at once. State the relation of the sub-options in the question, and apply the answers to a deck where the user chose on
     + (Production location) Subagent delegation (default, recommended) or main session production (not recommended). A subagent is a separate execution unit that does not share the current conversation history and reads and writes the files of the working folder (the subagent feature of the execution environment, a separate session that shares the working folder, and so on)
@@ -278,7 +286,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Image color) Deck color theme (default, the colors of the color theme chosen in item 6) or user-specified colors (the color or palette that the user names regardless of the theme. The user enters color codes or color names with the choice)
     + (When on is chosen) Read and apply the Image generation section and the Image review and insertion section of `references/images.md` right after the answers arrive
     + (Production standards files) `references/image-flat.md`, `references/image-dimensional.md` and `references/image-diffusion.md` are read right before production by the execution unit that makes the images. A main session that delegated production does not read them (`references/images.md` names the execution unit)
-24. (Image extraction and collection) Off (default), extraction only, collection only or both. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
+25. (Image extraction and collection) Off (default), extraction only, collection only or both. The scope of the features that secure existing images and insert them. Ask it as an item separate from image generation
     + (Image extraction) Secures the images carried in the submitted materials (pdf, hwpx, pptx and docx files that the user submitted, such as the RFP and the manuscript)
     + (Image collection) Secures outside images that support the content of the slides (project concept diagrams, site photos, maps and so on) during material research
     + (Off choice) Skips both extraction and collection and builds images from the image files the user provided for insertion
@@ -291,7 +299,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Conditions) Perform extraction in a deck with submitted materials and collection in a deck where web search can be used. Skip a feature whose condition is not met and state the fact in the kickoff reply
     + (Collection location) A sub-option of collection only and both. Present it as choices in the same question set as this item, ask it at once, and apply the answer to a deck with image collection applied. Subagent delegation (default) or main session collection
     + (Note for delegation) With the delegation choice, state that the records of search results and image viewing stay in the separate execution unit, so the working context of the main session stays on writing the storyboard and on the review
-    + (Checking the means) In an execution environment without a delegation means, present the choices in the same way as the check of the means in item 23
+    + (Checking the means) In an execution environment without a delegation means, present the choices in the same way as the check of the means in item 24
     + (Decks with image extraction applied) Extract insertion candidates by the Reusing source images section right after the answers arrive
     + (Decks with image collection applied) Read and apply the Image collection section and the Image review and insertion section of `references/images.md` right after the answers arrive
 
@@ -412,7 +420,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 
 ## Reusing source images
 
-- In a deck with image extraction applied (extraction only and both in kickoff question 24), extract insertion candidates from each submitted material (pdf, hwpx, pptx, docx) with `scripts/extract_images.py` right after the kickoff answers arrive
+- In a deck with image extraction applied (extraction only and both in kickoff question 25), extract insertion candidates from each submitted material (pdf, hwpx, pptx, docx) with `scripts/extract_images.py` right after the kickoff answers arrive
 - The extraction thresholds are 64px on a side, 2KB in size and 8,192px in area
 - Bullets and background fragments are excluded from the candidates
 - The thresholds are low to recover small CI and agency logos
@@ -435,7 +443,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
     + (Purpose) First identify the purpose of the image from the wording of the request and the context of the conversation. Insert an image provided for insertion in a slide by the items below, and use an image provided to explain the request (a screenshot, a reference example of a form or design, material to read content from, and so on) as reference for understanding the request and writing the deck. Ask the user about an image whose purpose the context does not settle
     + (Selection request) When the user asks for a selection, view all the images provided, then select and insert the images that support the content of their target slides and match the terms and values of the slides. When several images carry the same content, select the one with the highest image quality. Apply the selection criteria the user gave first, and present the selected images and the images left out with the reasons
     + (Target slide) Insert the image in the slide the user specified. For an image without a specified slide, the model views the image, proposes a slide, and inserts it after the user confirms the slide in the step 3 structure confirmation (write the proposed slide in 00_storyline.md). When no slide connects with the content of the image, or its terms or values differ from the slide, also present that fact and the proposed handling (leaving it out, replacing it, and so on)
-- In a deck with image generation (kickoff question 23) or image collection (kickoff question 24) applied, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
+- In a deck with image generation (kickoff question 24) or image collection (kickoff question 25) applied, review the images generated or collected by the procedure of `references/images.md` and then insert them by the same rules as images the user provided
 
 ## Execution structure selection
 
@@ -667,6 +675,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Material cited in source lines and notes is external material the reader can look up (do not cite items such as the target RFP, input files, internal documents, security-restricted material, personal information, the user's request, internal reasoning or the drafting process as sources)
 - Slides where a source does not belong, such as the cover, contents and dividers, get no source
 - (Source omission judgment) A deck that chose on in kickoff item 21 leaves out, by the model's judgment, the sources of chapters and slides where a source is not customary (targets and omission scope in kickoff item 21)
+- (Source placement) Sources are set at the position chosen in kickoff item 22 (where to write them and how each placement is set are in the notation section of `references/writing-rules.md`)
 - Write each source item as `기관명 또는 저자명(연도), 자료명` (organization or author (year), material name)
 - When several sources carry the same information, cite one representative source only (citing several sources for the same information lowers readability and adds to the reader's cognitive load)
     + (How to judge) When a sentence is supported well enough whichever of the sources is cited, treat them as sources of the same information
@@ -1068,7 +1077,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Completion is judged from the review results of the rendered PNGs and the defect fixes
 - (lint) Checks of `scripts/lint.py` (remaining WARNs are a failure)
     + (Structure) Schema, full Task coverage, section ledger consistency, score attribution, volume limits, page size names and paths of page-size-specific text (`byLayout`)
-    + (Notation) Writing rules, RFP wording, subject term, section numbers, ※ notes, duplicated prefixes, text contrast on theme colors, emphasis settings (`accent`, `highlight`), trace tags (`meta.trace`), footnote superscripts (`[^N]`)
+    + (Notation) Writing rules, RFP wording, subject term, section numbers, ※ notes, duplicated prefixes, text contrast on theme colors, emphasis settings (`accent`, `highlight`), trace tags (`meta.trace`), footnote superscripts (`[^N]`), positions and repetition of element sources
     + (Typesetting) Layout variety, bullet overuse, empty table cells, volume of replaced text, remaining slot markers
 - (Structural check) Checks of `scripts/check_layout.py` (remaining WARNs are a failure)
     + (Overflow) Estimated text overflow, estimated mid-word line breaks and line breaks inside a word in text boxes and table cells, tables leaving the slide
@@ -1157,6 +1166,7 @@ license: AGPL-3.0-or-later with an output exception. Terms in LICENSE and NOTICE
 - Is the purpose of text smaller than the body clear (grounds, sources, assumptions and similar text carry the ※, number or label of `meta.footnoteStyle`)?
 - Does the second line of a multi-line note or source line start at the position where the first line's text starts (after the ※ or label)?
 - Are the note label and the source mark kept in one language pair across the deck (e.g. "Note:" with "Source:", "참조:" with "출처:")?
+- In an under-element deck, does each element source sit right under its element, with only shared sources and the sources of other templates at the bottom?
 - Do the run-on slides (INFO list of lint and build) meet the conditions for run-on?
 - Is the number of notes the minimum the body needs (with two or more ※ notes, check that each covers a different target)?
 - Do font sizes differ within the same level?

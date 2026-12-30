@@ -106,7 +106,7 @@
 | 표지와 간지 | contents | 목차. 장 번호는 1-10번에 Ⅰ-Ⅹ, 11-12번에 XI, XII 를 사용 (나눔고딕에 Ⅺ, Ⅻ 글리프가 없어 라틴 대문자로 표기). 8개 이상이면 항목 간격을 0.42인치로 줄이고 목록을 슬라이드 위아래 가운데에 배치. 13개 이상은 lint FAIL 이므로 장을 병합하여 12개 이하로 구성 | items[] | 2-12 |
 | 표지와 간지 | divider | 간지. no 에는 해당 장 번호를 목차와 같은 체계(Ⅰ-Ⅹ, XI, XII)로 기재 | no("Ⅰ"), title, items[] | 절 1-8 |
 | 표지와 간지 | end | 종료 | title, company | - |
-| 제안 개요 | purpose | 배경과 목적 | leads[{title, sub[], note}], purpose, issues[], leftHead, rightHead, purposeHead, issueHead, client, clientPos | 리드 2-4. 리드마다 제목 1문장과 근거 2-3항목. 목적 상자 라벨은 purposeHead (기본값 "목적") |
+| 제안 개요 | purpose | 배경과 목적 | leads[{title, sub[], note, source}], purpose, issues[], leftHead, rightHead, purposeHead, issueHead, client, clientPos | 리드 2-4. 리드마다 제목 1문장과 근거 2-3항목. 목적 상자 라벨은 purposeHead (기본값 "목적") |
 | 제안 개요 | scope | 비전, 목표, 모듈 범위, 산출물 | vision, goal, goalHead, visionTag, scopeTag, outputTag, modules[{title, items[]}], outputs[문구 또는 모듈별 문구 배열] | 모듈 2-5. 목표 라벨 문구는 goalHead (기본값 "본 과업의 최종 목표"). 산출물 행 왼쪽에 OUTPUT 라벨 (구조 라벨 VISION, SCOPE, OUTPUT 은 visionTag, scopeTag, outputTag 로 변경). outputs 가 모듈 수와 같은 길이의 배열 목록이면 모듈 열 아래에 여러 항목 불릿으로 정렬. 문구 목록이면 1-2개는 모듈 열 폭 칸을 가운데 정렬, 3-5개는 한 줄, 6-10개는 줄당 5칸 이하로 두 줄 |
 | 제안 개요 | features | 질문 배너와 역량 타일 | question, tiles[{title, items[]}] | 타일 2-4, 타일별 항목 1-4 |
 | 제안 개요 | strategy | 지붕(목표), 전략 기둥, 기단(결론)의 집 모양 | goal, strategies[{title, items[], result}], conclusion | 전략 2-4, 전략별 항목 4-5 (기둥 안을 채우는 분량). 기둥은 같은 폭. 지붕과 기단은 기둥 묶음보다 양옆으로 0.2인치 넓음. 층 사이 간격은 0.16인치. 글자는 지붕 16pt(길면 14pt 까지 축소), 기둥 제목과 기단 14pt, 기둥 항목 12pt |
@@ -116,8 +116,8 @@
 | 수행계획 | task_multi | Task 묶음 매트릭스 (분량 제한 시) | tasks[{id, title, items[]}], rowLabels[], freeLabel, idFormat, point | Task 2-4. items 는 "라벨 : 값" 형식 (행 정렬 조건). 이 형식이 아닌 항목을 모으는 행의 라벨은 freeLabel (기본값 "주요 내용"). id 는 모듈 번호를 포함한 `Task 1-2` 형식. id 가 없으면 idFormat (기본값 "Task {n}") 에 슬라이드 안 순번을 적용 |
 | 분석과 비교 | bullets | 패널 1-4열 | panels[{head, items 또는 text, headFill, fill}], point | 열 1-4 |
 | 분석과 비교 | table | 전폭 표 | title, legend, head[], rows[][], align[], bulletRows[], bulletCols[], labelCols[], point | 행 1-16. 열 정렬은 align, 항목 1개 셀의 불릿 줄은 bulletRows, bulletCols, labelCols (표 조판 절) |
-| 분석과 비교 | chart_text | 차트와 시사점 | chartTitle, chart{type, barDir, categories, series, numFmt}, findings[{head, items}] | 발견 1-3. chart 필드는 `references/recipes.md` 의 chart 블록과 같음 |
-| 분석과 비교 | chart_two | 2단 차트 | left{title, chart, items}, right{title, chart, items} | - |
+| 분석과 비교 | chart_text | 차트와 시사점 | chartTitle, chart{type, barDir, categories, series, numFmt, source}, findings[{head, items}] | 발견 1-3. chart 필드는 source(요소별 출처)를 제외하고 `references/recipes.md` 의 chart 블록과 같음 |
+| 분석과 비교 | chart_two | 2단 차트 | left{title, chart, items}, right{title, chart, items} | 요소별 출처는 각 chart 의 source 에 기재 |
 | 분석과 비교 | compare | AS-IS, TO-BE, 격차 | asis{head, items}, tobe{head, items}, gap[], gapHead | 항목 2-4. 항목은 20자 안팎의 제목(text)으로 작성하고 근거는 하위 항목(sub) 1-2개로 병기. 격차는 항목별 개선 수단을 10자 안팎으로 기재하여 항목 수와 맞춤 (격차가 한 문장이면 gap 1개로 두 패널 아래 띠에 조판) |
 | 분석과 비교 | swot | SWOT | S[], W[], O[], T[], so[], wo[], st[], wt[], labels{S, W, O, T, SO, WO, ST, WT} | 칸별 1-4. 요인 칸 제목은 labels (기본값 "강점 (S)", "약점 (W)", "기회 (O)", "위협 (T)"). 전략 칸 제목도 labels 의 SO, WO, ST, WT 로 변경 |
 | 분석과 비교 | cards | 카드 N열 | cards[{title, items 또는 text}], point | 2-8 |
@@ -129,7 +129,7 @@
 | 일정과 조직 | org | 수행조직도 | client, clientNote, pm, pmTitle, qa, qaTitle, advisory, advisoryTitle, advisoryNote, teams[{name, members[], share}], note | 모듈 상자 2-8 (7개 이상은 2행 자동 배치). 상자에는 인력만 표기 |
 | 일정과 조직 | staff_card | 인력 카드 | people[{role, name, career[], records[], photo}], recordsHead | 2-6 (사용 기준은 4명 이상). 사진이 없으면 사진 열 생략. 실적 띠 라벨은 recordsHead (기본값 "주요 실적") |
 | 일정과 조직 | orgchart | 회사 조직도 (대표, 자문위원회, 경영지원, 본부, 팀, 인력 표, 협력 네트워크) | ceo, advisory{name, note}, staff{name, note}, units[{name, teams[]}], people[{label, count, ratio}], peopleHead[], network[], leftHead, rightHead, netHead | 본부 2-8, 본부별 팀 1-6. 남는 높이는 상자 높이, 항목 간격, 계선 길이 순으로 배분. 배분 후 남은 높이만큼 묶음을 세로 가운데로 이동 |
-| 자유 구성 | composite | 칸 격자와 블록 (`references/recipes.md`) | recipe, cols 또는 rows, regions[{title 또는 caption, block 또는 blocks, note}], flow, rowFlow, numbered, dividers, point, conclusion | 레시피 견본은 1-6칸 |
+| 자유 구성 | composite | 칸 격자와 블록 (`references/recipes.md`) | recipe, cols 또는 rows, regions[{title 또는 caption, block 또는 blocks, note, source}], flow, rowFlow, numbered, dividers, point, conclusion | 레시피 견본은 1-6칸 |
 | 자유 구성 | free | 좌표 비율 자유 배치 | blocks[{kind, x, y, w, h(0-1 비율), ...}] (슬라이드 최상위 또는 slots 아래) | 발표자료 1건당 3-8장 |
 | 자유 구성 | digest | --digest 요약 | (자동) | - |
 

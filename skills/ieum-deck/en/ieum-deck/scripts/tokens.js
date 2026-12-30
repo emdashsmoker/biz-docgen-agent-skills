@@ -381,6 +381,11 @@ const NOTE = {
   //   When the first word is Hangul and the line width is passed from its second character on, the line breaks after the number (the LibreOffice rule that splits at the first character of a Hangul group, atoms.js koBreak)
   //   check_layout reports that case as a break inside a word (e.g. '2) |매출액은')
   NUM_BIND: "\u00a0",
+  // One-line box height of the notes and sources under an element (composite cell, chart) and the gap to the element (inches). Each further line adds BAND.NOTE_LINE_H
+  BOX_H: 0.26,
+  BOX_GAP: 0.04,
+  // Gap between an element and the sources under it (inches). Same value as the gap between the body and the bottom source line (body in templates.js)
+  SOURCE_GAP: 0.12,
 };
 
 // ---------------------------------------------------------------- Character and count limits (shared by Node and Python, also written to limits.json)

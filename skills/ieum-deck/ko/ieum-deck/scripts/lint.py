@@ -33,6 +33,7 @@
 - 번호 표기: 번호 뒤에 공백이 없으면 WARN ("1.목차" → "1. 목차"), secNo 에 마침표가 없으면 WARN
 - 주석 표기: 본문 항목이 ※ 나 "출처:", "자료:", "Source:", "Note:" (meta.labels.notation.source 로 추가한 토큰 포함) 로 시작하면 WARN (note 계열 슬롯과 source 의 ※ 는 빌드가 붙이므로 검사하지 않음. 슬라이드 footnoteLabel 과 sourceLabel 은 meta.labels.common 과 같은 라벨 설정값이므로 검사하지 않음)
 - 강조 지정: 헤드라인 키워드 강조(meta.headlineAccent: true | false)와 차트 강조 방식(meta.chartEmphasis: off | tone | contrast)의 값 형식 (FAIL). 빌드가 조판하지 않는 accent(강조를 켜지 않은 덱, 헤드라인에 없는 어구)와 highlight(단일 계열 막대 차트가 아닌 차트, 범위 밖 순번) (WARN)
+- 출처 표시 위치: meta.sourcePlacement(bottom | element | elementInline)의 값 형식, 빌드가 조판하지 않는 자리에 쓴 source (FAIL). 요소 아래 표시 덱에서 한 슬라이드에 두 번 이상 쓴 같은 출처 (WARN). 요소 아래 표시 덱에서 하단 출처가 있는 슬라이드 목록은 INFO (검사 결과에 넣지 않음)
 - 주석 이어 쓰기: footnoteInline 을 쓴 슬라이드 목록을 INFO 로 출력 (검사 결과에 넣지 않음. 사용자 확인용 보고)
 - 주석 위첨자: meta.footnoteRef 의 값 형식, ※ 표기 덱의 footnoteRef true, 주석 위첨자 덱에서 대응하는 주석 항목이 없는 [^N] (FAIL). 본문 위첨자가 없는 주석 항목, 헤드라인과 절 제목과 출처 행과 주석 항목과 차트의 범주와 계열 이름에 쓴 [^N], 2항목 이상의 상자 아래 주석(note), roadmap 의 note 슬롯 (WARN). 주석 위첨자 덱이 아닌 덱의 [^N] 건수는 INFO (조판되지 않음)
 - 대응 표기: meta.trace 의 kind 와 doc, 계획서 덱 등재 항목의 pages, 등재되지 않은 rfpTasks, tracePages 의 형식과 범위와 대응 항목 수, 요구사항 덱 traceTag 의 고유번호 누락 (FAIL). 대응 항목이 없는 본문 슬라이드와 meta.trace 없이 쓴 tracePages, traceTag 는 INFO (검사 결과에 넣지 않음)
@@ -66,6 +67,7 @@ BASE_LAYOUT = "16:9"  # 판형 미지정 시 기준 판형
 LINE_BREAKS = ("word", "char")  # 줄바꿈 단위(meta.lineBreak). build.js 의 LINE_BREAKS 와 같은 목록
 CHART_EMPHASES = ("off", "tone", "contrast")  # 차트 강조 방식(meta.chartEmphasis). 첫 값이 기본. atoms.js 의 CHART_EMPHASES 와 같은 목록
 FOOTNOTE_STYLES = ("number", "mark")  # 각주 표기(meta.footnoteStyle). 첫 값이 기본. atoms.js 의 NOTE_STYLES 와 같은 목록
+SOURCE_PLACEMENTS = ("bottom", "element", "elementInline")  # 출처 표시 위치(meta.sourcePlacement). 첫 값이 기본. atoms.js 의 SOURCE_PLACEMENTS 와 같은 목록
 REF_RE = re.compile(r"\[\^(\d+)\]")  # 주석 위첨자 지정. N 은 슬라이드 footnotes 의 순번 (atoms.js 의 REF_MARK 와 같은 형식)
 NOTE_LEAD_RE = re.compile(r"^(※|\*|\d+\))\s*")  # 작성자가 주석 앞에 붙인 표기 (atoms.js 의 NOTE_LEAD. 빌드가 떼고 번호를 붙임)
 TRACE_KINDS = ("requirement", "plan")  # 대응 표기(meta.trace.kind). build.js 의 TRACE_KINDS 와 같은 목록
@@ -602,6 +604,63 @@ def ref_checks(sid, sl, ref_on):
     return fails, warns
 
 
+def as_dict(v):
+    return v if isinstance(v, dict) else {}
+
+
+# 요소별 출처(source)를 지정하는 자리. 템플릿 이름별로 출처를 인용하는 요소의 목록을 반환 (templates.js 의 SOURCE_ELEMENTS 와 같은 목록)
+SOURCE_ELEMENTS = {
+    "composite": lambda s: s.get("regions") or [],
+    "chart_text": lambda s: [s.get("chart")],
+    "chart_two": lambda s: [as_dict(s.get(k)).get("chart") for k in ("left", "right")],
+    "purpose": lambda s: s.get("leads") or [],
+}
+# 출처 비교용으로 떼는 앞 표기 (※, 출처 표기). 빌드는 조판할 때 같은 표기를 떼고 덱 표기를 붙임 (atoms.js 의 splitSource)
+SOURCE_LEAD_RE = re.compile(r"^\s*(?:※\s*)?(?:(?:출처|자료|[Ss]ources?)\s*[:：)])?\s*")
+
+
+def source_elements(sl):
+    """요소별 출처를 지정할 수 있는 요소의 목록. 대상 밖 템플릿은 빈 목록"""
+    pick = SOURCE_ELEMENTS.get(sl.get("template") or sl.get("type") or "")
+    return [el for el in pick(as_dict(sl.get("slots"))) if isinstance(el, dict)] if pick else []
+
+
+def source_items(v):
+    """출처 값(문자열 또는 배열)을 세미콜론 경계로 나눈 출처 목록 (앞 표기 제외)"""
+    parts = [t for x in (v if isinstance(v, list) else [v]) if isinstance(x, str) for t in x.split(";")]
+    return [t for t in (SOURCE_LEAD_RE.sub("", x).strip() for x in parts) if t]
+
+
+def source_checks(sid, sl, placement):
+    """요소별 출처의 자리와 중복 검사. 반환: (fails, warns)
+    Why: 대상 밖 자리의 source 는 조판되지 않아 출처가 표시 없이 누락됨"""
+    fails, warns = [], []
+    elements = source_elements(sl)
+    allowed = {id(el) for el in elements}
+    stray = []
+    def walk(v):
+        if isinstance(v, dict):
+            if v.get("source") and id(v) not in allowed: stray.extend(source_items(v["source"]) or [str(v["source"])])
+            for x in v.values(): walk(x)
+        elif isinstance(v, list):
+            for x in v: walk(x)
+    for k in ("slots", "panels", "blocks"): walk(sl.get(k))
+    if stray:
+        fails.append(f"[{sid}] 조판되지 않는 자리의 source ('{stray[0][:20]}') → 요소별 출처의 자리(composite 의 regions[], chart_text 의 chart, chart_two 의 left.chart 와 right.chart, purpose 의 leads[])나 슬라이드 source 로 이동")
+    if placement != SOURCE_PLACEMENTS[0]:
+        count = Counter(t for v in [sl.get("source")] + [el.get("source") for el in elements] for t in set(source_items(v)))
+        for t in [t for t, n in count.items() if n > 1]:
+            warns.append(f"[{sid}] 같은 출처를 {count[t]}곳에 기재 ('{t[:20]}') → 슬라이드 source 에만 기재 (여러 요소가 함께 인용하는 출처는 하단에 한 번 표기)")
+    return fails, warns
+
+
+def bottom_source_slides(story):
+    """요소 아래 표시 덱에서 요소별 출처를 지정할 수 있는데도 하단 출처가 있는 슬라이드. 슬라이드 번호(id) 목록"""
+    if (story.get("meta") or {}).get("sourcePlacement", SOURCE_PLACEMENTS[0]) == SOURCE_PLACEMENTS[0]:
+        return []
+    return [f"{i}({s.get('id') or '-'})" for i, s in enumerate(story.get("slides", []), 1) if s.get("source") and source_elements(s)]
+
+
 def ref_ignored(story):
     """주석 위첨자 덱이 아닌 덱에 쓴 [^N] 건수 (빌드가 조판하지 않는 지정). 주석 위첨자 덱은 0"""
     meta = story.get("meta") or {}
@@ -898,6 +957,9 @@ def lint(story, ledger=None, story_path=".", layout=None):
         fails.append(f"meta.footnoteRef true 는 번호 표기 덱(meta.footnoteStyle {FOOTNOTE_STYLES[0]})에 지정. 입력값: footnoteStyle {meta.get('footnoteStyle')}")
     # 주석 위첨자 덱 여부 (빌드가 본문의 [^N] 을 위첨자로 조판하는 덱)
     ref_on = meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]
+    placement = meta.get("sourcePlacement", SOURCE_PLACEMENTS[0])
+    if placement not in SOURCE_PLACEMENTS:
+        fails.append(f"meta.sourcePlacement 는 {' 또는 '.join(SOURCE_PLACEMENTS)}. 입력값: {placement}")
     if "headlineAccent" in meta and not isinstance(meta["headlineAccent"], bool):
         fails.append(f"meta.headlineAccent 는 true 또는 false. 입력값: {meta['headlineAccent']}")
     emphasis = meta.get("chartEmphasis", CHART_EMPHASES[0])
@@ -949,6 +1011,8 @@ def lint(story, ledger=None, story_path=".", layout=None):
             warns.append(f"[{sid}] {tpl} 추출 슬라이드 헤드라인 원문 그대로 사용. headline 지정 권장")
         rf, rw = ref_checks(sid, s, ref_on)
         fails.extend(rf); warns.extend(rw)
+        sf, sw = source_checks(sid, s, placement)
+        fails.extend(sf); warns.extend(sw)
         if hl:
             n_hl = han_len(ref_plain(hl, ref_on))  # [^N] 은 조판될 글자의 폭으로 셈
             if n_hl > hl2: fails.append(f"[{sid}] 헤드라인 {n_hl:.1f}자(한글 환산) > 2줄 상한 {hl2}자")
@@ -1423,10 +1487,12 @@ def inline_slides(story):
 
 
 def info_lines(story, story_path="."):
-    """사용자 확인용 보고 문구 (검사 결과에 넣지 않음). 대응 표기 없는 본문 슬라이드, 조판되지 않는 대응 표기 필드와 주석 위첨자 지정"""
+    """사용자 확인용 보고 문구 (검사 결과에 넣지 않음). 대응 표기 없는 본문 슬라이드, 조판되지 않는 대응 표기 필드와 주석 위첨자 지정, 요소 아래 표시 덱의 하단 출처"""
     meta = story.get("meta") or {}
     own_n = {s["n"]: s for s in (load_own(meta, story_path) or {}).get("slides", [])}
     out = trace_checks(meta, story.get("slides", []), own_n)[1]
+    kept = bottom_source_slides(story)
+    if kept: out.append(f"하단에 출처가 있는 슬라이드 {len(kept)}장: {', '.join(kept)} (요소 아래 표시 덱. 헤드라인이나 여러 요소가 함께 인용하는 출처인지 확인)")
     n_ref = ref_ignored(story)
     if n_ref: out.append(f"주석 위첨자 지정 [^N] {n_ref}건은 조판되지 않음 (meta.footnoteRef 가 true 인 번호 표기 덱에서만 조판)")
     return out

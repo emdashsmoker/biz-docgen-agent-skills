@@ -34,6 +34,7 @@ Checks
 - Number notation: WARN without a space after the number ("1.목차" → "1. 목차"), WARN if secNo has no period
 - Note notation: WARN if a body item starts with ※, "출처:", "자료:", "Source:", "Note:" or a token added with meta.labels.notation.source (※ on note-type slots and source is added by the build, so they are not checked. The slide footnoteLabel and sourceLabel are label settings like meta.labels.common, so they are not checked)
 - Emphasis settings: value format of headline keyword emphasis (meta.headlineAccent: true | false) and the chart emphasis mode (meta.chartEmphasis: off | tone | contrast) (FAIL). accent the build does not typeset (deck without emphasis turned on, phrase missing from the headline) and highlight the build does not typeset (chart other than a single-series bar chart, index out of range) (WARN)
+- Source placement: value format of meta.sourcePlacement (bottom | element | elementInline), and a source written where the build does not typeset it (FAIL). The same source written twice or more on one slide of an under-element deck (WARN). The slides of an under-element deck that keep bottom sources are listed as INFO (not part of the verdict)
 - Note run-on: prints the slides that use footnoteInline as INFO (not part of the verdict; reported for the user to check)
 - Footnote superscript: value type of meta.footnoteRef, footnoteRef true in a ※-style deck, [^N] without a matching note item in a footnote superscript deck (FAIL). Note items without a body superscript, [^N] written in the headline, section title, source line, note items or chart category and series names, a box note (note) with two or more items, the note slot of roadmap (WARN). The count of [^N] in a deck without footnote superscripts is INFO (not typeset)
 - Trace tag: kind and doc of meta.trace, pages of the registered items in a plan deck, unregistered rfpTasks, format, range and matched item count of tracePages, requirement IDs missing from traceTag in a requirement deck (FAIL). Body slides without a matched item, and tracePages or traceTag written without meta.trace, are INFO (not part of the verdict)
@@ -67,6 +68,7 @@ BASE_LAYOUT = "16:9"  # Base page size when none is set
 LINE_BREAKS = ("word", "char")  # Line break unit (meta.lineBreak). Same list as LINE_BREAKS in build.js
 CHART_EMPHASES = ("off", "tone", "contrast")  # Chart emphasis mode (meta.chartEmphasis). The first value is the default. Same list as CHART_EMPHASES in atoms.js
 FOOTNOTE_STYLES = ("number", "mark")  # Footnote style (meta.footnoteStyle). The first value is the default. Same list as NOTE_STYLES in atoms.js
+SOURCE_PLACEMENTS = ("bottom", "element", "elementInline")  # Source placement (meta.sourcePlacement). The first value is the default. Same list as SOURCE_PLACEMENTS in atoms.js
 REF_RE = re.compile(r"\[\^(\d+)\]")  # Footnote superscript mark. N is the position in the slide footnotes (same format as REF_MARK in atoms.js)
 NOTE_LEAD_RE = re.compile(r"^(※|\*|\d+\))\s*")  # Mark the author put in front of a note (NOTE_LEAD in atoms.js. The build strips it and adds the number)
 TRACE_KINDS = ("requirement", "plan")  # Trace tag (meta.trace.kind). Same list as TRACE_KINDS in build.js
@@ -604,6 +606,63 @@ def ref_checks(sid, sl, ref_on):
     return fails, warns
 
 
+def as_dict(v):
+    return v if isinstance(v, dict) else {}
+
+
+# Places that take a source per element. For each template name, returns the list of elements that cite sources (same list as SOURCE_ELEMENTS in templates.js)
+SOURCE_ELEMENTS = {
+    "composite": lambda s: s.get("regions") or [],
+    "chart_text": lambda s: [s.get("chart")],
+    "chart_two": lambda s: [as_dict(s.get(k)).get("chart") for k in ("left", "right")],
+    "purpose": lambda s: s.get("leads") or [],
+}
+# Leading marks removed to compare sources (※, source mark). The build removes the same marks and adds the deck mark (splitSource in atoms.js)
+SOURCE_LEAD_RE = re.compile(r"^\s*(?:※\s*)?(?:(?:출처|자료|[Ss]ources?)\s*[:：)])?\s*")
+
+
+def source_elements(sl):
+    """Elements of the slide that take their own source. An empty list for other templates"""
+    pick = SOURCE_ELEMENTS.get(sl.get("template") or sl.get("type") or "")
+    return [el for el in pick(as_dict(sl.get("slots"))) if isinstance(el, dict)] if pick else []
+
+
+def source_items(v):
+    """Sources in a source value (string or array), split at semicolons and without leading marks"""
+    parts = [t for x in (v if isinstance(v, list) else [v]) if isinstance(x, str) for t in x.split(";")]
+    return [t for t in (SOURCE_LEAD_RE.sub("", x).strip() for x in parts) if t]
+
+
+def source_checks(sid, sl, placement):
+    """Checks where element sources are written and whether they repeat. Returns (fails, warns)
+    Why: a source outside the supported places is not typeset, so the citation disappears without a sign"""
+    fails, warns = [], []
+    elements = source_elements(sl)
+    allowed = {id(el) for el in elements}
+    stray = []
+    def walk(v):
+        if isinstance(v, dict):
+            if v.get("source") and id(v) not in allowed: stray.extend(source_items(v["source"]) or [str(v["source"])])
+            for x in v.values(): walk(x)
+        elif isinstance(v, list):
+            for x in v: walk(x)
+    for k in ("slots", "panels", "blocks"): walk(sl.get(k))
+    if stray:
+        fails.append(f"[{sid}] source where the build does not typeset it ('{stray[0][:20]}') → move to a position for element sources (regions[] of composite, chart of chart_text, left.chart and right.chart of chart_two, leads[] of purpose) or to the slide source")
+    if placement != SOURCE_PLACEMENTS[0]:
+        count = Counter(t for v in [sl.get("source")] + [el.get("source") for el in elements] for t in set(source_items(v)))
+        for t in [t for t, n in count.items() if n > 1]:
+            warns.append(f"[{sid}] same source written in {count[t]} places ('{t[:20]}') → keep it in the slide source only (a source cited by several elements appears once at the bottom)")
+    return fails, warns
+
+
+def bottom_source_slides(story):
+    """Slides of an under-element deck that keep bottom sources although their elements take sources. List of slide number(id)"""
+    if (story.get("meta") or {}).get("sourcePlacement", SOURCE_PLACEMENTS[0]) == SOURCE_PLACEMENTS[0]:
+        return []
+    return [f"{i}({s.get('id') or '-'})" for i, s in enumerate(story.get("slides", []), 1) if s.get("source") and source_elements(s)]
+
+
 def ref_ignored(story):
     """Count of [^N] in a deck without footnote superscripts (marks the build does not typeset). 0 for a footnote superscript deck"""
     meta = story.get("meta") or {}
@@ -900,6 +959,9 @@ def lint(story, ledger=None, story_path=".", layout=None):
         fails.append(f"meta.footnoteRef true belongs in a number-style deck (meta.footnoteStyle {FOOTNOTE_STYLES[0]}). Input: footnoteStyle {meta.get('footnoteStyle')}")
     # Whether the deck uses footnote superscripts (a deck where the build typesets [^N] in the body as a superscript)
     ref_on = meta.get("footnoteRef") is True and meta.get("footnoteStyle", FOOTNOTE_STYLES[0]) == FOOTNOTE_STYLES[0]
+    placement = meta.get("sourcePlacement", SOURCE_PLACEMENTS[0])
+    if placement not in SOURCE_PLACEMENTS:
+        fails.append(f"meta.sourcePlacement is {' or '.join(SOURCE_PLACEMENTS)}. Input: {placement}")
     if "headlineAccent" in meta and not isinstance(meta["headlineAccent"], bool):
         fails.append(f"meta.headlineAccent is true or false. Input: {meta['headlineAccent']}")
     emphasis = meta.get("chartEmphasis", CHART_EMPHASES[0])
@@ -951,6 +1013,8 @@ def lint(story, ledger=None, story_path=".", layout=None):
             warns.append(f"[{sid}] {tpl} uses the extracted slide's original headline as is. Setting headline is recommended")
         rf, rw = ref_checks(sid, s, ref_on)
         fails.extend(rf); warns.extend(rw)
+        sf, sw = source_checks(sid, s, placement)
+        fails.extend(sf); warns.extend(sw)
         if hl:
             n_hl = han_len(ref_plain(hl, ref_on))  # [^N] counts by the width of the characters to be typeset
             if n_hl > hl2: fails.append(f"[{sid}] headline {n_hl:.1f} chars (Hangul equivalent) > 2-line limit {hl2}")
@@ -1429,6 +1493,8 @@ def info_lines(story, story_path="."):
     meta = story.get("meta") or {}
     own_n = {s["n"]: s for s in (load_own(meta, story_path) or {}).get("slides", [])}
     out = trace_checks(meta, story.get("slides", []), own_n)[1]
+    kept = bottom_source_slides(story)
+    if kept: out.append(f"{len(kept)} slide(s) keep sources at the bottom: {', '.join(kept)} (under-element deck. Check that the headline or several elements cite these sources)")
     n_ref = ref_ignored(story)
     if n_ref: out.append(f"{n_ref} footnote superscript mark(s) [^N] are not typeset (typeset only in a number-style deck with meta.footnoteRef true)")
     return out

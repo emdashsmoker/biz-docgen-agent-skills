@@ -37,6 +37,7 @@
 | `regions[].blocks` | Array of blocks stacked top to bottom in the cell. `h` per block is the height ratio (default 1) |
 | `block.caption` | Caption above a block. Used as a per-block title when several blocks are stacked in one cell (the caption of an `image` block is typeset as a description under the image) |
 | `regions[].note` | Note under the cell. The builder adds the ※, number or label of `meta.footnoteStyle` |
+| `regions[].source` | Source that supports the cell. String or array. `meta.sourcePlacement` decides where it is set (notation section of `references/writing-rules.md`) |
 | `slots.flow` | If true, right arrows between cells in the same row |
 | `slots.rowFlow` | If true, down arrows between rows |
 | `slots.numbered` | If true, ①, ②, ③ numbers before cell titles |
@@ -71,8 +72,8 @@
 - A row grows only to the height all its cells can fill (the minimum of the cells' holding heights)
 - A cell whose holding height is below the row height is centered vertically in the height left under the cell title
 - A cell holding only one table is extended to match the top and bottom of neighboring cells when it is at most 0.3 inch shorter than the row height
-- The cell note (`note`) sits right under the cell content
-- When a row has a cell with a note, every cell in the row raises its content bottom by the tallest note height of the row to line up (a note height is 0.26 inch for the first line plus 0.2 inch for each further line, counting lines at the cell width)
+- The cell note (`note`) sits right under the cell content (in an under-element deck, the cell source `source` sits under the note)
+- When a row has a cell that sets a note or a source, every cell in the row raises its content bottom by the tallest height of notes and sources in the row to line up (the height is 0.26 inch for the first line plus 0.2 inch for each further line, counting lines at the cell width)
 - Spare height goes to diagram rows, block holding heights, gaps between rows (capped at 0.55 inch) and vertical centering margins, in that order
 - When a diagram block and a text box block are stacked in one cell, the text box block gets its content height first and the diagram block gets the rest
 - When a cell is shorter than the height its block content needs, the build warns of overflow risk (fix by cutting items or adjusting the grid)
@@ -81,7 +82,7 @@
 - Put one-line formulas or caveats in `footnotes`
 - `check_layout.py` warns when the group is under 70% of the body height
 - Fix body vertical fill warnings by adding items or changing the layout type
-- Source (`source`) and footnotes (`footnotes`) use the common slide fields
+- Write a source that supports one cell in the `source` of that cell, and sources shared by several cells and footnotes (`footnotes`) in the common slide fields
 
 ## Blocks
 

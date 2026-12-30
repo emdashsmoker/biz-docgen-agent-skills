@@ -26,7 +26,7 @@ function body(ctx, sb) {
   const top = sb.marker ? S.contentY : S.contentYNoMarker;
   // With bottom notes (footnotes, source line), the body ends above them (noteRows: height stacked above the first source line spot)
   const { noteLines, srcLines } = bottomNotes(ctx, sb);
-  const bottom = noteLines || srcLines ? S.noteY - 0.12 - noteRows(ctx, sb) : S.contentBottom;
+  const bottom = noteLines || srcLines ? S.noteY - T.NOTE.SOURCE_GAP - noteRows(ctx, sb) : S.contentBottom;
   const pad = T.BAND.BODY_PAD * S.sy;
   return { x: S.bodyX, y: top + pad, w: S.bodyW, h: bottom - top - pad };
 }
@@ -502,11 +502,38 @@ function chevronRow(ctx, slide, box, steps, opt) {
   });
   return w;
 }
+// Places that take a source per element. For each template name, returns the list of elements that cite sources (same list as SOURCE_ELEMENTS in lint.py)
+const SOURCE_ELEMENTS = {
+  composite: (s) => s.regions || [],
+  chart_text: (s) => [s.chart],
+  chart_two: (s) => [s.left && s.left.chart, s.right && s.right.chart],
+  purpose: (s) => s.leads || [],
+};
+/** Source placement (meta.sourcePlacement; bottom when unset) */
+function sourcePlacement(ctx) {
+  return (ctx.meta && ctx.meta.sourcePlacement) || A.SOURCE_PLACEMENTS[0];
+}
+/** Sources set on the bottom source line. A bottom-placement deck adds the sources of the elements after the slide sources and keeps each source once. An under-element deck sets only the slide sources
+ *  Why: both placements use the sources written per element, so changing the placement does not move sources in the storyboard */
+function bottomSources(ctx, sb) {
+  const pick = sourcePlacement(ctx) === A.SOURCE_PLACEMENTS[0] && SOURCE_ELEMENTS[sb.template || sb.type];
+  const own = pick ? pick(sb.slots || {}).flatMap((el) => (el && el.source) || []) : [];
+  if (!own.length) return sb.source;
+  const lb = noteStyle(ctx).labels;
+  const seen = new Set();
+  return [].concat(sb.source || [], own).flatMap((x) => String(x == null ? "" : x).split(";")).filter((x) => {
+    const { text } = A.splitSource(x, lb);
+    if (!text || seen.has(text)) return false;
+    seen.add(text);
+    return true;
+  });
+}
 /** Marks and line counts of the slide bottom notes { notes, src, noteLines, srcLines }. The body bottom (body) and the setting (source) share this calculation */
 function bottomNotes(ctx, sb) {
   const S = ctx.S, sz = T.SIZE.note;
   const notes = A.notePlan(A.noteBlock(sb.footnotes, undefined, true), S.bodyW, sz); // Slide footnotes (a footnote superscript deck numbers every item)
-  const src = sb.source ? A.notePlan(A.sourceBlock(sb.source, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
+  const srcItems = bottomSources(ctx, sb);
+  const src = srcItems ? A.notePlan(A.sourceBlock(srcItems, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
   return { notes, src, noteLines: notes.lines, srcLines: src.lines };
 }
 /** Height (inches) stacked above the first source line spot: the footnote lines and the source lines after the first with a source line; without one, the footnote lines after the first
@@ -573,6 +600,27 @@ function noteStyle(ctx) {
 /** Paragraphs and line count of a note under a box (atoms.noteBlock, notePlan). w is the note box width */
 function boxNote(v, w) {
   return A.notePlan(A.noteBlock(v), w, T.SIZE.note);
+}
+/** Paragraphs and line count of the sources under an element. el is an element with a source (SOURCE_ELEMENTS) and w its width. 0 lines in a bottom-placement deck (the bottom source line sets them) */
+function elementSource(ctx, el, w) {
+  const placement = sourcePlacement(ctx);
+  if (placement === A.SOURCE_PLACEMENTS[0] || !(el && el.source)) return { hang: 0, texts: [], lines: 0 };
+  const ns = noteStyle(ctx);
+  return A.notePlan(A.sourceBlock(el.source, w, T.SIZE.note, { ...ns, inline: ns.inline || placement === "elementInline" }, true), w, T.SIZE.note);
+}
+/** Paragraphs and line count of the note and the source under an element, stacked in that order. sourced tells whether sources are set under the element */
+function elementNotes(ctx, el, w) {
+  const note = boxNote(el.note, w), src = elementSource(ctx, el, w);
+  if (!src.lines) return note;
+  if (!note.lines) return { ...src, sourced: true };
+  const hangs = [note, src].flatMap((p) => p.texts.map((_, i) => (p.hangs ? p.hangs[i] : p.hang)));
+  return { hang: Math.max(...hangs), hangs, texts: [...note.texts, ...src.texts], lines: note.lines + src.lines, sourced: true };
+}
+/** A chart and the sources under it. The bottom noteH of the box holds the sources (side-by-side charts take the same noteH so their bottoms align; with 0 the chart fills the box) */
+function sourcedChart(ctx, slide, box, spec, noteH) {
+  const foot = noteH ? noteH + T.NOTE.SOURCE_GAP : 0;
+  A.chart(ctx.pres, slide, { ...box, h: box.h - foot }, spec);
+  drawNote(slide, { x: box.x, y: box.y + box.h - noteH, w: box.w, h: noteH }, elementSource(ctx, spec, box.w), { valign: "top", mg: [0, 0, 0, 0] });
 }
 /** Height (inches) of a note under a box. The one-line height h1 plus NOTE_LINE_H for each line after the first. 0 without a note */
 function boxNoteH(plan, h1) {
@@ -666,6 +714,8 @@ function end(ctx, slide, sb) {
 // ---------------------------------------------------------------- Proposal overview
 /** Background (numbered leads + evidence) in 2 columns + purpose box + issues and solutions. slots: {leftHead, leads:[{title, sub:[]}], rightHead, purposeHead, purpose, issueHead, issues:[]} */
 function purpose(ctx, slide, sb) {
+  // Gap between the evidence bullets and the element sources, less the bottom inset of the bullet box (0 for a note without sources)
+  const leadNoteGap = (plan) => (plan.sourced ? Math.max(0, T.NOTE.SOURCE_GAP - T.PANEL.INSET) : 0);
   const s = sb.slots || {};
   const b = body(ctx, sb);
   const lw = b.w * 0.62, rw = b.w - lw - 0.5 * ctx.S.sx;
@@ -680,8 +730,8 @@ function purpose(ctx, slide, sb) {
     const th0 = A.estimateLines(ld.title, twAll - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     const subs0 = (ld.sub || []).filter(Boolean);
     const subH = subs0.reduce((a, t) => a + Math.max(1, A.estimateLines(typeof t === "string" ? t : t.text, twAll - T.PARA.bulletIndentIn, T.SIZE.body)) * A.lineHeightIn(T.SIZE.body) + 0.045, 0);
-    const noteH0 = T.BAND.NOTE_LINE_H * boxNote(ld.note, twAll).lines;
-    return th0 + 0.12 + subH + noteH0 + 0.12;
+    const notes0 = elementNotes(ctx, ld, twAll);
+    return th0 + 0.12 + subH + leadNoteGap(notes0) + T.BAND.NOTE_LINE_H * notes0.lines + 0.12;
   });
   const sum = need.reduce((a, b) => a + b, 0) || 1;
   const availL = L.h - 0.22; // keep margin above and below the chevron (so the last bullet does not touch the bottom line)
@@ -698,9 +748,9 @@ function purpose(ctx, slide, sb) {
     const th = A.estimateLines(ld.title, tw - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     // Lead evidence is bullets; a note is a small gray line starting with ※
     const subs = (ld.sub || []).filter((x) => x != null);
-    const notes = boxNote(ld.note, tw);
-    const noteH = T.BAND.NOTE_LINE_H * notes.lines;
-    return { ld, y, rh, th, subs, notes, noteH, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH } };
+    const notes = elementNotes(ctx, ld, tw);
+    const noteH = T.BAND.NOTE_LINE_H * notes.lines, gap = subs.length ? leadNoteGap(notes) : 0;
+    return { ld, y, rh, th, subs, notes, noteH, gap, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH - gap } };
   });
   // Evidence bullets are one level, so every lead uses the smallest of the sizes fitted per lead cell
   const subOpt = { valign: "top", noWarn: true, forceBullet: true, gapPt: 3 };
@@ -711,14 +761,14 @@ function purpose(ctx, slide, sb) {
   const subOpts = geo.map((g) => (g.fit > subSz ? { ...subOpt, sz: subSz } : subOpt));
   // Evidence bullets also use one paragraph spacing across leads
   const subGap = groupGap(geo.map((g) => (g.subs.length ? g.sbox : null)), geo.map((g) => g.subs), subOpts);
-  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, sbox }, i) => {
+  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, gap, sbox }, i) => {
     label(ctx, slide, { x: L.x + 0.33, y: y + 0.15, w: 0.37, h: 0.36 }, String(i + 1), { sz: T.SIZE.body });
     A.text(slide, { x: L.x + 0.8, y: y + 0.1, w: tw, h: th }, ld.title, { sz: T.SIZE.panelHead, bold: true, align: "left", valign: "middle" });
     // Shrink the font to fit the lead cell; review catches anything that still overflows
     if (subs.length) bullets(ctx, slide, sbox, subs, { ...subOpts[i], groupGapPt: subGap });
     // The note sits right below the evidence bullet box (bullets spread leftover height into item gaps and fill the box, so a fixed per-item offset overlaps)
     // The evidence box height already excludes the note height (noteH), so the note stays inside the lead cell
-    const noteY = subs.length ? sbox.y + sbox.h : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
+    const noteY = subs.length ? sbox.y + sbox.h + gap : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
     drawNote(slide, { x: L.x + 0.8, y: noteY, w: tw, h: noteH }, notes, { valign: "top", mg: [0, 0, 0, 0] });
   });
   label(ctx, slide, { x: R.x, y: R.y, w: R.w, h: T.PANEL.HEAD_H }, LB.label("purpose", "purposeHead", s.purposeHead), { sz: T.SIZE.body });
@@ -1097,7 +1147,8 @@ function chart_text(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
   const lw = b.w * 0.55;
   const L = subhead(ctx, slide, { x: b.x, y: b.y, w: lw, h: b.h }, s.chartTitle || "");
-  A.chart(ctx.pres, slide, { x: L.x, y: L.y, w: L.w, h: Math.max(T.PANEL.CHART_MIN_H, L.h - 0.1) }, s.chart || { type: "bar", barDir: "bar", categories: [], series: [] });
+  const chartBox = { x: L.x, y: L.y, w: L.w, h: Math.max(T.PANEL.CHART_MIN_H, L.h - 0.1) };
+  sourcedChart(ctx, slide, chartBox, s.chart || { type: "bar", barDir: "bar", categories: [], series: [] }, boxNoteH(elementSource(ctx, s.chart, L.w), T.NOTE.BOX_H));
   const R = { x: b.x + lw + 0.3, y: b.y, w: b.w - lw - 0.3, h: b.h };
   const f = s.findings || [];
   // Base finding panel height on content and center the panel group vertically against the chart height
@@ -1114,10 +1165,13 @@ function chart_text(ctx, slide, sb) {
 /** Two charts side by side + findings for each. slots: {left:{title, chart, items}, right:{...}} */
 function chart_two(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
-  cols(b, 2, 0.4).forEach((c, i) => {
-    const side = i === 0 ? s.left : s.right; if (!side) return;
+  const halves = cols(b, 2, 0.4), sides = [s.left, s.right];
+  // Keep the two chart bottoms aligned even when only one chart has sources
+  const noteH = Math.max(...halves.map((c, i) => boxNoteH(elementSource(ctx, sides[i] && sides[i].chart, c.w), T.NOTE.BOX_H)));
+  halves.forEach((c, i) => {
+    const side = sides[i]; if (!side) return;
     const box = subhead(ctx, slide, c, side.title || "");
-    A.chart(ctx.pres, slide, { x: box.x, y: box.y, w: box.w, h: box.h * 0.62 }, side.chart || { type: "bar", categories: [], series: [] });
+    sourcedChart(ctx, slide, { x: box.x, y: box.y, w: box.w, h: box.h * 0.62 }, side.chart || { type: "bar", categories: [], series: [] }, noteH);
     bullets(ctx, slide, { x: box.x, y: box.y + box.h * 0.66, w: box.w, h: box.h * 0.34 }, side.items || [], { noWarn: true, valign: "middle" });
   });
   source(ctx, slide, sb);
@@ -1661,6 +1715,6 @@ function digest(ctx, slide, sb) {
   A.text(slide, { x: S.bodyX, y: S.contentY, w: S.bodyW, h: 1.0 }, `[${sb.digestOf}] ${sb.digest || ""}`, { sz: T.SIZE.body, color: T.COLOR.textMuted, valign: "top", align: "left" });
 }
 
-const HELPERS = { body, cols, rows, label, frame, subhead, bulletsBlock: bullets, groupGap, panel, tableBlock, tableLayout, tableMetrics, chevronRow, chevronCols, callout, tag, source, boxNote, boxNoteH, drawNote, noteStyle, pointLabel, noteRows };
+const HELPERS = { body, cols, rows, label, frame, subhead, bulletsBlock: bullets, groupGap, panel, tableBlock, tableLayout, tableMetrics, chevronRow, chevronCols, callout, tag, source, boxNote, boxNoteH, elementNotes, drawNote, noteStyle, pointLabel, noteRows };
 module.exports = { SPEC, cover, contents, divider, end, digest, free, purpose, scope, features, strategy, process, module_overview, task, task_multi, bullets: bulletsT, table, chart_text, chart_two, compare, roadmap, gantt, org, orgchart, staff_card, swot, cards, steps, illustrative, conclusion, composite: compositeT,
   helpers: HELPERS };

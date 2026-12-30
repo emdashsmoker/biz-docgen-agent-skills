@@ -27,6 +27,17 @@ Changelog rules
 - (Push) Commit on top of the latest main and push directly to main.
 -->
 
+## 2026-12-30
+
+### ieum-deck
+- Added a source placement choice to the kickoff questions (slide bottom as the default, under each element with one source per line, under each element run on) (#253)
+- Added lint checks for sources written per element (FAIL for a source where the build does not typeset it, WARN for a source repeated on one slide of an under-element deck) (#253)
+- Changed kickoff items 22 to 24 to items 23 to 25 (#253)
+
+* 착수 질의에 출처 표시 위치 선택지 추가 (최하단 표시(기본), 요소 아래 표시(출처별 줄바꿈), 요소 아래 표시(이어 쓰기)) (#253)
+* 요소별 출처의 lint 검사 추가 (조판되지 않는 자리의 출처는 FAIL, 요소 아래 표시 덱의 한 슬라이드에 중복 기재한 출처는 WARN) (#253)
+* 착수 질의 22번부터 24번까지의 번호를 23번부터 25번으로 변경 (#253)
+
 ## 2026-12-28
 
 ### juja-builder

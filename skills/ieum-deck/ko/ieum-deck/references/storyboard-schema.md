@@ -20,6 +20,7 @@
 | footnoteStyle | 주석(footnotes, note 슬롯)과 출처 행의 표기. 덱 전체에 적용. number(기본)는 라벨이 없는 주석에 common.footnoteLabel 을 붙임 (작성자가 주석 앞에 쓴 "출처:", "산식:" 등의 라벨은 유지). number 에서 같은 위치의 주석이 2개 이상이고 라벨이 같거나 모두 없으면 첫 줄 라벨 뒤에 1) 부터 번호를 붙이고 2) 이하는 1) 의 시작 위치에 정렬 (같은 출처 표기로 시작하는 주석은 번호 없이 세미콜론으로 구분). number 에서 라벨이 서로 다른 주석은 번호 없이 줄마다 각자의 라벨을 붙임. number 의 출처 행은 번호 없이 작성자가 쓴 출처 표기(없으면 common.sourceLabel)로 시작. mark 는 라벨 없는 주석 앞에 ※ 를 붙임. mark 의 출처 행과 라벨("출처:", "자료:", "산식:" 등)로 시작하는 주석은 ※ 없이 시작 (작성자가 직접 쓴 ※ 는 유지. footnoteSourceMark 참고) |
 | footnoteRef | 주석 위첨자. false(기본), true. true 는 footnoteStyle 이 number 인 덱에 지정 (mark 덱의 true 는 lint FAIL). true 인 덱은 본문의 `[^N]` 을 위첨자 `N)` 으로 조판하고 슬라이드 각주의 모든 항목에 번호를 붙임 (착수 질의 17번) |
 | footnoteSourceMark | true 이면 ※ 표기 덱의 출처 행과 출처 주석 앞에도 ※ 를 붙임 (예: "※ 출처: A; B"). 기본 false (출처는 ※ 없이 출처 표기로 시작). 착수 질의에서 묻지 않음. RFP 양식 등으로 사용자가 요청한 경우에만 지정. 번호 표기 덱에는 적용하지 않음 |
+| sourcePlacement | 출처 표시 위치 (착수 질의 22번). bottom(기본)은 슬라이드 출처와 요소별 출처를 하단 출처 행에 모아 조판 (같은 출처는 한 번만 조판). element 는 요소별 출처를 요소 바로 아래에 1줄에 1개씩 조판. elementInline 은 요소별 출처를 요소 바로 아래에 이어 쓰기로 조판. element 와 elementInline 의 슬라이드 출처는 하단 출처 행에 조판. 요소별 출처의 자리는 아래 요소별 출처 절 |
 | theme | navy(기본), mono. 사용자 지정 색은 themeColors 로 지정 |
 | headlineAccent | 헤드라인 키워드 강조. false(기본), true. true 인 덱만 슬라이드의 accent 를 테마 강조색으로 조판 (착수 질의 19번) |
 | chartEmphasis | 차트 강조 방식. off(기본), tone(테마색), contrast(대비색). off 가 아닌 덱만 차트의 highlight 를 조판 (착수 질의 20번) |
@@ -88,7 +89,7 @@
 | source | 출처 행. 문자열 또는 배열 (문자열은 세미콜론 경계로 출처를 나눔). 첫 항목은 덱의 sourceLabel 과 같은 출처 표기(기본 "Source:")로 시작. 두 표기 공통으로 출처 행은 ※ 없이 첫 출처 표기 1개로 시작하여 "출처: A; B" 로 조판 (footnoteSourceMark 를 지정한 ※ 표기 덱은 "※ 출처: A; B"). 출처 표기가 없는 출처 행은 common.sourceLabel 로 시작. 둘째 항목부터는 앞의 ※ 와 출처 표기(출처:, 자료:, Source:, `meta.labels.notation.source` 토큰 등)를 빌드가 삭제. 한 줄을 넘는 출처 행은 1줄에 출처 1개로 조판 (둘째 출처부터 첫 출처의 시작 위치에 정렬) |
 | footnotes | 각주 배열. 출처 행 위에 배치 (출처 행이 없으면 마지막 줄을 출처 행 위치에 배치). 빌드가 `meta.footnoteStyle` 의 ※, 번호, 라벨을 붙임. 항목 앞에 직접 쓴 ※, *, 번호는 덱 기준 표기로 교체. 내용 유형 라벨("출처:", "산식:" 등)은 유지 (※ 표기 덱에서 라벨 앞에 직접 쓴 ※ 도 유지). 주석 위첨자 덱은 본문의 `[^N]` 이 N 번째 항목과 대응하고 모든 항목에 번호를 붙임 |
 | footnoteLabel, sourceLabel | 이 슬라이드의 라벨 없는 주석(번호 표기 덱)과 출처 표기 없는 출처 행(두 표기 공통)에 붙는 라벨. `meta.labels.common` 보다 우선 |
-| footnoteInline | true 이면 이 슬라이드의 이어 쓰기 대상을 1문단으로 조판. 대상은 번호 표기 덱의 같은 라벨 주석(예: "Note: 1) A   2) B", 항목 사이는 공백 3칸)과 출처 행(예: "출처: A; B"). 번호 표기 덱의 다른 라벨 주석과 ※ 표기 덱의 주석은 대상에서 제외 (줄마다 각자의 라벨이나 ※ 를 붙이는 줄 나눔 형태 유지). 기본 false. 지정 조건은 `references/writing-rules.md` 주석 절. lint 와 build 가 지정 슬라이드 목록을 INFO 로 출력 |
+| footnoteInline | true 이면 이 슬라이드의 이어 쓰기 대상을 1문단으로 조판. 대상은 번호 표기 덱의 같은 라벨 주석(예: "Note: 1) A   2) B", 항목 사이는 공백 3칸)과 출처 행(예: "출처: A; B"). 번호 표기 덱의 다른 라벨 주석과 ※ 표기 덱의 주석은 대상에서 제외 (줄마다 각자의 라벨이나 ※ 를 붙이는 줄 나눔 형태 유지). sourcePlacement 가 element 인 덱의 요소별 출처도 이어 씀. 기본 false. 지정 조건은 `references/writing-rules.md` 주석 절. lint 와 build 가 지정 슬라이드 목록을 INFO 로 출력 |
 | pointLabel | 이 슬라이드 Key Point 밴드의 전용 라벨. 라벨 칸 형식 덱에서만 기재 (작성 원칙은 `references/writing-rules.md` Key Point 라벨 절). 생략하면 meta.pointLabel 사용. 라벨이 없으면 틴트 상자 형식 |
 | markerNote | 마커 우측 부제 (단위, 기준 시점 등) |
 | rfpTasks, moduleTasks, evalItems | 대응 ID 목록. lint 가 전수 대응과 배점 귀속을 검사 |
@@ -110,6 +111,20 @@
 - lint 는 수행조직도의 pm, qa, 팀원 칸, 머리 행에 성명 열(성명, 이름, Name)이 있는 표의 성명 칸, 라벨이 성명인 행, staff_card 의 name 에서 칸 앞의 성명을 직급과 관계없이 인식
 - 그 밖의 문구는 "[인력A]" 와 "성명 + 컨설팅사와 연구기관 직급"(예: 수석컨설턴트, 수석위원, 책임연구원, Senior Manager)을 인식
 - 영문 성명은 대문자로 시작하는 2-3어절("Jane Kim")로 인식하고, 자유 문장에서는 "Jane Kim, Senior Consultant" 처럼 쉼표 뒤에 직급이 붙은 경우만 인식
+
+### 요소별 출처
+
+- 요소별 출처는 아래 자리의 `source` 에 기재 (값의 형식은 슬라이드 `source` 와 같음)
+
+| 템플릿 | 기재 자리 | 요소 아래 표시 덱의 조판 자리 |
+|---|---|---|
+| composite | `slots.regions[].source` | 칸 내용 아래 |
+| chart_text | `slots.chart.source` | 차트 아래 |
+| chart_two | `slots.left.chart.source`, `slots.right.chart.source` | 차트 아래 (두 차트의 아래 끝은 출처 줄 수가 많은 쪽에 맞춤) |
+| purpose | `slots.leads[].source` | 배경 항목의 근거 아래 |
+
+- 그 밖의 템플릿과 블록의 출처는 슬라이드 `source` 에 기재 (표에 없는 자리의 `source` 는 조판되지 않으므로 lint FAIL)
+- 요소 아래 표시 덱에서 같은 출처를 슬라이드 1장에 두 번 이상 기재하면 lint WARN (슬라이드 `source` 에 한 번만 기재)
 
 ### 표 필드
 

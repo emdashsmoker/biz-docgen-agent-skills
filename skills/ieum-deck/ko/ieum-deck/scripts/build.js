@@ -21,6 +21,7 @@ const OWN_ENV = "IEUM_DECK_OWN";
 const LINE_BREAKS = ["word", "char"];
 // 각주 표기(meta.footnoteStyle)는 atoms.NOTE_STYLES. number(기본)는 주석 라벨과 출처 라벨을 붙이고 주석이 2개 이상이면 라벨 뒤에 1) 부터 번호, mark 는 항목마다 ※
 // 주석 위첨자(meta.footnoteRef)는 번호 표기 덱에서 본문의 [^N] 을 위첨자로 조판 (atoms.runsOf)
+// 출처 표시 위치(meta.sourcePlacement)는 atoms.SOURCE_PLACEMENTS. 하단 출처 행(기본) 또는 출처를 인용한 요소 아래 (templates.bottomSources, elementSource)
 // 대응 표기(meta.trace.kind). requirement 는 요구사항의 고유번호와 명칭, plan 은 계획서의 목차 항목과 쪽을 밴드에 조판 (lint.py 의 TRACE_KINDS 와 같은 목록)
 const TRACE_KINDS = ["requirement", "plan"];
 const TRACE_SEP = " · "; // 대응 항목 사이의 연결 (Task 마커의 표기 방식과 같은 앞뒤 공백을 둔 가운뎃점)
@@ -191,6 +192,7 @@ async function main() {
   if (!LINE_BREAKS.includes(lineBreak)) throw new Error(`줄바꿈 단위 ${lineBreak} 미정의. 선택: ${LINE_BREAKS.join(", ")}`);
   if (meta.footnoteStyle != null && !A.NOTE_STYLES.includes(meta.footnoteStyle)) throw new Error(`각주 표기 ${meta.footnoteStyle} 미정의. 선택: ${A.NOTE_STYLES.join(", ")}`);
   if (meta.footnoteRef != null && typeof meta.footnoteRef !== "boolean") throw new Error(`주석 위첨자 meta.footnoteRef 는 true 또는 false. 입력값: ${meta.footnoteRef}`);
+  if (meta.sourcePlacement != null && !A.SOURCE_PLACEMENTS.includes(meta.sourcePlacement)) throw new Error(`출처 표시 위치 ${meta.sourcePlacement} 미정의. 선택: ${A.SOURCE_PLACEMENTS.join(", ")}`);
   traceSpec(meta);
   if (meta.chartEmphasis != null && !A.CHART_EMPHASES.includes(meta.chartEmphasis)) throw new Error(`차트 강조 방식 ${meta.chartEmphasis} 미정의. 선택: ${A.CHART_EMPHASES.join(", ")}`);
   A.setChartEmphasis(meta.chartEmphasis);

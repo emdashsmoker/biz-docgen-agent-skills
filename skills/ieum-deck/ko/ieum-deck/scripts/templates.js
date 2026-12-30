@@ -26,7 +26,7 @@ function body(ctx, sb) {
   const top = sb.marker ? S.contentY : S.contentYNoMarker;
   // 하단 주석(각주, 출처 행)이 있으면 본문을 그 위에서 끝냄 (noteRows: 출처 행 첫 줄 자리 위로 쌓이는 높이)
   const { noteLines, srcLines } = bottomNotes(ctx, sb);
-  const bottom = noteLines || srcLines ? S.noteY - 0.12 - noteRows(ctx, sb) : S.contentBottom;
+  const bottom = noteLines || srcLines ? S.noteY - T.NOTE.SOURCE_GAP - noteRows(ctx, sb) : S.contentBottom;
   const pad = T.BAND.BODY_PAD * S.sy;
   return { x: S.bodyX, y: top + pad, w: S.bodyW, h: bottom - top - pad };
 }
@@ -501,11 +501,38 @@ function chevronRow(ctx, slide, box, steps, opt) {
   });
   return w;
 }
+// 요소별 출처(source)를 지정하는 자리. 템플릿 이름별로 출처를 인용하는 요소의 목록을 반환 (lint.py 의 SOURCE_ELEMENTS 와 같은 목록)
+const SOURCE_ELEMENTS = {
+  composite: (s) => s.regions || [],
+  chart_text: (s) => [s.chart],
+  chart_two: (s) => [s.left && s.left.chart, s.right && s.right.chart],
+  purpose: (s) => s.leads || [],
+};
+/** 출처 표시 위치 (meta.sourcePlacement. 미지정이면 하단) */
+function sourcePlacement(ctx) {
+  return (ctx.meta && ctx.meta.sourcePlacement) || A.SOURCE_PLACEMENTS[0];
+}
+/** 하단 출처 행에 조판할 출처. 하단 표시 덱은 슬라이드 출처 뒤에 요소별 출처를 더하고 같은 출처는 한 번만 남김. 요소 아래 표시 덱은 슬라이드 출처만 조판
+ *  Why: 요소별로 기재한 출처를 두 위치에서 함께 쓰므로 출처 표시 위치를 바꿔도 storyboard 의 출처를 옮기지 않음 */
+function bottomSources(ctx, sb) {
+  const pick = sourcePlacement(ctx) === A.SOURCE_PLACEMENTS[0] && SOURCE_ELEMENTS[sb.template || sb.type];
+  const own = pick ? pick(sb.slots || {}).flatMap((el) => (el && el.source) || []) : [];
+  if (!own.length) return sb.source;
+  const lb = noteStyle(ctx).labels;
+  const seen = new Set();
+  return [].concat(sb.source || [], own).flatMap((x) => String(x == null ? "" : x).split(";")).filter((x) => {
+    const { text } = A.splitSource(x, lb);
+    if (!text || seen.has(text)) return false;
+    seen.add(text);
+    return true;
+  });
+}
 /** 슬라이드 하단 주석 영역의 표기와 줄 수 { notes, src, noteLines, srcLines }. 본문 하단(body)과 조판(source)이 같은 계산을 씀 */
 function bottomNotes(ctx, sb) {
   const S = ctx.S, sz = T.SIZE.note;
   const notes = A.notePlan(A.noteBlock(sb.footnotes, undefined, true), S.bodyW, sz); // 슬라이드 각주 (주석 위첨자 덱은 모든 항목에 번호)
-  const src = sb.source ? A.notePlan(A.sourceBlock(sb.source, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
+  const srcItems = bottomSources(ctx, sb);
+  const src = srcItems ? A.notePlan(A.sourceBlock(srcItems, S.bodyW, sz), S.bodyW, sz) : { texts: [], lines: 0 };
   return { notes, src, noteLines: notes.lines, srcLines: src.lines };
 }
 /** 출처 행 첫 줄 자리 위로 쌓이는 높이 (인치). 출처 행이 있으면 각주 줄 수와 출처 행의 둘째 줄 이후 줄 수, 없으면 각주의 둘째 줄 이후 줄 수
@@ -572,6 +599,27 @@ function noteStyle(ctx) {
 /** 상자 아래 주석의 문단 구성과 줄 수 (atoms.noteBlock, notePlan). w 는 주석 상자 폭 */
 function boxNote(v, w) {
   return A.notePlan(A.noteBlock(v), w, T.SIZE.note);
+}
+/** 요소 아래 출처의 문단 구성과 줄 수. el 은 source 를 가진 요소(SOURCE_ELEMENTS), w 는 요소 폭. 하단 표시 덱은 0줄 (출처를 하단 출처 행에 조판) */
+function elementSource(ctx, el, w) {
+  const placement = sourcePlacement(ctx);
+  if (placement === A.SOURCE_PLACEMENTS[0] || !(el && el.source)) return { hang: 0, texts: [], lines: 0 };
+  const ns = noteStyle(ctx);
+  return A.notePlan(A.sourceBlock(el.source, w, T.SIZE.note, { ...ns, inline: ns.inline || placement === "elementInline" }, true), w, T.SIZE.note);
+}
+/** 요소 아래 주석(note)과 출처(source)를 위아래로 이은 문단 구성과 줄 수. sourced 는 요소 아래 출처의 유무 */
+function elementNotes(ctx, el, w) {
+  const note = boxNote(el.note, w), src = elementSource(ctx, el, w);
+  if (!src.lines) return note;
+  if (!note.lines) return { ...src, sourced: true };
+  const hangs = [note, src].flatMap((p) => p.texts.map((_, i) => (p.hangs ? p.hangs[i] : p.hang)));
+  return { hang: Math.max(...hangs), hangs, texts: [...note.texts, ...src.texts], lines: note.lines + src.lines, sourced: true };
+}
+/** 차트와 차트 아래 출처. 상자 아래쪽 noteH 를 출처 자리로 씀 (나란한 차트는 같은 noteH 를 받아 아래 끝을 맞춤. 0 이면 상자 전체에 차트) */
+function sourcedChart(ctx, slide, box, spec, noteH) {
+  const foot = noteH ? noteH + T.NOTE.SOURCE_GAP : 0;
+  A.chart(ctx.pres, slide, { ...box, h: box.h - foot }, spec);
+  drawNote(slide, { x: box.x, y: box.y + box.h - noteH, w: box.w, h: noteH }, elementSource(ctx, spec, box.w), { valign: "top", mg: [0, 0, 0, 0] });
 }
 /** 상자 아래 주석 높이(인치). 1줄 상자 높이 h1 에 둘째 줄부터 NOTE_LINE_H 를 더함. 주석이 없으면 0 */
 function boxNoteH(plan, h1) {
@@ -665,6 +713,8 @@ function end(ctx, slide, sb) {
 // ---------------------------------------------------------------- 제안개요
 /** 배경(번호 리드 + 근거) 2열 + 목적 상자 + 이슈와 해결방안. slots: {leftHead, leads:[{title, sub:[]}], rightHead, purposeHead, purpose, issueHead, issues:[]} */
 function purpose(ctx, slide, sb) {
+  // 근거 불릿과 요소별 출처의 간격. 불릿 상자의 아래 안쪽 여백을 뺀 값 (출처가 없는 주석은 간격 0)
+  const leadNoteGap = (plan) => (plan.sourced ? Math.max(0, T.NOTE.SOURCE_GAP - T.PANEL.INSET) : 0);
   const s = sb.slots || {};
   const b = body(ctx, sb);
   const lw = b.w * 0.62, rw = b.w - lw - 0.5 * ctx.S.sx;
@@ -679,8 +729,8 @@ function purpose(ctx, slide, sb) {
     const th0 = A.estimateLines(ld.title, twAll - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     const subs0 = (ld.sub || []).filter(Boolean);
     const subH = subs0.reduce((a, t) => a + Math.max(1, A.estimateLines(typeof t === "string" ? t : t.text, twAll - T.PARA.bulletIndentIn, T.SIZE.body)) * A.lineHeightIn(T.SIZE.body) + 0.045, 0);
-    const noteH0 = T.BAND.NOTE_LINE_H * boxNote(ld.note, twAll).lines;
-    return th0 + 0.12 + subH + noteH0 + 0.12;
+    const notes0 = elementNotes(ctx, ld, twAll);
+    return th0 + 0.12 + subH + leadNoteGap(notes0) + T.BAND.NOTE_LINE_H * notes0.lines + 0.12;
   });
   const sum = need.reduce((a, b) => a + b, 0) || 1;
   const availL = L.h - 0.22; // 셰브론 위아래 여백 확보 (마지막 불릿이 하단 선에 닿지 않게)
@@ -697,9 +747,9 @@ function purpose(ctx, slide, sb) {
     const th = A.estimateLines(ld.title, tw - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     // 리드의 근거는 불릿, 주석(note)은 ※ 로 시작하는 작은 회색 줄
     const subs = (ld.sub || []).filter((x) => x != null);
-    const notes = boxNote(ld.note, tw);
-    const noteH = T.BAND.NOTE_LINE_H * notes.lines;
-    return { ld, y, rh, th, subs, notes, noteH, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH } };
+    const notes = elementNotes(ctx, ld, tw);
+    const noteH = T.BAND.NOTE_LINE_H * notes.lines, gap = subs.length ? leadNoteGap(notes) : 0;
+    return { ld, y, rh, th, subs, notes, noteH, gap, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH - gap } };
   });
   // 근거 불릿은 같은 계층이므로 리드 칸마다 맞춘 크기 중 가장 작은 값을 모든 리드에 적용
   const subOpt = { valign: "top", noWarn: true, forceBullet: true, gapPt: 3 };
@@ -710,14 +760,14 @@ function purpose(ctx, slide, sb) {
   const subOpts = geo.map((g) => (g.fit > subSz ? { ...subOpt, sz: subSz } : subOpt));
   // 근거 불릿의 문단 간격도 리드 사이에 같은 값을 씀
   const subGap = groupGap(geo.map((g) => (g.subs.length ? g.sbox : null)), geo.map((g) => g.subs), subOpts);
-  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, sbox }, i) => {
+  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, gap, sbox }, i) => {
     label(ctx, slide, { x: L.x + 0.33, y: y + 0.15, w: 0.37, h: 0.36 }, String(i + 1), { sz: T.SIZE.body });
     A.text(slide, { x: L.x + 0.8, y: y + 0.1, w: tw, h: th }, ld.title, { sz: T.SIZE.panelHead, bold: true, align: "left", valign: "middle" });
     // 리드 칸을 넘지 않도록 글꼴을 줄여 맞추고 그래도 넘치면 검수에서 잡음
     if (subs.length) bullets(ctx, slide, sbox, subs, { ...subOpts[i], groupGapPt: subGap });
     // 주석은 근거 불릿 상자 바로 아래에 둠 (불릿은 남는 높이를 항목 간격으로 나누어 상자를 채우므로 항목 수 기준 고정 오프셋이면 겹침)
     // 근거 상자는 주석 높이(noteH)를 뺀 높이로 잡았으므로 주석은 리드 칸 안에 들어감
-    const noteY = subs.length ? sbox.y + sbox.h : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
+    const noteY = subs.length ? sbox.y + sbox.h + gap : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
     drawNote(slide, { x: L.x + 0.8, y: noteY, w: tw, h: noteH }, notes, { valign: "top", mg: [0, 0, 0, 0] });
   });
   label(ctx, slide, { x: R.x, y: R.y, w: R.w, h: T.PANEL.HEAD_H }, LB.label("purpose", "purposeHead", s.purposeHead), { sz: T.SIZE.body });
@@ -1096,7 +1146,8 @@ function chart_text(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
   const lw = b.w * 0.55;
   const L = subhead(ctx, slide, { x: b.x, y: b.y, w: lw, h: b.h }, s.chartTitle || "");
-  A.chart(ctx.pres, slide, { x: L.x, y: L.y, w: L.w, h: Math.max(T.PANEL.CHART_MIN_H, L.h - 0.1) }, s.chart || { type: "bar", barDir: "bar", categories: [], series: [] });
+  const chartBox = { x: L.x, y: L.y, w: L.w, h: Math.max(T.PANEL.CHART_MIN_H, L.h - 0.1) };
+  sourcedChart(ctx, slide, chartBox, s.chart || { type: "bar", barDir: "bar", categories: [], series: [] }, boxNoteH(elementSource(ctx, s.chart, L.w), T.NOTE.BOX_H));
   const R = { x: b.x + lw + 0.3, y: b.y, w: b.w - lw - 0.3, h: b.h };
   const f = s.findings || [];
   // 발견 패널은 내용 높이 기준으로 두고 패널 묶음을 차트 높이의 세로 가운데에 둠
@@ -1113,10 +1164,13 @@ function chart_text(ctx, slide, sb) {
 /** 차트 2개 나란히 + 각 발견. slots: {left:{title, chart, items}, right:{...}} */
 function chart_two(ctx, slide, sb) {
   const s = sb.slots || {}, b = body(ctx, sb);
-  cols(b, 2, 0.4).forEach((c, i) => {
-    const side = i === 0 ? s.left : s.right; if (!side) return;
+  const halves = cols(b, 2, 0.4), sides = [s.left, s.right];
+  // 한쪽 차트에만 출처가 있어도 두 차트의 아래 끝을 맞춤
+  const noteH = Math.max(...halves.map((c, i) => boxNoteH(elementSource(ctx, sides[i] && sides[i].chart, c.w), T.NOTE.BOX_H)));
+  halves.forEach((c, i) => {
+    const side = sides[i]; if (!side) return;
     const box = subhead(ctx, slide, c, side.title || "");
-    A.chart(ctx.pres, slide, { x: box.x, y: box.y, w: box.w, h: box.h * 0.62 }, side.chart || { type: "bar", categories: [], series: [] });
+    sourcedChart(ctx, slide, { x: box.x, y: box.y, w: box.w, h: box.h * 0.62 }, side.chart || { type: "bar", categories: [], series: [] }, noteH);
     bullets(ctx, slide, { x: box.x, y: box.y + box.h * 0.66, w: box.w, h: box.h * 0.34 }, side.items || [], { noWarn: true, valign: "middle" });
   });
   source(ctx, slide, sb);
@@ -1660,6 +1714,6 @@ function digest(ctx, slide, sb) {
   A.text(slide, { x: S.bodyX, y: S.contentY, w: S.bodyW, h: 1.0 }, `[${sb.digestOf}] ${sb.digest || ""}`, { sz: T.SIZE.body, color: T.COLOR.textMuted, valign: "top", align: "left" });
 }
 
-const HELPERS = { body, cols, rows, label, frame, subhead, bulletsBlock: bullets, groupGap, panel, tableBlock, tableLayout, tableMetrics, chevronRow, chevronCols, callout, tag, source, boxNote, boxNoteH, drawNote, noteStyle, pointLabel, noteRows };
+const HELPERS = { body, cols, rows, label, frame, subhead, bulletsBlock: bullets, groupGap, panel, tableBlock, tableLayout, tableMetrics, chevronRow, chevronCols, callout, tag, source, boxNote, boxNoteH, elementNotes, drawNote, noteStyle, pointLabel, noteRows };
 module.exports = { SPEC, cover, contents, divider, end, digest, free, purpose, scope, features, strategy, process, module_overview, task, task_multi, bullets: bulletsT, table, chart_text, chart_two, compare, roadmap, gantt, org, orgchart, staff_card, swot, cards, steps, illustrative, conclusion, composite: compositeT,
   helpers: HELPERS };
