@@ -338,6 +338,9 @@ function lineOpt(ln, fallbackPt) {
 // ---------------------------------------------------------------- 텍스트 실행 목록 변환
 // meta.footnoteStyle 선택지. 첫 값이 기본 (lint.py 의 FOOTNOTE_STYLES 와 같은 목록)
 const NOTE_STYLES = ["number", "mark"];
+// meta.sourcePlacement 선택지. 첫 값이 기본 (lint.py 의 SOURCE_PLACEMENTS 와 같은 목록)
+// bottom 은 슬라이드 하단 출처 행, element 는 인용한 요소 아래에 출처마다 줄을 바꾼 형태, elementInline 은 인용한 요소 아래에 이어 쓴 형태
+const SOURCE_PLACEMENTS = ["bottom", "element", "elementInline"];
 let NOTES = null; // 조판 중인 슬라이드의 주석 표기 { style, labels: { note, source }, inline, markSource, ref }. build.js 가 슬라이드마다 설정
 /** 슬라이드의 주석 표기 지정. style 은 meta.footnoteStyle, labels 는 주석 라벨과 출처 라벨, inline 은 슬라이드 footnoteInline,
  *  markSource 는 meta.footnoteSourceMark (※ 표기 덱에서 출처 행과 출처 주석에도 ※ 를 붙임)
@@ -1116,30 +1119,37 @@ function noteBlock(items, state, slideNotes) {
   }
   return block(labels, rows.map((r) => r.text));
 }
+/** 출처 문구 1개 { mark, text }. 앞의 ※, 출처 표기, 출처 라벨을 뗀 문구와 작성자가 쓴 출처 표기 (없으면 null) */
+function splitSource(x, lb) {
+  const s = x.trim().replace(/^※\s*/, "");
+  const m = sourceMark(s);
+  if (m) return { mark: tidyLabel(m), text: s.slice(m.length).trim() };
+  if (lb.source && s.startsWith(lb.source)) return { mark: lb.source, text: s.slice(lb.source.length).trim() };
+  return { mark: null, text: s };
+}
 /** 출처 행 표기 { lead, lines, items }. 출처마다 앞의 ※, 출처 표기, 출처 라벨을 떼고 세미콜론 경계로 나눔 (세미콜론으로 이은 문자열도 나눔)
  *  lead 는 작성자가 쓴 첫 출처 표기 (예: "출처:", 없으면 출처 라벨). 두 표기 공통이며 ※ 를 붙이지 않음
  *  meta.footnoteSourceMark 를 지정하거나 작성자가 첫 출처 앞에 ※ 를 쓴 ※ 표기 덱만 "※" 와 첫 출처 표기 (예: "※ 출처:", 출처 표기가 없으면 "※")
  *  Why: "출처:" 가 이미 줄의 성격을 나타내므로 ※ 를 겹쳐 붙이지 않음. RFP 양식이 "※ 출처:" 를 요구하는 경우에만 옵션으로 붙임
  *  lead 와 이은 출처가 폭 w 의 1줄에 들어가거나 슬라이드 footnoteInline 이면 "A; B" 1줄, 넘치면 1줄에 출처 1개 (세미콜론은 줄 끝에 남김)
- *  Why: 이은 출처가 줄 끝을 넘으면 자료명 중간에서 줄이 바뀌어 출처 경계가 흐려짐. 출처 경계에서 줄을 바꾸고 첫 출처의 시작 위치에 맞춰 정렬 (notePlan) */
-function sourceBlock(items, w, sz, state) {
+ *  Why: 이은 출처가 줄 끝을 넘으면 자료명 중간에서 줄이 바뀌어 출처 경계가 흐려짐. 출처 경계에서 줄을 바꾸고 첫 출처의 시작 위치에 맞춰 정렬 (notePlan)
+ *  perLine 이면 폭과 관계없이 1줄에 출처 1개 (요소 아래 출처. 슬라이드 footnoteInline 이 우선) */
+function sourceBlock(items, w, sz, state, perLine) {
   const ns = state || noteState();
   const lb = ns.labels;
   let mark = null;
   // ※ 표기 덱에서 작성자가 첫 출처 앞에 ※ 를 직접 쓰면 footnoteSourceMark 와 같이 ※ 를 붙임
   const authorMark = /^\s*※/.test(String([].concat(items || [])[0] || ""));
   const parts = [].concat(items || []).flatMap((x) => String(x == null ? "" : x).split(";")).map((x) => {
-    let s = x.trim().replace(/^※\s*/, "");
-    const m = sourceMark(s);
-    if (m) { if (mark == null) mark = tidyLabel(m); s = s.slice(m.length); }
-    else if (lb.source && s.startsWith(lb.source)) { if (mark == null) mark = lb.source; s = s.slice(lb.source.length); }
-    return s.trim();
+    const s = splitSource(x, lb);
+    if (mark == null) mark = s.mark;
+    return s.text;
   }).filter(Boolean);
   const lead = ns.style === "mark" && (ns.markSource || authorMark) ? (mark ? `※ ${mark}` : "※") : mark || lb.source;
   if (!parts.length) return { lead, lines: [], items: 0 };
   if (!lead.startsWith("※")) USED_LEADS.add(lead);
   const one = parts.join("; ");
-  const split = !ns.inline && parts.length > 1 && estimateLines(`${lead} ${one}`, w, sz) > 1;
+  const split = !ns.inline && parts.length > 1 && (perLine || estimateLines(`${lead} ${one}`, w, sz) > 1);
   return { lead, lines: split ? parts.map((p, i) => (i < parts.length - 1 ? `${p};` : p)) : [one], items: parts.length };
 }
 /** 라벨 뒤 내어쓰기 위치(인치). 라벨과 공백 1개의 폭을 보수적 폭(lineWidthIn)으로 잡음
@@ -1659,4 +1669,4 @@ function substitute(paras, value) {
   });
 }
 
-module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };
+module.exports = { refStrip, refPlain, TRACE_TAG, footnotes, noteBlock, sourceBlock, notePlan, noteParas, centerNoteBox, noteLeads, NOTE_STYLES, SOURCE_PLACEMENTS, splitSource, setNoteStyle, CHART_EMPHASES, setChartEmphasis, scrub, remap, face, estimateLines, wordSplits, fitParas, lineHeightIn, lineWidthIn, wordWidthIn, textEm, runsOf, parasFromString, text, shape, line, table, chart, chartLabels, chartSeriesFill, image, setImageBase, bodyBand, pageNo, markerGlyph, playOwn, substitute, lineOpt, mgPt, boxMargin, TEXT_MG_IN };

@@ -311,7 +311,7 @@
 - Reflect each row of the source register on one or more slides
 - For a row with an empty reflecting slide column, reflect it on a slide or delete it from the register
 - Calculate totals, shares and growth rates, and check the figures given in sources, by code
-- Write the slide source line (`source`) in the source notation of the SKILL.md Headlines section (`organization or author (year), material name`)
+- Write slide sources and element sources (`source`) in the source notation of the SKILL.md Headlines section (`organization or author (year), material name`)
 
 ## Slide writing
 
@@ -333,7 +333,7 @@
     + The headline is the conclusion
     + The body holds the supporting figures and comparisons
     + Present the supporting figures as a table or chart
-    + Give the sources of the figures in the `source` line
+    + Give the sources of the figures in `source` (positions in the notation section of `references/writing-rules.md`)
 - (Preliminary diagnosis slides) Write first what public data can fill
     + The section consists of public data analysis slides and a research plan slide
     + The headline of a public data analysis slide is the expected conclusion
@@ -362,7 +362,7 @@
     + Give growth rates with time-series figures
     + Write only derived figures such as totals, shares and growth rates that code calculated
 - Replace the typesetting conventions of Korean word processor documents with the slide norms below
-    + (Footnotes) Sources of figures and facts go in the `source` line, formulas and definitions in `footnotes`
+    + (Footnotes) Sources of figures and facts go in `source`, formulas and definitions in `footnotes`
     + (Table and figure numbers) The marker and headline identify a slide instead of numbered captions
     + (Page numbers and bookmarks of the contents) The contents slide and dividers show where each chapter is
 

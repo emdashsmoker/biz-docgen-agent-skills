@@ -190,6 +190,17 @@
     + (Line-broken source line) The build sets one source per line only when the source line passes one line (the semicolon stays at the line end)
     + (Alignment of line-broken sources) The second source onward aligns with the start of the first source, after the source mark (in a ※-style deck with footnoteSourceMark, after the width of ※ and the source mark, as in "※ Source:")
     + (Source numbers) Sources get no numbers (readers take source numbers as the pair of citation numbers in the body)
+- (Source position) Write each source by the range it supports, whichever source placement is chosen (the sources in the storyboard stay as they are when the placement changes)
+    + (Element source) Write the ground of one element in the `source` of that element. The positions are `regions[]` of composite, `chart` of chart_text, `left.chart` and `right.chart` of chart_two, and `leads[]` of purpose
+    + (Slide source) Write the ground of the headline, the ground shared by several elements and the ground of other templates in the slide `source`
+    + (Number of times) Write the same source once per slide
+- (Source placement) Sources are set at the position chosen in kickoff item 22 (`meta.sourcePlacement`)
+    + (Slide bottom, bottom) The build gathers slide sources and element sources in the bottom source line
+    + (Under each element, element and elementInline) The build sets element sources right under the element and slide sources in the bottom source line (the `note` of the element is set above its sources)
+    + (One source per line, element) A new line starts for each element source (a slide with `footnoteInline` runs them on)
+    + (Run-on, elementInline) Element sources are joined with semicolons and break at the width of the element
+    + (Sources of number cards) A source written in the `note` of the composite numbers block is set inside the card whichever placement is chosen
+    + (Checking bottom sources) In an under-element deck, check on each slide listed as INFO by lint that the bottom sources are shared grounds
 - Quote document titles and material names in sources (`source`, `factSource`) as in the original (replace only em dashes and en dashes with hyphens)
 - Notes and sources start with the `meta.footnoteStyle` mark
     + (Build marks) The build adds the mark (※, number, label) before note-type slots, footnotes and source per `meta.footnoteStyle`

@@ -32,7 +32,7 @@ const CELL_GAP_H = 0.14; // 일반 격자 칸 사이 가로 간격 (테두리 �
 const GRID_FLOW_GAP = 0.46; // flow 격자의 열 사이 간격 (오른쪽 화살표 폭 0.28과 좌우 여백)
 const STEP_GAP = 0.26, STEP_GAP_MAX = 0.5; // 세로 단계 사이 화살표 간격과 상한
 const FLOW_GAP = 0.42, FLOW_GAP_MAX = 0.6; // 흐름 상자 사이 화살표 간격과 상한
-const NOTE_H = 0.26; // 영역 주석 높이
+const NOTE_H = T.NOTE.BOX_H, NOTE_GAP = T.NOTE.BOX_GAP; // 영역 주석과 출처의 1줄 높이, 칸 내용과의 간격
 const CELL_SNAP = 0.3; // 표 칸이 이웃 칸보다 이만큼 이하로 짧으면 행 높이를 늘려 위아래 끝을 맞춤
 const BOTTOM_BAND_H = 0.5; // 결론 밴드와 Key Point 높이
 const BOTTOM_GAP = 0.2;
@@ -1599,7 +1599,7 @@ function regionNeed(rg, w, H, mode) {
   const measure = mode === "cap" ? blockCap : mode === "min" ? blockMin : mode === "keep" ? blockKeep : blockNeed;
   const needs = blocks.map((k) => measure(k, w, H));
   if (!blocks.length || needs.some((v) => v == null)) return null;
-  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + 0.04 : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
+  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + NOTE_GAP : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
 }
 
 // ---------------------------------------------------------------- 격자
@@ -1682,15 +1682,18 @@ function composite(ctx, slide, sb, H) {
   const area = { x: b.x, y: b.y, w: b.w, h: b.h - bottom };
   const rowGap = s.rowFlow ? GAP_ROW_FLOW : s.dividers ? GAP_ROW_DIV : GAP_ROW;
   const colGap = s.flow ? GAP_COL_FLOW : s.dividers ? GAP_COL_DIV : GAP_COL;
-  // 같은 행에 주석 칸이 있으면 이웃 칸도 그 행의 가장 높은 주석 높이(noteH)만큼 내용 하단을 올려 행 안 칸들의 하단을 맞춤 (주석 문구는 해당 칸에만 표기)
+  // 같은 행에 주석이나 출처 칸이 있으면 이웃 칸도 그 행의 가장 높은 주석 높이(noteH)만큼 내용 하단을 올려 행 안 칸들의 하단을 맞춤 (주석 문구는 해당 칸에만 표기)
   // 주석 높이는 1줄 NOTE_H 에 칸 폭 기준 둘째 줄부터 NOTE_LINE_H 를 더함
   const regions = (s.regions || []).slice();
   let ri0 = 0;
   spec0.forEach((r) => {
     const n = r.cols.length;
     const ws = rowWidths(r, area.w, colGap);
-    const bandH = Math.max(0, ...regions.slice(ri0, ri0 + n).map((g, j) => (g && g.note ? H.boxNoteH(H.boxNote(g.note, ws[j]), NOTE_H) : 0)));
-    if (bandH) for (let j = ri0; j < ri0 + n; j++) if (regions[j]) regions[j] = { ...regions[j], noteH: bandH };
+    const plans = regions.slice(ri0, ri0 + n).map((g, j) => (g ? H.elementNotes(ctx, g, ws[j]) : null));
+    const bandH = Math.max(0, ...plans.map((p) => H.boxNoteH(p, NOTE_H)));
+    // 출처가 있는 행은 줄 수가 다른 칸에서도 첫 줄이 칸 내용 바로 아래에 오도록 위에 맞춤
+    const noteValign = plans.some((p) => p && p.sourced) ? "top" : "middle";
+    if (bandH) for (let j = 0; j < n; j++) if (regions[ri0 + j]) regions[ri0 + j] = { ...regions[ri0 + j], noteH: bandH, notePlan: plans[j], noteValign };
     ri0 += n;
   });
   const spec = gridSpec(s, regions.length);
@@ -1716,7 +1719,7 @@ function composite(ctx, slide, sb, H) {
       if (rg.title || rg.caption) extend(cell.x, cell.w);
       if (rg.title) box = H.subhead(ctx, slide, cell, s.numbered ? `${CIRCLED[idx - 1] || idx} ${rg.title}` : rg.title);
       else if (rg.caption) box = caption(slide, cell, rg.caption);
-      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - 0.04 };
+      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - NOTE_GAP };
       const blocks = (rg.blocks || (rg.block ? [rg.block] : [])).slice();
       // 블록 높이: 모두 측정 가능하면 자연 높이를 먼저 두고 남는 높이를 수용 높이까지 배분, 아니면 지정 가중치(h) 비율로 배분
       const needs = blocks.map((k) => blockNeed(k, box.w, H));
@@ -1731,7 +1734,7 @@ function composite(ctx, slide, sb, H) {
         if (snap && capH < box.h) blocks[0] = { ...blocks[0], _fill: true };
         else if (capH < box.h) box = { ...box, y: box.y + (box.h - capH) / 2, h: capH };
       }
-      if (rg.note) H.drawNote(slide, { x: box.x, y: box.y + box.h + 0.04, w: box.w, h: rg.noteH }, H.boxNote(rg.note, box.w), { align: "left", valign: "middle", mg: [0, 0, 0, 0] });
+      H.drawNote(slide, { x: box.x, y: box.y + box.h + NOTE_GAP, w: box.w, h: rg.noteH }, rg.notePlan, { align: "left", valign: rg.noteValign, mg: [0, 0, 0, 0] });
       const bAvail = box.h - bGaps;
       const nSum = measured ? needs.reduce((a, v) => a + v, 0) : 0;
       const growSum = measured ? caps.reduce((a, v, j) => a + Math.max(0, v - needs[j]), 0) : 0;

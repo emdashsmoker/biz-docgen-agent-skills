@@ -21,6 +21,7 @@ const OWN_ENV = "IEUM_DECK_OWN";
 const LINE_BREAKS = ["word", "char"];
 // Footnote style (meta.footnoteStyle) is atoms.NOTE_STYLES. number (default) adds the note and source labels and numbers two or more notes from 1) after the label; mark puts ※ on each item
 // Footnote superscript (meta.footnoteRef) typesets [^N] in the body as a superscript in a number-style deck (atoms.runsOf)
+// Source placement (meta.sourcePlacement) is atoms.SOURCE_PLACEMENTS: the bottom source line (default) or under the citing element (templates.bottomSources, elementSource)
 // Trace tag (meta.trace.kind). requirement typesets the requirement ID and name, plan typesets the contents item and pages of the plan in the band (same list as TRACE_KINDS in lint.py)
 const TRACE_KINDS = ["requirement", "plan"];
 const TRACE_SEP = " · "; // Joins the matched items (a middle dot with a space on each side, as in the Task marker notation)
@@ -191,6 +192,7 @@ async function main() {
   if (!LINE_BREAKS.includes(lineBreak)) throw new Error(`Line break unit ${lineBreak} is undefined. Choose: ${LINE_BREAKS.join(", ")}`);
   if (meta.footnoteStyle != null && !A.NOTE_STYLES.includes(meta.footnoteStyle)) throw new Error(`Footnote style ${meta.footnoteStyle} is undefined. Choose: ${A.NOTE_STYLES.join(", ")}`);
   if (meta.footnoteRef != null && typeof meta.footnoteRef !== "boolean") throw new Error(`Footnote superscript meta.footnoteRef is true or false. Input: ${meta.footnoteRef}`);
+  if (meta.sourcePlacement != null && !A.SOURCE_PLACEMENTS.includes(meta.sourcePlacement)) throw new Error(`Source placement ${meta.sourcePlacement} is undefined. Choose: ${A.SOURCE_PLACEMENTS.join(", ")}`);
   traceSpec(meta);
   if (meta.chartEmphasis != null && !A.CHART_EMPHASES.includes(meta.chartEmphasis)) throw new Error(`Chart emphasis mode ${meta.chartEmphasis} is undefined. Choose: ${A.CHART_EMPHASES.join(", ")}`);
   A.setChartEmphasis(meta.chartEmphasis);

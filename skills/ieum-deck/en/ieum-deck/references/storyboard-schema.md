@@ -20,6 +20,7 @@
 | footnoteStyle | Style of notes (footnotes, note slots) and the source line. Applies to the whole deck. number (default) gives a note without a label common.footnoteLabel (labels the author wrote before a note, such as "Source:" or "Formula:", are kept). In number, two or more notes at one spot with the same label or none get numbers from 1) after the label on the first line, and items from 2) onward align with the start of 1) (notes that start with the same source mark get no numbers and are separated with semicolons). In number, notes with different labels keep their own labels line by line without numbers. In number, the source line starts without numbers, with the source mark the author wrote (common.sourceLabel without one). mark puts ※ before notes without a label. In mark, the source line and notes that start with a label ("Source:", "출처:", "Formula:" and similar) start without ※ (※ the author wrote is kept; see footnoteSourceMark) |
 | footnoteRef | Footnote superscript. false (default), true. Set true in a deck whose footnoteStyle is number (true in a mark deck is a lint FAIL). A deck with true typesets `[^N]` in the body as the superscript `N)` and numbers every item of the slide footnotes (kickoff question 17) |
 | footnoteSourceMark | When true, a ※-style deck also puts ※ before the source line and source notes (e.g. "※ Source: A; B"). Default false (sources start with their source mark without ※). Not asked at kickoff. Set only when the user asks for it, for example to follow an RFP template. Not applied in a number-style deck |
+| sourcePlacement | Source placement (kickoff item 22). bottom (default) gathers slide sources and element sources in the bottom source line (the same source is set once). element sets element sources right under the element, one source per line. elementInline sets element sources right under the element, run on. With element and elementInline, slide sources are set in the bottom source line. The positions of element sources are in the Element sources section below |
 | theme | navy (default), mono. Custom colors go in themeColors |
 | headlineAccent | Headline keyword emphasis. false (default), true. Only a deck with true typesets the slide accent in the theme emphasis color (kickoff item 19) |
 | chartEmphasis | Chart emphasis mode. off (default), tone (theme color), contrast (contrast color). Only a deck with a value other than off typesets the chart highlight (kickoff item 20) |
@@ -88,7 +89,7 @@
 | source | Source line. String or array (a string is split into sources at semicolons). Start the first item with the same source mark as the deck sourceLabel ("Source:" by default). In both styles the source line starts without ※, with its first source mark, as in "Source: A; B" ("※ Source: A; B" in a ※-style deck with footnoteSourceMark). A source line without a source mark starts with common.sourceLabel. From the second item on, the build removes the ※ and source marks (출처:, 자료:, Source:, `meta.labels.notation.source` tokens and similar). A source line longer than one line is set one source per line (the second source onward aligned with the start of the first source) |
 | footnotes | Footnote array. Placed above the source line (without a source line, the last line takes the source line position). The build adds the ※, number or label of `meta.footnoteStyle`. A ※, * or number written before an item is replaced with the deck style. Content type labels ("Source:", "Formula:" and similar) are kept (in a ※-style deck, so is ※ written before a label). In a footnote superscript deck, `[^N]` in the body matches the Nth item and every item gets a number |
 | footnoteLabel, sourceLabel | Labels this slide adds to notes without a label (number-style deck) and to a source line without a source mark (both styles). Take precedence over `meta.labels.common` |
-| footnoteInline | When true, the run-on targets of this slide are set in one paragraph. The targets are the same-label notes of a number-style deck (e.g. "Note: 1) A   2) B", 3 spaces between items) and the source line (e.g. "Source: A; B"). Different-label notes of a number-style deck and notes of a ※-style deck are not targets (they keep the line-broken form, each line with its own label or ※). Default false. Conditions are in the Notes section of `references/writing-rules.md`. lint and build print the list of these slides as INFO |
+| footnoteInline | When true, the run-on targets of this slide are set in one paragraph. The targets are the same-label notes of a number-style deck (e.g. "Note: 1) A   2) B", 3 spaces between items) and the source line (e.g. "Source: A; B"). Different-label notes of a number-style deck and notes of a ※-style deck are not targets (they keep the line-broken form, each line with its own label or ※). Element sources of a deck whose sourcePlacement is element also run on. Default false. Conditions are in the Notes section of `references/writing-rules.md`. lint and build print the list of these slides as INFO |
 | pointLabel | Dedicated label of this slide's Key Point band. Set only in a label cell format deck (writing principles in the Key Point labels section of `references/writing-rules.md`). When omitted, meta.pointLabel applies. Without a label the format is the tint box |
 | markerNote | Subtitle to the right of the marker (unit, reference date, etc.) |
 | rfpTasks, moduleTasks, evalItems | Lists of matching IDs. lint checks full coverage and score attribution |
@@ -110,6 +111,20 @@
 - lint recognizes names regardless of job title in: the pm, qa and team member cells of the organization chart, the name cells of tables whose header row has a name column (성명, 이름, Name), rows labeled 성명, and staff_card name, taking the name before the cell text
 - Other text is recognized when it is "[인력A]" or "name + consulting firm or research institute title" (e.g. 수석컨설턴트, 수석위원, 책임연구원, Senior Manager)
 - English names are recognized as 2-3 words starting with a capital ("Jane Kim"); in free text, only when a title follows a comma, as in "Jane Kim, Senior Consultant"
+
+### Element sources
+
+- Write element sources in `source` at the positions below (the value takes the same form as the slide `source`)
+
+| Template | Where to write | Where an under-element deck sets it |
+|---|---|---|
+| composite | `slots.regions[].source` | Under the cell content |
+| chart_text | `slots.chart.source` | Under the chart |
+| chart_two | `slots.left.chart.source`, `slots.right.chart.source` | Under the chart (the bottoms of both charts follow the side with more source lines) |
+| purpose | `slots.leads[].source` | Under the evidence of the background item |
+
+- Write the sources of other templates and blocks in the slide `source` (a `source` at a position outside the table is not typeset, so lint reports FAIL)
+- In an under-element deck, the same source written twice or more on one slide is a lint WARN (write it once in the slide `source`)
 
 ### Table fields
 

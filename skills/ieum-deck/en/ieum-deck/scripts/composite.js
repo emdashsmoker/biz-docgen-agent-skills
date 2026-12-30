@@ -32,7 +32,7 @@ const CELL_GAP_H = 0.14; // horizontal gap between plain grid cells (same as the
 const GRID_FLOW_GAP = 0.46; // gap between flow grid columns (the 0.28 right arrow width plus side margin)
 const STEP_GAP = 0.26, STEP_GAP_MAX = 0.5; // arrow gap between vertical steps, and its cap
 const FLOW_GAP = 0.42, FLOW_GAP_MAX = 0.6; // arrow gap between flow boxes, and its cap
-const NOTE_H = 0.26; // area note height
+const NOTE_H = T.NOTE.BOX_H, NOTE_GAP = T.NOTE.BOX_GAP; // one-line height of area notes and sources, and the gap to the cell content
 const CELL_SNAP = 0.3; // if a table cell is shorter than its neighbor by this much or less, raise the row height so top and bottom edges align
 const BOTTOM_BAND_H = 0.5; // height of the conclusion band and the Key Point callout
 const BOTTOM_GAP = 0.2;
@@ -1599,7 +1599,7 @@ function regionNeed(rg, w, H, mode) {
   const measure = mode === "cap" ? blockCap : mode === "min" ? blockMin : mode === "keep" ? blockKeep : blockNeed;
   const needs = blocks.map((k) => measure(k, w, H));
   if (!blocks.length || needs.some((v) => v == null)) return null;
-  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + 0.04 : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
+  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + NOTE_GAP : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
 }
 
 // ---------------------------------------------------------------- Grid
@@ -1682,15 +1682,18 @@ function composite(ctx, slide, sb, H) {
   const area = { x: b.x, y: b.y, w: b.w, h: b.h - bottom };
   const rowGap = s.rowFlow ? GAP_ROW_FLOW : s.dividers ? GAP_ROW_DIV : GAP_ROW;
   const colGap = s.flow ? GAP_COL_FLOW : s.dividers ? GAP_COL_DIV : GAP_COL;
-  // If a row has a cell with a note, raise the content bottom of every cell in the row by the tallest note height of the row (noteH) so the cells share one bottom edge (the note text shows only in its own cell)
+  // If a row has a cell with a note or a source, raise the content bottom of every cell in the row by the tallest note height of the row (noteH) so the cells share one bottom edge (the note text shows only in its own cell)
   // A note height is NOTE_H for one line plus NOTE_LINE_H for each further line at the cell width
   const regions = (s.regions || []).slice();
   let ri0 = 0;
   spec0.forEach((r) => {
     const n = r.cols.length;
     const ws = rowWidths(r, area.w, colGap);
-    const bandH = Math.max(0, ...regions.slice(ri0, ri0 + n).map((g, j) => (g && g.note ? H.boxNoteH(H.boxNote(g.note, ws[j]), NOTE_H) : 0)));
-    if (bandH) for (let j = ri0; j < ri0 + n; j++) if (regions[j]) regions[j] = { ...regions[j], noteH: bandH };
+    const plans = regions.slice(ri0, ri0 + n).map((g, j) => (g ? H.elementNotes(ctx, g, ws[j]) : null));
+    const bandH = Math.max(0, ...plans.map((p) => H.boxNoteH(p, NOTE_H)));
+    // A row with sources aligns to the top so the first line sits right under the cell content even when the cells differ in line count
+    const noteValign = plans.some((p) => p && p.sourced) ? "top" : "middle";
+    if (bandH) for (let j = 0; j < n; j++) if (regions[ri0 + j]) regions[ri0 + j] = { ...regions[ri0 + j], noteH: bandH, notePlan: plans[j], noteValign };
     ri0 += n;
   });
   const spec = gridSpec(s, regions.length);
@@ -1716,7 +1719,7 @@ function composite(ctx, slide, sb, H) {
       if (rg.title || rg.caption) extend(cell.x, cell.w);
       if (rg.title) box = H.subhead(ctx, slide, cell, s.numbered ? `${CIRCLED[idx - 1] || idx} ${rg.title}` : rg.title);
       else if (rg.caption) box = caption(slide, cell, rg.caption);
-      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - 0.04 };
+      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - NOTE_GAP };
       const blocks = (rg.blocks || (rg.block ? [rg.block] : [])).slice();
       // Block heights: if all blocks are measurable, set natural heights first and share leftover height up to capacity heights; otherwise share by the set weights (h)
       const needs = blocks.map((k) => blockNeed(k, box.w, H));
@@ -1731,7 +1734,7 @@ function composite(ctx, slide, sb, H) {
         if (snap && capH < box.h) blocks[0] = { ...blocks[0], _fill: true };
         else if (capH < box.h) box = { ...box, y: box.y + (box.h - capH) / 2, h: capH };
       }
-      if (rg.note) H.drawNote(slide, { x: box.x, y: box.y + box.h + 0.04, w: box.w, h: rg.noteH }, H.boxNote(rg.note, box.w), { align: "left", valign: "middle", mg: [0, 0, 0, 0] });
+      H.drawNote(slide, { x: box.x, y: box.y + box.h + NOTE_GAP, w: box.w, h: rg.noteH }, rg.notePlan, { align: "left", valign: rg.noteValign, mg: [0, 0, 0, 0] });
       const bAvail = box.h - bGaps;
       const nSum = measured ? needs.reduce((a, v) => a + v, 0) : 0;
       const growSum = measured ? caps.reduce((a, v, j) => a + Math.max(0, v - needs[j]), 0) : 0;
