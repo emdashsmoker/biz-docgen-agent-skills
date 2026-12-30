@@ -1599,7 +1599,7 @@ function regionNeed(rg, w, H, mode) {
   const measure = mode === "cap" ? blockCap : mode === "min" ? blockMin : mode === "keep" ? blockKeep : blockNeed;
   const needs = blocks.map((k) => measure(k, w, H));
   if (!blocks.length || needs.some((v) => v == null)) return null;
-  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + NOTE_GAP : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
+  return (rg.title ? T.PANEL.SUBHEAD_H : rg.caption ? CAPTION_H : 0) + (rg.noteH ? rg.noteH + rg.noteGap : 0) + needs.reduce((a, v) => a + v, 0) + sumGap(blocks.length, GAP_BLOCK);
 }
 
 // ---------------------------------------------------------------- Grid
@@ -1692,8 +1692,9 @@ function composite(ctx, slide, sb, H) {
     const plans = regions.slice(ri0, ri0 + n).map((g, j) => (g ? H.elementNotes(ctx, g, ws[j]) : null));
     const bandH = Math.max(0, ...plans.map((p) => H.boxNoteH(p, NOTE_H)));
     // A row with sources aligns to the top so the first line sits right under the cell content even when the cells differ in line count
-    const noteValign = plans.some((p) => p && p.sourced) ? "top" : "middle";
-    if (bandH) for (let j = 0; j < n; j++) if (regions[ri0 + j]) regions[ri0 + j] = { ...regions[ri0 + j], noteH: bandH, notePlan: plans[j], noteValign };
+    const sourced = plans.some((p) => p && p.sourced);
+    const noteValign = sourced ? "top" : "middle", noteGap = sourced ? T.NOTE.SOURCE_GAP : NOTE_GAP;
+    if (bandH) for (let j = 0; j < n; j++) if (regions[ri0 + j]) regions[ri0 + j] = { ...regions[ri0 + j], noteH: bandH, notePlan: plans[j], noteValign, noteGap };
     ri0 += n;
   });
   const spec = gridSpec(s, regions.length);
@@ -1719,7 +1720,7 @@ function composite(ctx, slide, sb, H) {
       if (rg.title || rg.caption) extend(cell.x, cell.w);
       if (rg.title) box = H.subhead(ctx, slide, cell, s.numbered ? `${CIRCLED[idx - 1] || idx} ${rg.title}` : rg.title);
       else if (rg.caption) box = caption(slide, cell, rg.caption);
-      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - NOTE_GAP };
+      if (rg.noteH) box = { ...box, h: box.h - rg.noteH - rg.noteGap };
       const blocks = (rg.blocks || (rg.block ? [rg.block] : [])).slice();
       // Block heights: if all blocks are measurable, set natural heights first and share leftover height up to capacity heights; otherwise share by the set weights (h)
       const needs = blocks.map((k) => blockNeed(k, box.w, H));
@@ -1734,7 +1735,7 @@ function composite(ctx, slide, sb, H) {
         if (snap && capH < box.h) blocks[0] = { ...blocks[0], _fill: true };
         else if (capH < box.h) box = { ...box, y: box.y + (box.h - capH) / 2, h: capH };
       }
-      H.drawNote(slide, { x: box.x, y: box.y + box.h + NOTE_GAP, w: box.w, h: rg.noteH }, rg.notePlan, { align: "left", valign: rg.noteValign, mg: [0, 0, 0, 0] });
+      H.drawNote(slide, { x: box.x, y: box.y + box.h + rg.noteGap, w: box.w, h: rg.noteH }, rg.notePlan, { align: "left", valign: rg.noteValign, mg: [0, 0, 0, 0] });
       const bAvail = box.h - bGaps;
       const nSum = measured ? needs.reduce((a, v) => a + v, 0) : 0;
       const growSum = measured ? caps.reduce((a, v, j) => a + Math.max(0, v - needs[j]), 0) : 0;

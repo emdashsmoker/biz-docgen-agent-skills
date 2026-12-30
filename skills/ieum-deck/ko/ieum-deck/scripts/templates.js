@@ -26,7 +26,7 @@ function body(ctx, sb) {
   const top = sb.marker ? S.contentY : S.contentYNoMarker;
   // 하단 주석(각주, 출처 행)이 있으면 본문을 그 위에서 끝냄 (noteRows: 출처 행 첫 줄 자리 위로 쌓이는 높이)
   const { noteLines, srcLines } = bottomNotes(ctx, sb);
-  const bottom = noteLines || srcLines ? S.noteY - 0.12 - noteRows(ctx, sb) : S.contentBottom;
+  const bottom = noteLines || srcLines ? S.noteY - T.NOTE.SOURCE_GAP - noteRows(ctx, sb) : S.contentBottom;
   const pad = T.BAND.BODY_PAD * S.sy;
   return { x: S.bodyX, y: top + pad, w: S.bodyW, h: bottom - top - pad };
 }
@@ -617,7 +617,7 @@ function elementNotes(ctx, el, w) {
 }
 /** 차트와 차트 아래 출처. 상자 아래쪽 noteH 를 출처 자리로 씀 (나란한 차트는 같은 noteH 를 받아 아래 끝을 맞춤. 0 이면 상자 전체에 차트) */
 function sourcedChart(ctx, slide, box, spec, noteH) {
-  const foot = noteH ? noteH + T.NOTE.BOX_GAP : 0;
+  const foot = noteH ? noteH + T.NOTE.SOURCE_GAP : 0;
   A.chart(ctx.pres, slide, { ...box, h: box.h - foot }, spec);
   drawNote(slide, { x: box.x, y: box.y + box.h - noteH, w: box.w, h: noteH }, elementSource(ctx, spec, box.w), { valign: "top", mg: [0, 0, 0, 0] });
 }
@@ -713,6 +713,8 @@ function end(ctx, slide, sb) {
 // ---------------------------------------------------------------- 제안개요
 /** 배경(번호 리드 + 근거) 2열 + 목적 상자 + 이슈와 해결방안. slots: {leftHead, leads:[{title, sub:[]}], rightHead, purposeHead, purpose, issueHead, issues:[]} */
 function purpose(ctx, slide, sb) {
+  // 근거 불릿과 요소별 출처의 간격. 불릿 상자의 아래 안쪽 여백을 뺀 값 (출처가 없는 주석은 간격 0)
+  const leadNoteGap = (plan) => (plan.sourced ? Math.max(0, T.NOTE.SOURCE_GAP - T.PANEL.INSET) : 0);
   const s = sb.slots || {};
   const b = body(ctx, sb);
   const lw = b.w * 0.62, rw = b.w - lw - 0.5 * ctx.S.sx;
@@ -727,8 +729,8 @@ function purpose(ctx, slide, sb) {
     const th0 = A.estimateLines(ld.title, twAll - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     const subs0 = (ld.sub || []).filter(Boolean);
     const subH = subs0.reduce((a, t) => a + Math.max(1, A.estimateLines(typeof t === "string" ? t : t.text, twAll - T.PARA.bulletIndentIn, T.SIZE.body)) * A.lineHeightIn(T.SIZE.body) + 0.045, 0);
-    const noteH0 = T.BAND.NOTE_LINE_H * elementNotes(ctx, ld, twAll).lines;
-    return th0 + 0.12 + subH + noteH0 + 0.12;
+    const notes0 = elementNotes(ctx, ld, twAll);
+    return th0 + 0.12 + subH + leadNoteGap(notes0) + T.BAND.NOTE_LINE_H * notes0.lines + 0.12;
   });
   const sum = need.reduce((a, b) => a + b, 0) || 1;
   const availL = L.h - 0.22; // 셰브론 위아래 여백 확보 (마지막 불릿이 하단 선에 닿지 않게)
@@ -746,8 +748,8 @@ function purpose(ctx, slide, sb) {
     // 리드의 근거는 불릿, 주석(note)은 ※ 로 시작하는 작은 회색 줄
     const subs = (ld.sub || []).filter((x) => x != null);
     const notes = elementNotes(ctx, ld, tw);
-    const noteH = T.BAND.NOTE_LINE_H * notes.lines;
-    return { ld, y, rh, th, subs, notes, noteH, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH } };
+    const noteH = T.BAND.NOTE_LINE_H * notes.lines, gap = subs.length ? leadNoteGap(notes) : 0;
+    return { ld, y, rh, th, subs, notes, noteH, gap, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH - gap } };
   });
   // 근거 불릿은 같은 계층이므로 리드 칸마다 맞춘 크기 중 가장 작은 값을 모든 리드에 적용
   const subOpt = { valign: "top", noWarn: true, forceBullet: true, gapPt: 3 };
@@ -758,14 +760,14 @@ function purpose(ctx, slide, sb) {
   const subOpts = geo.map((g) => (g.fit > subSz ? { ...subOpt, sz: subSz } : subOpt));
   // 근거 불릿의 문단 간격도 리드 사이에 같은 값을 씀
   const subGap = groupGap(geo.map((g) => (g.subs.length ? g.sbox : null)), geo.map((g) => g.subs), subOpts);
-  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, sbox }, i) => {
+  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, gap, sbox }, i) => {
     label(ctx, slide, { x: L.x + 0.33, y: y + 0.15, w: 0.37, h: 0.36 }, String(i + 1), { sz: T.SIZE.body });
     A.text(slide, { x: L.x + 0.8, y: y + 0.1, w: tw, h: th }, ld.title, { sz: T.SIZE.panelHead, bold: true, align: "left", valign: "middle" });
     // 리드 칸을 넘지 않도록 글꼴을 줄여 맞추고 그래도 넘치면 검수에서 잡음
     if (subs.length) bullets(ctx, slide, sbox, subs, { ...subOpts[i], groupGapPt: subGap });
     // 주석은 근거 불릿 상자 바로 아래에 둠 (불릿은 남는 높이를 항목 간격으로 나누어 상자를 채우므로 항목 수 기준 고정 오프셋이면 겹침)
     // 근거 상자는 주석 높이(noteH)를 뺀 높이로 잡았으므로 주석은 리드 칸 안에 들어감
-    const noteY = subs.length ? sbox.y + sbox.h : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
+    const noteY = subs.length ? sbox.y + sbox.h + gap : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
     drawNote(slide, { x: L.x + 0.8, y: noteY, w: tw, h: noteH }, notes, { valign: "top", mg: [0, 0, 0, 0] });
   });
   label(ctx, slide, { x: R.x, y: R.y, w: R.w, h: T.PANEL.HEAD_H }, LB.label("purpose", "purposeHead", s.purposeHead), { sz: T.SIZE.body });

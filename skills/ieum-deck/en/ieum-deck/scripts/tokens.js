@@ -384,6 +384,8 @@ const NOTE = {
   // One-line box height of the notes and sources under an element (composite cell, chart) and the gap to the element (inches). Each further line adds BAND.NOTE_LINE_H
   BOX_H: 0.26,
   BOX_GAP: 0.04,
+  // Gap between an element and the sources under it (inches). Same value as the gap between the body and the bottom source line (body in templates.js)
+  SOURCE_GAP: 0.12,
 };
 
 // ---------------------------------------------------------------- Character and count limits (shared by Node and Python, also written to limits.json)

@@ -26,7 +26,7 @@ function body(ctx, sb) {
   const top = sb.marker ? S.contentY : S.contentYNoMarker;
   // With bottom notes (footnotes, source line), the body ends above them (noteRows: height stacked above the first source line spot)
   const { noteLines, srcLines } = bottomNotes(ctx, sb);
-  const bottom = noteLines || srcLines ? S.noteY - 0.12 - noteRows(ctx, sb) : S.contentBottom;
+  const bottom = noteLines || srcLines ? S.noteY - T.NOTE.SOURCE_GAP - noteRows(ctx, sb) : S.contentBottom;
   const pad = T.BAND.BODY_PAD * S.sy;
   return { x: S.bodyX, y: top + pad, w: S.bodyW, h: bottom - top - pad };
 }
@@ -618,7 +618,7 @@ function elementNotes(ctx, el, w) {
 }
 /** A chart and the sources under it. The bottom noteH of the box holds the sources (side-by-side charts take the same noteH so their bottoms align; with 0 the chart fills the box) */
 function sourcedChart(ctx, slide, box, spec, noteH) {
-  const foot = noteH ? noteH + T.NOTE.BOX_GAP : 0;
+  const foot = noteH ? noteH + T.NOTE.SOURCE_GAP : 0;
   A.chart(ctx.pres, slide, { ...box, h: box.h - foot }, spec);
   drawNote(slide, { x: box.x, y: box.y + box.h - noteH, w: box.w, h: noteH }, elementSource(ctx, spec, box.w), { valign: "top", mg: [0, 0, 0, 0] });
 }
@@ -714,6 +714,8 @@ function end(ctx, slide, sb) {
 // ---------------------------------------------------------------- Proposal overview
 /** Background (numbered leads + evidence) in 2 columns + purpose box + issues and solutions. slots: {leftHead, leads:[{title, sub:[]}], rightHead, purposeHead, purpose, issueHead, issues:[]} */
 function purpose(ctx, slide, sb) {
+  // Gap between the evidence bullets and the element sources, less the bottom inset of the bullet box (0 for a note without sources)
+  const leadNoteGap = (plan) => (plan.sourced ? Math.max(0, T.NOTE.SOURCE_GAP - T.PANEL.INSET) : 0);
   const s = sb.slots || {};
   const b = body(ctx, sb);
   const lw = b.w * 0.62, rw = b.w - lw - 0.5 * ctx.S.sx;
@@ -728,8 +730,8 @@ function purpose(ctx, slide, sb) {
     const th0 = A.estimateLines(ld.title, twAll - 0.1, T.SIZE.panelHead, true) > 1 ? 0.55 : 0.4;
     const subs0 = (ld.sub || []).filter(Boolean);
     const subH = subs0.reduce((a, t) => a + Math.max(1, A.estimateLines(typeof t === "string" ? t : t.text, twAll - T.PARA.bulletIndentIn, T.SIZE.body)) * A.lineHeightIn(T.SIZE.body) + 0.045, 0);
-    const noteH0 = T.BAND.NOTE_LINE_H * elementNotes(ctx, ld, twAll).lines;
-    return th0 + 0.12 + subH + noteH0 + 0.12;
+    const notes0 = elementNotes(ctx, ld, twAll);
+    return th0 + 0.12 + subH + leadNoteGap(notes0) + T.BAND.NOTE_LINE_H * notes0.lines + 0.12;
   });
   const sum = need.reduce((a, b) => a + b, 0) || 1;
   const availL = L.h - 0.22; // keep margin above and below the chevron (so the last bullet does not touch the bottom line)
@@ -747,8 +749,8 @@ function purpose(ctx, slide, sb) {
     // Lead evidence is bullets; a note is a small gray line starting with ※
     const subs = (ld.sub || []).filter((x) => x != null);
     const notes = elementNotes(ctx, ld, tw);
-    const noteH = T.BAND.NOTE_LINE_H * notes.lines;
-    return { ld, y, rh, th, subs, notes, noteH, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH } };
+    const noteH = T.BAND.NOTE_LINE_H * notes.lines, gap = subs.length ? leadNoteGap(notes) : 0;
+    return { ld, y, rh, th, subs, notes, noteH, gap, sbox: { x: L.x + 0.8, y: y + th + 0.1, w: tw, h: rh - th - 0.15 - noteH - gap } };
   });
   // Evidence bullets are one level, so every lead uses the smallest of the sizes fitted per lead cell
   const subOpt = { valign: "top", noWarn: true, forceBullet: true, gapPt: 3 };
@@ -759,14 +761,14 @@ function purpose(ctx, slide, sb) {
   const subOpts = geo.map((g) => (g.fit > subSz ? { ...subOpt, sz: subSz } : subOpt));
   // Evidence bullets also use one paragraph spacing across leads
   const subGap = groupGap(geo.map((g) => (g.subs.length ? g.sbox : null)), geo.map((g) => g.subs), subOpts);
-  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, sbox }, i) => {
+  geo.forEach(({ ld, y, rh, th, subs, notes, noteH, gap, sbox }, i) => {
     label(ctx, slide, { x: L.x + 0.33, y: y + 0.15, w: 0.37, h: 0.36 }, String(i + 1), { sz: T.SIZE.body });
     A.text(slide, { x: L.x + 0.8, y: y + 0.1, w: tw, h: th }, ld.title, { sz: T.SIZE.panelHead, bold: true, align: "left", valign: "middle" });
     // Shrink the font to fit the lead cell; review catches anything that still overflows
     if (subs.length) bullets(ctx, slide, sbox, subs, { ...subOpts[i], groupGapPt: subGap });
     // The note sits right below the evidence bullet box (bullets spread leftover height into item gaps and fill the box, so a fixed per-item offset overlaps)
     // The evidence box height already excludes the note height (noteH), so the note stays inside the lead cell
-    const noteY = subs.length ? sbox.y + sbox.h : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
+    const noteY = subs.length ? sbox.y + sbox.h + gap : y + th + 0.12 + Math.min(rh - th - 0.17 - noteH, 0.02);
     drawNote(slide, { x: L.x + 0.8, y: noteY, w: tw, h: noteH }, notes, { valign: "top", mg: [0, 0, 0, 0] });
   });
   label(ctx, slide, { x: R.x, y: R.y, w: R.w, h: T.PANEL.HEAD_H }, LB.label("purpose", "purposeHead", s.purposeHead), { sz: T.SIZE.body });
