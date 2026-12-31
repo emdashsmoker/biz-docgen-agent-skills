@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ieum-deck",
+  "description": "논리적인 PPTX 발표자료를 작성합니다. 준비된 글을 발표자료로 변환할 수도 있습니다.",
+  "author": {
+    "name": "Em Dash Smoker",
+    "url": "https://github.com/emdashsmoker"
+  },
+  "homepage": "https://github.com/emdashsmoker/biz-docgen-agent-skills/tree/main/skills/ieum-deck",
+  "repository": "https://github.com/emdashsmoker/biz-docgen-agent-skills",
+  "license": "AGPL-3.0-or-later"
+}

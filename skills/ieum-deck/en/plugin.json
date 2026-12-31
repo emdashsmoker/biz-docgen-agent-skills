@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ieum-deck",
+  "description": "Writes logically structured PPTX slide decks. It can also turn prepared text into a deck.",
+  "author": {
+    "name": "Em Dash Smoker",
+    "url": "https://github.com/emdashsmoker"
+  },
+  "homepage": "https://github.com/emdashsmoker/biz-docgen-agent-skills/tree/main/skills/ieum-deck",
+  "repository": "https://github.com/emdashsmoker/biz-docgen-agent-skills",
+  "license": "AGPL-3.0-or-later"
+}

@@ -1,2 +1,4 @@
+2e6a5065913b0535a18f157ac8236912683039e41fab94dcd085523436eb4c9a  juja-builder-en-plugin.zip
 9edb571fd5f0a7c7448553e0af17aa776b8f5694ab7d6b29e5d390f40e09b776  juja-builder-en.skill
+ea350e11f59a18473fb696900ad8809d3e05e781b4cccbb42397cd5f39330a92  juja-builder-ko-plugin.zip
 6a6da1aa29ca2f489be410db4da5aa02bbc581ca505a01a7b9f22a2018694e36  juja-builder-ko.skill

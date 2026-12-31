@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "juja-builder",
+  "description": "Writes research service proposals, IT project proposals (ISP, ISMP, system build, and operation and maintenance) and R&D plans as HWPX or DOCX files from a request for proposals (RFP). It can also write pre-diagnosis reports and planning reports.",
+  "author": {
+    "name": "Em Dash Smoker",
+    "url": "https://github.com/emdashsmoker"
+  },
+  "homepage": "https://github.com/emdashsmoker/biz-docgen-agent-skills/tree/main/skills/juja-builder",
+  "repository": "https://github.com/emdashsmoker/biz-docgen-agent-skills",
+  "license": "AGPL-3.0-or-later"
+}
