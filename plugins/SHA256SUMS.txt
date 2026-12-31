@@ -1,0 +1,2 @@
+cdb4a3dc1255b9523e31e6d071d8fd8ffbd816a8c8be57f1f9842ffe0bbc43c6  biz-docgen-agent-skills-en-plugin.zip
+2142aa9176e6ea457ddd16c231cd4f6b3e15761885fa892142733226bda1f819  biz-docgen-agent-skills-ko-plugin.zip
