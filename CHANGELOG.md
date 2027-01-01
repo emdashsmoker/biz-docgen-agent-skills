@@ -32,9 +32,11 @@ Changelog rules
 ### Common
 - Added plugin marketplaces that install each skill with a command (`.claude-plugin/marketplace.json` for Claude Code and Codex, `.github/plugin/marketplace.json` for GitHub Copilot) (#257)
 - Added install commands for Claude Code, Codex, GitHub Copilot and Antigravity to the README (#257)
+- Added a marketplace file in the Codex format (`.agents/plugins/marketplace.json`), which Codex reads in place of `.claude-plugin/marketplace.json` (#258)
 
 * 스킬별 명령어 설치를 지원하는 플러그인 마켓플레이스 추가 (Claude Code와 Codex용 `.claude-plugin/marketplace.json`, GitHub Copilot용 `.github/plugin/marketplace.json`) (#257)
 * README에 Claude Code, Codex, GitHub Copilot, Antigravity용 설치 명령어 추가 (#257)
+* Codex 전용 형식의 마켓플레이스 파일 `.agents/plugins/marketplace.json` 추가 (Codex는 `.claude-plugin/marketplace.json` 대신 이 파일을 사용) (#258)
 
 ## 2026-12-31
 
