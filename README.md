@@ -53,6 +53,37 @@ skills/<skill-name>/
 - The Korean and English editions share one skill name, so only one of them can be installed at a time.
 - On claude.ai, the skills cannot install their dependencies at run time when GitHub access is blocked or the organization account does not allow network access in the code execution container. In that case, use [`offline-deps-builder`](https://github.com/emdashsmoker/biz-agent-skills/tree/main/skills/offline-deps-builder) in an environment with network access to build a dependency skill that holds the required files. Then load the dependency skill together with the original skill.
 
+### Install commands
+
+The plugin marketplace of this repository lists every skill. The plugin name is `<skill-name>-en` for the English edition and `<skill-name>-ko` for the Korean edition. The commands below install the English edition of `blockwriter`. Change the skill name in the commands to install another skill.
+
+- Claude Code
+
+  ```bash
+  claude plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  claude plugin install blockwriter-en@biz-docgen-agent-skills
+  ```
+
+- ChatGPT (Codex)
+
+  ```bash
+  codex plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  codex plugin add blockwriter-en@biz-docgen-agent-skills
+  ```
+
+- GitHub Copilot
+
+  ```bash
+  copilot plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  copilot plugin install blockwriter-en@biz-docgen-agent-skills
+  ```
+
+- Antigravity: The last part of the address selects the edition, `en` for English and `ko` for Korean.
+
+  ```bash
+  agy plugin install https://github.com/emdashsmoker/biz-docgen-agent-skills/tree/main/skills/blockwriter/en
+  ```
+
 ### All-skills plugin
 
 The `plugins/` folder holds a plugin that installs every skill together.
@@ -124,6 +155,37 @@ skills/스킬명/
 - 폴더로 설치하려면 이 저장소를 내려받아 `ko/skills/스킬명/` 폴더를 하네스의 스킬 폴더에 복사합니다. 영어판은 `en/skills/스킬명/` 폴더를 복사합니다.
 - 한국어판과 영어판은 스킬 이름이 동일하므로 한 가지만 설치할 수 있습니다.
 - claude.ai에서 GitHub 접근이 차단되거나 조직 계정이 코드 실행 컨테이너의 네트워크 접근을 허용하지 않으면 스킬이 실행 중에 의존성을 설치할 수 없습니다. 이 경우 네트워크를 사용할 수 있는 환경에서 [`offline-deps-builder`](https://github.com/emdashsmoker/biz-agent-skills/tree/main/skills/offline-deps-builder)로 필요한 파일을 포함한 의존성 스킬을 사전에 생성합니다. 생성한 의존성 스킬은 원래 스킬과 함께 로드합니다.
+
+### 설치 명령어
+
+이 저장소의 플러그인 마켓플레이스에는 모든 스킬이 등록되어 있습니다. 플러그인 이름은 한국어판이 `스킬명-ko`, 영어판이 `스킬명-en`입니다. 아래 명령어는 `blockwriter` 한국어판을 설치합니다. 명령어의 스킬명을 변경하면 다른 스킬을 설치할 수 있습니다.
+
+- Claude Code
+
+  ```bash
+  claude plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  claude plugin install blockwriter-ko@biz-docgen-agent-skills
+  ```
+
+- ChatGPT (Codex)
+
+  ```bash
+  codex plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  codex plugin add blockwriter-ko@biz-docgen-agent-skills
+  ```
+
+- GitHub Copilot
+
+  ```bash
+  copilot plugin marketplace add emdashsmoker/biz-docgen-agent-skills
+  copilot plugin install blockwriter-ko@biz-docgen-agent-skills
+  ```
+
+- Antigravity: 주소의 마지막 부분이 `ko`이면 한국어판, `en`이면 영어판을 설치합니다.
+
+  ```bash
+  agy plugin install https://github.com/emdashsmoker/biz-docgen-agent-skills/tree/main/skills/blockwriter/ko
+  ```
 
 ### 전체 스킬 플러그인
 
